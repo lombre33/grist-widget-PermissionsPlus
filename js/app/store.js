@@ -83,7 +83,7 @@ export function createStore(port) {
     if (persona.kind === 'owner' || persona.kind === 'anon') return buildUser(base[persona.kind], l, rows);
     if (persona.kind === 'person') {
       const row = ppl && ppl.rows.find(r => r.id === persona.personId);
-      return buildUser({ access: persona.role || 'editors', email: row ? row.values[ppl.lookupColId] : null }, l, rows);
+      return buildUser({ access: persona.role || 'editors', email: row ? row.values[ppl.lookupColId] : null, name: row ? (row.values.Nom || row.values.Name || null) : null }, l, rows);
     }
     if (persona.kind === 'email') return buildUser({ access: persona.role || 'editors', email: persona.email }, l, rows);
     return buildUser({ access: persona.role || 'editors', email: 'inconnu@exemple.invalid' }, l, rows);

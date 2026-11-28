@@ -20,7 +20,8 @@
       ],
       "essais": [
         "test/engine.test.mjs",
-        "test/reel/regles.test.mjs"
+        "test/reel/regles.test.mjs",
+        "test/reel/differentiel.test.mjs"
       ]
     },
     "brouillon": {
