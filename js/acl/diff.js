@@ -22,7 +22,10 @@ function finalResources(model) {
 }
 
 // `current` : { resources, rules } (lignes de fetchTable) ; `model` : le modèle voulu.
-export function diffActions(current, model) {
+export function diffActions(allCurrent, model) {
+  // Les lignes d'une ressource sans table (documents neufs) restent telles quelles : Grist les lit sans problème.
+  const emptyIds = new Set(allCurrent.resources.filter(r => !r.tableId).map(r => r.id));
+  const current = { resources: allCurrent.resources.filter(r => r.tableId), rules: allCurrent.rules.filter(r => !emptyIds.has(r.resource)) };
   const actions = [];
   const resources = finalResources(model);
   if (model.userAttributes.length && !resources.some(r => r.tableId === '*')) {

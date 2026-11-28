@@ -14,7 +14,7 @@ const PERMS = {
   readonly: { table: '-CUD', column: '-U', rows: '-UD' },
 };
 
-export const emptyDraft = () => ({ choices: [], removed: [] });
+export const emptyDraft = () => ({ choices: [], removed: [], link: null, restore: null });
 
 // Formule « qui » d'un public. `people` : la table des personnes (voir people.js), ou null.
 export function audienceFormula(audience, people) {
@@ -23,15 +23,15 @@ export function audienceFormula(audience, people) {
     case 'all': return 'user.Access != OWNER';
     case 'anon': return 'not user.IsLoggedIn';
     case 'role': return `user.Access == ${audience.value === 'editors' ? 'EDITOR' : 'VIEWER'}`;
-    case 'email': return `user.Email.lower() == ${pyLiteral(String(audience.value || '').trim().toLowerCase())}`;
+    case 'email': return `user.Access != OWNER and user.Email.lower() == ${pyLiteral(String(audience.value || '').trim().toLowerCase())}`;
     case 'outsider':
       if (!attr) return null;
-      return `user.IsLoggedIn and user.${attr}.${people.lookupColId} is None`;
+      return `user.Access != OWNER and user.IsLoggedIn and user.${attr}.${people.lookupColId} is None`;
     case 'group':
     case 'notgroup': {
       if (!attr || !people.groupsColId) return null;
       const member = groupTest(audience.value, people);
-      return audience.kind === 'group' ? member : `user.Access != OWNER and not (${member})`;
+      return audience.kind === 'group' ? `user.Access != OWNER and ${member}` : `user.Access != OWNER and not (${member})`;
     }
     default: return null;
   }
@@ -63,6 +63,9 @@ export const choicePermissions = choice => PERMS[choice.effect][choice.scope];
 // `memoOf(choice)` : le texte lisible du choix (mémo de la règle, que Grist montre lors d'un refus).
 export function applyDraft(model, draft, { people, memoOf, extraRules = [] }) {
   const out = cloneModel(model);
+  if (draft.link && !out.userAttributes.some(u => u.name === draft.link.attrName)) {
+    out.userAttributes.push({ id: null, name: draft.link.attrName, tableId: draft.link.tableId, lookupColId: draft.link.lookupColId, charId: draft.link.charId });
+  }
   const removed = new Set(draft.removed || []);
   for (const res of out.resources) res.rules = res.rules.filter(r => !(r.id && removed.has(r.id)));
   const additions = new Map(); // ressource -> [règles]

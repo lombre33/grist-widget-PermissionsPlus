@@ -28,6 +28,7 @@ export function readModel(resources, rules) {
   const byId = new Map();
   const list = [];
   for (const r of resources) {
+    if (!r.tableId) continue; // ressource vide des documents neufs : Grist la remplace lui-même, on n'y touche pas
     const res = { id: r.id, tableId: r.tableId, colIds: colIdsOf(r.colIds), rules: [] };
     byId.set(r.id, res);
     list.push(res);

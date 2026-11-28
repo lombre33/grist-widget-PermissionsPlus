@@ -1,0 +1,63 @@
+// Une condition « de ligne » écrite avec des mots (colonne, opérateur, valeur) et sa formule Grist.
+// Sert à « masquer les lignes où… » sans écrire de formule. `kind` : le type de la colonne (voir columnKind).
+import { pyLiteral } from './formula-parse.js';
+
+// Le genre de colonne qui décide des opérateurs proposés.
+export function columnKind(type) {
+  const t = String(type || 'Text');
+  if (t === 'Bool') return 'bool';
+  if (t === 'Numeric' || t === 'Int' || t === 'Date' || t.startsWith('DateTime')) return 'number';
+  if (t === 'ChoiceList' || t === 'Attachments') return 'list';
+  if (t === 'Choice') return 'choice';
+  if (t.startsWith('RefList')) return 'reflist';
+  if (t.startsWith('Ref:')) return 'ref';
+  return 'text';
+}
+
+export const OPERATORS = {
+  text: ['eq', 'ne', 'contains', 'empty', 'filled', 'mine'],
+  choice: ['eq', 'ne', 'empty', 'filled', 'mine'],
+  list: ['contains', 'notcontains', 'empty', 'filled'],
+  number: ['eq', 'ne', 'gt', 'lt', 'empty', 'filled'],
+  bool: ['true', 'false'],
+  ref: ['eq', 'ne', 'empty', 'filled', 'mineRef'],
+  reflist: ['contains', 'notcontains', 'empty', 'filled', 'mineRef'],
+};
+
+const asNumber = cond => {
+  const text = String(cond.value ?? '').trim();
+  const num = Number(text);
+  return (cond.kindOf === 'number' || cond.kindOf === 'ref') && text !== '' && Number.isFinite(num) ? num : null;
+};
+
+// Formule d'une condition sur la ligne. `mine` : la colonne contient l'adresse de la personne connectée ;
+// `mineRef` : la colonne pointe vers la fiche de la personne dans la table des personnes (attrName).
+export function conditionFormula(cond, attrName) {
+  const col = `$${cond.colId}`;
+  const value = cond.value;
+  const num = asNumber(cond);
+  const lit = num === null ? pyLiteral(value) : String(num);
+  switch (cond.op) {
+    case 'eq': return `${col} == ${lit}`;
+    case 'ne': return `${col} != ${lit}`;
+    case 'contains': return `${pyLiteral(value)} in ${col}`;
+    case 'notcontains': return `${pyLiteral(value)} not in ${col}`;
+    case 'gt': return `${col} > ${Number(value)}`;
+    case 'lt': return `${col} < ${Number(value)}`;
+    case 'empty': case 'false': return `not ${col}`;
+    case 'filled': case 'true': return col;
+    case 'mine': return `${col}.lower() == user.Email.lower()`;
+    case 'mineRef':
+      if (!attrName) return null;
+      return cond.kindOf === 'reflist' ? `user.${attrName}.id in ${col}` : `${col} == user.${attrName}.id`;
+    default: return null;
+  }
+}
+
+// Combine plusieurs conditions : { join: 'and' | 'or', items: [condition…] } -> une formule.
+export function combineConditions(group, attrName) {
+  const parts = (group.items || []).map(c => conditionFormula(c, attrName)).filter(Boolean);
+  if (!parts.length) return '';
+  if (parts.length === 1) return parts[0];
+  return parts.map(p => `(${p})`).join(group.join === 'or' ? ' or ' : ' and ');
+}

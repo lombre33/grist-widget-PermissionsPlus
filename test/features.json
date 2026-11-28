@@ -34,6 +34,39 @@
         "test/engine.test.mjs",
         "test/reel/regles.test.mjs"
       ]
+    },
+    "condition": {
+      "titre": "Conditions de lignes et phrases en français",
+      "code": [
+        "js/acl/condition.js",
+        "js/acl/describe.js"
+      ],
+      "essais": [
+        "test/condition.test.mjs"
+      ]
+    },
+    "schema": {
+      "titre": "Lire le schéma, les pages, les personnes et les groupes",
+      "code": [
+        "js/grist/schema.js",
+        "js/grist/port.js"
+      ],
+      "essais": [
+        "test/schema.test.mjs",
+        "test/reel/store.test.mjs"
+      ]
+    },
+    "parcours": {
+      "titre": "État du widget, validation, sauvegarde et retour arrière",
+      "code": [
+        "js/app/store.js",
+        "js/app/apply.js",
+        "js/app/storage.js"
+      ],
+      "essais": [
+        "test/reel/store.test.mjs",
+        "test/reel/regles.test.mjs"
+      ]
     }
   }
 }
