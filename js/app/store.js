@@ -11,7 +11,7 @@ import { buildUser } from '../acl/people.js';
 import { choiceLabel } from '../acl/describe.js';
 import { createStorage } from './storage.js';
 
-const META = { tables: '_grist_Tables', columns: '_grist_Tables_column', views: '_grist_Views', sections: '_grist_Views_section', pages: '_grist_Pages' };
+const META = { tables: '_grist_Tables', columns: '_grist_Tables_column', views: '_grist_Views', sections: '_grist_Views_section', pages: '_grist_Pages', fields: '_grist_Views_section_field' };
 const ROW_LIMIT = 2000;
 
 export function createStore(port) {
@@ -25,10 +25,10 @@ export function createStore(port) {
   const storage = createStorage(port, state);
 
   async function load() {
-    const [tables, columns, views, sections, pages, resources, rules] = await Promise.all([
+    const [tables, columns, views, sections, pages, fields, resources, rules] = await Promise.all([
       ...Object.values(META).map(t => port.fetchRows(t)), port.fetchRows('_grist_ACLResources'), port.fetchRows('_grist_ACLRules'),
     ]);
-    state.schema = buildSchema({ tables, columns, views, sections, pages, fields: [] });
+    state.schema = buildSchema({ tables, columns, views, sections, pages, fields });
     state.rules = { resources, rules };
     state.model = readModel(resources, rules);
     state.link = findPeopleLink(state.model);

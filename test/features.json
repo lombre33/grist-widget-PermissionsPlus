@@ -94,6 +94,15 @@
       "essais": [
         "test/navigateur.test.mjs"
       ]
+    },
+    "pages": {
+      "titre": "Pages et vues existantes : ce que la personne en voit",
+      "code": [
+        "js/ui/pages-view.js"
+      ],
+      "essais": [
+        "test/pages.test.mjs"
+      ]
     }
   }
 }

@@ -5,6 +5,7 @@
 import { h } from '../../kit/js/dom.js';
 import { decodeCell } from '../acl/formula-eval.js';
 import { askChoice } from './choice-form.js';
+import { renderPages } from './pages-view.js';
 
 const ROWS_SHOWN = 15;
 
@@ -82,6 +83,7 @@ function tableCard(store, table, view, detail, showGhost) {
 
 export function renderPreview(store, sim) {
   const { state } = store;
+  if (state.detail === 'pages') return renderPages(store, sim);
   const showGhost = state.ghost;
   const user = store.userOf();
   const tables = [...state.schema.tables.values()].filter(t => !t.summary);

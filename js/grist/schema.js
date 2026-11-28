@@ -26,9 +26,18 @@ export function buildSchema(meta) {
   const viewById = new Map(meta.views.map(v => [v.id, v]));
   const pageOfView = new Map(meta.pages.map(p => [p.viewRef, p]));
   const sections = meta.sections.filter(s => s.tableRef && byRef.get(s.tableRef));
+  const colById = new Map(meta.columns.map(c => [c.id, c]));
+  const fieldsOf = new Map();
+  for (const f of [...(meta.fields || [])].sort((a, b) => (a.parentPos || 0) - (b.parentPos || 0))) {
+    const col = colById.get(f.colRef);
+    if (!col || HIDDEN_COLUMN.test(col.colId)) continue;
+    if (!fieldsOf.has(f.parentId)) fieldsOf.set(f.parentId, []);
+    fieldsOf.get(f.parentId).push(col.colId);
+  }
   const widgets = sections.map(s => {
     const view = viewById.get(s.parentId);
     return {
+      fields: fieldsOf.get(s.id) || [],
       id: s.id, tableId: byRef.get(s.tableRef).tableId, viewId: s.parentId, title: s.title || '', kind: s.parentKey,
       pageName: view ? view.name : '', onPage: pageOfView.has(s.parentId), pagePos: pageOfView.get(s.parentId)?.pagePos || 0,
       custom: s.parentKey === 'custom', raw: s.rawViewSectionRef === s.id,

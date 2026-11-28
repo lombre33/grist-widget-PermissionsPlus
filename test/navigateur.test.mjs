@@ -85,6 +85,12 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await eventually(() => $('section[data-table="Projets"] th', { hasText: 'Salaire' }).count(), 0, 'Salaire absent sans fantômes');
     await $('#pp-ghost').check();
 
+    // Le niveau « Pages » : les vues du document et ce que la personne en voit (la colonne Salaire est masquée au brouillon).
+    await $('.seg button', { hasText: 'Pages' }).click();
+    await eventually(() => $('.pagelist .item', { hasText: 'Widget personnalisé' }).count(), 1, 'le widget personnalisé de la page est listé');
+    await $('.seg button', { hasText: 'Données' }).click();
+    await $('section[data-table="Projets"]').waitFor();
+
     // 4. Un clic sur une cellule : masquer les lignes dont le statut est « Secret » pour le groupe.
     await $('section[data-table="Projets"] td.cell', { hasText: 'Secret' }).click();
     await $('#pp-audience').waitFor();

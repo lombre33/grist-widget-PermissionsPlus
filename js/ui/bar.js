@@ -1,7 +1,7 @@
 // La barre du haut : « voir en tant que », le niveau de détail de l'aperçu, et les fantômes.
 import { h } from '../../kit/js/dom.js';
 
-const LEVELS = [['tables', 'Tables'], ['columns', '+ Colonnes'], ['data', '+ Données']];
+const LEVELS = [['tables', 'Tables'], ['columns', '+ Colonnes'], ['data', '+ Données'], ['pages', 'Pages']];
 
 function personaValue(p) {
   return p.kind === 'person' ? `person:${p.personId}` : p.kind;
