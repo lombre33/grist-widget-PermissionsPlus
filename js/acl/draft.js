@@ -1,0 +1,95 @@
+// Le brouillon : la liste des choix de la personne (« masquer la colonne Salaire pour le groupe Stagiaires »),
+// traduite en règles Grist. Un choix ne connaît que des mots simples ; ce module écrit les formules.
+//
+// Un choix : { id, effect: 'hide' | 'readonly', scope: 'table' | 'column' | 'rows', tableId, colId?,
+//   condition? (formule sur la ligne, pour scope 'rows'), audience: { kind, value? } }.
+// Publics (audience.kind) : 'all' (tout le monde sauf les propriétaires), 'anon' (personnes non connectées),
+//   'outsider' (connectées mais absentes de la table des personnes), 'group', 'notgroup', 'email', 'role'.
+// Le brouillon garde aussi les règles existantes que la personne veut retirer (`removed` : identifiants).
+import { pyLiteral } from './formula-parse.js';
+import { MEMO_PREFIX, cloneModel, columnResource, ensureResource, treeOf } from './model.js';
+
+const PERMS = {
+  hide: { table: '-CRUD', column: '-RU', rows: '-CRUD' },
+  readonly: { table: '-CUD', column: '-U', rows: '-UD' },
+};
+
+export const emptyDraft = () => ({ choices: [], removed: [] });
+
+// Formule « qui » d'un public. `people` : la table des personnes (voir people.js), ou null.
+export function audienceFormula(audience, people) {
+  const attr = people && people.attrName;
+  switch (audience.kind) {
+    case 'all': return 'user.Access != OWNER';
+    case 'anon': return 'not user.IsLoggedIn';
+    case 'role': return `user.Access == ${audience.value === 'editors' ? 'EDITOR' : 'VIEWER'}`;
+    case 'email': return `user.Email.lower() == ${pyLiteral(String(audience.value || '').trim().toLowerCase())}`;
+    case 'outsider':
+      if (!attr) return null;
+      return `user.IsLoggedIn and user.${attr}.${people.lookupColId} is None`;
+    case 'group':
+    case 'notgroup': {
+      if (!attr || !people.groupsColId) return null;
+      const member = groupTest(audience.value, people);
+      return audience.kind === 'group' ? member : `user.Access != OWNER and not (${member})`;
+    }
+    default: return null;
+  }
+}
+
+// « La personne est dans ce groupe », selon le type de la colonne des groupes.
+function groupTest(value, people) {
+  const field = `user.${people.attrName}.${people.groupsColId}`;
+  switch (people.groupsType) {
+    case 'Choice': return `${field} == ${pyLiteral(value)}`;
+    case 'Ref': return `${field} == ${Number(value)}`;
+    case 'RefList': return `${Number(value)} in ${field}`;
+    default: return `${pyLiteral(value)} in ${field}`; // ChoiceList
+  }
+}
+
+export function choiceFormula(choice, people) {
+  const who = audienceFormula(choice.audience, people);
+  if (!who) return null;
+  if (choice.scope !== 'rows') return who;
+  const cond = String(choice.condition || '').trim();
+  return cond ? `(${who}) and (${cond})` : null;
+}
+
+export const choicePermissions = choice => PERMS[choice.effect][choice.scope];
+
+// Applique le brouillon à une copie du modèle. Les règles du brouillon passent avant les règles
+// existantes de leur ressource (la première règle qui dit un droit décide), dans l'ordre des choix.
+// `memoOf(choice)` : le texte lisible du choix (mémo de la règle, que Grist montre lors d'un refus).
+export function applyDraft(model, draft, { people, memoOf, extraRules = [] }) {
+  const out = cloneModel(model);
+  const removed = new Set(draft.removed || []);
+  for (const res of out.resources) res.rules = res.rules.filter(r => !(r.id && removed.has(r.id)));
+  const additions = new Map(); // ressource -> [règles]
+  const add = (res, rule) => {
+    if (!additions.has(res)) additions.set(res, []);
+    additions.get(res).push(rule);
+  };
+  for (const choice of draft.choices) {
+    const aclFormula = choiceFormula(choice, people);
+    if (!aclFormula) continue;
+    const res = choice.scope === 'column'
+      ? columnResource(out, choice.tableId, choice.colId)
+      : ensureResource(out, choice.tableId, '*');
+    add(res, {
+      id: null, aclFormula, permissionsText: choicePermissions(choice), tree: treeOf(aclFormula),
+      memo: `${MEMO_PREFIX} : ${memoOf ? memoOf(choice) : ''}`.trim(), origin: 'draft', choiceId: choice.id,
+    });
+  }
+  for (const extra of extraRules) {
+    const res = ensureResource(out, extra.tableId, extra.colIds || '*');
+    if (!res.rules.some(r => r.memo === extra.memo && r.aclFormula === extra.aclFormula)) {
+      add(res, { id: null, tree: treeOf(extra.aclFormula), origin: 'draft', ...extra });
+    }
+  }
+  for (const [res, rules] of additions) res.rules = [...rules, ...res.rules];
+  return out;
+}
+
+// Un identifiant pour un choix nouveau.
+export const newChoiceId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

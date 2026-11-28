@@ -1,0 +1,108 @@
+// Le modèle des règles : les lignes de _grist_ACLResources et _grist_ACLRules lues en ressources
+// ordonnées, chacune avec ses règles dans l'ordre de Grist (rulePos). Le brouillon (draft.js) part
+// d'une copie de ce modèle ; diff.js rend les actions qui font passer le document de l'un à l'autre.
+import { parseFormula } from './formula-parse.js';
+
+export const MEMO_PREFIX = 'Permissions+';
+
+export const isWidgetRule = rule => String(rule.memo || '').startsWith(MEMO_PREFIX);
+
+// L'arbre d'une formule : celui de Grist s'il est là (règle posée), sinon le nôtre. Une formule que
+// nous ne savons pas lire garde son erreur, que la simulation montre comme Grist le ferait.
+export function treeOf(aclFormula, parsedJson) {
+  if (parsedJson) {
+    try { return JSON.parse(parsedJson); } catch (e) { /* on relit la formule ci-dessous */ }
+  }
+  try {
+    return parseFormula(aclFormula);
+  } catch (e) {
+    return ['Error', String(e.message || e)];
+  }
+}
+
+const colIdsOf = text => (text === '*' ? '*' : String(text || '').split(',').map(s => s.trim()).filter(Boolean));
+export const resourceKey = (tableId, colIds) => `${tableId}|${colIds === '*' ? '*' : [...colIds].sort().join(',')}`;
+
+// Lit le modèle. `resources`, `rules` : lignes telles que fetchTable les rend (une ligne = un objet).
+export function readModel(resources, rules) {
+  const byId = new Map();
+  const list = [];
+  for (const r of resources) {
+    const res = { id: r.id, tableId: r.tableId, colIds: colIdsOf(r.colIds), rules: [] };
+    byId.set(r.id, res);
+    list.push(res);
+  }
+  const userAttributes = [];
+  const sorted = [...rules].sort((a, b) => (a.rulePos || 0) - (b.rulePos || 0));
+  for (const rule of sorted) {
+    if (rule.userAttributes) {
+      try {
+        userAttributes.push({ id: rule.id, rulePos: rule.rulePos, ...JSON.parse(rule.userAttributes) });
+      } catch (e) {
+        userAttributes.push({ id: rule.id, rulePos: rule.rulePos, broken: true, raw: rule.userAttributes });
+      }
+      continue;
+    }
+    const res = byId.get(rule.resource);
+    if (!res) continue;
+    res.rules.push({
+      id: rule.id, aclFormula: rule.aclFormula || '', permissionsText: rule.permissionsText || '', memo: rule.memo || '',
+      tree: treeOf(rule.aclFormula, rule.aclFormulaParsed), origin: 'existing',
+    });
+  }
+  return { resources: list, userAttributes };
+}
+
+export function cloneModel(model) {
+  return {
+    resources: model.resources.map(r => ({ ...r, colIds: r.colIds === '*' ? '*' : [...r.colIds], rules: r.rules.map(x => ({ ...x })) })),
+    userAttributes: model.userAttributes.map(u => ({ ...u })),
+  };
+}
+
+export function findResource(model, tableId, colIds) {
+  const key = resourceKey(tableId, colIds);
+  return model.resources.find(r => resourceKey(r.tableId, r.colIds) === key) || null;
+}
+
+export function ensureResource(model, tableId, colIds) {
+  let res = findResource(model, tableId, colIds);
+  if (!res) {
+    res = { id: null, tableId, colIds, rules: [] };
+    model.resources.push(res);
+  }
+  return res;
+}
+
+// La ressource propre à une colonne. Si la colonne partage une ressource avec d'autres (« A,B »), elle
+// en sort avec une copie de ses règles : ce qui valait pour elle vaut encore, et une règle ajoutée pour
+// elle ne touche pas ses voisines.
+export function columnResource(model, tableId, colId) {
+  const own = findResource(model, tableId, [colId]);
+  if (own) return own;
+  const shared = model.resources.find(r => r.tableId === tableId && r.colIds !== '*' && r.colIds.includes(colId));
+  const res = { id: null, tableId, colIds: [colId], rules: [] };
+  if (shared) {
+    shared.colIds = shared.colIds.filter(c => c !== colId);
+    res.rules = shared.rules.map(r => ({ ...r, id: null, origin: r.origin === 'existing' ? 'split' : r.origin }));
+    if (!shared.colIds.length) {
+      shared.rules = [];
+      shared.dropped = true;
+    }
+  }
+  model.resources.push(res);
+  return res;
+}
+
+// Tables et colonnes que nomment les règles et qui n'existent plus (Grist refuse alors tout changement).
+export function missingEntities(model, schema) {
+  const problems = [];
+  for (const res of model.resources) {
+    if (res.tableId === '*' || res.tableId === '*SPECIAL' || !res.rules.length) continue;
+    const table = schema.tables.get(res.tableId);
+    if (!table) { problems.push({ kind: 'table', tableId: res.tableId, resource: res }); continue; }
+    if (res.colIds === '*') continue;
+    for (const colId of res.colIds) if (!table.columns.some(c => c.colId === colId)) problems.push({ kind: 'column', tableId: res.tableId, colId, resource: res });
+  }
+  return problems;
+}

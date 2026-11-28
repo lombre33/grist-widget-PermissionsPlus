@@ -1,0 +1,137 @@
+// Le moteur de simulation : à partir d'un modèle de règles (voir model.js), dit ce qu'une personne peut
+// lire et modifier, table par table, colonne par colonne, ligne par ligne. Il suit l'ordre de Grist
+// (app/server/lib/PermissionInfo.ts) : règles de la colonne, puis de la table, puis du document, puis
+// les règles par défaut (propriétaires et éditeurs : tout ; lecteurs : lecture seule ; autres : rien).
+// Pour chaque droit, la première règle qui s'applique et qui le dit décide.
+import { compileFormula } from './formula-eval.js';
+import { emptySet, makePartial, map, mergePartial, mergeSets, parsePermissions, toMixed } from './permissions.js';
+
+const DEFAULT_BODY = [
+  { aclFormula: 'user.Access in [EDITOR, OWNER]', match: i => ['editors', 'owners'].includes(String(i.user.Access)), permissions: parsePermissions('all') },
+  { aclFormula: 'user.Access in [VIEWER]', match: i => String(i.user.Access) === 'viewers', permissions: parsePermissions('+R-CUDS') },
+  { aclFormula: '', match: () => true, permissions: parsePermissions('none') },
+];
+
+function compiledRule(rule) {
+  let match;
+  try {
+    match = compileFormula(rule.tree);
+  } catch (e) {
+    match = () => { throw e; };
+  }
+  let permissions;
+  try {
+    permissions = parsePermissions(rule.permissionsText);
+  } catch (e) {
+    permissions = emptySet();
+  }
+  return { ...rule, match, permissions };
+}
+
+// Une ressource du modèle devient un jeu de règles évaluable.
+function ruleSet(resource, extra = []) {
+  return { tableId: resource.tableId, colIds: resource.colIds, body: [...resource.rules.filter(r => !r.disabled).map(compiledRule), ...extra] };
+}
+
+// Évalue les règles d'un jeu pour une entrée { user, rec } (rec absent : « sans ligne »). Les erreurs
+// suivent Grist : une ligne manquante rend le droit partiel ; une autre erreur rend la règle prudente
+// (ce qu'elle refuserait est refusé, ce qu'elle permettrait ne l'est pas). `errors` reçoit les erreurs.
+function evaluate(set, input, errors) {
+  let out = emptySet();
+  for (const rule of set.body) {
+    try {
+      if (rule.match(input)) out = mergePartial(out, rule.permissions);
+    } catch (e) {
+      if (e && e.code === 'NEED_ROW_DATA') {
+        out = mergePartial(out, makePartial(rule.permissions));
+      } else {
+        out = mergePartial(out, map(rule.permissions, v => (v === 'allow' ? '' : v)));
+        if (errors) errors.push({ rule, message: String((e && e.message) || e) });
+      }
+    }
+  }
+  return out;
+}
+
+export class Ruler {
+  // `model` : { resources: [{ tableId, colIds: '*' | [colId…], rules: [{ tree, permissionsText, … }] }] }.
+  constructor(model) {
+    this.errors = [];
+    this.tableSets = new Map();
+    this.columnSets = new Map(); // tableId -> [jeu]
+    this.columnMap = new Map();  // 'table:col' -> jeu
+    let docDefault = null;
+    for (const resource of model.resources) {
+      if (resource.tableId === '*SPECIAL') continue;
+      if (resource.tableId === '*') { docDefault = resource; continue; }
+      if (resource.colIds === '*') { this.tableSets.set(resource.tableId, ruleSet(resource)); continue; }
+      const set = ruleSet(resource);
+      if (!this.columnSets.has(resource.tableId)) this.columnSets.set(resource.tableId, []);
+      this.columnSets.get(resource.tableId).push(set);
+      for (const colId of resource.colIds) this.columnMap.set(`${resource.tableId}:${colId}`, set);
+    }
+    this.docDefault = docDefault ? ruleSet(docDefault, DEFAULT_BODY) : { tableId: '*', colIds: '*', body: DEFAULT_BODY };
+  }
+
+  _process(set, input, fallback) {
+    let out = evaluate(set, input, this.errors);
+    if (fallback) out = mergePartial(out, fallback());
+    return toMixed(out);
+  }
+  _docDefault(input) { return this._process(this.docDefault, input); }
+  _tableDefault(tableId, input) {
+    const set = this.tableSets.get(tableId);
+    return set ? this._process(set, input, () => this._docDefault(input)) : this._docDefault(input);
+  }
+
+  // Droits sur une colonne : { read, update, … } valant 'allow', 'deny' ou 'mixed' (sans ligne : dépend des lignes).
+  columnAccess(tableId, colId, input) {
+    const set = this.columnMap.get(`${tableId}:${colId}`);
+    return set ? this._process(set, input, () => this._tableDefault(tableId, input)) : this._tableDefault(tableId, input);
+  }
+
+  // Droits sur la table entière (toutes ses règles de colonnes et la sienne) : 'allow', 'deny',
+  // 'mixedColumns' (selon la colonne) ou 'mixed' (selon la ligne). Avec `rec`, c'est le droit sur la ligne :
+  // Grist retire une ligne dont la lecture vaut 'deny'.
+  tableAccess(tableId, input) {
+    const parts = (this.columnSets.get(tableId) || []).map(set => this._process(set, input, () => this._tableDefault(tableId, input)));
+    parts.push(this._tableDefault(tableId, input));
+    return mergeSets(parts, bits => (
+      bits.every(b => b === 'allow') ? 'allow'
+        : bits.every(b => b === 'deny') ? 'deny'
+          : bits.every(b => b === 'allow' || b === 'deny') ? 'mixedColumns' : 'mixed'
+    ));
+  }
+}
+
+// Ce que voit une personne d'une table : la table est-elle cachée, quelles colonnes le sont, quelles
+// lignes sont retirées, quelles cellules sont censurées. `columns` : [colId…] ; `rows` : [{ id, values }].
+export function viewOfTable(ruler, tableId, columns, rows, user) {
+  const base = { user };
+  const table = ruler.tableAccess(tableId, base);
+  const colState = {};
+  for (const colId of columns) colState[colId] = ruler.columnAccess(tableId, colId, base);
+  const hiddenColumns = columns.filter(c => colState[c].read === 'deny');
+  const visibleRows = [];
+  const removedRows = [];
+  const censored = {};
+  for (const row of rows) {
+    const input = { user, rec: row.view, newRec: row.view };
+    const access = ruler.tableAccess(tableId, input);
+    if (access.read === 'deny') { removedRows.push(row.id); continue; }
+    visibleRows.push(row.id);
+    if (access.read !== 'allow') {
+      const cells = columns.filter(c => !hiddenColumns.includes(c) && ruler.columnAccess(tableId, c, input).read === 'deny');
+      if (cells.length) censored[row.id] = cells;
+    }
+  }
+  return {
+    hidden: table.read === 'deny',
+    table,
+    colState,
+    hiddenColumns,
+    visibleRows,
+    removedRows,
+    censored,
+  };
+}
