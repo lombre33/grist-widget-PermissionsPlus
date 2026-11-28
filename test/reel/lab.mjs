@@ -43,3 +43,21 @@ export async function metaTable(owner, docId, table) {
   const r = await owner.post(`/api/docs/${docId}/sql`, { sql: `select * from ${table}` });
   return (r.json?.records || []).map(x => x.fields);
 }
+
+// Une page de vue avec un widget personnalisé (adresse `url`, accès complet), sur la table `tableId`.
+export async function addWidgetPage(owner, docId, tableId, url) {
+  const tablesRows = (await owner.get(`/api/docs/${docId}/tables/_grist_Tables/data`)).json;
+  const tableRef = tablesRows.id[tablesRows.tableId.indexOf(tableId)];
+  const r = await apply(owner, docId, [['CreateViewSection', tableRef, 0, 'custom', null, null]]);
+  const { viewRef, sectionRef } = r.json.retValues[0];
+  await apply(owner, docId, [['AddRecord', '_grist_Pages', null, { viewRef, indentation: 0, pagePos: 99 }]]);
+  const customView = JSON.stringify({ mode: 'url', url, access: 'full', pluginId: '', sectionId: '', renderAfterReady: false });
+  await apply(owner, docId, [['UpdateRecord', '_grist_Views_section', sectionRef, { options: JSON.stringify({ customView }) }]]);
+  return { viewRef, sectionRef };
+}
+
+// Ouvre Grist dans le navigateur de test, connecté comme `email`.
+export async function loginCookies(email) {
+  const login = await call('GET', `/test/login?username=${encodeURIComponent(email)}&name=${encodeURIComponent(email.split('@')[0])}`);
+  return (login.res.headers.getSetCookie?.() || []).map(c => c.split(';')[0]);
+}

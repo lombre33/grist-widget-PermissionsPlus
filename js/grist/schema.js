@@ -20,7 +20,7 @@ export function buildSchema(meta) {
     if (!table || HIDDEN_COLUMN.test(c.colId)) continue;
     table.columns.push({
       id: c.id, colId: c.colId, label: c.label || c.colId, type: c.type || 'Text', isFormula: Boolean(c.isFormula && c.formula),
-      choices: choicesOf(c.widgetOptions),
+      choices: choicesOf(c.widgetOptions), widgetOptions: c.widgetOptions || '',
     });
   }
   const viewById = new Map(meta.views.map(v => [v.id, v]));
@@ -81,7 +81,7 @@ export function groupsOf(column, rowsOf) {
   const fallback = rows.length ? Object.keys(rows[0]).find(k => k !== 'id' && typeof rows[0][k] === 'string') : null;
   const pick = labelCol || fallback;
   return {
-    type: isList ? 'RefList' : 'Ref', target,
+    type: isList ? 'RefList' : 'Ref', target, labelCol: pick || 'Nom',
     groups: rows.map(r => ({ value: r.id, label: pick && r[pick] ? String(r[pick]) : `#${r.id}` })),
   };
 }

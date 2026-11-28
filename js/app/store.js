@@ -18,7 +18,7 @@ export function createStore(port) {
   const state = {
     loaded: false, schema: null, rules: { resources: [], rules: [] }, model: null, link: null, groupsColId: null,
     rows: new Map(), draft: emptyDraft(), persona: { kind: 'owner', role: 'editors' }, detail: 'tables', ghost: true,
-    problems: [], notice: null, busy: false,
+    problems: [], notice: null, busy: false, tab: 'draft', lastAudience: null,
   };
   const listeners = new Set();
   const emit = () => listeners.forEach(fn => fn(state));
@@ -35,22 +35,28 @@ export function createStore(port) {
     state.problems = missingEntities(state.model, state.schema);
     state.rows = new Map();
     await storage.refresh();
-    if (state.link && state.schema.tables.has(state.link.tableId)) await loadRows(state.link.tableId);
-    for (const col of referencedGroupTables()) await loadRows(col);
+    await loadLinked();
+    if (state.detail === 'data') await loadAllRows();
     state.groupsColId = state.groupsColId || (await port.getOption('groupsColId')) || null;
     state.loaded = true;
     emit();
   }
 
-  const referencedGroupTables = () => {
-    const table = state.link && state.schema.tables.get(state.link.tableId);
-    return groupColumnCandidates(table, state.schema).filter(c => c.type.includes(':')).map(c => c.type.split(':')[1]).filter(t => state.schema.tables.has(t));
-  };
+  // Les lignes de la table des personnes et des tables de groupes qu'elle désigne.
+  async function loadLinked() {
+    const l = link();
+    const table = l && state.schema.tables.get(l.tableId);
+    if (!table) return;
+    await loadRows(l.tableId);
+    const targets = groupColumnCandidates(table, state.schema).filter(c => c.type.includes(':')).map(c => c.type.split(':')[1]);
+    for (const t of targets.filter(x => state.schema.tables.has(x))) await loadRows(t);
+  }
 
   async function loadRows(tableId) {
     if (!state.rows.has(tableId)) state.rows.set(tableId, (await port.fetchRows(tableId)).slice(0, ROW_LIMIT));
     return state.rows.get(tableId);
   }
+  async function loadAllRows() { for (const t of state.schema.tables.keys()) await loadRows(t); }
   const rowsOf = tableId => state.rows.get(tableId) || [];
   const link = () => (state.draft.link || state.link);
 
@@ -61,10 +67,11 @@ export function createStore(port) {
     const table = state.schema.tables.get(l.tableId);
     const candidates = groupColumnCandidates(table, state.schema);
     const column = candidates.find(c => c.colId === state.groupsColId) || candidates[0] || null;
-    const { type, groups } = groupsOf(column, rowsOf);
+    const { type, groups, labelCol, target } = groupsOf(column, rowsOf);
     return {
       attrName: l.attrName, tableId: l.tableId, lookupColId: l.lookupColId, groupsColId: column ? column.colId : null, groupsType: type,
-      groups, candidates, rows: rowsOf(l.tableId).map(r => ({ id: r.id, values: r })),
+      groups, groupLabelCol: labelCol, groupTable: target, column, candidates, hasName: Boolean(table && table.columns.some(c => c.colId === 'Nom')),
+      rows: rowsOf(l.tableId).map(r => ({ id: r.id, values: r })),
     };
   }
 
@@ -109,15 +116,16 @@ export function createStore(port) {
   };
 
   return {
-    state, storage, load, loadRows, rowsOf, people, userOf, simulate, pending, effectiveModel,
+    state, storage, load, loadRows, loadAllRows, rowsOf, people, userOf, simulate, pending, effectiveModel,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emit,
     set(patch) { Object.assign(state, patch); emit(); },
+    async setDetail(detail) { state.detail = detail; if (detail === 'data') await loadAllRows(); emit(); },
     addChoice(choice) { state.draft.choices.push({ ...choice, id: choice.id || newChoiceId() }); emit(); },
     removeChoice(id) { state.draft.choices = state.draft.choices.filter(c => c.id !== id); emit(); },
     removeExisting(ruleId) { if (!state.draft.removed.includes(ruleId)) state.draft.removed.push(ruleId); emit(); },
     keepExisting(ruleId) { state.draft.removed = state.draft.removed.filter(id => id !== ruleId); emit(); },
-    async setLink(l) { state.draft.link = l; if (l) await loadRows(l.tableId); emit(); },
+    async setLink(l) { state.draft.link = l; await loadLinked(); emit(); },
     discard() { state.draft = emptyDraft(); emit(); },
     isDirty() { return Boolean(state.draft.choices.length || state.draft.removed.length || state.draft.link || state.draft.restore); },
     MEMO_PREFIX,

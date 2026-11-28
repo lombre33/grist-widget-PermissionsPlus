@@ -67,6 +67,33 @@
         "test/reel/store.test.mjs",
         "test/reel/regles.test.mjs"
       ]
+    },
+    "personnes": {
+      "titre": "Assistant des personnes et des groupes",
+      "code": [
+        "js/app/people-setup.js",
+        "js/ui/people-tab.js"
+      ],
+      "essais": [
+        "test/reel/personnes.test.mjs"
+      ]
+    },
+    "interface": {
+      "titre": "Interface : barre, aperçu, formulaires, panneau, démarrage",
+      "code": [
+        "js/main.js",
+        "js/app/persist.js",
+        "js/ui/bar.js",
+        "js/ui/preview.js",
+        "js/ui/panel.js",
+        "js/ui/choice-form.js",
+        "js/ui/audience.js",
+        "js/ui/window.js",
+        "js/ui/storage-tab.js"
+      ],
+      "essais": [
+        "test/navigateur.test.mjs"
+      ]
     }
   }
 }

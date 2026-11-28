@@ -61,3 +61,16 @@ export function combineConditions(group, attrName) {
   if (parts.length === 1) return parts[0];
   return parts.map(p => `(${p})`).join(group.join === 'or' ? ' or ' : ' and ');
 }
+
+// Une condition dite avec des mots : « Statut est égal à « Secret » ».
+const OP_TEXT = {
+  eq: 'est égal à', ne: 'est différent de', contains: 'contient', notcontains: 'ne contient pas', gt: 'est supérieur à', lt: 'est inférieur à',
+  empty: 'est vide', filled: 'est rempli', true: 'est coché', false: 'n\'est pas coché', mine: 'est l\'adresse de la personne connectée',
+  mineRef: 'désigne la personne connectée',
+};
+export const operatorLabel = op => OP_TEXT[op] || op;
+export const needsValue = op => ['eq', 'ne', 'contains', 'notcontains', 'gt', 'lt'].includes(op);
+export function conditionSentence(cond, colLabel) {
+  const value = needsValue(cond.op) ? ` « ${cond.value} »` : '';
+  return `${colLabel || cond.colId} ${operatorLabel(cond.op)}${value}`;
+}

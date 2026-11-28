@@ -98,3 +98,26 @@ function friendlyError(e) {
   const found = /"error":"([^"]+)"/.exec(text);
   return (found ? found[1] : text).replace(/\s+/g, ' ').slice(0, 400);
 }
+
+// Enregistre un modèle (ou une sauvegarde) dans la table du widget, qu'il faut parfois créer et protéger : le tout en un lot.
+export async function saveItem(store, port, { type, name, content }) {
+  const { state, storage } = store;
+  const actions = [];
+  if (!storage.exists) actions.push(['AddTable', STORAGE_TABLE, [{ id: 'Type', type: 'Text' }, { id: 'Nom', type: 'Text' }, { id: 'Date', type: 'Text' }, { id: 'Contenu', type: 'Text' }]]);
+  actions.push(['AddRecord', STORAGE_TABLE, null, { Type: type, Nom: name, Date: new Date().toISOString(), Contenu: JSON.stringify(content) }]);
+  if (!storage.isProtected) actions.push(...diffActions(state.rules, storage.withProtection(state.model)));
+  await port.apply(actions);
+}
+
+// Les choix d'un modèle qu'on peut rejouer ici : ceux dont la table et la colonne existent encore.
+export function usableChoices(state, choices) {
+  const keep = [];
+  const skipped = [];
+  for (const c of choices) {
+    const table = state.schema.tables.get(c.tableId);
+    const okTable = Boolean(table);
+    const okCol = c.scope !== 'column' || (okTable && table.columns.some(col => col.colId === c.colId));
+    (okTable && okCol ? keep : skipped).push(c);
+  }
+  return { keep, skipped };
+}
