@@ -1,0 +1,9 @@
+{
+  "name": "grist-widget-permissionsplus",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Widget Grist Factory : concevoir les règles d'accès avancées par des clics, avec simulation « voir en tant que ».",
+  "license": "GPL-3.0-only",
+  "scripts": { "test": "node outils/essais.mjs", "test:changes": "node outils/essais.mjs --changes" }
+}

@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseFormula } from '../js/acl/formula-parse.js';
+import { readModel } from '../js/acl/model.js';
+import { Ruler, viewOfTable } from '../js/acl/ruler.js';
+import { RowView } from '../js/acl/formula-eval.js';
+import { applyDraft } from '../js/acl/draft.js';
+import { diffActions } from '../js/acl/diff.js';
+
+const user = (o = {}) => ({ Access: 'editors', Email: 'a@x.fr', IsLoggedIn: true, ...o });
+
+test('formules : arbre identique à Grist', () => {
+  assert.deepEqual(parseFormula('user.Access == OWNER'), ['Eq', ['Attr', ['Name', 'user'], 'Access'], ['Name', 'OWNER']]);
+  assert.deepEqual(parseFormula('$a in [1, "b"]'), ['In', ['Attr', ['Name', 'rec'], 'a'], ['List', ['Const', 1], ['Const', 'b']]]);
+  assert.deepEqual(parseFormula('not user.IsLoggedIn'), ['Not', ['Attr', ['Name', 'user'], 'IsLoggedIn']]);
+  assert.deepEqual(parseFormula('x is None'), ['Is', ['Name', 'x'], ['Const', null]]);
+  assert.equal(parseFormula(''), null);
+  assert.throws(() => parseFormula('a == == b'));
+});
+
+test('règles par défaut de Grist', () => {
+  const r = new Ruler(readModel([], []));
+  assert.equal(r.tableAccess('T', { user: user({ Access: 'viewers' }) }).read, 'allow');
+  assert.equal(r.tableAccess('T', { user: user({ Access: 'viewers' }) }).update, 'deny');
+  assert.equal(r.tableAccess('T', { user: user({ Access: 'editors' }) }).update, 'allow');
+  assert.equal(r.tableAccess('T', { user: user({ Access: null }) }).read, 'deny');
+});
+
+test('masquer une colonne à un groupe, puis le diff', () => {
+  const people = { attrName: 'Personne', lookupColId: 'Email', groupsColId: 'Groupes', groupsType: 'ChoiceList' };
+  const model = readModel([], []);
+  const draft = { removed: [], choices: [{ id: 'c1', effect: 'hide', scope: 'column', tableId: 'T', colId: 'Salaire', audience: { kind: 'group', value: 'Stagiaires' } }] };
+  const next = applyDraft(model, draft, { people, memoOf: () => 'test' });
+  const ruler = new Ruler(next);
+  const rows = [{ id: 1, view: new RowView({ Nom: 'x', Salaire: 1 }) }];
+  const intern = user({ Personne: new RowView({ Groupes: ['L', 'Stagiaires'] }) });
+  const other = user({ Personne: new RowView({ Groupes: ['L', 'RH'] }) });
+  assert.deepEqual(viewOfTable(ruler, 'T', ['Nom', 'Salaire'], rows, intern).hiddenColumns, ['Salaire']);
+  assert.deepEqual(viewOfTable(ruler, 'T', ['Nom', 'Salaire'], rows, other).hiddenColumns, []);
+  const actions = diffActions({ resources: [], rules: [] }, next);
+  assert.equal(actions[0][0], 'BulkAddRecord');
+  assert.equal(actions.at(-1)[2].length, 1);
+});
+
+test('masquer des lignes par condition', () => {
+  const model = applyDraft(readModel([], []), { removed: [], choices: [{ id: 'c', effect: 'hide', scope: 'rows', tableId: 'T', condition: '$Statut == "Secret"', audience: { kind: 'anon' } }] }, { people: null });
+  const ruler = new Ruler(model);
+  const rows = [{ id: 1, view: new RowView({ Statut: 'Secret' }) }, { id: 2, view: new RowView({ Statut: 'Ok' }) }];
+  const v = viewOfTable(ruler, 'T', ['Statut'], rows, user({ IsLoggedIn: false, Access: 'viewers' }));
+  assert.deepEqual(v.visibleRows, [2]);
+});

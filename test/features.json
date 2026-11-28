@@ -1,0 +1,39 @@
+{
+  "_lisez-moi": "Référentiel des tests : chaque fonction du widget, les fichiers qui la portent et les essais qui la couvrent. `node outils/essais.mjs --changes` relance les essais des fonctions touchées par les fichiers modifiés ; `--feature <id>` en relance une ; sans option, tout. Toute fonction nouvelle ajoute sa ligne ici dans le même commit (outils/essais.mjs refuse un fichier de js/ qu'aucune ligne ne nomme). Les essais de test/reel/ tournent dans un vrai Grist (GRIST_URL, Grist lancé avec GRIST_TEST_LOGIN=1, GRIST_IN_SERVICE=true) : sans GRIST_URL ils sont sautés, et le résumé le dit.",
+  "features": {
+    "lecture-formules": {
+      "titre": "Lire et évaluer une formule de règle comme Grist",
+      "code": [
+        "js/acl/formula-parse.js",
+        "js/acl/formula-eval.js"
+      ],
+      "essais": [
+        "test/engine.test.mjs"
+      ]
+    },
+    "simulation": {
+      "titre": "Simuler ce que voit une personne (table, colonnes, lignes)",
+      "code": [
+        "js/acl/permissions.js",
+        "js/acl/ruler.js",
+        "js/acl/people.js"
+      ],
+      "essais": [
+        "test/engine.test.mjs",
+        "test/reel/regles.test.mjs"
+      ]
+    },
+    "brouillon": {
+      "titre": "Traduire les choix en règles Grist et en actions",
+      "code": [
+        "js/acl/model.js",
+        "js/acl/draft.js",
+        "js/acl/diff.js"
+      ],
+      "essais": [
+        "test/engine.test.mjs",
+        "test/reel/regles.test.mjs"
+      ]
+    }
+  }
+}
