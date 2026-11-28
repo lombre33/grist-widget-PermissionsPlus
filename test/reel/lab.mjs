@@ -61,3 +61,6 @@ export async function loginCookies(email) {
   const login = await call('GET', `/test/login?username=${encodeURIComponent(email)}&name=${encodeURIComponent(email.split('@')[0])}`);
   return (login.res.headers.getSetCookie?.() || []).map(c => c.split(';')[0]);
 }
+
+export const patchRecords = (who, docId, table, records) => who.patch(`/api/docs/${docId}/tables/${table}/records`, { records });
+export const addRecords = (who, docId, table, records) => who.post(`/api/docs/${docId}/tables/${table}/records`, { records });

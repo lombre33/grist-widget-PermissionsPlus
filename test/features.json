@@ -33,7 +33,9 @@
       ],
       "essais": [
         "test/engine.test.mjs",
-        "test/reel/regles.test.mjs"
+        "test/reel/regles.test.mjs",
+        "test/reel/publics.test.mjs",
+        "test/reel/existantes.test.mjs"
       ]
     },
     "condition": {
@@ -66,7 +68,8 @@
       ],
       "essais": [
         "test/reel/store.test.mjs",
-        "test/reel/regles.test.mjs"
+        "test/reel/regles.test.mjs",
+        "test/reel/existantes.test.mjs"
       ]
     },
     "personnes": {
@@ -76,7 +79,8 @@
         "js/ui/people-tab.js"
       ],
       "essais": [
-        "test/reel/personnes.test.mjs"
+        "test/reel/personnes.test.mjs",
+        "test/reel/publics.test.mjs"
       ]
     },
     "interface": {
