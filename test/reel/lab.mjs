@@ -24,7 +24,7 @@ export async function person(email) {
   return { email, key: api, get: (p) => call('GET', p, { key: api }), post: (p, b) => call('POST', p, { key: api, body: b }), patch: (p, b) => call('PATCH', p, { key: api, body: b }) };
 }
 
-export const anonymous = { get: (p) => call('GET', p), email: null };
+export const anonymous = { get: (p) => call('GET', p), post: (p, b) => call('POST', p, { body: b }), patch: (p, b) => call('PATCH', p, { body: b }), email: null };
 
 export async function newDoc(owner, name) {
   const orgs = (await owner.get('/api/orgs')).json;

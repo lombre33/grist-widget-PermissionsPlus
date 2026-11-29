@@ -64,7 +64,9 @@ function pageEntry(store, sim, row, current) {
   const toggle = hasChildren
     ? h('button', { type: 'button', class: 'pchev', 'aria-expanded': String(!row.collapsed), 'aria-label': `${row.collapsed ? 'Déplier' : 'Replier'} les pages de « ${page.name} »`, dataset: { fold: page.viewId }, on: { click: () => store.toggleFold(page.viewId) } }, icon('chevron', { size: 12 }))
     : h('span', { class: 'pchev ph' });
-  return h('li', { class: `pg d${depth}`, dataset: { depth } },
+  // Clic droit sur la ligne de la page (nom, icône, ligne) : la barre des droits de la première table de la page s'ouvre à la souris (float.js lit `data-ctx`).
+  const ctx = tableIds.length ? keyOf.nav(tableIds[0], page.viewId) : null;
+  return h('li', { class: `pg d${depth}`, dataset: ctx ? { depth, ctx } : { depth } },
     h('div', { class: `prow ${current ? 'is-current' : ''}` }, toggle,
       h('button', { type: 'button', class: `gp ${current ? 'is-current' : ''}`, 'aria-current': current ? 'page' : null, dataset: { page: page.viewId }, title: page.name || 'Sans titre', on: { click: () => store.select({ kind: 'page', viewId: page.viewId }) } },
         icon(pageGlyph(page), { size: 16 }), h('span', { class: 'nm' }, page.name || 'Sans titre')),

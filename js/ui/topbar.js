@@ -1,7 +1,7 @@
 // La barre du haut : « voir en tant que » en pastilles (les rôles de Grist, puis les groupes), le bouton « Types d'utilisateurs », ce que le faux
 // Grist montre (colonnes, données), puis le guide en trois étapes.
 import { h } from '../../kit/js/dom.js';
-import { personaChips, samePersona, toneOf } from '../app/persona.js';
+import { personaChips, publicLabel, samePersona, toneOf } from '../app/persona.js';
 import { levelLabel } from './stage.js';
 import { icon } from './icons.js';
 import { structureButton } from './structure-panel.js';
@@ -24,16 +24,21 @@ const check = (id, label, checked, onChange, title, extra) => h('label', { class
 
 export function renderTopbar(store) {
   const { state } = store;
-  const chips = personaChips(store.people(), state.types, state.persona, state.groupRole);
+  const chips = personaChips(store.people(), state.types, state.persona, state.groupRole, state.publicAccess);
   const nodes = [];
+  // Les connectés se disent en deux familles, seulement si une table des personnes est reliée : absents de la table, puis présents (un groupe, une personne).
   chips.forEach((c, i) => {
-    if (i && c.kind === 'group' && chips[i - 1].kind !== 'group') nodes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }));
+    const before = i ? chips[i - 1].kind : null;
+    if (c.kind === 'outsider') nodes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }), h('span', { class: 'cap' }, 'Connectés :'));
+    if (c.kind === 'group' && before !== 'group') nodes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }), h('span', { class: 'cap' }, before === 'outsider' ? 'présents dans la table :' : 'Connectés, présents dans la table :'));
     nodes.push(chip(store, c));
   });
+  const open = state.publicAccess !== 'none';
   return h('header', { class: 'top' },
     h('div', { class: 'brand' }, 'Permissions', h('b', {}, '+')),
     h('span', { class: 'lbl', id: 'pp-who' }, 'Voir en tant que'),
     h('div', { class: 'who', role: 'radiogroup', 'aria-labelledby': 'pp-who' }, ...nodes,
+      h('button', { type: 'button', class: `pubpill ${open ? 'is-open' : ''}`, id: 'pp-public', title: open ? 'Le document est public : des visiteurs sans compte peuvent l\'ouvrir. Un widget ne peut pas lire ce réglage du serveur, il est dit ici.' : 'Le document n\'est pas public : aucun visiteur sans compte. Un widget ne peut pas lire ce réglage du serveur : cliquez pour le dire.', on: { click: () => store.set({ usersOpen: true }) } }, icon(open ? 'eye' : 'lock', { size: 13 }), `Partage : ${publicLabel(state.publicAccess).toLowerCase()}`, state.publicSource === 'lu' ? h('small', {}, 'lu dans Grist') : null),
       h('button', { type: 'button', class: 'mg', id: 'pp-users', 'aria-expanded': String(state.usersOpen), on: { click: () => store.set({ usersOpen: !state.usersOpen }) } }, icon('sliders', { size: 14 }), 'Types d\'utilisateurs')),
     h('div', { class: 'show', role: 'group', 'aria-label': 'Ce que le faux Grist montre' }, h('span', { class: 'lbl' }, 'Afficher'),
       check('pp-cols', 'Colonnes', state.detail !== 'tables', on => store.setDetail(on ? 'columns' : 'tables'), 'Montrer les colonnes de chaque table'),
@@ -43,7 +48,7 @@ export function renderTopbar(store) {
 
 export function renderGuide(store, actions) {
   const { state } = store;
-  const chips = personaChips(store.people(), state.types, state.persona, state.groupRole);
+  const chips = personaChips(store.people(), state.types, state.persona, state.groupRole, state.publicAccess);
   const mine = chips.find(c => samePersona(c.persona, state.persona));
   const dirty = store.isDirty();
   const step = (n, done, now, children) => h('span', { class: `step ${done ? 'done' : now ? 'now' : ''}` }, h('b', {}, done ? icon('check', { size: 12 }) : String(n)), h('span', {}, children));

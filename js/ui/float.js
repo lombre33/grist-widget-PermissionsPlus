@@ -119,12 +119,13 @@ export function createFloat(store, root) {
     if (target) setHover(target.dataset.fk); else if (hover) leave();
   });
   root.addEventListener('mouseleave', leave);
-  // Clic droit sur un nom de table, un en-tête de colonne, un numéro de ligne, une case ou la pastille d'une table : la barre des droits s'ouvre à la souris,
-  // sur cet objet (ailleurs dans une table : sur la table). Le menu du navigateur n'apparaît pas ; Échap ou un clic ailleurs referme.
+  // Clic droit sur un nom de table, un en-tête de colonne, un numéro de ligne, une case, la mention d'une table ou le nom d'une page du volet de gauche : la barre des droits
+  // s'ouvre à la souris, sur cet objet (pour une page : sa première table ; ailleurs dans une table : sur la table). Le menu du navigateur n'apparaît pas ; Échap ou un clic ailleurs referme.
   root.addEventListener('contextmenu', e => {
     const t = e.target.closest && e.target.closest('[data-fk]');
-    const sect = !t && e.target.closest && e.target.closest('.wg[data-table]');
-    const key = t ? t.dataset.fk : sect ? keyOf.table(sect.dataset.table) : null;
+    const page = !t && e.target.closest && e.target.closest('.gnav [data-ctx]'); // une page du volet de gauche : les droits de sa première table
+    const sect = !t && !page && e.target.closest && e.target.closest('.wg[data-table]');
+    const key = t ? t.dataset.fk : page ? page.dataset.ctx : sect ? keyOf.table(sect.dataset.table) : null;
     if (!key) return;
     e.preventDefault();
     clearTimeout(timer);

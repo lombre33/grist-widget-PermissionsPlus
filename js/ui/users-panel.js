@@ -4,7 +4,7 @@
 import { h } from '../../kit/js/dom.js';
 import { Dialogs } from '../../kit/js/dialogs.js';
 import { addGroupActions, addPersonActions, createPeopleActions, groupsOfCell, linkFor, setGroupsActions } from '../app/people-setup.js';
-import { OTHER_CHIPS, ROLE_CHIPS, personaChips, samePersona } from '../app/persona.js';
+import { OTHER_CHIPS, PUBLIC_ACCESS, ROLE_CHIPS, personaChips, samePersona } from '../app/persona.js';
 import { openWindow } from './window.js';
 
 const SUGGESTIONS = ['Équipe', 'Direction', 'Invités'];
@@ -12,14 +12,14 @@ const btn = (label, onClick, cls = 'btn', extra = {}) => h('button', { type: 'bu
 const realTables = state => [...state.schema.tables.values()].filter(t => !t.summary && !t.tableId.startsWith('PermissionsPlus'));
 
 // ---- 1. Les types à montrer dans la barre.
-function typesColumn(store) {
+function typesColumn(store, actions) {
   const { state } = store;
   const people = store.people();
   const toggle = (chip, on) => {
     const types = { ...state.types, [chip.id]: on };
     const patch = { types };
     if (!on && samePersona(state.persona, chip.persona)) {
-      const left = personaChips(people, types, null, state.groupRole)[0];
+      const left = personaChips(people, types, null, state.groupRole, state.publicAccess)[0];
       if (left) patch.persona = { ...left.persona };
     }
     store.set(patch);
@@ -33,8 +33,16 @@ function typesColumn(store) {
       h('option', { value: '' }, 'Choisir…'), ...people.rows.map(r => h('option', { value: String(r.id), selected: state.persona.kind === 'person' && state.persona.personId === r.id }, String(r.values[people.lookupColId] || `#${r.id}`))))) : null;
   return h('div', {},
     h('h4', {}, '1. Rôles Grist'),
-    ROLE_CHIPS.map(box),
+    ROLE_CHIPS.filter(c => c.id !== 'anon').map(box),
     h('p', { class: 'muted' }, 'Proposés par défaut : Grist les reconnaît tout seul.'),
+    // Le partage public : un widget ne peut pas le lire (il est dans les réglages du serveur, pas dans le document). On le dit ici ; il décide si des visiteurs sans compte existent.
+    h('h4', {}, 'Partage public du document'),
+    ...Object.entries(PUBLIC_ACCESS).map(([value, title]) => h('label', { class: 'rd' }, h('input', { type: 'radio', name: 'pp-public', checked: state.publicAccess === value, dataset: { public: value }, on: { change: () => store.setPublicAccess(value) } }),
+      h('span', {}, h('b', {}, title), h('small', {}, value === 'none' ? 'Seules les personnes invitées ouvrent le document : aucun visiteur sans compte.' : value === 'viewers' ? 'Toute personne qui a le lien le lit sans compte : la pastille « Visiteurs » apparaît, en lecture seule.' : 'Toute personne qui a le lien le modifie sans compte : la pastille « Visiteurs » apparaît, avec les droits d\'un éditeur.')))),
+    h('p', { class: 'muted', id: 'pp-public-note' }, state.publicNote || (state.publicSource === 'lu'
+      ? 'Lu dans Grist, comme le verrait un visiteur sans compte (une requête sans compte ni cookie vers votre serveur Grist, sans donnée du document).'
+      : 'Le widget n\'a pas pu le lire : dites-le ici (dans Grist, bouton « Partager », « Accès public »).')),
+    btn('Relire depuis Grist', () => actions.readSharing(), 'btn', { id: 'pp-public-read', title: 'Une requête sans compte ni cookie vers votre serveur Grist : elle dit seulement si le document est public, et à quel niveau.' }),
     h('h4', {}, 'Autres types'),
     OTHER_CHIPS.filter(c => !c.needsPeople || people).map(box),
     h('label', { class: 'sel' }, 'Les membres d\'un groupe ou une personne sont simulés comme',
@@ -152,5 +160,5 @@ async function addPerson(actions, ppl) {
 export function renderUsersPanel(store, actions) {
   return h('section', { class: 'up', 'aria-label': 'Types d\'utilisateurs' },
     h('div', { class: 'uph' }, h('h3', {}, 'Types d\'utilisateurs : qui sont-ils dans ce document ?'), btn('Fermer', () => store.set({ usersOpen: false }), 'lk')),
-    h('div', { class: 'ucols' }, typesColumn(store), sourceColumn(store, actions), groupsColumn(store, actions)));
+    h('div', { class: 'ucols' }, typesColumn(store, actions), sourceColumn(store, actions), groupsColumn(store, actions)));
 }
