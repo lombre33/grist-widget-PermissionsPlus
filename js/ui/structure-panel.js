@@ -32,7 +32,7 @@ export function renderStructurePanel(store) {
     h('p', { class: 'sstate' }, 'Dans le document aujourd\'hui : ', h('b', {}, `structure ${structureLabel(saved)}`),
       changed ? [' · après « Valider » : ', h('b', {}, `structure ${structureLabel(next)}`)] : null),
     h('ul', { class: 'snotes' }, notes.map(n => h('li', { class: `fnote ${n.kind}` }, n.text))),
-    h('p', { class: 'shelp' }, 'Pourquoi cela compte : ', helpLink('les pièges des permissions avancées (tutoriel)', 'permissions.html#pieges')),
+    h('p', { class: 'shelp' }, helpLink('Pourquoi cela compte : les pièges des permissions avancées', 'permissions.html#pieges')),
     h('div', { class: 'sact' },
       h('button', { type: 'button', class: 'btn', id: 'pp-structure-toggle', on: { click: () => store.setStructureLock(lock) } }, icon('lock', { size: 14 }),
         lock ? 'Réserver la structure aux propriétaires' : 'Rouvrir la structure aux éditeurs'),
