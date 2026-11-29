@@ -44,14 +44,14 @@ export async function metaTable(owner, docId, table) {
   return (r.json?.records || []).map(x => x.fields);
 }
 
-// Une page de vue avec un widget personnalisé (adresse `url`, accès complet), sur la table `tableId`.
-export async function addWidgetPage(owner, docId, tableId, url) {
+// Une page de vue avec un widget personnalisé (adresse `url`, accès `access` : 'full' par défaut), sur la table `tableId`.
+export async function addWidgetPage(owner, docId, tableId, url, access = 'full') {
   const tablesRows = (await owner.get(`/api/docs/${docId}/tables/_grist_Tables/data`)).json;
   const tableRef = tablesRows.id[tablesRows.tableId.indexOf(tableId)];
   const r = await apply(owner, docId, [['CreateViewSection', tableRef, 0, 'custom', null, null]]);
   const { viewRef, sectionRef } = r.json.retValues[0];
   await apply(owner, docId, [['AddRecord', '_grist_Pages', null, { viewRef, indentation: 0, pagePos: 99 }]]);
-  const customView = JSON.stringify({ mode: 'url', url, access: 'full', pluginId: '', sectionId: '', renderAfterReady: false });
+  const customView = JSON.stringify({ mode: 'url', url, access, pluginId: '', sectionId: '', renderAfterReady: false });
   await apply(owner, docId, [['UpdateRecord', '_grist_Views_section', sectionRef, { options: JSON.stringify({ customView }) }]]);
   return { viewRef, sectionRef };
 }

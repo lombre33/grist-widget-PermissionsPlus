@@ -1,54 +1,83 @@
-// Le volet de gauche du faux Grist, tel que le type d'utilisateur regardé le voit : ses pages, ses tables (survoler un nom ouvre la même barre
-// d'icônes que sur la table elle-même), puis, en rouge, les tables qui lui sont cachées, qu'un clic rétablit.
+// Le volet de gauche du faux Grist, tel que Grist le montre au type d'utilisateur regardé : l'arbre de ses pages (une page imbriquée est sous sa page
+// parente, qu'on peut replier), puis « Données source ». Chaque page porte, sous son nom, la ou les tables qu'elle montre : cette pastille de table
+// est la poignée des droits de la table (survol : la même barre d'icônes que sur la table elle-même ; clic : on va à la page et la barre reste ouverte).
+// En rouge, en pointillés, hors de Grist : les tables cachées à ce type d'utilisateur, qu'un clic rétablit.
 import { h } from '../../kit/js/dom.js';
 import { keyOf } from './float.js';
 import { icon } from './icons.js';
 import { pagesOf } from './pages-view.js';
 
-export const isPageHidden = (page, sim) => page.widgets.every(w => sim.tables.get(w.tableId) && sim.tables.get(w.tableId).hidden);
+// Une page n'existe pas pour ce type d'utilisateur quand toutes les tables qu'elle montre lui sont cachées (une page vide reste).
+export const isPageHidden = (page, sim) => page.widgets.length > 0 && page.widgets.every(w => sim.tables.get(w.tableId) && sim.tables.get(w.tableId).hidden);
 const FLAG_ICON = { nocreate: ['plus', 'Pas d\'ajout'], noupdate: ['pencil', 'Pas de modification'], nodelete: ['trash', 'Pas de suppression'] };
+const MAX_DEPTH = 4;
 
-// Les pages que ce type d'utilisateur voit (celles dont toutes les tables lui sont cachées n'existent pas pour lui).
+// Les pages que ce type d'utilisateur voit, à plat.
 export function visiblePages(store, sim) {
   return pagesOf(store.state.schema).filter(p => !isPageHidden(p, sim));
 }
 
-// Les tables réelles du document (pas les tables de synthèse, qu'on retrouve sous « Toutes les tables »), cachées ou non pour ce type d'utilisateur.
+// Les lignes de l'arbre : { page, depth, hasChildren, collapsed }, sans les pages cachées ni celles sous une page repliée.
+export function pageRows(store, sim) {
+  const all = pagesOf(store.state.schema);
+  const { collapsed } = store.state;
+  const visible = p => !isPageHidden(p, sim);
+  const rows = [];
+  const parents = [];
+  all.forEach((page, i) => {
+    while (parents.length && parents[parents.length - 1].indentation >= page.indentation) parents.pop();
+    const folded = parents.some(p => collapsed.has(p.viewId));
+    let hasChildren = false;
+    for (let j = i + 1; j < all.length && all[j].indentation > page.indentation; j++) if (visible(all[j])) { hasChildren = true; break; }
+    parents.push(page);
+    if (visible(page) && !folded) rows.push({ page, depth: Math.min(page.indentation, MAX_DEPTH), hasChildren, collapsed: collapsed.has(page.viewId) });
+  });
+  return rows;
+}
+
+// Les tables réelles du document (pas les tables de synthèse, qu'on retrouve sous « Données source »), cachées ou non pour ce type d'utilisateur.
 export function tablesOf(store, sim) {
   const all = [...store.state.schema.tables.values()].filter(t => !t.summary);
   return { shown: all.filter(t => !sim.tables.get(t.tableId).hidden), hidden: all.filter(t => sim.tables.get(t.tableId).hidden) };
 }
 
-const page = (label, selected, onClick, attrs = {}) => h('li', {}, h('button', { type: 'button', class: `gp ${selected ? 'is-current' : ''}`, 'aria-current': selected ? 'page' : null, on: { click: onClick }, ...attrs },
-  h('i', {}, label.slice(0, 1).toUpperCase()), h('span', { class: 'nm' }, label)));
-
-function tableEntry(store, sim, table, selected) {
-  const mine = sim.applied.get(table.tableId) || { flags: [], items: [] };
+// La pastille d'une table sous le nom d'une page : sa poignée des droits (cachée, pas d'ajout… et le nombre de règles sur colonnes ou lignes).
+function tableChip(store, sim, tableId, viewId) {
+  const mine = sim.applied.get(tableId) || { flags: [], items: [] };
   const flags = mine.flags.filter(f => FLAG_ICON[f.effect]);
-  return h('li', {}, h('button', {
-    type: 'button', class: `gp nt ${selected ? 'is-current' : ''}`, 'aria-current': selected ? 'page' : null,
-    dataset: { fk: keyOf.nav(table.tableId), table: table.tableId }, 'aria-label': `Table ${table.tableId} : régler ses droits`,
-    on: { click: () => { store.select({ kind: 'table', tableId: table.tableId }); store.set({ pin: keyOf.nav(table.tableId) }); } },
-  }, icon('table', { size: 14 }), h('span', { class: 'nm' }, table.tableId),
-  flags.map(f => h('span', { class: 'mk', title: FLAG_ICON[f.effect][1] }, icon(FLAG_ICON[f.effect][0], { slash: true, size: 12 }))),
-  mine.items.length ? h('span', { class: 'cnt', title: `${mine.items.length} règle${mine.items.length > 1 ? 's' : ''} sur des colonnes ou des lignes` }, String(mine.items.length)) : null));
+  const key = keyOf.nav(tableId, viewId);
+  return h('button', {
+    type: 'button', class: 'tchip', dataset: { fk: key, table: tableId }, 'aria-label': `Table ${tableId} : régler ses droits`,
+    on: { click: () => { store.select({ kind: 'page', viewId }); store.set({ pin: key }); } },
+  }, icon('table', { size: 12 }), h('span', { class: 'nm' }, tableId),
+  flags.map(f => h('span', { class: 'mk', title: FLAG_ICON[f.effect][1] }, icon(FLAG_ICON[f.effect][0], { slash: true, size: 11 }))),
+  mine.items.length ? h('span', { class: 'cnt', title: `${mine.items.length} règle${mine.items.length > 1 ? 's' : ''} sur des colonnes ou des lignes` }, String(mine.items.length)) : null);
+}
+
+function pageEntry(store, sim, row, current) {
+  const { page, depth, hasChildren } = row;
+  const tableIds = [...new Set(page.widgets.map(w => w.tableId).filter(id => sim.tables.get(id) && !sim.tables.get(id).hidden))];
+  const toggle = hasChildren
+    ? h('button', { type: 'button', class: 'pchev', 'aria-expanded': String(!row.collapsed), 'aria-label': `${row.collapsed ? 'Déplier' : 'Replier'} les pages de « ${page.name} »`, dataset: { fold: page.viewId }, on: { click: () => store.toggleFold(page.viewId) } }, icon('chevron', { size: 12 }))
+    : h('span', { class: 'pchev ph' });
+  return h('li', { class: `pg d${depth}`, dataset: { depth } },
+    h('div', { class: 'prow' }, toggle,
+      h('button', { type: 'button', class: `gp ${current ? 'is-current' : ''}`, 'aria-current': current ? 'page' : null, dataset: { page: page.viewId }, on: { click: () => store.select({ kind: 'page', viewId: page.viewId }) } },
+        h('i', {}, (page.name || '?').slice(0, 1).toUpperCase()), h('span', { class: 'nm' }, page.name || 'Sans titre'))),
+    tableIds.length ? h('div', { class: 'pt' }, tableIds.map(id => tableChip(store, sim, id, page.viewId))) : null);
 }
 
 export function renderNav(store, sim) {
   const { selected } = store.state;
-  const pages = visiblePages(store, sim);
-  const { shown, hidden } = tablesOf(store, sim);
-  const currentPage = selected.kind === 'page' && pages.some(p => p.viewId === selected.viewId) ? selected.viewId : null;
+  const rows = pageRows(store, sim);
+  const { hidden } = tablesOf(store, sim);
+  const currentPage = selected.kind === 'page' && rows.some(r => r.page.viewId === selected.viewId) ? selected.viewId : null;
   const restoreOf = table => (sim.applied.get(table.tableId) || { flags: [] }).flags.filter(f => f.effect === 'hide');
-  return h('nav', { class: 'gnav', 'aria-label': 'Pages et tables du document' },
-    h('h4', { class: 'gh' }, 'Pages'),
-    h('ul', { class: 'navlist' }, pages.length ? pages.map(p => page(p.name, currentPage === p.viewId, () => store.select({ kind: 'page', viewId: p.viewId }), { dataset: { page: p.viewId } }))
-      : [h('li', { class: 'none' }, 'Aucune page visible')]),
-    h('h4', { class: 'gh' }, 'Tables'),
-    h('ul', { class: 'navlist' },
-      h('li', {}, h('button', { type: 'button', class: `gp ${selected.kind === 'raw' ? 'is-current' : ''}`, dataset: { page: 'raw' }, on: { click: () => store.select({ kind: 'raw' }) } },
-        h('i', {}, '≡'), h('span', { class: 'nm' }, 'Toutes les tables'))),
-      shown.length ? shown.map(t => tableEntry(store, sim, t, selected.kind === 'table' && selected.tableId === t.tableId)) : h('li', { class: 'none' }, 'Aucune table visible')),
+  return h('nav', { class: 'gnav', 'aria-label': 'Pages du document' },
+    h('ul', { class: 'navlist tree', role: 'tree' }, rows.length ? rows.map(r => pageEntry(store, sim, r, currentPage === r.page.viewId)) : [h('li', { class: 'none' }, 'Aucune page visible')]),
+    h('h4', { class: 'gh' }, 'Outils'),
+    h('ul', { class: 'navlist' }, h('li', {}, h('button', { type: 'button', class: `gp ${selected.kind === 'raw' || selected.kind === 'table' ? 'is-current' : ''}`, dataset: { page: 'raw' }, title: 'Toutes les tables du document, comme la page « Données source » de Grist', on: { click: () => store.select({ kind: 'raw' }) } },
+      icon('database', { size: 16 }), h('span', { class: 'nm' }, 'Données source')))),
     h('h4', { class: 'gh our' }, 'Tables cachées', hidden.length ? h('span', { class: 'cnt' }, String(hidden.length)) : null),
     h('ul', { class: 'navlist' }, hidden.length ? hidden.map(t => h('li', { class: 'hid' }, h('i', {}, t.tableId.slice(0, 1).toUpperCase()), h('s', {}, t.tableId),
       restoreOf(t).length

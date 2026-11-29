@@ -10,6 +10,7 @@ const GLYPHS = {
   close: [['path', { d: 'M6 6l12 12M18 6L6 18' }]],
   table: [['rect', { x: 3, y: 4, width: 18, height: 16, rx: 2 }], ['path', { d: 'M3 10h18M9 4v16' }]],
   page: [['path', { d: 'M6 3h9l4 4v14H6z' }], ['path', { d: 'M15 3v4h4' }]],
+  database: [['ellipse', { cx: 12, cy: 6, rx: 7, ry: 3 }], ['path', { d: 'M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6' }], ['path', { d: 'M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3' }]],
   lock: [['rect', { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ['path', { d: 'M8 11V8a4 4 0 018 0v3' }]],
   undo: [['path', { d: 'M9 14L4 9l5-5' }], ['path', { d: 'M4 9h10a6 6 0 010 12h-3' }]],
   redo: [['path', { d: 'M15 14l5-5-5-5' }], ['path', { d: 'M20 9H10a6 6 0 000 12h3' }]],

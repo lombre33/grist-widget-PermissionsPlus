@@ -108,12 +108,17 @@
       ]
     },
     "pages": {
-      "titre": "Pages et vues existantes : ce que la personne en voit",
+      "titre": "Pages et vues existantes : l'arbre des pages du volet de gauche, ce que la personne voit de chaque vue, formulaires (publiés ou non, champs retirés) et widgets personnalisés (ce que Grist leur remet) tels que Grist les montre",
       "code": [
-        "js/ui/pages-view.js"
+        "js/ui/pages-view.js",
+        "js/ui/form-view.js",
+        "js/ui/widget-frame.js"
       ],
       "essais": [
-        "test/pages.test.mjs"
+        "test/pages.test.mjs",
+        "test/reel/formulaires.test.mjs",
+        "test/reel/widgets.test.mjs",
+        "test/navigateur.test.mjs"
       ]
     },
     "icones": {
@@ -126,7 +131,8 @@
       "essais": [
         "test/persona.test.mjs",
         "test/condition.test.mjs",
-        "test/reel/icones.test.mjs"
+        "test/reel/icones.test.mjs",
+        "test/reel/references.test.mjs"
       ]
     },
     "regles-vue": {

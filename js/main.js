@@ -73,7 +73,7 @@ function render() {
   restore(scrolls, focus);
   float.refresh(sim);
   // Les lignes ne se chargent que si « Données » est coché, et seulement pour les tables que le centre montre.
-  if (state.detail === 'data') store.wantRows(stageView(store, sim).tables).catch(fail);
+  if (state.detail === 'data') { const view = stageView(store, sim); store.wantRows([...view.tables, ...(view.also || [])]).catch(fail); }
   if (resumed) {
     keep('draft', { choices: state.draft.choices, removed: state.draft.removed, edits: state.draft.edits, link: state.draft.link });
     // « Données » n'est jamais retenue : à chaque ouverture, on repart sans charger les lignes (un gros document ralentirait).
@@ -166,7 +166,7 @@ async function resume() {
   if (view && view.persona && view.persona.kind) {
     const { persona, detail, selected, types, groupRole } = view;
     Object.assign(store.state, { persona, selected: selected && selected.kind ? selected : { kind: 'raw' }, types: { ...DEFAULT_TYPES, ...(types || {}) }, groupRole: groupRole === 'viewers' ? 'viewers' : 'editors' });
-    if (['columns'].includes(detail)) store.state.detail = detail;
+    if (['tables', 'columns'].includes(detail)) store.state.detail = detail;
   }
   resumed = true;
 }

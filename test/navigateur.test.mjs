@@ -40,6 +40,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
   const server = await serve(root);
   const browser = await chromium.launch();
   try {
+    await lab.addPage(owner, doc, 'Projets', 'form'); // un formulaire (« Projets (form) »), pour le voir dans le faux Grist
     const { viewRef } = await lab.addWidgetPage(owner, doc, 'Projets', `${server.url}/index.html`);
     const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
     await ctx.addCookies((await lab.loginCookies(owner.email)).map(c => { const [name, ...v] = c.split('='); return { name, value: v.join('='), url: process.env.GRIST_URL }; }));
@@ -62,7 +63,9 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     // La visite guidée d'accueil de Grist (nouvel utilisateur) couvre la page : on la ferme.
     for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
     assert.equal(await $('section.wg').count(), 3, 'Table1, Personnes et Projets sont montrées (toutes les tables, par défaut)');
-    assert.equal(await $('tbody tr').count(), 0, 'par défaut : les tables seulement, ni colonnes ni données');
+    assert.equal(await $('tbody tr.row:not(.newrow)').count(), 0, 'par défaut : les tables et leurs colonnes, sans les lignes');
+    assert.equal(await $('#pp-cols').isChecked(), true, '« Colonnes » est cochée au départ');
+    assert.ok(await $('section[data-table="Projets"] th[data-col="Nom"]').count() > 0, 'les en-têtes de colonnes sont dessinés au départ');
     assert.equal(await $('#pp-data').isChecked(), false, '« Données » est décochée au départ (charger les lignes peut ralentir)');
     assert.equal(await $('button.pc[aria-checked="true"]').getAttribute('data-persona'), 'role:editors', 'on regarde d\'abord comme un Editor');
 
@@ -110,10 +113,26 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('.gnav .gp', { hasText: 'Projets' }).first().click();
     await $('.pagetitle', { hasText: 'Projets' }).waitFor();
     await eventually(() => $('section[data-table="Projets"] th[data-col="Salaire"]').count(), 0, 'la page ne montre pas Salaire non plus');
-    await $('.gnav .gp', { hasText: 'Toutes les tables' }).click();
+    await $('.gnav .gp', { hasText: 'Données source' }).click();
     await $('section[data-table="Projets"]').waitFor();
-    await $('button.nt[data-table="Interne"], button.nt[data-table="Projets"]').first().hover();
+    await $('.gnav .tchip[data-table="Projets"]').first().hover();
     await frame().locator('#pp-float .fb[data-effect="nocreate"]').waitFor();
+    // Un formulaire s'affiche comme dans Grist, sans la colonne que ce groupe ne voit pas, avec ce que ses droits changent à l'envoi.
+    await $('.gnav .gp', { hasText: 'Projets (form)' }).click();
+    await $('.fcard').waitFor();
+    assert.equal(await $('.fcard .ffield[data-col="Nom"]').count(), 1, 'le champ Nom est dans le formulaire');
+    assert.equal(await $('.fcard .ffield[data-col="Salaire"]').count(), 0, 'la colonne cachée à ce groupe n\'est plus un champ du formulaire');
+    assert.match(await $('.fwrap .fnote.good').innerText(), /peut ajouter des lignes/);
+    assert.match(await $('.fwrap .fnote.warn').innerText(), /Champs retirés.*Salaire/);
+    await $('.gnav .gp', { hasText: 'Données source' }).click();
+    await $('section[data-table="Projets"]').waitFor();
+
+    // Le clic droit sur un objet ouvre la même barre d'icônes, à la souris ; Échap la referme.
+    await $('section[data-table="Projets"] th[data-col="Nom"]').click({ button: 'right' });
+    await frame().locator('#pp-float .fb[data-effect="noupdate"]').waitFor();
+    assert.equal(await frame().locator('#pp-float .fb[data-effect="noupdate"]').getAttribute('data-key'), 'fb|column|Projets|Nom|noupdate', 'le clic droit vise la colonne cliquée');
+    await page.keyboard.press('Escape');
+    await frame().locator('#pp-float').waitFor({ state: 'hidden' });
 
     // 5. Un clic sur une cellule : toutes les lignes dont le statut est « Secret » (la barre dit combien), puis « Cacher ».
     await $('section[data-table="Projets"] td.cell', { hasText: 'Secret' }).click();

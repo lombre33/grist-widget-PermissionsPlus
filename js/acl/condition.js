@@ -71,13 +71,15 @@ const OP_TEXT = {
 export const operatorLabel = op => OP_TEXT[op] || op;
 export const needsValue = op => ['eq', 'ne', 'contains', 'notcontains', 'gt', 'lt'].includes(op);
 export function conditionSentence(cond, colLabel) {
-  const value = needsValue(cond.op) ? ` « ${cond.value} »` : '';
+  const value = needsValue(cond.op) ? ` « ${cond.valueLabel ?? cond.value} »` : ''; // une référence se dit avec la valeur de la fiche, pas son numéro
   return `${colLabel || cond.colId} ${operatorLabel(cond.op)}${value}`;
 }
 
 // La condition « les lignes où cette colonne vaut comme dans cette cellule » : un clic sur une cellule suffit.
-// `column` : { colId, type, label } ; `value` : la valeur de la cellule décodée. Rend { cond, text } (la condition et sa phrase).
-export function cellCondition(column, value) {
+// `column` : { colId, type, label } ; `value` : la valeur de la cellule décodée ; `shownValue` : ce que la cellule affiche (pour une référence, la valeur de
+// la fiche désignée : la formule garde le numéro, seul Grist sait évaluer ainsi une règle, mais la phrase dit la vraie valeur).
+// Rend { cond, text } (la condition et sa phrase).
+export function cellCondition(column, value, shownValue) {
   const kindOf = columnKind(column.type);
   const label = column.label || column.colId;
   const isEmpty = value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length);
@@ -89,5 +91,8 @@ export function cellCondition(column, value) {
   const one = Array.isArray(value) ? value[0] : value;
   const op = kindOf === 'list' || kindOf === 'reflist' ? 'contains' : 'eq';
   const shown = kindOf === 'number' || kindOf === 'ref' || kindOf === 'reflist' ? one : String(one);
-  return { cond: { colId: column.colId, op, value: shown, kindOf }, text: `${label} ${operatorLabel(op)} « ${one} »` };
+  const said = (kindOf === 'ref' || kindOf === 'reflist') && shownValue !== undefined && shownValue !== null && shownValue !== '' ? String(shownValue) : one;
+  const cond = { colId: column.colId, op, value: shown, kindOf };
+  if (said !== one) cond.valueLabel = said;
+  return { cond, text: `${label} ${operatorLabel(op)} « ${said} »` };
 }

@@ -18,8 +18,12 @@ Widget autonome pour l'instant ; son intégration à GFS viendra plus tard.
 - S9 · tenue · `SECURITY.md`
 
 ## Données du document
-- Lit : `_grist_Tables`, `_grist_Tables_column`, `_grist_Views`, `_grist_Views_section`, `_grist_Views_section_field`, `_grist_Pages`, `_grist_ACLResources`, `_grist_ACLRules`, la table des personnes, les tables de groupes, et les tables du document (lignes, pour la simulation).
+- Lit : `_grist_Tables`, `_grist_Tables_column`, `_grist_Views`, `_grist_Views_section`, `_grist_Views_section_field`, `_grist_Pages`, `_grist_Shares` (pour savoir si un formulaire est publié), `_grist_ACLResources`, `_grist_ACLRules`, la table des personnes, les tables de groupes, et les tables du document (lignes, pour la simulation).
 - Écrit : `_grist_ACLResources` et `_grist_ACLRules` (déclaré : c'est l'objet du widget, propriétaires seulement), la table `PermissionsPlus` (créée avec l'accord de la personne), et, à la demande de la personne, les tables de personnes et de groupes.
+
+## Formulaires et widgets personnalisés du document
+- L'aperçu les **dessine** d'après le document (mise en page et options des champs ; adresse, niveau d'accès et colonnes associées du widget). Le texte lu (titres, questions, adresse) est affiché comme du texte, jamais comme du HTML ; aucun lien, cadre ni image n'est créé (`test/securite.test.mjs`, texte hostile).
+- **Aucun code n'est chargé depuis une adresse lue dans le document** : le widget personnalisé n'est pas exécuté dans l'aperçu (`frame-src 'none'`). Seul ce que Grist lui remet est montré.
 
 ## Stockage du navigateur
 - `sessionStorage` (onglet, effacé à la fermeture) : le brouillon et les réglages de l'aperçu, par document (`pp.<document>.draft`, `pp.<document>.view`), avec des adresses e-mail et des valeurs de cellules citées par des conditions ; la vérification en attente (`pp.verify`). Décidé par Antoine le 29/11/2026 : aucun brouillon dans `localStorage` (celui d'une page GitHub Pages est lisible par tout le domaine ; guide Grist.Gouv : « aucun stockage de données de la personne hors de Grist »). Gardé par `test/securite.test.mjs` et `test/navigateur.test.mjs`.

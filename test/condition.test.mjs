@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { columnKind, combineConditions, conditionFormula } from '../js/acl/condition.js';
+import { columnKind, combineConditions, conditionFormula, conditionSentence } from '../js/acl/condition.js';
 import { parseFormula } from '../js/acl/formula-parse.js';
 import { permissionsLabel } from '../js/acl/describe.js';
 
@@ -49,6 +49,18 @@ test('un clic sur une cellule : la condition « les lignes comme celle-ci »', (
   assert.deepEqual(f('RefList:G', [3, 4]), ['3 in $C', 'Col contient « 3 »']);
   assert.deepEqual(f('Ref:G', 5), ['$C == 5', 'Col est égal à « 5 »']);
   assert.deepEqual(f('Text', 'dit "oui"'), ['$C == "dit \\"oui\\""', 'Col est égal à « dit "oui" »'], 'les guillemets sont échappés');
+});
+
+test('une référence se dit avec la valeur de la fiche, pas son numéro ; la formule garde le numéro', () => {
+  const col = { colId: 'S', label: 'Structure', type: 'Ref:Structures' };
+  const { cond, text } = cellCondition(col, 2, 'Service RH');
+  assert.equal(text, 'Structure est égal à « Service RH »');
+  assert.equal(conditionFormula(cond, 'Personne'), '$S == 2', 'seul le numéro s\'évalue dans une règle Grist (rec.S.Nom n\'est pas lu)');
+  assert.equal(conditionSentence(cond, 'Structure'), 'Structure est égal à « Service RH »');
+  assert.equal(cellCondition(col, 2).text, 'Structure est égal à « 2 »', 'sans valeur affichée, on garde le numéro');
+  const list = cellCondition({ colId: 'T', label: 'Tags', type: 'RefList:Structures' }, [1, 2], 'RH');
+  assert.equal(list.text, 'Tags contient « RH »');
+  assert.equal(conditionFormula(list.cond), '1 in $T');
 });
 
 test('une valeur de cellule ne sort jamais de sa constante dans la formule', () => {

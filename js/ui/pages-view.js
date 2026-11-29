@@ -4,37 +4,33 @@ import { h } from '../../kit/js/dom.js';
 import { icon } from './icons.js';
 import { cellView } from './cell.js';
 import { renderGrid } from './grid.js';
+import { renderForm } from './form-view.js';
+import { renderCustomWidget } from './widget-frame.js';
 
 const KINDS = { record: 'Tableau', single: 'Fiche', detail: 'Fiche', chart: 'Graphique', form: 'Formulaire', custom: 'Widget personnalisé', 'custom.calendar': 'Calendrier', calendar: 'Calendrier' };
 export const kindLabel = kind => KINDS[kind] || String(kind);
 
+// L'état d'une vue pour la personne regardée : { text, cls, notes } (les notes se lisent sous la vue). Un formulaire et un widget personnalisé disent
+// eux-mêmes ce que les droits leur font (form-view.js, widget-frame.js) : leurs notes n'y sont pas répétées.
 export function widgetState(widget, view, table) {
   if (!view) return { text: 'Inconnue', cls: '', notes: [] };
   if (view.hidden) return { text: 'Table masquée : la vue est vide', cls: 'bad', notes: [] };
+  const own = widget.kind === 'form' || widget.custom;
   const notes = [];
   const shown = widget.fields.length ? widget.fields : table.columns.map(c => c.colId);
   const hiddenCols = shown.filter(c => view.hiddenColumns.includes(c));
-  if (hiddenCols.length) notes.push(`Colonnes masquées : ${hiddenCols.join(', ')}`);
-  if (view.table.read === 'mixed' || view.table.read === 'mixedColumns') notes.push('Certaines lignes peuvent être masquées');
+  if (hiddenCols.length && !own) notes.push(`Colonnes masquées : ${hiddenCols.join(', ')}`);
+  if ((view.table.read === 'mixed' || view.table.read === 'mixedColumns') && !own) notes.push('Certaines lignes peuvent être masquées');
   if (widget.kind === 'form') {
+    if (widget.published) return { text: 'Formulaire publié : le lien public ignore les règles du document', cls: 'warn', notes };
     if (view.table.create === 'deny') return { text: 'Formulaire inutilisable : pas le droit d\'ajouter', cls: 'bad', notes };
-    const lockedCols = shown.filter(c => view.colState[c] && view.colState[c].update === 'deny' && view.table.create !== 'allow');
-    if (lockedCols.length) notes.push(`Champs non modifiables : ${lockedCols.join(', ')}`);
   }
-  if (widget.custom) notes.push('Ce que le widget voit dépend de son niveau d\'accès (lecture de table ou complet) : les règles s\'appliquent à la personne qui l\'ouvre.');
   if (view.table.update === 'deny' && view.table.create === 'deny') return { text: 'Lecture seule', cls: 'warn', notes };
   return { text: hiddenCols.length || notes.length ? 'Partiellement visible' : 'Visible', cls: hiddenCols.length || notes.length ? 'warn' : 'good', notes };
 }
 
-// Les pages, dans l'ordre du document : [{ viewId, name, widgets }]. Les vues « brutes » n'y sont pas (schema.js les écarte).
-export function pagesOf(schema) {
-  const pages = new Map();
-  for (const w of schema.widgets.filter(x => x.onPage)) {
-    if (!pages.has(w.viewId)) pages.set(w.viewId, { viewId: w.viewId, name: w.pageName, widgets: [] });
-    pages.get(w.viewId).widgets.push(w);
-  }
-  return [...pages.values()];
-}
+// Les pages, dans l'ordre du document et avec leur retrait : [{ viewId, name, indentation, widgets }] (schema.js les lit dans `_grist_Pages`).
+export const pagesOf = schema => schema.pages;
 
 // Les colonnes que montre un widget : celles de ses champs, dans l'ordre ; toutes si la vue n'a pas de champs.
 export const columnsOf = (widget, table) => (widget.fields.length ? widget.fields.map(id => table.columns.find(c => c.colId === id)).filter(Boolean) : table.columns);
@@ -49,13 +45,6 @@ function fiche(store, table, view, cols, showData) {
   ]));
 }
 
-function formMock(view, cols) {
-  const shown = cols.filter(c => !view.hiddenColumns.includes(c.colId));
-  return h('div', { class: 'formmock' }, shown.map(c => h('div', { class: `formfield ${view.colState[c.colId] && view.colState[c.colId].update === 'deny' ? 'is-locked' : ''}` },
-    h('span', {}, c.label), h('span', { class: 'fakeinput' }))),
-  h('span', { class: `btn primary ${view.table.create === 'deny' ? 'is-locked' : ''}` }, 'Envoyer'));
-}
-
 // Le contenu d'un widget de page, selon son genre et le niveau de détail demandé (`level` : 'tables' | 'columns' | 'data').
 export function widgetBody(store, sim, widget, table, view, level) {
   if (level === 'tables') return null;
@@ -63,7 +52,8 @@ export function widgetBody(store, sim, widget, table, view, level) {
   const showData = level === 'data';
   switch (widget.kind) {
     case 'single': case 'detail': return fiche(store, table, view, cols, showData);
-    case 'form': return formMock(view, cols);
+    case 'form': return renderForm(store, sim, widget, table, view);
+    case 'custom': return renderCustomWidget(store, sim, widget, table, view, level);
     case 'chart': return placeholder('table', `Graphique sur « ${table.tableId} »`, 'Les données qu\'il résume suivent les droits de la personne.');
     case 'record': return renderGrid(store, sim, table, view, { columns: cols, showData });
     default: return placeholder('page', kindLabel(widget.kind), widget.custom ? 'Un widget voit ce que son niveau d\'accès lui donne ; les règles s\'appliquent à la personne qui l\'ouvre.' : null);

@@ -2,6 +2,7 @@
 // une table, une colonne ou une cellule l'ouvre déjà rempli.
 import { h } from '../../kit/js/dom.js';
 import { OPERATORS, columnKind, combineConditions, conditionSentence, needsValue, operatorLabel } from '../acl/condition.js';
+import { decodeCell } from '../acl/formula-eval.js';
 import { audienceField, suggestAudience } from './audience.js';
 import { openWindow } from './window.js';
 
@@ -19,33 +20,59 @@ function effectField(scope) {
   return { node, read: () => inputs.find(i => i.input.checked).value };
 }
 
-// Une ligne de condition : colonne, opérateur, valeur.
-function conditionRow(columns, initial, onRemove) {
+// Les fiches qu'une colonne référence, pour les proposer par leur vraie valeur (celle que la référence montre) et non par leur numéro :
+// [{ value: numéro, label }] ; rien si la table visée n'est pas chargée.
+export function refOptions(store, column) {
+  const type = String(column.type || '');
+  const target = type.startsWith('Ref:') || type.startsWith('RefList:') ? type.split(':')[1] : null;
+  if (!target || !store.state.rows.has(target)) return null;
+  const labelCol = column.visible;
+  return store.rowsOf(target).map(r => {
+    const shown = labelCol && r[labelCol] !== undefined ? decodeCell(r[labelCol]) : null;
+    return { value: String(r.id), label: shown !== null && shown !== '' && shown !== undefined ? String([].concat(shown).join(', ')) : `#${r.id}` };
+  });
+}
+
+// Une ligne de condition : colonne, opérateur, valeur (pour une référence : une liste des vraies valeurs de la table visée).
+function conditionRow(columns, initial, onRemove, refsOf = () => null) {
   const col = h('select', { 'aria-label': 'Colonne' }, ...columns.map(c => h('option', { value: c.colId }, c.label)));
   const op = h('select', { 'aria-label': 'Condition' });
   const value = h('input', { type: 'text', 'aria-label': 'Valeur', placeholder: 'valeur' });
-  const kindOf = () => columnKind(columns.find(c => c.colId === col.value).type);
+  const pick = h('select', { 'aria-label': 'Valeur', hidden: true });
+  const columnOf = () => columns.find(c => c.colId === col.value);
+  const kindOf = () => columnKind(columnOf().type);
+  const refs = () => ((kindOf() === 'ref' || kindOf() === 'reflist') ? refsOf(columnOf()) : null);
+  const showValue = () => {
+    const list = needsValue(op.value) ? refs() : null;
+    if (list && list.length) { pick.replaceChildren(...list.map(o => h('option', { value: o.value }, o.label))); if (value.value && list.some(o => o.value === value.value)) pick.value = value.value; }
+    pick.hidden = !(list && list.length);
+    value.hidden = !needsValue(op.value) || !pick.hidden;
+  };
   const fillOps = () => {
     const previous = op.value;
     op.replaceChildren(...OPERATORS[kindOf()].map(o => h('option', { value: o }, operatorLabel(o))));
     if ([...op.options].some(o => o.value === previous)) op.value = previous;
-    value.hidden = !needsValue(op.value);
+    showValue();
   };
-  col.addEventListener('change', fillOps);
-  op.addEventListener('change', () => { value.hidden = !needsValue(op.value); });
-  if (initial) { col.value = initial.colId; fillOps(); op.value = initial.op; value.value = initial.value ?? ''; value.hidden = !needsValue(op.value); } else fillOps();
+  col.addEventListener('change', () => { value.value = ''; fillOps(); });
+  op.addEventListener('change', showValue);
+  if (initial) { col.value = initial.colId; fillOps(); op.value = initial.op; value.value = initial.value ?? ''; showValue(); } else fillOps();
   const remove = onRemove ? h('button', { type: 'button', class: 'btn link', on: { click: onRemove }, 'aria-label': 'Retirer cette condition' }, 'Retirer') : null;
-  const node = h('div', { class: 'inline' }, col, op, value, remove);
-  return { node, read: () => ({ colId: col.value, op: op.value, value: value.value, kindOf: kindOf() }), colLabel: () => columns.find(c => c.colId === col.value).label };
+  const node = h('div', { class: 'inline' }, col, op, value, pick, remove);
+  const read = () => {
+    const picked = !pick.hidden && pick.selectedOptions[0];
+    return { colId: col.value, op: op.value, value: picked ? pick.value : value.value, kindOf: kindOf(), ...(picked ? { valueLabel: picked.textContent } : {}) };
+  };
+  return { node, read, colLabel: () => columnOf().label };
 }
 
-function conditionsField(columns, firstCondition) {
+function conditionsField(columns, firstCondition, refsOf) {
   const rows = [];
   const holder = h('div', { class: 'pp-form' });
   const join = h('select', { 'aria-label': 'Relier les conditions' }, h('option', { value: 'and' }, 'Toutes ces conditions'), h('option', { value: 'or' }, 'Au moins une de ces conditions'));
   const add = h('button', { type: 'button', class: 'btn link', on: { click: () => addRow() } }, '+ Ajouter une condition');
   function addRow(initial) {
-    const row = conditionRow(columns, initial, rows.length ? () => { rows.splice(rows.indexOf(row), 1); row.node.remove(); sync(); } : null);
+    const row = conditionRow(columns, initial, rows.length ? () => { rows.splice(rows.indexOf(row), 1); row.node.remove(); sync(); } : null, refsOf);
     rows.push(row);
     holder.insertBefore(row.node, add);
     sync();
@@ -64,8 +91,10 @@ export async function askChoice(store, target) {
   const effect = effectField(target.scope);
   const audience = audienceField(people, store.audience() || suggestAudience(state.persona, people, state.lastAudience));
   const columns = table.columns;
+  // Les valeurs des références se proposent par leur vraie valeur : on charge les tables visées avant d'ouvrir le formulaire.
+  if (target.scope === 'rows') await store.wantRows(columns.filter(c => /^Ref(List)?:/.test(c.type)).map(c => c.type.split(':')[1]));
   const first = target.cell ? { colId: target.cell.colId, op: 'eq', value: target.cell.value === null || target.cell.value === undefined ? '' : String(target.cell.value) } : null;
-  const conditions = target.scope === 'rows' ? conditionsField(columns, first) : null;
+  const conditions = target.scope === 'rows' ? conditionsField(columns, first, column => refOptions(store, column)) : null;
   const title = target.scope === 'table' ? `Table « ${target.tableId} »` : target.scope === 'column' ? `Colonne « ${target.colId} »` : `Lignes de « ${target.tableId} »`;
   const content = h('div', { class: 'pp-form' }, effect.node, conditions && conditions.node, audience.node,
     !people && h('p', { class: 'hint' }, 'Pour viser un groupe, reliez d\'abord une table de personnes (onglet « Personnes »).'));

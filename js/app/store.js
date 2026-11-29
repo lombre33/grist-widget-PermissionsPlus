@@ -20,7 +20,7 @@ const ROW_LIMIT = 2000;
 export function createStore(port) {
   const state = {
     loaded: false, schema: null, rules: { resources: [], rules: [] }, model: null, link: null, groupsColId: null,
-    rows: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'tables', selected: { kind: 'raw' }, cell: null,
+    rows: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), cell: null,
     problems: [], notice: null, busy: false, lastAudience: null,
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
     pin: null, usersOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', usersSource: null, usersError: '', loading: false,
@@ -31,10 +31,11 @@ export function createStore(port) {
   const storage = createStorage(port, state);
 
   async function load() {
-    const [tables, columns, views, sections, pages, fields, resources, rules] = await Promise.all([
+    const [tables, columns, views, sections, pages, fields, resources, rules, shares] = await Promise.all([
       ...Object.values(META).map(t => port.fetchRows(t)), port.fetchRows('_grist_ACLResources'), port.fetchRows('_grist_ACLRules'),
+      port.fetchRows('_grist_Shares').catch(() => []), // les liens publics (formulaires publiés) : absents des Grist anciens
     ]);
-    state.schema = buildSchema({ tables, columns, views, sections, pages, fields });
+    state.schema = buildSchema({ tables, columns, views, sections, pages, fields, shares });
     state.rules = { resources, rules };
     state.model = readModel(resources, rules);
     state.link = findPeopleLink(state.model);
@@ -190,6 +191,7 @@ export function createStore(port) {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emit,
     set,
+    toggleFold(viewId) { if (state.collapsed.has(viewId)) state.collapsed.delete(viewId); else state.collapsed.add(viewId); emit(); },
     select(selected) { state.selected = selected; state.cell = null; state.pin = null; emit(); },
     selectCell(cell) { const c = state.cell; state.cell = c && c.tableId === cell.tableId && c.colId === cell.colId && c.rowId === cell.rowId ? null : cell; state.pin = null; emit(); },
     // Épingle la barre flottante d'un élément (un toucher, ou un clic, la garde ouverte) ; un deuxième la ferme.

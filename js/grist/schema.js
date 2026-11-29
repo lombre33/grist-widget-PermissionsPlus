@@ -4,7 +4,11 @@
 
 const HIDDEN_COLUMN = /^(gristHelper_|manualSort$)/;
 
-// `meta` : { tables, columns, views, sections, fields, pages } = lignes de chaque table interne.
+const parse = (text, fallback) => {
+  try { const v = JSON.parse(text); return v === null || v === undefined ? fallback : v; } catch (e) { return fallback; }
+};
+
+// `meta` : { tables, columns, views, sections, fields, pages, shares? } = lignes de chaque table interne.
 export function buildSchema(meta) {
   const tables = new Map();
   const byRef = new Map();
@@ -23,6 +27,7 @@ export function buildSchema(meta) {
       id: c.id, colId: c.colId, label: c.label || c.colId, type: c.type || 'Text', isFormula: Boolean(c.isFormula && c.formula),
       choices: choicesOf(c.widgetOptions), widgetOptions: c.widgetOptions || '',
       display: c.displayCol && colRef.get(c.displayCol) ? colRef.get(c.displayCol).colId : null, // la colonne cachée qui porte la valeur affichée d'une référence
+      visible: c.visibleCol && colRef.get(c.visibleCol) ? colRef.get(c.visibleCol).colId : null, // la colonne de la table visée que la référence montre
     });
   }
   const viewById = new Map(meta.views.map(v => [v.id, v]));
@@ -30,16 +35,27 @@ export function buildSchema(meta) {
   const sections = meta.sections.filter(s => s.tableRef && byRef.get(s.tableRef));
   const colById = new Map(meta.columns.map(c => [c.id, c]));
   const fieldsOf = new Map();
+  const fieldDefsOf = new Map(); // les champs d'une vue avec leur numéro (la mise en page d'un formulaire les cite par numéro) et leurs options
   for (const f of [...(meta.fields || [])].sort((a, b) => (a.parentPos || 0) - (b.parentPos || 0))) {
     const col = colById.get(f.colRef);
     if (!col || HIDDEN_COLUMN.test(col.colId)) continue;
-    if (!fieldsOf.has(f.parentId)) fieldsOf.set(f.parentId, []);
+    if (!fieldsOf.has(f.parentId)) { fieldsOf.set(f.parentId, []); fieldDefsOf.set(f.parentId, []); }
     fieldsOf.get(f.parentId).push(col.colId);
+    fieldDefsOf.get(f.parentId).push({ id: f.id, colId: col.colId, options: parse(f.widgetOptions, {}) });
   }
+  const shares = new Map((meta.shares || []).map(x => [x.id, parse(x.options, {})]));
   const widgets = sections.map(s => {
     const view = viewById.get(s.parentId);
+    const options = parse(s.options, {});
+    const shareOptions = parse(s.shareOptions, {});
+    const customView = s.parentKey === 'custom' ? parse(options.customView, {}) : null;
+    const page = pageOfView.get(s.parentId);
     return {
-      fields: fieldsOf.get(s.id) || [],
+      fields: fieldsOf.get(s.id) || [], fieldDefs: fieldDefsOf.get(s.id) || [],
+      description: s.description || '', layoutSpec: s.parentKey === 'form' ? parse(s.layoutSpec, null) : null,
+      // Un formulaire publié a un lien public : Grist y applique ses propres règles, pas celles du document.
+      published: s.parentKey === 'form' && Boolean(shareOptions.form && shareOptions.publish && page && page.shareRef && (shares.get(page.shareRef) || {}).publish),
+      customView: customView && { mode: customView.mode || 'url', url: customView.url || '', access: customView.access || 'none', widgetId: customView.widgetId || '', mapping: customView.columnsMapping || null },
       id: s.id, tableId: byRef.get(s.tableRef).tableId, viewId: s.parentId, title: s.title || '', kind: s.parentKey,
       pageName: view ? view.name : '', onPage: pageOfView.has(s.parentId), pagePos: pageOfView.get(s.parentId)?.pagePos || 0,
       custom: s.parentKey === 'custom', raw: s.rawViewSectionRef === s.id,
@@ -50,7 +66,17 @@ export function buildSchema(meta) {
     table.widgets.push(w);
     if (w.onPage && !table.pages.includes(w.pageName)) table.pages.push(w.pageName);
   }
-  return { tables, widgets: widgets.sort((a, b) => a.pagePos - b.pagePos) };
+  // Les pages comme le volet de gauche de Grist les range : dans l'ordre, avec leur retrait (une page « imbriquée » est sous la précédente moins
+  // retirée). Une vue peut figurer deux fois dans les pages : on garde la première.
+  const pages = [];
+  const seen = new Set();
+  for (const p of [...meta.pages].sort((a, b) => (a.pagePos || 0) - (b.pagePos || 0))) {
+    const view = viewById.get(p.viewRef);
+    if (!view || seen.has(p.viewRef)) continue;
+    seen.add(p.viewRef);
+    pages.push({ viewId: p.viewRef, name: view.name || '', indentation: Math.max(0, p.indentation || 0), pagePos: p.pagePos || 0, widgets: widgets.filter(w => w.viewId === p.viewRef) });
+  }
+  return { tables, widgets: widgets.sort((a, b) => a.pagePos - b.pagePos), pages };
 }
 
 function choicesOf(widgetOptions) {

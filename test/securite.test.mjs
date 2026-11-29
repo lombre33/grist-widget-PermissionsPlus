@@ -108,3 +108,62 @@ test('sans le script d\'API de Grist, la page le dit et ne laisse aucune erreur 
     assert.deepEqual(violations, [], 'aucune violation de la politique de sécurité au chargement');
   } finally { await browser.close(); server.close(); }
 });
+
+// Du texte hostile écrit dans le document (titre de formulaire, question d'un champ, nom de page, adresse de widget) : il s'affiche comme du texte, ne crée ni élément,
+// ni lien, ni cadre, et rien n'est chargé depuis l'adresse du widget (les consignes interdisent de charger du code depuis une adresse lue dans le document).
+const HOSTILE = '<img src="https://pirate.invalid/x.png" onerror="window.__pwned=1"><script>window.__pwned=1</script>';
+const hostileGrist = () => {
+  const H = window.__HOSTILE;
+  const col = (id, colId, type, pos) => ({ id, parentId: 1, colId, type, parentPos: pos, label: colId });
+  const meta = {
+    _grist_Tables: [{ id: 1, tableId: 'Projets' }], _grist_Tables_column: [col(1, 'Nom', 'Text', 1), col(2, 'Note', 'Text', 2)],
+    _grist_Views: [{ id: 10, name: H }, { id: 11, name: 'Widget' }],
+    _grist_Views_section: [
+      { id: 20, parentId: 10, tableRef: 1, parentKey: 'form', rawViewSectionRef: 90, layoutSpec: JSON.stringify({ type: 'Layout', submitText: H, children: [{ type: 'Paragraph', text: `# ${H}` }, { type: 'Section', children: [{ type: 'Field', leaf: 301 }] }, { type: 'Submit' }] }) },
+      { id: 21, parentId: 11, tableRef: 1, parentKey: 'custom', rawViewSectionRef: 91, options: JSON.stringify({ customView: JSON.stringify({ mode: 'url', url: 'javascript:window.__pwned=1//https://pirate.invalid/' + H, access: 'full' }) }) },
+    ],
+    _grist_Views_section_field: [{ id: 301, parentId: 20, colRef: 1, parentPos: 1, widgetOptions: JSON.stringify({ question: H, description: H }) }],
+    _grist_Pages: [{ id: 1, viewRef: 10, pagePos: 1, indentation: 0 }, { id: 2, viewRef: 11, pagePos: 2, indentation: 0 }],
+    _grist_ACLResources: [{ id: 1, tableId: '*', colIds: '*' }], _grist_ACLRules: [{ id: 1, resource: 1, rulePos: 1, aclFormula: 'user.Access == OWNER', permissionsText: 'all', memo: '' }],
+    _grist_Shares: [], PermissionsPlus: [], Projets: [{ id: 1, Nom: H, Note: H }],
+  };
+  const toCols = rows => { const out = { id: rows.map(r => r.id) }; const names = new Set(); rows.forEach(r => Object.keys(r).forEach(k => k !== 'id' && names.add(k))); for (const n of names) out[n] = rows.map(r => r[n] ?? null); return out; };
+  window.grist = { ready() {}, getOption: async () => undefined, setOption: async () => {}, docApi: { fetchTable: async t => { if (!(t in meta)) throw new Error(`inconnue ${t}`); return toCols(meta[t]); }, applyUserActions: async () => ({}), getDocName: async () => 'hostile' } };
+};
+
+test('du texte hostile dans le document (formulaire, widget, page, cellule) reste du texte : aucun élément, lien, cadre ni appel créé', { skip: !chromium, timeout: 60000 }, async () => {
+  const server = await serve(root);
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+    const requests = [];
+    ctx.on('request', r => { if (!r.url().startsWith(server.url) && !r.url().startsWith('data:')) requests.push(r.url()); });
+    await ctx.route('https://docs.getgrist.com/grist-plugin-api.js', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: `window.__HOSTILE = ${JSON.stringify(HOSTILE)}; (${hostileGrist.toString()})();` }));
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.goto(`${server.url}/index.html`);
+    await page.locator('.gwin').waitFor({ timeout: 15000 });
+    await page.locator('#pp-data').check();
+    const look = async name => {
+      await page.locator('.gnav .gp', { hasText: name }).first().click();
+      await page.waitForTimeout(400);
+      return page.evaluate(() => ({
+        pwned: window.__pwned === 1,
+        tags: [...document.querySelectorAll('.stage img, .stage script, .stage iframe, .stage a, .gnav img, .gnav script, .gnav a, .stage object, .stage embed')].map(e => e.tagName),
+        text: document.querySelector('.stage').innerText,
+      }));
+    };
+    const form = await look('<img');
+    assert.equal(form.pwned, false);
+    assert.deepEqual(form.tags, [], 'le formulaire n\'a créé ni image, ni script, ni lien, ni cadre');
+    assert.ok(form.text.includes('<img src="https://pirate.invalid/x.png"'), 'le texte hostile est lu comme du texte');
+    const widget = await look('Widget');
+    assert.equal(widget.pwned, false);
+    assert.deepEqual(widget.tags, [], 'le widget personnalisé n\'a créé ni cadre ni lien : son adresse est dite, pas ouverte');
+    assert.ok(widget.text.includes('Le widget lui-même n\'est pas exécuté'));
+    assert.deepEqual(requests.filter(u => /pirate\.invalid|javascript:/.test(u)), [], 'aucun appel vers une adresse lue dans le document');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.close(); }
+});
+

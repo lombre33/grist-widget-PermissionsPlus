@@ -5,13 +5,14 @@ import { h } from '../../kit/js/dom.js';
 import { cellCondition, conditionFormula } from '../acl/condition.js';
 import { matchingRows } from '../acl/rules-view.js';
 import { decodeCell } from '../acl/formula-eval.js';
+import { cellView } from './cell.js';
 import { effectButtons } from './tools.js';
 
 const HIDE_DELAY = 220;
 const MARKS = ['is-cur', 'cur-col', 'cur-row', 'cur-q', 'cur-t'];
 
-// Les clés des éléments qui portent la barre : t|Table (titre), t|Table|nav (volet de gauche), c|Table|Col, r|Table|id ; q|Table|Col|id : une case.
-export const keyOf = { table: t => `t|${t}`, nav: t => `t|${t}|nav`, column: (t, c) => `c|${t}|${c}`, row: (t, id) => `r|${t}|${id}`, cell: ({ tableId, colId, rowId }) => `q|${tableId}|${colId}|${rowId}` };
+// Les clés des éléments qui portent la barre : t|Table (titre), t|Table|nav|page (pastille de table sous une page du volet de gauche), c|Table|Col, r|Table|id ; q|Table|Col|id : une case.
+export const keyOf = { table: t => `t|${t}`, nav: (t, viewId) => `t|${t}|nav|${viewId}`, column: (t, c) => `c|${t}|${c}`, row: (t, id) => `r|${t}|${id}`, cell: ({ tableId, colId, rowId }) => `q|${tableId}|${colId}|${rowId}` };
 
 // Un élément qui porte la barre flottante : on y arrive au clavier, Entrée la garde ouverte.
 export const focusable = (props, key, label) => ({ ...props, tabindex: 0, role: 'button', 'aria-label': label, dataset: { ...(props.dataset || {}), fk: key } });
@@ -23,9 +24,10 @@ export function createFloat(store, root) {
   let timer = 0;
   let sim = null;
   let frame = 0;
+  let menu = null; // le clic droit : { key, x, y } ; la barre s'ouvre alors à la souris, et reste jusqu'à un clic ailleurs ou Échap
 
   const find = key => [...root.querySelectorAll('[data-fk]')].find(el => el.dataset.fk === key) || null;
-  const current = () => hover || (store.state.cell ? keyOf.cell(store.state.cell) : store.state.pin);
+  const current = () => (menu ? menu.key : hover || (store.state.cell ? keyOf.cell(store.state.cell) : store.state.pin));
 
   function content(key) {
     const [kind, tableId, a, b] = key.split('|');
@@ -42,7 +44,9 @@ export function createFloat(store, root) {
     const col = table.columns.find(c => c.colId === a);
     if (!sel || !col || String(sel.rowId) !== b) return null;
     const people = store.people();
-    const { cond, text } = cellCondition(col, sel.value);
+    const row = store.rowsOf(tableId).find(r => r.id === sel.rowId);
+    const shown = row && (col.type.startsWith('Ref:') || col.type.startsWith('RefList:')) ? cellView(col, row) : null;
+    const { cond, text } = cellCondition(col, sel.value, shown && (shown.chips ? shown.chips[0] : shown.text));
     const condition = conditionFormula(cond, people && people.attrName);
     if (!condition) return null;
     const ids = store.state.rows.has(tableId) ? matchingRows(condition, store.rowsOf(tableId), store.userOf()) : null;
@@ -60,7 +64,11 @@ export function createFloat(store, root) {
     const el = find(key);
     if (el) el.classList.add('is-cur');
     const stage = root.querySelector('.stage');
-    if (kind === 't' && b !== 'nav') stage && stage.querySelectorAll('.wg').forEach(w => { if (w.dataset.table === tableId) w.classList.add('cur-t'); });
+    if (kind === 't') {
+      // La table réglée est cernée partout où elle apparaît : ses sections au centre, ses pastilles sous les pages du volet de gauche.
+      stage && stage.querySelectorAll('.wg').forEach(w => { if (w.dataset.table === tableId) w.classList.add('cur-t'); });
+      root.querySelectorAll('.tchip').forEach(c => { if (c.dataset.table === tableId) c.classList.add('cur-t'); });
+    }
     if (kind === 'r' && el) el.closest('tr').classList.add('cur-row');
     if (kind === 'c') root.querySelectorAll('td[data-cc]').forEach(td => { if (td.dataset.cc === `${tableId}|${a}`) td.classList.add('cur-col'); });
     if (kind === 'q' && built && built.ids) {
@@ -78,8 +86,9 @@ export function createFloat(store, root) {
     const el = find(key) || (key.startsWith('q|') ? find(`${key}`) : null);
     const built = content(key);
     if (!el || !built) return hide();
-    const side = key.endsWith('|nav');
-    const area = (side ? root.querySelector('.gnav') : root.querySelector('.stage'));
+    const inNav = key.split('|')[2] === 'nav';
+    const side = inNav && !(menu && menu.key === key);
+    const area = (inNav ? root.querySelector('.gnav') : root.querySelector('.stage'));
     const rect = el.getBoundingClientRect();
     const box = area ? area.getBoundingClientRect() : { top: 0, bottom: innerHeight };
     if (rect.bottom < box.top + 4 || rect.top > box.bottom - 4) return hide();
@@ -91,7 +100,8 @@ export function createFloat(store, root) {
     const kind = key[0];
     let x;
     let y;
-    if (side) { x = rect.right - 6; y = rect.top + (rect.height - hgt) / 2; }
+    if (menu && menu.key === key) { x = menu.x; y = menu.y + 2; if (y + hgt > innerHeight - 8) y = menu.y - hgt - 2; }
+    else if (side) { x = rect.right - 6; y = rect.top + (rect.height - hgt) / 2; }
     else if (kind === 't') { x = rect.right - w - 10; y = rect.top + (rect.height - hgt) / 2; }
     else if (kind === 'c') { x = rect.left; y = rect.top - hgt + 3; if (y < box.top) y = rect.bottom - 3; }
     else if (kind === 'q') { x = rect.left; y = rect.bottom + 4; if (y + hgt > innerHeight - 8) y = rect.top - hgt - 4; }
@@ -109,6 +119,26 @@ export function createFloat(store, root) {
     if (target) setHover(target.dataset.fk); else if (hover) leave();
   });
   root.addEventListener('mouseleave', leave);
+  // Clic droit sur un nom de table, un en-tête de colonne, un numéro de ligne, une case ou la pastille d'une table : la barre des droits s'ouvre à la souris,
+  // sur cet objet (ailleurs dans une table : sur la table). Le menu du navigateur n'apparaît pas ; Échap ou un clic ailleurs referme.
+  root.addEventListener('contextmenu', e => {
+    const t = e.target.closest && e.target.closest('[data-fk]');
+    const sect = !t && e.target.closest && e.target.closest('.wg[data-table]');
+    const key = t ? t.dataset.fk : sect ? keyOf.table(sect.dataset.table) : null;
+    if (!key) return;
+    e.preventDefault();
+    clearTimeout(timer);
+    hover = null;
+    if (key.startsWith('q|') && !(store.state.cell && keyOf.cell(store.state.cell) === key)) t.click(); // la case devient « la cellule choisie »
+    menu = { key, x: e.clientX, y: e.clientY };
+    later();
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!menu || bar.contains(e.target)) return;
+    menu = null;
+    store.closeFloat();
+    later();
+  });
   bar.addEventListener('mouseover', () => clearTimeout(timer));
   bar.addEventListener('mouseleave', leave);
   root.addEventListener('focusin', e => { const t = e.target.closest && e.target.closest('[data-fk]'); if (t) setHover(t.dataset.fk); });
@@ -121,7 +151,7 @@ export function createFloat(store, root) {
     const target = e.target.closest && e.target.closest('[data-fk]');
     if (target && (e.key === 'Enter' || e.key === ' ') && e.target === target) { e.preventDefault(); store.togglePin(target.dataset.fk); }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (hover || store.state.pin || store.state.cell)) { hover = null; store.closeFloat(); later(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (menu || hover || store.state.pin || store.state.cell)) { menu = null; hover = null; store.closeFloat(); later(); } });
   addEventListener('scroll', later, true);
   addEventListener('resize', later);
 
