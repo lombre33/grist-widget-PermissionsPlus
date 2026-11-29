@@ -15,15 +15,20 @@ kbd { box-shadow: 0 1px 0 var(--border-strong); }
 
 /* l'en-tête */
 .top { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--border); box-shadow: var(--shadow-card); }
-.top-in { max-width: 1120px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.top-in { max-width: 1120px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
 .brand { font-weight: 700; font-size: 1.1rem; color: var(--text); text-decoration: none; }
 .brand b { color: var(--accent-ink); }
 .top nav { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
-.top nav a { padding: 6px 12px; border-radius: 999px; color: var(--text); text-decoration: none; font-size: .95rem; font-weight: 600; }
+.top nav a { padding: 6px 10px; border-radius: 999px; color: var(--text); text-decoration: none; font-size: .95rem; font-weight: 600; }
 .top nav a:hover { background: var(--surface-sunken); }
 .top nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-ink); }
+.top .lang { padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text); text-decoration: none; font-size: .9rem; font-weight: 600; }
+.top .lang:hover { background: var(--surface-sunken); }
 .theme-btn { font: 600 .9rem var(--font-ui); background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
 .theme-btn:hover { background: var(--surface-sunken); }
+
+/* sur un téléphone : l'en-tête ne reste pas collé en haut, et les trois pages se lisent sur leur propre ligne */
+@media (max-width: 640px) { .top { position: static; } .top nav { order: 3; flex-basis: 100%; } html { scroll-padding-top: 12px; } }
 
 /* la mise en page */
 .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; align-items: start; }
@@ -123,7 +128,7 @@ footer.foot p { margin: 0; max-width: none; }
 .prev-next a:hover { background: var(--surface-sunken); }
 
 @media print {
-  .top, .toc, .play, .theme-btn, .skip { display: none !important; }
+  .top, .toc, .play, .theme-btn, .skip, .lang { display: none !important; }
   .wrap { display: block; padding: 0; }
   body { background: #fff; color: #000; font-size: 12pt; }
   figure { break-inside: avoid; }

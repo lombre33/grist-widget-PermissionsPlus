@@ -5,6 +5,7 @@ import { personaChips, publicLabel, samePersona, toneOf } from '../app/persona.j
 import { levelLabel } from './stage.js';
 import { icon } from './icons.js';
 import { structureButton } from './structure-panel.js';
+import { helpLink } from './help.js';
 
 const HINT = {
   tables: 'un nom de table, à gauche ou au centre',
@@ -58,5 +59,6 @@ export function renderGuide(store, actions) {
     step(3, dirty, !dirty, ['Réglez : survolez ou touchez ', h('em', {}, HINT[state.detail])]),
     structureButton(store),
     h('span', { class: 'gsp' }),
+    helpLink('Tutoriels', 'index.html', { id: 'pp-help' }),
     h('button', { type: 'button', class: 'lk', id: 'pp-discard', disabled: !dirty, on: { click: () => actions.discard() } }, 'Annuler mes changements'));
 }

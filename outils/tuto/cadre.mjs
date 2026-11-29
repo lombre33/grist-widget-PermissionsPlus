@@ -11,6 +11,8 @@ const require = createRequire(import.meta.url);
 export const { chromium } = require('playwright');
 
 export const VIEWPORT = { width: 1500, height: 960 };
+// La langue de Grist pour les prises de vue : « fr » (par défaut) ou « en » (--lang en). Le widget, lui, reste en français : il n'est pas encore traduit.
+export const config = { lang: 'fr' };
 
 // Le curseur (une flèche), l'onde d'un clic et la légende, dans la page de Grist (pas dans le cadre du widget).
 function installOverlay() {
@@ -73,7 +75,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 // `film` : un dossier où Playwright enregistre la vidéo de la page. `racine` : le dossier du dépôt servi à la place de GitHub Pages.
 // `attendreWidget` : false pour ouvrir une page de Grist qui n'est pas celle du widget.
 export async function ouvrir(browser, { doc, viewRef = null, chemin = null, email, racine, film = null, viewport = VIEWPORT, scale = 1, panneauDroit = false, attendreWidget = true }) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, locale: 'fr-FR', ...(film ? { recordVideo: { dir: film, size: viewport } } : {}) });
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, locale: config.lang === 'en' ? 'en-US' : 'fr-FR', ...(film ? { recordVideo: { dir: film, size: viewport } } : {}) });
   await ctx.addCookies((await lab.loginCookies(email)).map(c => { const [name, ...v] = c.split('='); return { name, value: v.join('='), url: process.env.GRIST_URL }; }));
   await ctx.addInitScript(installOverlay);
   await ctx.route('https://docs.getgrist.com/grist-plugin-api.js', async route => {

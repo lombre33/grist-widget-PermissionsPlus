@@ -3,6 +3,10 @@
 //   GRIST_URL=http://localhost:8484 node outils/tuto/captures.mjs            toutes les prises
 //   GRIST_URL=… node outils/tuto/captures.mjs --only w-cacher-colonne,p-page  certaines seulement
 //   GRIST_URL=… node outils/tuto/captures.mjs --liste                         les noms des prises
+//   GRIST_URL=… node outils/tuto/captures.mjs --lang en                       la version anglaise : Grist en anglais, légendes en anglais, rangée dans tuto/en/img/
+//
+// Le widget n'a pas encore d'interface anglaise : sur les captures anglaises, il reste en français, ainsi que le document de démonstration (ses tables et ses groupes portent les
+// noms que le widget donne : « Personnes », « Groupes », la propriété « Personne »). Seuls changent Grist lui-même et les légendes des animations.
 //
 // Il faut : un Grist de test (voir test/reel/LISEZ-MOI.md), Playwright (navigateur de test), ffmpeg. Le widget est servi depuis ce dépôt à son adresse publique
 // (GitHub Pages) : le document porte la vraie adresse. Chaque prise part d'un document neuf (outils/tuto/monde.mjs) : rien ne traîne d'une prise à l'autre.
@@ -15,13 +19,27 @@ import * as monde from './monde.mjs';
 import * as C from './cadre.mjs';
 
 const racine = new URL('../../', import.meta.url).pathname.replace(/\/$/, '');
-const OUT = join(racine, 'tuto/img');
-const TMP = join(tmpdir(), 'pp-tuto-prises');
 const args = process.argv.slice(2);
+const lang = args.includes('--lang') ? args[args.indexOf('--lang') + 1] : 'fr';
+if (!['fr', 'en'].includes(lang)) { console.error('--lang : « fr » ou « en »'); process.exit(1); }
+C.config.lang = lang;
+const OUT = join(racine, lang === 'en' ? 'tuto/en/img' : 'tuto/img');
+const TMP = join(tmpdir(), `pp-tuto-prises-${lang}`);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
 if (!process.env.GRIST_URL && !args.includes('--liste')) { console.error('GRIST_URL absent : lancez un Grist de test (test/reel/LISEZ-MOI.md).'); process.exit(1); }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Une légende ou un libellé de Grist, dans les deux langues : t(français, anglais). Les libellés du widget, eux, restent ceux du widget (en français).
+const t = (fr, en) => (lang === 'en' ? en : fr);
+// Les libellés de Grist qu'on cherche à l'écran (relevés dans Grist 1.7.22, interface française puis anglaise).
+const G = {
+  addPage: t('Ajouter une page', 'Add page'), chooseWidget: t('Choisir la vue', 'Select Widget'), custom: t('Personnalisée', 'Custom'), gotIt: t("J'ai compris", 'Got it'),
+  manageUsers: t('Gérer les utilisateurs', 'Manage Users'), invite: t('Inviter des personnes', 'Invite people'),
+  enable: t(/Activer les Permissions/i, /Enable Access Rules/i), cont: t('Continuer', 'Continue'), save: t('Enregistrer', /^Save$/), saved: t('Enregistré', /^Saved$/),
+  addTable: t('Ajouter des règles pour la table', 'Add table rules'), addAttr: t("Ajouter des propriétés d'utilisateur", 'Add user attributes'),
+  viewAs: t('Voir en tant que', 'View as'), defaults: t('Règles par défaut', 'Default rules'), special: t('Règles spéciales', 'Special rules'),
+  viewing: t('Vous voyez ce document en tant que', 'You are viewing this document as'),
+};
 const claire = monde.PEOPLE.claire.email;
 
 // ---- gestes communs du widget -------------------------------------------------------------------------------------------------------------------------
@@ -118,12 +136,12 @@ prise('w-ajouter-page', 'Ajouter une page avec un widget personnalisé', async (
   const { page } = s;
   await page.locator('.test-dp-add-new').click();
   await C.attendre(page, 500);
-  await page.getByText('Ajouter une page').click();
-  await page.getByText('Choisir la vue').waitFor();
+  await page.getByText(G.addPage, { exact: true }).first().click();
+  await page.getByText(G.chooseWidget).first().waitFor();
   await C.attendre(page, 700);
-  await page.getByRole('button', { name: "J'ai compris" }).click().catch(() => {});
+  await page.getByRole('button', { name: G.gotIt }).click().catch(() => {});
   await C.attendre(page, 400);
-  await page.getByText('Personnalisée', { exact: true }).first().click();
+  await page.getByText(G.custom, { exact: true }).first().click();
   await C.attendre(page, 400);
   await page.getByText('Projets', { exact: true }).last().click();
   await C.attendre(page, 600);
@@ -171,11 +189,11 @@ prise('w-tour', 'Le widget en un coup d\'œil (numéroté)', async ({ browser })
 prise('w-choisir-qui', 'Choisir qui regarder, relier la table des personnes', ({ browser }) => gif(browser, 'w-choisir-qui', {
   async film(s, zone) {
     const { page } = s;
-    await C.legende(page, '1. Choisissez qui vous voulez regarder');
+    await C.legende(page, t('1. Choisissez qui vous voulez regarder', '1. Pick who you want to look at'));
     await C.attendre(page, 900);
     await C.cliquer(page, s.$('button.pc', { hasText: 'Viewer' }), { pause: 1300 });
     await C.cliquer(page, s.$('button.pc', { hasText: 'Editor' }), { pause: 900 });
-    await C.legende(page, 'Vos groupes : reliez votre table de personnes');
+    await C.legende(page, t('Vos groupes : reliez votre table de personnes', 'Your groups: link your table of people'));
     await C.cliquer(page, s.$('#pp-users'), { pause: 900 });
     await s.$('#pp-existing-table').selectOption('Personnes');
     await C.attendre(page, 500);
@@ -184,7 +202,7 @@ prise('w-choisir-qui', 'Choisir qui regarder, relier la table des personnes', ({
     await C.cliquer(page, s.$('button', { hasText: 'Relier cette table' }), { pause: 900 });
     await s.$('button.pc[data-persona="group:Stagiaires"]').waitFor();
     await C.cliquer(page, s.$('#pp-users'), { pause: 700 });
-    await C.legende(page, 'Les groupes apparaissent : regardez le groupe Stagiaires');
+    await C.legende(page, t('Les groupes apparaissent : regardez le groupe Stagiaires', 'The groups appear: look at the Stagiaires group (the interns)'));
     await C.cliquer(page, groupe(s, 'Stagiaires'), { pause: 1800 });
     await fixe(s, s.nom, zone);
   },
@@ -194,15 +212,15 @@ prise('w-cacher-colonne', 'Cacher une colonne en un clic', ({ browser }) => gif(
   preparer: s => preparer(s),
   async film(s, zone) {
     const { page } = s;
-    await C.legende(page, '2. Survolez l\'en-tête de la colonne Budget');
+    await C.legende(page, t('2. Survolez l\'en-tête de la colonne Budget', '2. Hover the header of the Budget column'));
     await C.attendre(page, 800);
     await C.survoler(page, colonne(s, 'Budget'), { pause: 1100 });
     await s.frame.locator('#pp-float .fb[data-effect="hide"]').waitFor();
-    await C.legende(page, 'Un clic sur l\'œil : la colonne disparaît pour ce groupe');
+    await C.legende(page, t('Un clic sur l\'œil : la colonne disparaît pour ce groupe', 'One click on the eye: the column disappears for this group'));
     await C.cliquer(page, s.frame.locator('#pp-float .fb[data-effect="hide"]'), { pause: 400 });
     await C.enfin(() => s.$('section[data-table="Projets"] th[data-col="Budget"]').count(), 0, 'Budget cachée');
     await C.glisser(page, zone.x + 600, zone.y + 700, { pause: 1000 });
-    await C.legende(page, 'Elle reste signalée sous le tableau ; la pastille la rétablit');
+    await C.legende(page, t('Elle reste signalée sous le tableau ; la pastille la rétablit', 'It stays flagged under the table; its chip restores it'));
     await fixe(s, s.nom, zone);
     await C.cliquer(page, s.$('section[data-table="Projets"] .hc', { hasText: 'Budget' }), { pause: 1500 });
     await C.enfin(() => s.$('section[data-table="Projets"] th[data-col="Budget"]').count(), 1, 'Budget rétablie');
@@ -213,15 +231,15 @@ prise('w-cacher-lignes', 'Cacher des lignes depuis une cellule', ({ browser }) =
   preparer: s => preparer(s),
   async film(s, zone) {
     const { page } = s;
-    await C.legende(page, '3. Cliquez une cellule : toutes les lignes qui lui ressemblent');
+    await C.legende(page, t('3. Cliquez une cellule : toutes les lignes qui lui ressemblent', '3. Click a cell: every row that looks like it'));
     await C.attendre(page, 800);
     await C.cliquer(page, s.$('section[data-table="Projets"] td.cell', { hasText: 'Confidentiel' }).first(), { pause: 1400 });
     await s.frame.locator('#pp-float .fcap').waitFor();
-    await C.legende(page, 'La barre dit combien de lignes sont visées : cliquez sur l\'œil');
+    await C.legende(page, t('La barre dit combien de lignes sont visées : cliquez sur l\'œil', 'The bar says how many rows it targets: click the eye'));
     await C.cliquer(page, s.frame.locator('#pp-float .fb[data-effect="hide"]'), { pause: 400 });
     await C.enfin(() => s.$('section[data-table="Projets"] tr.row:not(.newrow)').count(), 4, 'lignes cachées');
     await C.glisser(page, zone.x + 600, zone.y + 760, { pause: 1000 });
-    await C.legende(page, 'Les deux lignes confidentielles ne sont plus vues par ce groupe');
+    await C.legende(page, t('Les deux lignes confidentielles ne sont plus vues par ce groupe', 'The two confidential rows are no longer seen by this group'));
     await fixe(s, s.nom, zone);
     await C.attendre(page, 1500);
   },
@@ -246,21 +264,21 @@ prise('w-valider', 'Valider : sauvegarde, application, relecture', ({ browser })
   preparer: s => preparer(s, { colonneBudget: true, lignes: true }),
   async film(s, zone) {
     const { page } = s;
-    await C.legende(page, '4. Rien ne change dans Grist avant « Valider »');
+    await C.legende(page, t('4. Rien ne change dans Grist avant « Valider »', '4. Nothing changes in Grist before « Valider » (Validate)'));
     await C.attendre(page, 1300);
-    await C.legende(page, 'Les propriétaires de document ne sont jamais exclus');
+    await C.legende(page, t('Les propriétaires de document ne sont jamais exclus', 'Document owners are never locked out'));
     await C.cliquer(page, s.$('#pp-structure'), { pause: 1500 });
-    await C.legende(page, 'Réservez la structure aux propriétaires (sinon une formule contourne les règles)');
+    await C.legende(page, t('Réservez la structure aux propriétaires (sinon une formule contourne les règles)', 'Reserve the structure for owners (otherwise a formula column gets around the rules)'));
     await C.cliquer(page, s.$('#pp-structure-toggle'), { pause: 1500 });
     await C.cliquer(page, s.$('#pp-structure'), { pause: 600 });
-    await C.legende(page, 'Cliquez sur Valider');
+    await C.legende(page, t('Cliquez sur Valider', 'Click « Valider » (Validate)'));
     await C.cliquer(page, s.$('#pp-validate'), { pause: 1400 });
-    await C.legende(page, 'Les règles actuelles sont sauvegardées avant d\'appliquer');
+    await C.legende(page, t('Les règles actuelles sont sauvegardées avant d\'appliquer', 'The current rules are backed up before applying'));
     await s.frame.locator('#pp-dialog-modal').waitFor();
     await C.attendre(page, 1300);
     await C.cliquer(page, s.frame.locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }), { pause: 500 });
     await s.$('.status.good').waitFor({ timeout: 40000 });
-    await C.legende(page, 'Fait : Grist applique les règles, le widget relit ce que Grist a rangé');
+    await C.legende(page, t('Fait : Grist applique les règles, le widget relit ce que Grist a rangé', 'Done: Grist applies the rules, the widget reads back what Grist stored'));
     await C.glisser(page, zone.x + 700, zone.y + 640, { pause: 1200 });
     await fixe(s, s.nom, zone);
     await C.attendre(page, 800);
@@ -296,18 +314,18 @@ prise('w-retour', 'Revenir en arrière avec la sauvegarde', ({ browser }) => gif
   },
   async film(s, zone) {
     const { page } = s;
-    await C.legende(page, '5. Un doute ? Revenez à la sauvegarde');
+    await C.legende(page, t('5. Un doute ? Revenez à la sauvegarde', '5. Second thoughts? Go back to the backup'));
     await C.attendre(page, 1000);
     await C.cliquer(page, s.$('#pp-open-rules'), { pause: 1000 });
     await C.cliquer(page, s.$('[data-tab="saves"]'), { pause: 1200 });
-    await C.legende(page, 'Chaque application a laissé une sauvegarde : « Revenir à celle-ci »');
+    await C.legende(page, t('Chaque application a laissé une sauvegarde : « Revenir à celle-ci »', 'Each application left a backup: « Revenir à celle-ci » (Go back to this one)'));
     await C.cliquer(page, s.$('button', { hasText: 'Revenir à celle-ci' }).first(), { pause: 1500 });
-    await C.legende(page, 'Les règles posées sont marquées « Supprimé » : validez');
+    await C.legende(page, t('Les règles posées sont marquées « Supprimé » : validez', 'The rules you set are marked « Supprimé » (Deleted): validate'));
     await C.cliquer(page, s.$('#pp-validate'), { pause: 1100 });
     await s.frame.locator('#pp-dialog-modal').waitFor();
     await C.cliquer(page, s.frame.locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }), { pause: 500 });
     await s.$('.status.good').waitFor({ timeout: 40000 });
-    await C.legende(page, 'Retour fait : Marc voit de nouveau tout');
+    await C.legende(page, t('Retour fait : Marc voit de nouveau tout', 'Back to before: Marc sees everything again'));
     await C.glisser(page, zone.x + 700, zone.y + 300, { pause: 1200 });
     await fixe(s, s.nom, zone);
     await C.attendre(page, 700);
@@ -320,9 +338,9 @@ async function acl(browser, { activer = false, scale = 2 } = {}) {
   const s = await C.ouvrir(browser, { doc: w.doc, chemin: 'acl', email: claire, racine, scale, attendreWidget: false });
   s.w = w;
   if (activer) {
-    await s.page.getByRole('button', { name: /Activer les Permissions/i }).click();
-    await s.page.getByRole('button', { name: 'Continuer' }).click();
-    await s.page.getByRole('button', { name: 'Enregistrer' }).waitFor();
+    await s.page.getByRole('button', { name: G.enable }).click();
+    await s.page.getByRole('button', { name: G.cont }).click();
+    await s.page.getByRole('button', { name: G.save }).waitFor();
     await C.attendre(s.page, 800);
   }
   return s;
@@ -333,9 +351,9 @@ prise('p-roles', 'Les rôles : Gérer les utilisateurs', async ({ browser }) => 
   const s = await acl(browser);
   await s.page.locator('.test-tb-share').click();
   await C.attendre(s.page, 500);
-  await s.page.getByText('Gérer les utilisateurs').last().click();
+  await s.page.getByText(G.manageUsers).last().click();
   await s.page.screenshot({ path: join(TMP, 'debug-roles.png') });
-  await s.page.getByText('Inviter des personnes').first().waitFor();
+  await s.page.getByText(G.invite).first().waitFor();
   await C.attendre(s.page, 1200);
   await C.image(s.page, join(TMP, 'p-roles.png'), { x: 448, y: 163, width: 604, height: 430 });
   await s.ctx.close();
@@ -352,12 +370,12 @@ prise('p-activer', 'La page « Permissions avancées » avant activation', async
 prise('p-page', 'La page « Permissions avancées » activée (numérotée)', async ({ browser }) => {
   const s = await acl(browser, { activer: true });
   const { page } = s;
-  await C.pastille(page, 1, page.getByRole('button', { name: 'Enregistrer' }), { dx: 6, dy: 2 });
-  await C.pastille(page, 2, page.getByText('Ajouter des règles pour la table'), { dx: -22, dy: 6 });
-  await C.pastille(page, 3, page.getByText('Ajouter des propriétés d\'utilisateur'), { dx: -22, dy: 6 });
-  await C.pastille(page, 4, page.getByText('Voir en tant que'), { dx: -22, dy: 6 });
-  await C.pastille(page, 5, page.getByText('Règles par défaut'), { dx: 134, dy: 8, droite: false });
-  await C.pastille(page, 6, page.getByText('Règles spéciales').first(), { dx: 548, dy: 8, droite: false });
+  await C.pastille(page, 1, page.getByRole('button', { name: G.save }), { dx: 6, dy: 2 });
+  await C.pastille(page, 2, page.getByText(G.addTable), { dx: -22, dy: 6 });
+  await C.pastille(page, 3, page.getByText(G.addAttr), { dx: -22, dy: 6 });
+  await C.pastille(page, 4, page.getByText(G.viewAs), { dx: -22, dy: 6 });
+  await C.pastille(page, 5, page.getByText(G.defaults), { dx: t(134, 98), dy: 8, droite: false });
+  await C.pastille(page, 6, page.getByText(G.special).first(), { dx: t(548, 412), dy: 8, droite: false });
   await C.image(page, join(TMP, 'p-page.png'), { ...MAIN, height: 640 });
   await s.ctx.close();
   return ['p-page.png'];
@@ -387,27 +405,27 @@ prise('p-regle-a-la-main', 'Écrire une règle à la main dans Grist', ({ browse
   async film(s) {
     const { page } = s;
     const L = t => C.legende(page, t, BANDE);
-    await L('1. Activez les permissions avancées');
+    await L(t('1. Activez les permissions avancées', '1. Turn on access rules'));
     await C.attendre(page, 900);
-    await C.cliquer(page, page.getByRole('button', { name: /Activer les Permissions/i }), { pause: 1100 });
-    await C.cliquer(page, page.getByRole('button', { name: 'Continuer' }), { pause: 900 });
-    await page.getByRole('button', { name: 'Enregistrer' }).waitFor();
-    await L('2. Ajoutez des règles pour la table Projets');
-    await C.cliquer(page, page.getByText('Ajouter des règles pour la table'), { pause: 900 });
+    await C.cliquer(page, page.getByRole('button', { name: G.enable }), { pause: 1100 });
+    await C.cliquer(page, page.getByRole('button', { name: G.cont }), { pause: 900 });
+    await page.getByRole('button', { name: G.save }).waitFor();
+    await L(t('2. Ajoutez des règles pour la table Projets', '2. Add rules for the Projets table'));
+    await C.cliquer(page, page.getByText(G.addTable), { pause: 900 });
     await C.cliquer(page, page.getByText('Projets', { exact: true }).last(), { pause: 1000 });
-    await L('3. Ajoutez une règle (+) au-dessus de « Tout le monde »');
+    await L(t('3. Ajoutez une règle (+) au-dessus de « Tout le monde »', '3. Add a rule (+) above « Everyone Else »'));
     await C.cliquer(page, page.locator('.test-rule-add').first(), { pause: 900 });
-    await L('4. Écrivez la condition');
+    await L(t('4. Écrivez la condition', '4. Write the condition'));
     await C.cliquer(page, page.locator('.test-rule-acl-formula').first(), { pause: 700 });
     await page.keyboard.type(FORMULE, { delay: 40 });
     await C.attendre(page, 700);
     await page.keyboard.press('Enter');
     await C.attendre(page, 900);
-    await L('5. Refusez la lecture (R) quand la condition est vraie');
+    await L(t('5. Refusez la lecture (R) quand la condition est vraie', '5. Deny reading (R) when the condition is true'));
     await C.cliquer(page, droits(page, 'Read'), { pause: 1200 });
-    await L('6. Enregistrez : la règle est active');
-    await C.cliquer(page, page.getByRole('button', { name: 'Enregistrer' }), { pause: 1500 });
-    await page.getByRole('button', { name: 'Enregistré' }).waitFor();
+    await L(t('6. Enregistrez : la règle est active', '6. Save: the rule is live'));
+    await C.cliquer(page, page.getByRole('button', { name: G.save }), { pause: 1500 });
+    await page.getByRole('button', { name: G.saved }).waitFor();
     await C.glisser(page, 900, 700, { pause: 1200 });
     await C.image(page, join(TMP, 'p-regle-a-la-main-fixe.png'), ZONE_ACL);
   },
@@ -416,10 +434,10 @@ prise('p-regle-a-la-main', 'Écrire une règle à la main dans Grist', ({ browse
 // La règle écrite sans film : sert à l'image annotée et au « Voir en tant que ».
 async function regleEcrite(s) {
   const { page } = s;
-  await page.getByRole('button', { name: /Activer les Permissions/i }).click();
-  await page.getByRole('button', { name: 'Continuer' }).click();
-  await page.getByRole('button', { name: 'Enregistrer' }).waitFor();
-  await page.getByText('Ajouter des règles pour la table').click();
+  await page.getByRole('button', { name: G.enable }).click();
+  await page.getByRole('button', { name: G.cont }).click();
+  await page.getByRole('button', { name: G.save }).waitFor();
+  await page.getByText(G.addTable).click();
   await C.attendre(page, 500);
   await page.getByText('Projets', { exact: true }).last().click();
   await C.attendre(page, 800);
@@ -430,8 +448,8 @@ async function regleEcrite(s) {
   await page.keyboard.type(FORMULE, { delay: 15 });
   await page.keyboard.press('Enter');
   await droits(page, 'Read').click();
-  await page.getByRole('button', { name: 'Enregistrer' }).click();
-  await page.getByRole('button', { name: 'Enregistré' }).waitFor();
+  await page.getByRole('button', { name: G.save }).click();
+  await page.getByRole('button', { name: G.saved }).waitFor();
   await page.mouse.move(900, 750);
   await C.attendre(page, 800);
 }
@@ -454,12 +472,12 @@ prise('p-voir-en-tant-que', 'Le « Voir en tant que » natif de Grist', async ({
   const s = await acl(browser);
   await regleEcrite(s);
   const { page } = s;
-  await page.getByText('Voir en tant que').click();
+  await page.getByText(G.viewAs).click();
   await page.getByText('marc.dupont').first().waitFor();
   await C.attendre(page, 700);
   await C.image(page, join(TMP, 'p-voir-menu.png'), { x: 1100, y: 60, width: 400, height: 640 });
   await page.getByText('marc.dupont').first().click();
-  await page.getByText('Vous voyez ce document en tant que').waitFor({ timeout: 30000 });
+  await page.getByText(G.viewing).waitFor({ timeout: 30000 });
   await page.locator('.test-gristdoc').waitFor();
   await page.mouse.move(900, 750);
   await C.attendre(page, 1500);

@@ -172,17 +172,22 @@
       ]
     },
     "tutoriel": {
-      "titre": "Tutoriels (tuto/) : pages de formation au widget et aux permissions avancées de Grist, captures et animations, sans rien charger hors du dépôt",
+      "titre": "Tutoriels (tuto/ en français, tuto/en/ en anglais) : pages de formation au widget et aux permissions avancées de Grist, captures et animations, sans rien charger hors du dépôt ; liens du widget vers ces pages",
       "code": [
         "tuto/index.html",
         "tuto/widget.html",
         "tuto/permissions.html",
+        "tuto/en/index.html",
+        "tuto/en/widget.html",
+        "tuto/en/permissions.html",
         "tuto/tuto.js",
-        "tuto/tuto.css"
+        "tuto/tuto.css",
+        "js/ui/help.js"
       ],
       "essais": [
         "test/tuto.test.mjs",
-        "test/reel/tuto-cas.test.mjs"
+        "test/reel/tuto-cas.test.mjs",
+        "test/reel/aide.test.mjs"
       ]
     },
     "widgets-executes": {

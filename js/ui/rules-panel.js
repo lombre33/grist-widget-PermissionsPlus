@@ -8,6 +8,7 @@ import { emptySet, permissionsToText } from '../acl/permissions.js';
 import { audienceOf, viewFor } from '../app/persona.js';
 import { icon } from './icons.js';
 import { renderStorage } from './storage-tab.js';
+import { helpLink } from './help.js';
 
 export const STATUS = { new: 'Nouveau', keep: 'Existant', mod: 'Modifié', del: 'Supprimé' };
 const MARK = { new: '+', keep: '+', mod: '~', del: '−' };
@@ -178,6 +179,6 @@ export function renderRulesPanel(store, actions, check) {
         h('button', { type: 'button', 'aria-pressed': String(filter === 'me'), disabled: !me, on: { click: () => store.set({ rulesFilter: 'me' }) } }, `Seulement ${me ? viewFor(state.persona, store.people()) : 'ce type'}`)) : null,
       h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ rulesOpen: false }) }, 'aria-label': 'Replier le panneau des règles' }, icon('chevron', { size: 14 }), 'Replier')),
     state.panelTab === 'rules'
-      ? [h('p', { class: 'rpn legend' }, h('b', {}, 'Dans chaque bloc, l\'ordre compte'), ' : Grist lit les règles de haut en bas. Droits : ', h('b', {}, 'R'), ' lire, ', h('b', {}, 'U'), ' modifier, ', h('b', {}, 'C'), ' créer, ', h('b', {}, 'D'), ' supprimer ; vert = autorisé, barré rouge = refusé, pointillé = non défini. Les règles « Nouveau », « Modifié » et « Supprimé » ne s\'appliquent qu\'au clic sur « Valider », après une sauvegarde.'), ...rulesBody(store, view, check)]
+      ? [h('p', { class: 'rpn legend' }, h('b', {}, 'Dans chaque bloc, l\'ordre compte'), ' : Grist lit les règles de haut en bas. Droits : ', h('b', {}, 'R'), ' lire, ', h('b', {}, 'U'), ' modifier, ', h('b', {}, 'C'), ' créer, ', h('b', {}, 'D'), ' supprimer ; vert = autorisé, barré rouge = refusé, pointillé = non défini. Les règles « Nouveau », « Modifié » et « Supprimé » ne s\'appliquent qu\'au clic sur « Valider », après une sauvegarde. ', helpLink('Relire et valider (tutoriel)', 'widget.html#valider')), ...rulesBody(store, view, check)]
       : [h('div', { class: 'rpb pad' }, h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', disabled: !state.draft.choices.length, on: { click: () => actions.saveModel() } }, 'Enregistrer le brouillon comme modèle')), ...renderStorage(store, actions))]);
 }

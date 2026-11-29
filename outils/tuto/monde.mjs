@@ -1,6 +1,7 @@
 // Le document de démonstration des tutoriels : des personnes fictives (adresses en example.com), deux tables, un formulaire et la page du widget,
 // créés dans un vrai Grist de test (GRIST_URL, lancé avec GRIST_TEST_LOGIN=1, voir test/reel/LISEZ-MOI.md).
 import * as lab from '../../test/reel/lab.mjs';
+import { config } from './cadre.mjs';
 
 export const PEOPLE = {
   claire: { email: 'claire.martin@example.com', nom: 'Claire Martin', role: 'owner' },
@@ -46,8 +47,8 @@ export async function creer({ widgetUrl, nom = 'Suivi des projets', avecWidget =
       Nom: PROJETS.map(p => p[0]), Service: PROJETS.map(p => p[1]), Budget: PROJETS.map(p => p[2]), Statut: PROJETS.map(p => p[3]), Responsable: PROJETS.map(p => p[4]),
     }],
   ]);
-  // Le document est en français et en euros (Grist écrit alors « 42 000 € » et non « €42,000 »).
-  await lab.apply(owner, doc, [['UpdateRecord', '_grist_DocInfo', 1, { documentSettings: JSON.stringify({ locale: 'fr-FR', currency: 'EUR' }) }]]);
+  // Le document est en euros ; pour les captures françaises Grist écrit « 42 000 € », pour les anglaises « €42,000 ». Ses tables et ses groupes restent en français dans les deux cas (voir captures.mjs).
+  await lab.apply(owner, doc, [['UpdateRecord', '_grist_DocInfo', 1, { documentSettings: JSON.stringify({ locale: config.lang === 'en' ? 'en-US' : 'fr-FR', currency: 'EUR' }) }]]);
   // On retire la « Table1 » vide que Grist crée avec le document, pour ne montrer que les tables du scénario.
   const t = (await owner.get(`/api/docs/${doc}/tables`)).json.tables.map(x => x.id);
   if (t.includes('Table1')) await lab.apply(owner, doc, [['RemoveTable', 'Table1']]);
