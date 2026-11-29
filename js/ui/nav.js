@@ -1,6 +1,7 @@
 // Le volet de gauche du faux Grist, tel que Grist le montre au type d'utilisateur regardé : l'arbre de ses pages (une page imbriquée est sous sa page
-// parente, qu'on peut replier), puis « Données source ». Chaque page porte, sous son nom, la ou les tables qu'elle montre : cette pastille de table
-// est la poignée des droits de la table (survol : la même barre d'icônes que sur la table elle-même ; clic : on va à la page et la barre reste ouverte).
+// parente, qu'on peut replier), puis « Données source ». Chaque page porte, sur la même ligne que son nom, la ou les tables qu'elle montre : cette pastille
+// de table est la poignée des droits de la table (survol : la même barre d'icônes que sur la table elle-même ; clic : on va à la page et la barre reste ouverte).
+// L'icône d'une page dit le genre de sa vue, comme dans Grist (tableau, fiche, liste de fiches, graphique, formulaire, calendrier, widget personnalisé).
 // En rouge, en pointillés, hors de Grist : les tables cachées à ce type d'utilisateur, qu'un clic rétablit.
 import { h } from '../../kit/js/dom.js';
 import { keyOf } from './float.js';
@@ -11,6 +12,9 @@ import { pagesOf } from './pages-view.js';
 export const isPageHidden = (page, sim) => page.widgets.length > 0 && page.widgets.every(w => sim.tables.get(w.tableId) && sim.tables.get(w.tableId).hidden);
 const FLAG_ICON = { nocreate: ['plus', 'Pas d\'ajout'], noupdate: ['pencil', 'Pas de modification'], nodelete: ['trash', 'Pas de suppression'] };
 const MAX_DEPTH = 4;
+const PAGE_GLYPH = { record: 'table', single: 'card', detail: 'cardlist', chart: 'chart', form: 'form', custom: 'custom', calendar: 'calendar', 'custom.calendar': 'calendar' };
+// L'icône d'une page : celle du genre de sa première vue (une page vide garde l'icône des pages).
+export const pageGlyph = page => (page.widgets[0] && PAGE_GLYPH[page.widgets[0].kind]) || 'page';
 
 // Les pages que ce type d'utilisateur voit, à plat.
 export function visiblePages(store, sim) {
@@ -61,10 +65,10 @@ function pageEntry(store, sim, row, current) {
     ? h('button', { type: 'button', class: 'pchev', 'aria-expanded': String(!row.collapsed), 'aria-label': `${row.collapsed ? 'Déplier' : 'Replier'} les pages de « ${page.name} »`, dataset: { fold: page.viewId }, on: { click: () => store.toggleFold(page.viewId) } }, icon('chevron', { size: 12 }))
     : h('span', { class: 'pchev ph' });
   return h('li', { class: `pg d${depth}`, dataset: { depth } },
-    h('div', { class: 'prow' }, toggle,
-      h('button', { type: 'button', class: `gp ${current ? 'is-current' : ''}`, 'aria-current': current ? 'page' : null, dataset: { page: page.viewId }, on: { click: () => store.select({ kind: 'page', viewId: page.viewId }) } },
-        h('i', {}, (page.name || '?').slice(0, 1).toUpperCase()), h('span', { class: 'nm' }, page.name || 'Sans titre'))),
-    tableIds.length ? h('div', { class: 'pt' }, tableIds.map(id => tableChip(store, sim, id, page.viewId))) : null);
+    h('div', { class: `prow ${current ? 'is-current' : ''}` }, toggle,
+      h('button', { type: 'button', class: `gp ${current ? 'is-current' : ''}`, 'aria-current': current ? 'page' : null, dataset: { page: page.viewId }, title: page.name || 'Sans titre', on: { click: () => store.select({ kind: 'page', viewId: page.viewId }) } },
+        icon(pageGlyph(page), { size: 16 }), h('span', { class: 'nm' }, page.name || 'Sans titre')),
+      tableIds.length ? h('div', { class: 'pt' }, tableIds.map(id => tableChip(store, sim, id, page.viewId))) : null));
 }
 
 export function renderNav(store, sim) {
@@ -79,7 +83,7 @@ export function renderNav(store, sim) {
     h('ul', { class: 'navlist' }, h('li', {}, h('button', { type: 'button', class: `gp ${selected.kind === 'raw' || selected.kind === 'table' ? 'is-current' : ''}`, dataset: { page: 'raw' }, title: 'Toutes les tables du document, comme la page « Données source » de Grist', on: { click: () => store.select({ kind: 'raw' }) } },
       icon('database', { size: 16 }), h('span', { class: 'nm' }, 'Données source')))),
     h('h4', { class: 'gh our' }, 'Tables cachées', hidden.length ? h('span', { class: 'cnt' }, String(hidden.length)) : null),
-    h('ul', { class: 'navlist' }, hidden.length ? hidden.map(t => h('li', { class: 'hid' }, h('i', {}, t.tableId.slice(0, 1).toUpperCase()), h('s', {}, t.tableId),
+    h('ul', { class: 'navlist' }, hidden.length ? hidden.map(t => h('li', { class: 'hid' }, icon('table', { size: 16 }), h('s', {}, t.tableId),
       restoreOf(t).length
         ? h('button', { type: 'button', class: 'back', 'aria-label': `Rétablir la table ${t.tableId}`, dataset: { restore: t.tableId }, on: { click: () => restoreOf(t).forEach(f => store.restoreItem(f)) } }, icon('restore', { size: 12 }), 'Rétablir')
         : h('span', { class: 'soft', title: 'Cachée par le rôle ou par les règles par défaut du document' }, 'par défaut')))

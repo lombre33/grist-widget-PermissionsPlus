@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { widgetState } from '../js/ui/pages-view.js';
 import { buildSchema } from '../js/grist/schema.js';
-import { pageRows } from '../js/ui/nav.js';
+import { pageRows, pageGlyph } from '../js/ui/nav.js';
 import { formNotes, defaultLayout, references } from '../js/ui/form-view.js';
 import { widgetNotes, hostOf } from '../js/ui/widget-frame.js';
 
@@ -107,4 +107,12 @@ test('pages : l\'arbre du volet de gauche, pages imbriquées et repliées', () =
   assert.deepEqual(pageRows(store([5]), visible).map(r => r.page.name), ['Parent', 'Vide', 'Autre'], 'une page repliée cache ses pages imbriquées');
   assert.deepEqual(pageRows(store([6]), visible).map(r => r.page.name), ['Parent', 'Enfant', 'Vide', 'Autre']);
   assert.deepEqual(pageRows(store(), hiddenU).map(r => r.page.name), ['Parent', 'Vide', 'Autre'], 'les pages dont toutes les tables sont cachées n\'existent pas pour ce type d\'utilisateur');
+});
+
+test('pages : l\'icône dit le genre de la vue, comme dans Grist', () => {
+  const kind = k => pageGlyph({ widgets: [{ kind: k }] });
+  assert.deepEqual(['record', 'single', 'detail', 'chart', 'form', 'custom', 'calendar'].map(kind), ['table', 'card', 'cardlist', 'chart', 'form', 'custom', 'calendar']);
+  assert.equal(pageGlyph({ widgets: [] }), 'page', 'une page vide garde l\'icône des pages');
+  assert.equal(kind('inconnu'), 'page');
+  assert.equal(pageGlyph({ widgets: [{ kind: 'form' }, { kind: 'record' }] }), 'form', 'la première vue donne l\'icône');
 });
