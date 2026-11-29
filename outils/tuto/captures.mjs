@@ -177,8 +177,8 @@ prise('w-tour', 'Le widget en un coup d\'œil (numéroté)', async ({ browser })
   await C.pastille(page, 4, s.$('.gnav').first(), { dx: 20, dy: 14 });
   await C.pastille(page, 5, s.$('section[data-table="Projets"]').first(), { dx: 0, dy: 0 });
   await C.pastille(page, 6, s.frame.locator('#pp-float'), { dx: 6, dy: -2, droite: true });
-  await C.pastille(page, 7, s.$('#pp-open-rules'), { dx: 6, dy: -2 });
-  await C.pastille(page, 8, s.$('#pp-validate'), { dx: 6, dy: -2 });
+  await C.pastille(page, 7, s.$('#pp-open-rules'), { dx: -4, dy: -20 });
+  await C.pastille(page, 8, s.$('#pp-validate'), { dx: -4, dy: -20 });
   const z = await C.zoneWidget(page);
   await C.image(page, join(TMP, 'w-tour.png'), { x: z.x, y: z.y + 46, width: z.width, height: z.height - 46 });
   if (s.problems.length) throw new Error(s.problems.join(' ; '));
@@ -219,7 +219,7 @@ prise('w-cacher-colonne', 'Cacher une colonne en un clic', ({ browser }) => gif(
     await C.legende(page, t('Un clic sur l\'œil : la colonne disparaît pour ce groupe', 'One click on the eye: the column disappears for this group'));
     await C.cliquer(page, s.frame.locator('#pp-float .fb[data-effect="hide"]'), { pause: 400 });
     await C.enfin(() => s.$('section[data-table="Projets"] th[data-col="Budget"]').count(), 0, 'Budget cachée');
-    await C.glisser(page, zone.x + 600, zone.y + 700, { pause: 1000 });
+    await C.glisser(page, zone.x + 150, zone.y + 660, { pause: 1000 });
     await C.legende(page, t('Elle reste signalée sous le tableau ; la pastille la rétablit', 'It stays flagged under the table; its chip restores it'));
     await fixe(s, s.nom, zone);
     await C.cliquer(page, s.$('section[data-table="Projets"] .hc', { hasText: 'Budget' }), { pause: 1500 });
@@ -238,7 +238,7 @@ prise('w-cacher-lignes', 'Cacher des lignes depuis une cellule', ({ browser }) =
     await C.legende(page, t('La barre dit combien de lignes sont visées : cliquez sur l\'œil', 'The bar says how many rows it targets: click the eye'));
     await C.cliquer(page, s.frame.locator('#pp-float .fb[data-effect="hide"]'), { pause: 400 });
     await C.enfin(() => s.$('section[data-table="Projets"] tr.row:not(.newrow)').count(), 4, 'lignes cachées');
-    await C.glisser(page, zone.x + 600, zone.y + 760, { pause: 1000 });
+    await C.glisser(page, zone.x + 150, zone.y + 660, { pause: 1000 });
     await C.legende(page, t('Les deux lignes confidentielles ne sont plus vues par ce groupe', 'The two confidential rows are no longer seen by this group'));
     await fixe(s, s.nom, zone);
     await C.attendre(page, 1500);
@@ -279,7 +279,7 @@ prise('w-valider', 'Valider : sauvegarde, application, relecture', ({ browser })
     await C.cliquer(page, s.frame.locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }), { pause: 500 });
     await s.$('.status.good').waitFor({ timeout: 40000 });
     await C.legende(page, t('Fait : Grist applique les règles, le widget relit ce que Grist a rangé', 'Done: Grist applies the rules, the widget reads back what Grist stored'));
-    await C.glisser(page, zone.x + 700, zone.y + 640, { pause: 1200 });
+    await C.glisser(page, zone.x + 150, zone.y + 660, { pause: 1200 });
     await fixe(s, s.nom, zone);
     await C.attendre(page, 800);
   },
@@ -326,7 +326,7 @@ prise('w-retour', 'Revenir en arrière avec la sauvegarde', ({ browser }) => gif
     await C.cliquer(page, s.frame.locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }), { pause: 500 });
     await s.$('.status.good').waitFor({ timeout: 40000 });
     await C.legende(page, t('Retour fait : Marc voit de nouveau tout', 'Back to before: Marc sees everything again'));
-    await C.glisser(page, zone.x + 700, zone.y + 300, { pause: 1200 });
+    await C.glisser(page, zone.x + 150, zone.y + 660, { pause: 1200 });
     await fixe(s, s.nom, zone);
     await C.attendre(page, 700);
   },

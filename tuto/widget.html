@@ -82,7 +82,7 @@
   </figure>
   <ol class="legend">
     <li><strong>Voir en tant que</strong> : choisissez de qui vous prenez le point de vue.</li>
-    <li><strong>Types d'utilisateurs</strong> : reliez votre table de personnes (pour avoir vos groupes) et ajoutez des groupes ou des personnes. À gauche, « Partage » dit si le document est privé ou public.</li>
+    <li><strong>Types d'utilisateurs</strong> : reliez votre table de personnes (pour avoir vos groupes) et ajoutez des groupes ou des personnes. À gauche, la pastille « Document privé » (ou « Document public · lecture », « Document public · modification ») dit comment Permissions+ voit le partage du document.</li>
     <li><strong>Colonnes</strong> et <strong>Données</strong> : montrez les colonnes seules, ou aussi les lignes (plus lent sur un gros document).</li>
     <li><strong>Le volet de gauche</strong>, comme celui de Grist : les pages, puis « Données source » sous « Outils ».</li>
     <li><strong>Le centre</strong> : le document vu par la personne choisie.</li>
@@ -90,28 +90,29 @@
     <li><strong>Règles d'accès</strong> : ouvre la liste des règles (nouvelles, existantes, modifiées).</li>
     <li><strong>Valider</strong> : applique au document, avec sauvegarde. Le nombre entre parenthèses est celui des changements en attente.</li>
   </ol>
+  <p>Sous les boutons du haut, une <strong>ligne de conseil</strong> dit quoi survoler (son infobulle donne la phrase entière). À droite, « Tutoriels » ramène à ces pages et « Annuler mes changements » vide le brouillon. La pastille « Structure » dit si les éditeurs peuvent changer la structure du document (voir « Relire les règles et valider »). Les explications longues du widget sont dans des infobulles : posez la souris dessus.</p>
 
   <h2 id="qui"><span class="n">1</span>Choisir qui regarder</h2>
   <p>Le bandeau du haut propose, selon votre document :</p>
   <ul>
     <li>les <strong>rôles de Grist</strong> : Owner (propriétaire), Editor (éditeur) et Viewer (lecture seule) ;</li>
     <li>vos <strong>groupes</strong>, lus dans votre table de personnes, sous « présents dans la table », et « Connectés : Absents de la table » pour une personne qui a un compte mais n'est pas dans cette table ;</li>
-    <li>les <strong>visiteurs sans compte</strong>, seulement quand le document est public : la pastille « Partage » dit ce que Grist en rend (« privé », « lu dans Grist ») ;</li>
+    <li>les <strong>visiteurs sans compte</strong>, seulement quand le document est public : la pastille à gauche de « Types d'utilisateurs » dit « Document public · lecture » ou « Document public · modification » (son infobulle dit si Permissions+ l'a lu dans Grist ou si vous le lui avez indiqué) ;</li>
     <li>une <strong>personne précise</strong>, par son adresse e-mail, depuis « Types d'utilisateurs ».</li>
   </ul>
   <p>Pour avoir vos groupes, cliquez sur <strong>Types d'utilisateurs</strong>, choisissez la table des personnes (ici <em>Personnes</em>) et sa colonne d'adresses e-mail, puis cliquez sur <strong>Relier cette table</strong>. Les groupes de la colonne « Groupes » apparaissent dans le bandeau. Choisissez ensuite <strong>Stagiaires</strong>.</p>
-  <figure class="anim" data-gif="img/w-choisir-qui.gif" data-size="2,7 Mo">
-    <div class="frame"><img src="img/w-choisir-qui-fixe.webp" alt="Le widget sur le groupe Stagiaires : le bandeau « Vue du groupe Stagiaires » indique qu'il s'agit d'un aperçu en direct d'une personne du groupe." width="1209" height="879"></div>
-    <div class="anim-bar"><a href="img/w-choisir-qui.gif">Ouvrir l'animation seule (2,7 Mo)</a></div>
+  <figure class="anim" data-gif="img/w-choisir-qui.gif" data-size="2,3 Mo">
+    <div class="frame"><img src="img/w-choisir-qui-fixe.webp" alt="Le widget sur le groupe Stagiaires : en haut, les groupes lus dans la table des personnes (RH, Chefs de projet, Stagiaires) avec Stagiaires choisi ; le bandeau bleu « Vue du groupe Stagiaires » rappelle qui est regardé." width="1209" height="879"></div>
+    <div class="anim-bar"><a href="img/w-choisir-qui.gif">Ouvrir l'animation seule (2,3 Mo)</a></div>
     <figcaption>Animation : regarder un rôle, puis relier la table des personnes et regarder le groupe Stagiaires.</figcaption>
   </figure>
   <p>Le bandeau bleu au-dessus du document rappelle qui vous regardez. Les rôles <em>Owner</em> et <em>Viewer</em> ont leurs icônes verrouillées : un propriétaire n'est jamais bloqué et un lecteur est déjà en lecture seule.</p>
 
   <h2 id="colonne"><span class="n">2</span>Cacher une colonne</h2>
   <p>Survolez l'en-tête de la colonne <strong>Budget</strong> : une barre d'icônes s'ouvre. Cliquez sur l'œil <strong>Cacher</strong> : la colonne disparaît pour le groupe Stagiaires. Un clic droit sur l'en-tête ouvre la même barre à la souris.</p>
-  <figure class="anim" data-gif="img/w-cacher-colonne.gif" data-size="1,9 Mo">
+  <figure class="anim" data-gif="img/w-cacher-colonne.gif" data-size="2,1 Mo">
     <div class="frame"><img src="img/w-cacher-colonne-fixe.webp" alt="Le tableau Projets sans la colonne Budget pour le groupe Stagiaires. Sous le tableau, une bande en pointillés nomme la colonne cachée, avec une pastille pour la rétablir." width="1209" height="879"></div>
-    <div class="anim-bar"><a href="img/w-cacher-colonne.gif">Ouvrir l'animation seule (1,9 Mo)</a></div>
+    <div class="anim-bar"><a href="img/w-cacher-colonne.gif">Ouvrir l'animation seule (2,1 Mo)</a></div>
     <figcaption>Animation : survoler Budget, cliquer sur l'œil, puis rétablir la colonne avec sa pastille.</figcaption>
   </figure>
   <p>Ce qui est caché <strong>reste visible pour vous</strong> : une bande en pointillés sous le tableau nomme les colonnes et les lignes limitées pour ce groupe. Cliquez sur une pastille pour remettre la règle à zéro, ou sur « Tout rétablir ». Un deuxième clic sur l'icône annule aussi.</p>
@@ -143,9 +144,9 @@
   </ul>
   <p>Avant de valider, regardez le bouton <strong>Structure</strong> : « ouverte aux éditeurs » veut dire que les éditeurs peuvent ajouter une colonne de formule, et lire ainsi ce que vos règles leur cachent. Un clic dessus propose de <strong>réserver la structure aux propriétaires</strong>.</p>
   <p>Puis cliquez sur <strong>Valider</strong>. Le widget contrôle d'abord les règles (formules valides, aucune règle cassée, propriétaires jamais exclus), vous demande si vous voulez <strong>sauvegarder les règles actuelles</strong> d'abord (« Appliquer avec sauvegarde » est le choix mis en avant ; gardez-le), applique tout en un seul lot, recharge le document, puis relit ce que Grist a rangé pour s'assurer que c'est bien ce que vous avez demandé.</p>
-  <figure class="anim" data-gif="img/w-valider.gif" data-size="2,8 Mo">
+  <figure class="anim" data-gif="img/w-valider.gif" data-size="2,4 Mo">
     <div class="frame"><img src="img/w-valider-fixe.webp" alt="Le widget juste après l'application : le bandeau du bas dit « Règles appliquées (3 nouvelles). Une sauvegarde est dans « Règles d'accès », onglet « Sauvegardes et modèles » ». La colonne Budget et les lignes confidentielles sont signalées comme cachées pour le groupe Stagiaires, et la structure est réservée aux propriétaires." width="1209" height="879"></div>
-    <div class="anim-bar"><a href="img/w-valider.gif">Ouvrir l'animation seule (2,8 Mo)</a></div>
+    <div class="anim-bar"><a href="img/w-valider.gif">Ouvrir l'animation seule (2,4 Mo)</a></div>
     <figcaption>Animation : verrouiller la structure, cliquer sur « Valider », sauvegarde, application et relecture.</figcaption>
   </figure>
 
@@ -171,9 +172,9 @@
 
   <h2 id="retour"><span class="n">5</span>Revenir en arrière</h2>
   <p>Un doute ? Ouvrez <strong>Règles d'accès</strong>, puis l'onglet <strong>Sauvegardes et modèles</strong>. Chaque application a laissé une sauvegarde. Cliquez sur <strong>Revenir à celle-ci</strong> : les règles posées sont marquées « Supprimé » dans le brouillon. Cliquez sur <strong>Valider</strong> puis sur <strong>Appliquer avec sauvegarde</strong>. Marc revoit tout.</p>
-  <figure class="anim" data-gif="img/w-retour.gif" data-size="2,8 Mo">
+  <figure class="anim" data-gif="img/w-retour.gif" data-size="2,0 Mo">
     <div class="frame"><img src="img/w-retour-fixe.webp" alt="Le widget après le retour en arrière : le bandeau du bas dit « Règles appliquées (3 supprimées) », la colonne Budget est de nouveau là et le compteur indique 0 règle existante." width="1209" height="879"></div>
-    <div class="anim-bar"><a href="img/w-retour.gif">Ouvrir l'animation seule (2,8 Mo)</a></div>
+    <div class="anim-bar"><a href="img/w-retour.gif">Ouvrir l'animation seule (2,0 Mo)</a></div>
     <figcaption>Animation : ouvrir les sauvegardes, revenir à celle d'avant, valider.</figcaption>
   </figure>
   <p>Vous pouvez aussi enregistrer un brouillon comme <strong>modèle</strong> dans le même onglet, pour le réappliquer plus tard (dans ce document, ou dans un autre qui a les mêmes tables).</p>
