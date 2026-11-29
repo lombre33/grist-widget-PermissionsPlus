@@ -4,12 +4,13 @@ Widget autonome pour l'instant ; son intégration à GFS viendra plus tard.
 
 ## Adresses que l'app appelle
 - https://docs.getgrist.com/grist-plugin-api.js · script · le script d'API des widgets de Grist (aucune donnée n'est envoyée à cette adresse) · envoie des données de la personne : non
-- aucune autre : `connect-src 'self'`, `frame-src 'none'`, `img-src 'self' data:`
+- une adresse **en https lue dans le document**, dans un cadre isolé, seulement sur un clic (le widget personnalisé de la page regardée : voir « Formulaires et widgets personnalisés du document ») · `frame-src https:`
+- aucune autre : `connect-src 'self'`, `img-src 'self' data:`
 
 ## Sécurité
 - S1 · tenue · politique dans une balise `<meta>` de `index.html`
 - S2 · tenue · `default-src 'none'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`
-- S3 · tenue · `connect-src 'self'`, `frame-src 'none'`, `worker-src 'none'`
+- S3 · tenue sauf une exception décidée · `connect-src 'self'`, `worker-src 'none'` ; `frame-src https:` pour les widgets exécutés (exception ci-dessous)
 - S4 · tenue · `script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js` (le `'unsafe-eval'` est celui que le script d'API exige)
 - S5 · tenue · aucune bibliothèque externe
 - S6 · tenue (gardes dans `test/securite.test.mjs`) · rien ne quitte le document ; les sauvegardes restent dans une table réservée aux propriétaires, mais cette réserve ne tient que structure fermée (voir le README)
@@ -28,8 +29,16 @@ Widget autonome pour l'instant ; son intégration à GFS viendra plus tard.
 - Écrit : `_grist_ACLResources` et `_grist_ACLRules` (déclaré : c'est l'objet du widget, propriétaires seulement), la table `PermissionsPlus` (créée avec l'accord de la personne), et, à la demande de la personne, les tables de personnes et de groupes.
 
 ## Formulaires et widgets personnalisés du document
-- L'aperçu les **dessine** d'après le document (mise en page et options des champs ; adresse, niveau d'accès et colonnes associées du widget). Le texte lu (titres, questions, adresse) est affiché comme du texte, jamais comme du HTML ; aucun lien, cadre ni image n'est créé (`test/securite.test.mjs`, texte hostile).
-- **Aucun code n'est chargé depuis une adresse lue dans le document** : le widget personnalisé n'est pas exécuté dans l'aperçu (`frame-src 'none'`). Seul ce que Grist lui remet est montré.
+- L'aperçu **dessine** un formulaire d'après le document (mise en page et options des champs) et montre, pour un widget personnalisé, son adresse, son niveau d'accès et ses colonnes associées. Le texte lu (titres, questions, adresse) est affiché comme du texte, jamais comme du HTML ; aucun lien, cadre ni image n'est créé (`test/securite.test.mjs`, texte hostile).
+- **Exception à la consigne « aucun code chargé depuis une adresse lue dans le document »** — décidée par Antoine le 29/11/2026, pour tester un widget avec les règles de chaque type d'utilisateur : le widget personnalisé d'une page s'exécute dans l'aperçu. Ce qui la borne (gardes dans `test/securite.test.mjs`, comportement dans `test/widgets.test.mjs` et `test/reel/widgets-faux.test.mjs`) :
+  - un **geste** (bouton « Exécuter ce widget ») ; rien ne tourne à l'ouverture, et le widget s'arrête quand on quitte la page ;
+  - **https seulement** (`javascript:`, `data:`, `http:`, adresses relatives refusées) ; l'adresse est affichée avant le clic ;
+  - un cadre `sandbox="allow-scripts"` **sans `allow-same-origin`** : le widget n'atteint ni les données, ni le stockage, ni le DOM de Permissions+, ne peut ni ouvrir de fenêtre, ni envoyer de formulaire, ni naviguer la page ; `referrerpolicy="no-referrer"` ;
+  - un **seul écouteur de messages**, qui ne lit que ceux de la fenêtre d'un cadre créé par l'hôte (`event.source`) ; il ne répond qu'à cette fenêtre ;
+  - **aucune écriture dans le document** (les écritures du widget sont jugées d'après les règles, dites, jetées) et **aucun jeton d'accès** (`getAccessToken` refusé) ;
+  - le widget reçoit **les données simulées de la personne regardée**, pas une de plus (lignes et colonnes cachées retirées, cellules censurées) ; avec « lit cette table », aucune autre table.
+  - **Non garanti** : comme dans Grist, le widget peut envoyer ces données où son code le décide (`connect-src` du cadre est celui du widget, pas le nôtre). D'où le geste, le https et l'adresse affichée. Un widget malveillant déjà présent dans le document ne l'est pas plus ici que dans Grist, mais l'aperçu le fait tourner pour des types d'utilisateurs qui ne le verraient pas forcément.
+- Le texte lu dans le document (titres, questions, adresse) reste affiché comme du texte, jamais comme du HTML.
 
 ## Stockage du navigateur
 - `sessionStorage` (onglet, effacé à la fermeture) : le brouillon et les réglages de l'aperçu, par document (`pp.<document>.draft`, `pp.<document>.view`), avec des adresses e-mail et des valeurs de cellules citées par des conditions ; la vérification en attente (`pp.verify`). Décidé par Antoine le 29/11/2026 : aucun brouillon dans `localStorage` (celui d'une page GitHub Pages est lisible par tout le domaine ; guide Grist.Gouv : « aucun stockage de données de la personne hors de Grist »). Gardé par `test/securite.test.mjs` et `test/navigateur.test.mjs`.

@@ -125,6 +125,14 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('.gnav .gp', { hasText: 'Projets' }).first().click();
     await $('.pagetitle', { hasText: 'Projets' }).waitFor();
     await eventually(() => $('section[data-table="Projets"] th[data-col="Salaire"]').count(), 0, 'la page ne montre pas Salaire non plus');
+    // Le volet se lit comme celui de Grist : le nom de chaque page est lisible en entier et chaque page tient sur une seule ligne ; les infos de table sont à droite, petites.
+    assert.deepEqual(await $('.gnav .gp[data-page] .nm').evaluateAll(els => els.filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent)), [], 'aucun nom de page n\'est tronqué par les mentions de table');
+    const heights = await $('.gnav .prow').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().height)));
+    assert.ok(heights.length > 2 && Math.max(...heights) - Math.min(...heights) <= 2, `chaque page tient sur une ligne : ${heights}`);
+    const sizes = await $('.gnav .gp[data-page] .nm').first().evaluate(e => parseFloat(getComputedStyle(e).fontSize));
+    const chip = await $('.gnav .tchip').first().evaluate(e => ({ size: parseFloat(getComputedStyle(e).fontSize), border: getComputedStyle(e).borderTopWidth, shadow: getComputedStyle(e).boxShadow }));
+    assert.ok(chip.size < sizes, 'la mention de table est plus petite que le nom de la page');
+    assert.equal(chip.border, '0px', 'sans cadre');
     await $('.gnav .gp', { hasText: 'Données source' }).click();
     await $('section[data-table="Projets"]').waitFor();
     await $('.gnav .tchip[data-table="Projets"]').first().hover();

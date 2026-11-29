@@ -12,6 +12,7 @@ import { newChoiceId } from './acl/draft.js';
 import { DEFAULT_TYPES, toneOf } from './app/persona.js';
 import { renderBottomBar } from './ui/bottombar.js';
 import { createFloat } from './ui/float.js';
+import { createWidgetHost } from './ui/widget-host.js';
 import { renderNav } from './ui/nav.js';
 import { renderRulesPanel, summaryText } from './ui/rules-panel.js';
 import { renderStructurePanel } from './ui/structure-panel.js';
@@ -26,6 +27,7 @@ I18n.init({ storageKey: 'pp_lang' });
 const store = createStore(port);
 const root = document.getElementById('app');
 const float = createFloat(store, root);
+const widgetHost = createWidgetHost({ store, root });
 let scheduled = false;
 let resumed = false; // tant que ce que la personne avait gardé n'est pas relu, on n'écrit rien par-dessus
 
@@ -78,6 +80,7 @@ function render() {
     renderBottomBar(store, actions, check, view.counts)));
   restore(scrolls, focus);
   float.refresh(sim);
+  widgetHost.sync();
   // Les lignes ne se chargent que si « Données » est coché, et seulement pour les tables que le centre montre.
   if (state.detail === 'data') { const view = stageView(store, sim); store.wantRows([...view.tables, ...(view.also || [])]).catch(fail); }
   if (resumed) {
