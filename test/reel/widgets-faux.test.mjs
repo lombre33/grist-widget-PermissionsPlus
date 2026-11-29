@@ -108,10 +108,11 @@ test('widgets exécutés : la sonde reçoit, dans le faux Grist, ce qu\'elle re�
     const $ = (sel, opts) => frame().locator(sel, opts);
     await $('section.wg').first().waitFor({ timeout: 30000 });
     await dismissTour(page);
-    // Les « Connectés inconnus » ne sont pas dans la barre au départ : on les ajoute (panneau « Types d'utilisateurs »).
-    await $('#pp-users').click();
-    await $('input[data-type="outsider"]').check();
-    await $('#pp-users').click();
+    // Le partage public est lu tout seul dans Grist (comme le verrait un visiteur sans compte) : le document est partagé en lecture à tous, la pastille « Visiteurs » apparaît.
+    await $('#pp-public', { hasText: 'public, en lecture' }).waitFor({ timeout: 30000 });
+    await $('button.pc[data-persona="anon"]').waitFor();
+    assert.match(await $('button.pc[data-persona="anon"]').innerText(), /public · lecteurs/);
+    assert.match(await $('#pp-public').innerText(), /lu dans Grist/);
     const widgetFrame = () => frame().frameLocator('iframe.wframe').first();
     const fauxProbe = async (persona, name, { wait = 40000 } = {}) => {
       await $(`button.pc[data-persona="${persona}"]`).click();

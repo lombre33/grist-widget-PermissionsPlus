@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { serve } from './reel/serveur.mjs';
 
@@ -18,6 +19,7 @@ const listJs = dir => readdirSync(join(root, dir)).flatMap(name => {
 const widget = listJs('js').map(file => ({ file, code: read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1') }));
 
 const WIDGET_HOST = 'js/ui/widget-host.js';
+const PROBE = 'js/app/public-probe.js';
 const html = read('index.html');
 const policy = Object.fromEntries(html.match(/Content-Security-Policy" content="([^"]+)"/)[1].split(';').map(d => d.trim().split(/\s+/)).filter(d => d[0]).map(([name, ...values]) => [name, values]));
 
@@ -28,7 +30,7 @@ test('la politique de sécurité de la page : fermée par défaut, aucun style n
   for (const name of ['object-src', 'base-uri', 'form-action', 'worker-src']) assert.deepEqual(policy[name], ["'none'"], name);
   // Exception décidée par Antoine le 29/11/2026 : les widgets personnalisés du document s'exécutent dans l'aperçu, sur un geste, dans un cadre isolé (adresse lue dans le
   // document, donc inconnue d'avance : seul « https: » la borne). Voir js/ui/widget-host.js et GFS-ETAT.md.
-  assert.deepEqual(policy['frame-src'], ['https:']);
+  assert.deepEqual(policy['frame-src'], ["'self'", 'https:'], "nos propres pages (partage/) et https seulement");
   assert.deepEqual(policy['style-src'], ["'self'"]);
   assert.equal(/unsafe-inline|\sdata:|\*/.test(Object.entries(policy).filter(([k]) => k !== 'img-src').map(([, v]) => v.join(' ')).join(' ')), false, 'ni \'unsafe-inline\', ni joker, ni data: hors des images');
   assert.deepEqual(policy['img-src'], ["'self'", 'data:']);
@@ -41,8 +43,8 @@ test('le code du widget s\'interdit : HTML inséré, écoute de messages, envoi,
     [/\b(innerHTML|outerHTML|insertAdjacentHTML)\b/, 'HTML inséré dans la page'],
     [/\bdocument\.write/, 'document.write'],
     [/\bon(message|messageerror)\s*=/, 'window.onmessage ='],
-    [/\baddEventListener\(\s*['"]message['"]/, 'écoute de messages sans garde', WIDGET_HOST],
-    [/\bpostMessage\b/, 'postMessage', WIDGET_HOST],
+    [/\baddEventListener\(\s*['"]message['"]/, 'écoute de messages sans garde', [WIDGET_HOST, PROBE]],
+    [/\bpostMessage\b/, 'postMessage', [WIDGET_HOST, PROBE]],
     [/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts)\b/, 'appel sortant'],
     [/\bimport\s*\(/, 'import() dynamique'],
     [/\beval\s*\(|new\s+Function\b|\bsetTimeout\(\s*['"`]/, 'évaluation de texte'],
@@ -51,7 +53,7 @@ test('le code du widget s\'interdit : HTML inséré, écoute de messages, envoi,
     [/\bstyle\s*:\s*['"`]/, 'style en ligne par le constructeur h()'],
     [/\bcreateContextualFragment|\bDOMParser\b/, 'HTML lu comme du code'],
   ];
-  for (const { file, code } of widget) for (const [re, what, allowedIn] of banned) if (file !== allowedIn) assert.equal(re.test(code), false, `${file} : ${what}`);
+  for (const { file, code } of widget) for (const [re, what, allowedIn] of banned) if (![].concat(allowedIn || []).includes(file)) assert.equal(re.test(code), false, `${file} : ${what}`);
 });
 
 // Le seul fichier qui parle à un cadre : un seul écouteur gardé par `event.source`, des réponses à cette fenêtre seulement, un cadre sans `allow-same-origin`, aucun chemin d'écriture
@@ -188,3 +190,40 @@ test('du texte hostile dans le document (formulaire, widget, page, cellule) rest
   } finally { await browser.close(); server.close(); }
 });
 
+
+// Le chargement du widget : chaque import relatif du code et chaque fichier de la page existe, avec la casse exacte (GitHub Pages distingue la casse et renvoie une page HTML
+// pour un fichier absent, que le navigateur refuse pour un module : « type MIME interdit »). Et si un fichier manque quand même, la page le dit.
+test('chaque import relatif et chaque fichier de la page existent (casse exacte)', () => {
+  const tracked = new Set(execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean));
+  // Le kit commun est un sous-module : ses fichiers ne sont pas dans la liste de git de ce dépôt, on les cherche sur le disque, nom par nom (casse exacte).
+  const onDisk = rel => rel.split('/').reduce((dir, part) => (dir === null ? null : readdirSync(join(root, dir || '.')).includes(part) ? join(dir, part) : null), '') !== null;
+  const exists = rel => (rel.startsWith('kit/') ? onDisk(rel) : tracked.has(rel));
+  const missing = [];
+  for (const file of listJs('js')) {
+    const source = read(file);
+    for (const match of source.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;'"`]*?from\s*['"](\.{1,2}\/[^'"]+)['"]|(?:^|\n)\s*import\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
+      const spec = match[1] || match[2];
+      const target = join(file, '..', spec).split('\\').join('/');
+      if (!exists(target)) missing.push(`${file} → ${spec}`);
+    }
+  }
+  for (const [, ref] of html.matchAll(/(?:src|href)="((?!https?:)[^"#?]+)"/g)) if (!exists(ref)) missing.push(`index.html → ${ref}`);
+  assert.deepEqual(missing, [], 'un fichier importé n\'est pas suivi par git (ou la casse diffère) : il serait absent en ligne');
+  assert.ok(tracked.has('.nojekyll'), '.nojekyll : GitHub Pages sert les fichiers tels quels, sans passer par Jekyll');
+  assert.ok([...tracked].some(f => f.startsWith('js/') && f.endsWith('.js')), 'la liste des fichiers suivis est lue');
+});
+
+test('si un fichier du widget ne se charge pas (servi en HTML), la page le dit et propose de recharger', { skip: !chromium, timeout: 60000 }, async () => {
+  const server = await serve(root);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route('https://docs.getgrist.com/grist-plugin-api.js', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.grist = { ready() {}, docApi: {} };' }));
+    await page.route('**/js/acl/draft.js', route => route.fulfill({ status: 404, contentType: 'text/html', body: '<!doctype html><title>404</title>' }));
+    await page.goto(`${server.url}/index.html`);
+    await page.locator('.banner.warn[role="alert"]').waitFor({ timeout: 10000 });
+    assert.match(await page.locator('.banner.warn').innerText(), /Un fichier du widget n'a pas pu être chargé/);
+    assert.match(await page.locator('#pp-reload').innerText(), /Recharger/);
+    assert.equal(await page.locator('#app p.banner').innerText().then(t => /Chargement/.test(t)), false, 'plus de « Chargement… » qui ne finit jamais');
+  } finally { await browser.close(); server.close(); }
+});

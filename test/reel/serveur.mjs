@@ -11,7 +11,9 @@ export function serve(root) {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
     try {
       const file = join(root, path.endsWith('/') ? `${path}index.html` : path);
-      const body = await readFile(file);
+      let body = await readFile(file);
+      // Le Grist d'essai est en http sur cette machine : la page de lecture du partage n'appelle que https, on ajoute pour l'essai son origine (et rien d'autre) à sa politique.
+      if (path === '/partage/index.html' && process.env.GRIST_URL) body = Buffer.from(body.toString('utf8').replace('connect-src https:;', `connect-src https: ${new URL(process.env.GRIST_URL).origin};`));
       res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
       res.end(body);
     } catch (e) {

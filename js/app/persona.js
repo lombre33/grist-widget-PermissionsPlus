@@ -100,22 +100,28 @@ export const ROLE_CHIPS = [
   { id: 'owner', persona: { kind: 'owner', role: 'owners' }, name: 'Owner', sub: 'rôle', ini: 'Ow', desc: 'Propriétaire du document. Garde tous les droits : on ne peut pas lui en retirer.' },
   { id: 'editors', persona: { kind: 'role', value: 'editors', role: 'editors' }, name: 'Editor', sub: 'rôle', ini: 'Ed', desc: 'Peut modifier les données du document.' },
   { id: 'viewers', persona: { kind: 'role', value: 'viewers', role: 'viewers' }, name: 'Viewer', sub: 'rôle', ini: 'Vw', desc: 'Peut seulement consulter : aucune modification.' },
-  { id: 'anon', persona: { kind: 'anon', role: 'viewers' }, name: 'Visiteurs', sub: 'sans compte', ini: 'Vi', desc: 'Personnes sans compte (lien public), en lecture seule.' },
+  { id: 'anon', persona: { kind: 'anon', role: 'viewers' }, name: 'Visiteurs', sub: 'sans compte', ini: 'Vi', desc: 'Personnes sans compte : elles n\'existent que si le document est public (lecteurs ou éditeurs).' },
 ];
 // Les autres types, à afficher si on veut : tous sauf les propriétaires, et les personnes connectées mais absentes de la table des personnes.
 export const OTHER_CHIPS = [
   { id: 'all', persona: { kind: 'all', role: 'editors' }, name: 'Tout le monde', sub: 'sauf Owners', ini: 'To', desc: 'Tous les types d\'utilisateurs, sauf les propriétaires.' },
-  { id: 'outsider', persona: { kind: 'outsider', role: 'editors' }, name: 'Connectés inconnus', sub: '', ini: 'Ci', desc: 'Personnes connectées mais absentes de la table des personnes.', needsPeople: true },
+  { id: 'outsider', persona: { kind: 'outsider', role: 'editors' }, name: 'Absents de la table', sub: '', ini: 'Ab', desc: 'Personnes connectées mais absentes de la table des personnes.', needsPeople: true },
 ];
-export const DEFAULT_TYPES = { owner: true, editors: true, viewers: true, anon: true, all: false, outsider: false };
+export const DEFAULT_TYPES = { owner: true, editors: true, viewers: true, anon: true, all: false, outsider: true };
+
+// Le partage public du document (qui peut l'ouvrir sans compte) : un widget ne peut pas le lire, c'est un réglage du serveur et non du document. Par défaut : privé.
+export const PUBLIC_ACCESS = { none: 'Privé', viewers: 'Public, en lecture', editors: 'Public, en modification' };
+export const publicLabel = mode => PUBLIC_ACCESS[mode] || PUBLIC_ACCESS.none;
 
 const initials = text => String(text).trim().slice(0, 2);
 
 // Les pastilles à montrer : rôles et autres types cochés, puis un groupe par groupe reconnu, puis le type regardé s'il n'a pas de pastille
-// (une personne précise, une adresse). `types` : voir DEFAULT_TYPES.
-export function personaChips(people, types, current, groupRole = 'editors') {
+// (une personne précise, une adresse). `types` : voir DEFAULT_TYPES. `publicAccess` : 'none' (document privé : pas de visiteurs sans compte), 'viewers' ou 'editors'.
+export function personaChips(people, types, current, groupRole = 'editors', publicAccess = 'none') {
   const shown = { ...DEFAULT_TYPES, ...(types || {}) };
-  const chips = [...ROLE_CHIPS, ...OTHER_CHIPS].filter(c => shown[c.id] !== false && shown[c.id] && (!c.needsPeople || people))
+  const open = publicAccess === 'viewers' || publicAccess === 'editors';
+  const chips = [...ROLE_CHIPS, ...OTHER_CHIPS].filter(c => shown[c.id] !== false && shown[c.id] && (!c.needsPeople || people) && (c.id !== 'anon' || open))
+    .map(c => (c.id === 'anon' ? { ...c, persona: { kind: 'anon', role: publicAccess }, sub: `public · ${publicAccess === 'editors' ? 'éditeurs' : 'lecteurs'}` } : c))
     .map(c => ({ ...c, value: personaValue(c.persona), kind: c.persona.kind }));
   for (const g of (people && people.groups) || []) {
     chips.push({ id: `group:${g.value}`, value: `group:${g.value}`, kind: 'group', persona: { kind: 'group', value: g.value, role: groupRole }, name: g.label, sub: '', ini: initials(g.label), desc: `Les personnes du groupe ${g.label}.` });
@@ -141,7 +147,7 @@ export function toneOf(persona) {
 // Ce que le rôle interdit déjà, quoi qu'on pose : un lecteur ne modifie jamais, un propriétaire garde tout.
 export function lockedEffects(persona) {
   if (persona.kind === 'owner') return { all: true, effects: ['hide', 'nocreate', 'noupdate', 'nodelete'], why: 'Les propriétaires gardent tous les droits : on ne peut pas leur en retirer.' };
-  const viewer = persona.kind === 'anon' || persona.role === 'viewers' || (persona.kind === 'role' && persona.value === 'viewers');
+  const viewer = (persona.kind === 'anon' && persona.role !== 'editors') || persona.role === 'viewers' || (persona.kind === 'role' && persona.value === 'viewers');
   if (viewer) return { all: false, effects: ['nocreate', 'noupdate', 'nodelete'], why: 'Déjà interdit par le rôle : un lecteur ne modifie jamais les données.' };
   return { all: false, effects: [], why: '' };
 }

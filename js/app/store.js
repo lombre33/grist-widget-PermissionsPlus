@@ -24,7 +24,7 @@ export function createStore(port) {
     rows: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), cell: null,
     problems: [], notice: null, busy: false, lastAudience: null,
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
-    pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', usersSource: null, usersError: '', loading: false,
+    pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersError: '', loading: false,
   };
   const history = { undo: [], redo: [] };
   const listeners = new Set();
@@ -212,6 +212,17 @@ export function createStore(port) {
     togglePin(key) { state.pin = state.pin === key ? null : key; state.cell = null; emit(); },
     closeFloat() { if (state.pin || state.cell) { state.pin = null; state.cell = null; emit(); } },
     async setDetail(detail) { state.detail = detail; state.cell = null; emit(); },
+    // Le partage public du document, dit par la personne (un widget ne peut pas le lire) : 'none', 'viewers' ou 'editors'. Il décide si des visiteurs sans compte existent, et avec quel rôle.
+    // `source` : 'lu' (lu dans Grist par une requête sans compte) ou 'dit' (indiqué par la personne).
+    setPublicAccess(mode, source = 'dit') {
+      state.publicAccess = mode === 'viewers' || mode === 'editors' ? mode : 'none';
+      state.publicSource = source === 'lu' ? 'lu' : 'dit';
+      state.publicNote = '';
+      if (state.persona.kind === 'anon') state.persona = state.publicAccess === 'none' ? { ...DEFAULT_PERSONA } : { kind: 'anon', role: state.publicAccess };
+      state.cell = null;
+      state.pin = null;
+      emit();
+    },
     addChoice(choice) { record(); state.draft.choices.push({ ...choice, id: choice.id || newChoiceId() }); emit(); },
     removeChoice(id) { record(); state.draft.choices = state.draft.choices.filter(c => c.id !== id); emit(); },
     removeExisting(ruleId) { if (!state.draft.removed.includes(ruleId)) { record(); state.draft.removed.push(ruleId); } emit(); },

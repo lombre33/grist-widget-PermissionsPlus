@@ -9,7 +9,8 @@ import * as port from './grist/port.js';
 import { createStore } from './app/store.js';
 import { checkBeforeApply, saveItem, usableChoices, validate, verifyApplied } from './app/apply.js';
 import { newChoiceId } from './acl/draft.js';
-import { DEFAULT_TYPES, toneOf } from './app/persona.js';
+import { DEFAULT_PERSONA, DEFAULT_TYPES, toneOf } from './app/persona.js';
+import { readPublicAccess } from './app/public-probe.js';
 import { renderBottomBar } from './ui/bottombar.js';
 import { createFloat } from './ui/float.js';
 import { createWidgetHost } from './ui/widget-host.js';
@@ -86,7 +87,7 @@ function render() {
   if (resumed) {
     keep('draft', { choices: state.draft.choices, removed: state.draft.removed, edits: state.draft.edits, link: state.draft.link, structure: state.draft.structure });
     // « Données » n'est jamais retenue : à chaque ouverture, on repart sans charger les lignes (un gros document ralentirait).
-    keep('view', { persona: state.persona, detail: state.detail === 'data' ? 'columns' : state.detail, selected: state.selected, types: state.types, groupRole: state.groupRole });
+    keep('view', { persona: state.persona, selected: state.selected, types: state.types, groupRole: state.groupRole, publicAccess: state.publicAccess });
   }
 }
 
@@ -96,6 +97,17 @@ const counts = c => ({ new: c.new || c.added || 0, mod: c.mod || c.changed || 0,
 
 const actions = {
   discard() { store.discard(); },
+  // Le partage public du document, lu comme le voit un visiteur sans compte (js/app/public-probe.js, page partage/) : ce qui est lu remplace ce qui avait été dit ; si rien ne peut
+  // être lu (réseau, serveur qui refuse), on garde ce que la personne a indiqué et on le dit.
+  async readSharing() {
+    store.state.publicNote = 'Lecture en cours…';
+    store.emit();
+    const found = await readPublicAccess(await port.docBase());
+    if (found.state === 'public') store.setPublicAccess(found.role, 'lu');
+    else if (found.state === 'private') store.setPublicAccess('none', 'lu');
+    else { store.state.publicNote = 'Lecture impossible depuis ce navigateur : indiquez le partage vous-même.'; store.emit(); }
+    return found.state;
+  },
   async setGroupsColumn(colId) { store.state.groupsColId = colId; await port.setOption('groupsColId', colId); store.emit(); },
   // Des changements de données (jamais de règles) : on les applique, on relit, le brouillon reste.
   async data(list, { link = null } = {}) {
@@ -173,9 +185,11 @@ async function resume() {
     store.state.notice = { kind: skipped.length ? 'warn' : 'good', text: `Brouillon retrouvé (gardé dans cet onglet) : ${usable.length} choix${skipped.length ? `, ${skipped.length} écarté(s) car leur table ou colonne n'existe plus` : ''}.` };
   }
   if (view && view.persona && view.persona.kind) {
-    const { persona, detail, selected, types, groupRole } = view;
-    Object.assign(store.state, { persona, selected: selected && selected.kind ? selected : { kind: 'raw' }, types: { ...DEFAULT_TYPES, ...(types || {}) }, groupRole: groupRole === 'viewers' ? 'viewers' : 'editors' });
-    if (['tables', 'columns'].includes(detail)) store.state.detail = detail;
+    // Ce que l'aperçu montre (« Colonnes », « Données ») n'est jamais repris : on rouvre toujours sur les tables et leurs colonnes (un ancien réglage « tables seules » gardé dans l'onglet est ignoré).
+    const { persona, selected, types, groupRole } = view;
+    const publicAccess = view.publicAccess === 'viewers' || view.publicAccess === 'editors' ? view.publicAccess : 'none';
+    // Sans partage public, il n'y a pas de visiteur sans compte à regarder.
+    Object.assign(store.state, { publicAccess, persona: persona.kind === 'anon' ? (publicAccess === 'none' ? { ...DEFAULT_PERSONA } : { kind: 'anon', role: publicAccess }) : persona, selected: selected && selected.kind ? selected : { kind: 'raw' }, types: { ...DEFAULT_TYPES, ...(types || {}) }, groupRole: groupRole === 'viewers' ? 'viewers' : 'editors' });
   }
   resumed = true;
 }
@@ -195,6 +209,7 @@ async function boot() {
     return;
   }
   await resume();
+  actions.readSharing().catch(() => { store.state.publicNote = 'Lecture impossible depuis ce navigateur : indiquez le partage vous-même.'; store.emit(); });
   const pendingCheck = recall('verify');
   if (pendingCheck && Date.now() - pendingCheck.at < 10 * 60 * 1000) { await finishApply(pendingCheck.expected, pendingCheck.counts || pendingCheck.summary); return; }
   store.emit();

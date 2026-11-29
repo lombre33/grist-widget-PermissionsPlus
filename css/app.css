@@ -57,6 +57,11 @@ select, input[type="text"], input[type="email"], input[type="number"] { height: 
 .pc i { width: 24px; height: 24px; border-radius: 50%; background: var(--p); color: var(--p-ink); display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 10.5px; font-weight: 700; }
 .pc small { font-weight: 400; color: var(--text-muted); }
 .sep { width: 1px; background: var(--border-strong); margin: 2px 4px; align-self: stretch; }
+.cap { align-self: center; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.pubpill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid var(--border-strong); border-radius: 20px; background: var(--surface); color: var(--text-muted); font-size: 12px; }
+.pubpill small { color: var(--text-muted); font-size: 11px; }
+.pubpill:hover { border-color: var(--accent); color: var(--text); }
+.pubpill.is-open { color: var(--accent-ink); border-color: var(--accent); }
 .mg { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border: 1px dashed var(--accent); border-radius: 20px; background: var(--surface); color: var(--accent-ink); font-weight: 600; }
 .mg[aria-expanded="true"] { background: var(--accent-soft); border-style: solid; }
 .show { margin-left: auto; display: flex; align-items: center; gap: 14px; }

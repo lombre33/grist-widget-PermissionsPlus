@@ -81,12 +81,21 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('#pp-structure-panel').waitFor({ state: 'detached' });
     assert.equal(await $('button.pc[aria-checked="true"]').getAttribute('data-persona'), 'role:editors', 'on regarde d\'abord comme un Editor');
 
+    // La barre : document privé au départ (pas de visiteurs sans compte), et sans table de personnes reliée ni « absents de la table » ni groupes.
+    // Le partage public est lu dans Grist, comme le verrait un visiteur sans compte (page `partage/` en cadre isolé) : ce document n'est pas public.
+    await eventually(() => $('#pp-public small', { hasText: 'lu dans Grist' }).count(), 1, 'le partage public est lu dans Grist');
+    assert.match(await $('#pp-public').innerText(), /Partage : privé/);
+    assert.equal(await $('button.pc[data-persona="anon"]').count(), 0, 'privé : pas de visiteurs');
+    assert.equal(await $('button.pc[data-persona="outsider"]').count(), 0, 'sans table de personnes : pas de « absents de la table »');
     // 1. Relier la table des personnes (panneau « Types d'utilisateurs »).
     await $('#pp-users').click();
     await $('#pp-existing-table').selectOption('Personnes');
     await $('#pp-existing-col').selectOption('Email');
     await $('button', { hasText: 'Relier cette table' }).click();
     await $('button.pc[data-persona="group:Stagiaires"]').waitFor();
+    await $('button.pc[data-persona="outsider"]').waitFor();
+    assert.match(await $('.who .cap', { hasText: 'Connectés' }).first().innerText(), /Connectés/, 'avec la table reliée : les connectés absents, puis présents dans la table');
+    assert.ok(await $('.who .cap', { hasText: 'présents dans la table' }).count() > 0);
     await $('#pp-users').click();
 
     // 2. Choisir le type d'utilisateur (le groupe Stagiaires), avec les colonnes puis les données.
@@ -153,6 +162,12 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     assert.equal(await frame().locator('#pp-float .fb[data-effect="noupdate"]').getAttribute('data-key'), 'fb|column|Projets|Nom|noupdate', 'le clic droit vise la colonne cliquée');
     await page.keyboard.press('Escape');
     await frame().locator('#pp-float').waitFor({ state: 'hidden' });
+    // Le clic droit sur le nom d'une page du volet de gauche ouvre la barre des droits de sa table (et non le menu du navigateur).
+    await $('.gnav .gp[data-page]', { hasText: 'Projets' }).first().click({ button: 'right' });
+    await frame().locator('#pp-float .fb[data-effect="nodelete"]').waitFor();
+    assert.match(await frame().locator('#pp-float .fb[data-effect="nodelete"]').getAttribute('data-key'), /^fb\|table\|Projets\|/, 'le clic droit sur une page vise la table de la page');
+    await page.keyboard.press('Escape');
+    await frame().locator('#pp-float').waitFor({ state: 'hidden' });
 
     // 5. Un clic sur une cellule : toutes les lignes dont le statut est « Secret » (la barre dit combien), puis « Cacher ».
     await $('section[data-table="Projets"] td.cell', { hasText: 'Secret' }).click();
@@ -171,11 +186,16 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     const durable = await frame().locator('body').evaluate(() => Object.keys(window.localStorage).filter(k => k.startsWith('pp.')).length);
     assert.equal(durable, 0, 'le brouillon (e-mails, valeurs de cellules) ne reste pas dans localStorage');
     assert.equal(stored, 1, 'le brouillon est gardé dans l\'onglet (sessionStorage)');
+    // Un ancien réglage « tables seules » gardé dans l'onglet (versions précédentes, ou « Colonnes » décochée) ne doit pas décocher « Colonnes » à l'ouverture.
+    await frame().locator('body').evaluate(() => {
+      for (const k of Object.keys(window.sessionStorage).filter(key => key.startsWith('pp.') && key.endsWith('.view'))) window.sessionStorage.setItem(k, JSON.stringify({ ...JSON.parse(window.sessionStorage.getItem(k)), detail: 'tables' }));
+    });
     await page.reload();
     await $('section.wg').first().waitFor({ timeout: 30000 });
     await $('.status', { hasText: 'Brouillon retrouvé' }).waitFor();
     await eventually(() => $('button.pc[aria-checked="true"]').getAttribute('data-persona'), 'group:Stagiaires', 'on retrouve le type d\'utilisateur regardé');
     assert.equal(await $('#pp-data').isChecked(), false, '« Données » n\'est jamais retenue');
+    assert.equal(await $('#pp-cols').isChecked(), true, '« Colonnes » est cochée à chaque ouverture, même avec un ancien réglage « tables seules » dans l\'onglet');
     await $('#pp-open-rules').click();
     await eventually(() => $('.rr.st-new', { hasText: 'Masquer la colonne « Salaire »' }).count(), 1, 'le brouillon est revenu après rechargement');
     await $('#pp-open-rules').click();

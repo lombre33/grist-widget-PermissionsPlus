@@ -39,6 +39,14 @@ export async function docName() {
   try { return await api().docApi.getDocName(); } catch (e) { return ''; }
 }
 
+// L'adresse de l'API du document (pour lire son partage public sans compte) : jamais le jeton qui l'accompagne, qui reste dans cette fonction.
+export async function docBase() {
+  try {
+    const access = await api().docApi.getAccessToken({ readOnly: true });
+    return access && access.baseUrl ? access.baseUrl : null;
+  } catch (e) { return null; }
+}
+
 // L'accès réel de la personne : un propriétaire seulement peut poser des règles.
 export async function accessLevel() {
   try {

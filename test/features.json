@@ -147,9 +147,10 @@
       ]
     },
     "securite": {
-      "titre": "Gardes de sécurité : politique de la page, interdits du code, stockage refusé, adresses dites, script d'API absent",
+      "titre": "Gardes de sécurité : politique de la page, interdits du code, stockage refusé, adresses dites, script d'API absent, fichier du widget qui ne se charge pas, imports qui existent",
       "code": [
         "index.html",
+        "js/boot.js",
         "README.md",
         "SECURITY.md",
         "GFS-ETAT.md"
@@ -181,6 +182,25 @@
         "test/widgets.test.mjs",
         "test/reel/widgets-faux.test.mjs",
         "test/securite.test.mjs"
+      ]
+    },
+    "partage-public": {
+      "titre": "Partage public du document : lu comme un visiteur sans compte (requête sans cookie vers le serveur Grist, dans un cadre à part), sinon dit par la personne ; visiteurs seulement si public, connectés présents ou absents seulement si une table de personnes est reliée",
+      "code": [
+        "js/app/persona.js",
+        "js/app/public-probe.js",
+        "js/ui/topbar.js",
+        "js/ui/users-panel.js",
+        "partage/index.html",
+        "partage/sonde.js"
+      ],
+      "essais": [
+        "test/partage.test.mjs",
+        "test/regles-vue.test.mjs",
+        "test/securite.test.mjs",
+        "test/reel/partage-public.test.mjs",
+        "test/reel/widgets-faux.test.mjs",
+        "test/navigateur.test.mjs"
       ]
     }
   }

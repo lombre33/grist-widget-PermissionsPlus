@@ -96,12 +96,19 @@ test('les éléments cachés ou limités pour une personne', () => {
 
 test('types d\'utilisateurs : pastilles, teintes, droits verrouillés, titres', () => {
   const none = personaChips(null, undefined, { kind: 'role', value: 'editors', role: 'editors' }).map(c => c.id);
-  assert.deepEqual(none, ['owner', 'editors', 'viewers', 'anon'], 'Owner, Editor, Viewer et les visiteurs, sans table de personnes');
-  const withGroups = personaChips(people, { all: true, outsider: true }, { kind: 'group', value: 'RH', role: 'editors' }).map(c => c.id);
+  assert.deepEqual(none, ['owner', 'editors', 'viewers'], 'Owner, Editor, Viewer ; ni visiteurs (document privé), ni connectés (aucune table de personnes reliée)');
+  const open = personaChips(null, undefined, { kind: 'role', value: 'editors', role: 'editors' }, 'editors', 'viewers').find(c => c.id === 'anon');
+  assert.deepEqual([open.persona, open.sub], [{ kind: 'anon', role: 'viewers' }, 'public · lecteurs'], 'document public en lecture : les visiteurs apparaissent, lecteurs');
+  const openEditors = personaChips(null, undefined, { kind: 'role', value: 'editors', role: 'editors' }, 'editors', 'editors').find(c => c.id === 'anon');
+  assert.deepEqual([openEditors.persona, openEditors.sub], [{ kind: 'anon', role: 'editors' }, 'public · éditeurs'], 'document public en modification : les visiteurs ont les droits d\'un éditeur');
+  assert.deepEqual(lockedEffects(openEditors.persona).effects, [], 'des visiteurs éditeurs ne sont pas verrouillés en lecture');
+  assert.deepEqual(personaChips(people, undefined, { kind: 'role', value: 'editors', role: 'editors' }).map(c => c.id), ['owner', 'editors', 'viewers', 'outsider', 'group:RH', 'group:Stagiaires'], 'avec une table de personnes : connectés absents puis présents (groupes), sans visiteurs tant que le document est privé');
+  assert.ok(!personaChips(null, undefined, { kind: 'role', value: 'editors' }).some(c => c.id === 'outsider' || c.kind === 'group'), 'sans table de personnes, aucune des deux familles de connectés');
+  const withGroups = personaChips(people, { all: true, outsider: true }, { kind: 'group', value: 'RH', role: 'editors' }, 'editors', 'viewers').map(c => c.id);
   assert.deepEqual(withGroups, ['owner', 'editors', 'viewers', 'anon', 'all', 'outsider', 'group:RH', 'group:Stagiaires']);
   assert.ok(!personaChips(null, { owner: false }, { kind: 'role', value: 'editors' }).some(c => c.id === 'owner'), 'on peut cacher un rôle');
   assert.equal(lockedEffects({ kind: 'owner' }).all, true);
-  assert.deepEqual(lockedEffects({ kind: 'anon' }).effects, ['nocreate', 'noupdate', 'nodelete']);
+  assert.deepEqual(lockedEffects({ kind: 'anon', role: 'viewers' }).effects, ['nocreate', 'noupdate', 'nodelete']);
   assert.deepEqual(lockedEffects({ kind: 'role', value: 'viewers', role: 'viewers' }).effects, ['nocreate', 'noupdate', 'nodelete']);
   assert.deepEqual(lockedEffects({ kind: 'group', value: 'RH', role: 'editors' }).effects, []);
   assert.equal(toneOf({ kind: 'owner' }), 'good');
@@ -160,4 +167,22 @@ test('le store : un propriétaire ne reçoit aucune règle, on le dit', async ()
   store.set({ persona: { kind: 'owner', role: 'owners' } });
   assert.equal(store.toggle({ effect: 'hide', scope: 'table', tableId: 'Projets' }), 'blocked');
   assert.match(store.state.notice.text, /propriétaires gardent tous les droits/);
+});
+
+test('le store : le partage public dit par la personne décide des visiteurs sans compte, et de leur rôle', async () => {
+  const store = createStore(fakePort());
+  await store.load();
+  assert.equal(store.state.publicAccess, 'none', 'par défaut le document est privé : aucun visiteur sans compte');
+  store.setPublicAccess('viewers');
+  store.set({ persona: { kind: 'anon', role: 'viewers' } });
+  assert.equal(store.userOf().Access, 'viewers');
+  assert.equal(store.userOf().IsLoggedIn, false, 'un visiteur sans compte n\'est pas connecté');
+  store.setPublicAccess('editors');
+  assert.deepEqual(store.state.persona, { kind: 'anon', role: 'editors' }, 'public en modification : on regarde en éditeur sans compte');
+  assert.equal(store.userOf().Access, 'editors');
+  store.setPublicAccess('none');
+  assert.equal(store.state.persona.kind, 'role', 'document redevenu privé : plus de visiteurs à regarder, retour au rôle par défaut');
+  assert.equal(store.state.publicAccess, 'none');
+  store.setPublicAccess('nimporte quoi');
+  assert.equal(store.state.publicAccess, 'none', 'une valeur inconnue vaut privé');
 });
