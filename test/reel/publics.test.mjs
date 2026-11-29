@@ -3,18 +3,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
+import { newRun, world } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
 import { createPeopleActions, groupCell, linkFor } from '../../js/app/people-setup.js';
 
 const skip = !lab.enabled();
-const run = Date.now().toString(36);
+const run = newRun();
 const TABLES = { Projets: ['Nom', 'Salaire', 'Statut', 'Resp'], Interne: ['Note'] };
 
 async function build(mode, tag) {
-  const owner = await lab.person(`o-${tag}-${run}@example.com`);
-  const who = { stag: await lab.person(`stag-${tag}-${run}@example.com`), rh: await lab.person(`rh-${tag}-${run}@example.com`), viewer: await lab.person(`v-${tag}-${run}@example.com`), dehors: await lab.person(`d-${tag}-${run}@example.com`) };
+  const { owner, who } = await world(`${tag}-${run}`);
   const doc = await lab.newDoc(owner, `pub-${tag}-${run}`);
   const port = await restPort(owner, doc);
   await port.apply(createPeopleActions({ mode, names: ['RH', 'Stagiaires'] }));

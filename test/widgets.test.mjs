@@ -118,6 +118,13 @@ test('protocole : l\'accès accordé décide ce que le widget lit, avec les mess
   assert.deepEqual([token.mtype, /jeton/.test(token.mesg)], [MSG.err, true], 'jamais de jeton d\'accès, même en accès complet');
   const unknown = await full.call('Inconnue', 'x');
   assert.equal(unknown.mtype, MSG.err);
+  // Seuls les noms propres de la table des appels existent : ni `constructor` ni `__proto__` (ni leurs méthodes) ne sont des appels.
+  for (const [iface, meth] of [['constructor', 'name'], ['__proto__', 'toString'], ['GristView', 'constructor'], ['GristDocAPI', '__proto__'], ['WidgetAPI', 'hasOwnProperty'], ['CustomSectionAPI', 'toString']]) {
+    const refused = await full.call(iface, meth);
+    assert.deepEqual([refused.mtype, refused.mesg], [MSG.err, `Appel inconnu : ${iface}.${meth}`], `${iface}.${meth} n'est pas un appel`);
+  }
+  assert.equal((await full.call('WidgetAPI', 'getOption', 'constructor')).data, null, 'un réglage jamais posé vaut null, même s\'il porte le nom d\'une propriété de Object');
+  assert.equal((await full.call('CommandAPI', 'quelconque')).mtype, MSG.ok, 'les commandes sont acceptées sans effet');
   for (const w of [none, read, full]) w.rpc.stop();
 });
 

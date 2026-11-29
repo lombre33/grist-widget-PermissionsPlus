@@ -8,15 +8,17 @@ import { applyDraft, emptyDraft, newChoiceId } from '../acl/draft.js';
 import { structureState } from '../acl/structure.js';
 import { diffActions, summarize } from '../acl/diff.js';
 import { buildSchema, findPeopleLink, groupColumnCandidates, groupsOf } from '../grist/schema.js';
-import { buildUser } from '../acl/people.js';
 import { choiceLabel } from '../acl/describe.js';
 import { appliedByTable, ruleRows } from '../acl/rules-view.js';
-import { DEFAULT_PERSONA, DEFAULT_TYPES, audienceOf, groupMember } from './persona.js';
+import { DEFAULT_PERSONA, DEFAULT_TYPES, audienceOf } from './persona.js';
 import { effectState, findChoice } from './effects.js';
 import { createStorage } from './storage.js';
+import { createHistory } from './history.js';
+import { createRowLoader } from './row-loader.js';
+import { createUiActions } from './ui-actions.js';
+import { userForPersona } from './simulated-user.js';
 
 const META = { tables: '_grist_Tables', columns: '_grist_Tables_column', views: '_grist_Views', sections: '_grist_Views_section', pages: '_grist_Pages', fields: '_grist_Views_section_field' };
-const ROW_LIMIT = 2000;
 
 export function createStore(port) {
   const state = {
@@ -26,9 +28,10 @@ export function createStore(port) {
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
     pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
   };
-  const history = { undo: [], redo: [] };
   const listeners = new Set();
   const emit = () => listeners.forEach(fn => fn(state));
+  const history = createHistory(state, emit);
+  const { loadRows, loadAllRows, wantRows, rowsOf } = createRowLoader(state, port, emit);
   const storage = createStorage(port, state);
 
   async function load() {
@@ -61,27 +64,6 @@ export function createStore(port) {
     for (const t of targets.filter(x => state.schema.tables.has(x))) await loadRows(t);
   }
 
-  async function loadRows(tableId) {
-    if (!state.rows.has(tableId)) state.rows.set(tableId, (await port.fetchRows(tableId)).slice(0, ROW_LIMIT));
-    return state.rows.get(tableId);
-  }
-  async function loadAllRows() { for (const t of state.schema.tables.keys()) await loadRows(t); }
-  // Les lignes à la demande : seulement celles des tables que le centre montre, et seulement quand « Données » est coché (charger un
-  // gros document peut ralentir). Rend vrai si quelque chose a été chargé (l'interface se redessine alors).
-  let loadingNow = null;
-  async function wantRows(tableIds) {
-    const missing = tableIds.filter(t => state.schema.tables.has(t) && !state.rows.has(t));
-    if (!missing.length || loadingNow) return false;
-    loadingNow = (async () => {
-      state.loading = true;
-      emit();
-      try { for (const t of missing) await loadRows(t); } finally { state.loading = false; loadingNow = null; }
-    })();
-    await loadingNow;
-    emit();
-    return true;
-  }
-  const rowsOf = tableId => state.rows.get(tableId) || [];
   // Le lien vers la table des personnes : celui du brouillon, sinon celui du document (sauf si le brouillon le retire).
   const link = () => state.draft.link || (state.link && !state.draft.removed.includes(state.link.ruleId) ? state.link : null);
 
@@ -100,26 +82,7 @@ export function createStore(port) {
     };
   }
 
-  function userOf(persona = state.persona) {
-    const l = link();
-    const ppl = people();
-    const member = persona.kind === 'group' ? groupMember(persona, ppl) : null;
-    const rows = tableId => (tableId === (l && l.tableId) ? [...ppl.rows, ...(member ? [member] : [])] : []);
-    const role = persona.role || 'editors';
-    const stranger = { access: role, email: 'inconnu@exemple.invalid' };
-    switch (persona.kind) {
-      case 'owner': return buildUser({ access: 'owners', email: null }, l, rows);
-      case 'anon': return buildUser({ access: persona.role || 'viewers', email: null, loggedIn: false }, l, rows);
-      case 'person': {
-        const row = ppl && ppl.rows.find(r => r.id === persona.personId);
-        return buildUser({ access: role, email: row ? row.values[ppl.lookupColId] : null, name: row ? (row.values.Nom || row.values.Name || null) : null }, l, rows);
-      }
-      case 'email': return buildUser({ access: role, email: persona.email }, l, rows);
-      case 'group': return member ? buildUser({ access: role, email: member.email }, l, rows) : buildUser(stranger, l, rows);
-      case 'role': return buildUser({ ...stranger, access: persona.value === 'viewers' ? 'viewers' : 'editors' }, l, rows);
-      default: return buildUser(stranger, l, rows);
-    }
-  }
+  const userOf = (persona = state.persona) => userForPersona(persona, link(), people());
 
   const memoOf = choice => choiceLabel(choice, people());
   const effectiveModel = () => {
@@ -171,20 +134,7 @@ export function createStore(port) {
   }
   const set = patch => { Object.assign(state, patch); emit(); };
 
-  // L'historique du brouillon (Annuler / Rétablir) : une photo avant chaque changement, gardée en mémoire seulement.
-  const photo = () => JSON.stringify(state.draft);
-  function record() {
-    history.undo.push(photo());
-    if (history.undo.length > 60) history.undo.shift();
-    history.redo = [];
-  }
-  function step(from, to) {
-    if (!from.length) return false;
-    to.push(photo());
-    state.draft = { ...emptyDraft(), ...JSON.parse(from.pop()) };
-    emit();
-    return true;
-  }
+  const { record } = history;
 
   // Les règles que la personne regardée subit, table par table (pastilles, tables cachées) et la comparaison avec le document (panneau).
   const applied = () => simulate().applied;
@@ -195,37 +145,7 @@ export function createStore(port) {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emit,
     set,
-    // Les widgets personnalisés exécutés dans l'aperçu (sur un geste, en mémoire de l'onglet seulement) : { running, status, declared, asked, level, blocked, missing, writes }.
-    runWidget(key) { state.widgetRuns.set(key, { running: true, status: 'starting', writes: [] }); emit(); },
-    stopWidget(key) { const run = state.widgetRuns.get(key); if (run) state.widgetRuns.set(key, { ...run, running: false, status: 'stopped' }); emit(); },
-    noteWidget(key, patch) {
-      const run = state.widgetRuns.get(key);
-      if (!run) return;
-      const next = { ...run };
-      let changed = false;
-      for (const [k, v] of Object.entries(patch)) {
-        if (k === 'writes') { next.writes = [...(run.writes || []), ...v].slice(-30); changed = true; } else if (JSON.stringify(run[k]) !== JSON.stringify(v)) { next[k] = v; changed = true; }
-      }
-      if (changed) { state.widgetRuns.set(key, next); emit(); }
-    },
-    toggleFold(viewId) { if (state.collapsed.has(viewId)) state.collapsed.delete(viewId); else state.collapsed.add(viewId); emit(); },
-    select(selected) { state.selected = selected; state.cell = null; state.pin = null; emit(); },
-    selectCell(cell) { const c = state.cell; state.cell = c && c.tableId === cell.tableId && c.colId === cell.colId && c.rowId === cell.rowId ? null : cell; state.pin = null; emit(); },
-    // Épingle la barre flottante d'un élément (un toucher, ou un clic, la garde ouverte) ; un deuxième la ferme.
-    togglePin(key) { state.pin = state.pin === key ? null : key; state.cell = null; emit(); },
-    closeFloat() { if (state.pin || state.cell) { state.pin = null; state.cell = null; emit(); } },
-    async setDetail(detail) { state.detail = detail; state.cell = null; emit(); },
-    // Le partage public du document, dit par la personne (un widget ne peut pas le lire) : 'none', 'viewers' ou 'editors'. Il décide si des visiteurs sans compte existent, et avec quel rôle.
-    // `source` : 'lu' (lu dans Grist par une requête sans compte) ou 'dit' (indiqué par la personne).
-    setPublicAccess(mode, source = 'dit') {
-      state.publicAccess = mode === 'viewers' || mode === 'editors' ? mode : 'none';
-      state.publicSource = source === 'lu' ? 'lu' : 'dit';
-      state.publicNote = '';
-      if (state.persona.kind === 'anon') state.persona = state.publicAccess === 'none' ? { ...DEFAULT_PERSONA } : { kind: 'anon', role: state.publicAccess };
-      state.cell = null;
-      state.pin = null;
-      emit();
-    },
+    ...createUiActions(state, emit),
     addChoice(choice) { record(); state.draft.choices.push({ ...choice, id: choice.id || newChoiceId() }); emit(); },
     removeChoice(id) { record(); state.draft.choices = state.draft.choices.filter(c => c.id !== id); emit(); },
     removeExisting(ruleId) { if (!state.draft.removed.includes(ruleId)) { record(); state.draft.removed.push(ruleId); } emit(); },
@@ -251,10 +171,10 @@ export function createStore(port) {
     restoreItem(item) { api.restoreItems([item]); },
     async setLink(l) { if (state.draft.link !== l) record(); state.draft.link = l; state.usersChange = false; await loadLinked(); emit(); },
     discard() { if (api.isDirty()) record(); state.draft = emptyDraft(); emit(); },
-    undo() { return step(history.undo, history.redo); },
-    redo() { return step(history.redo, history.undo); },
-    canUndo: () => history.undo.length > 0,
-    canRedo: () => history.redo.length > 0,
+    undo: history.undo,
+    redo: history.redo,
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
     // La structure : l'état dans le document, et dans le document avec le brouillon.
     structure: () => ({ saved: structureState(state.model), next: structureState(effectiveModel()) }),
     // Réserver la structure aux propriétaires (true) ou la rouvrir aux éditeurs (false) : le brouillon pose la règle standard, ou retire celle du document.

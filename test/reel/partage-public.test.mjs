@@ -8,17 +8,12 @@ import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
 import { personaChips } from '../../js/app/persona.js';
 import { publicFromAnonymous } from '../../js/app/public-probe.js';
-import { createRequire } from 'node:module';
+import { chromium, newRun, root, wait } from './aides.mjs';
 import { serve } from './serveur.mjs';
 
-const require = createRequire(import.meta.url);
-let chromium = null;
-try { ({ chromium } = require('playwright')); } catch (e) { /* pas de Playwright : la lecture dans le navigateur est sautée */ }
-const root = new URL('../..', import.meta.url).pathname;
-
+// Sans Playwright, la lecture dans le navigateur est sautée (la suite de l'essai tourne sans).
 const skip = !lab.enabled();
-const run = Date.now().toString(36);
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const run = newRun();
 
 test('partage public : privé, public en lecture, public en modification — ce que Grist rend à un visiteur sans compte', { skip, timeout: 180000 }, async () => {
   const owner = await lab.person(`o-pp-${run}@example.com`);
@@ -97,21 +92,23 @@ test('la page de lecture du partage rend privé, public en lecture, public en mo
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    // Une page du même serveur (pas about:blank, que Chromium empêche d'ouvrir une adresse locale) joue le rôle de la page du widget : elle crée le cadre en bac à sable et lui envoie l'adresse de l'API du document.
+    // Une page du même serveur (pas about:blank, que Chromium empêche d'ouvrir une adresse locale) joue le rôle de la page du widget : elle crée le cadre en bac à sable et met dans l'ancre de son adresse
+    // celle de l'API du document, un identifiant et son origine (c'est ce que fait js/app/public-probe.js). `from` : l'origine à qui le cadre répond.
     await page.goto(`${server.url}/css/app.css`);
-    const read = base => page.evaluate(({ base, src }) => new Promise(resolve => {
+    const read = (base, from) => page.evaluate(({ base, src, from }) => new Promise(resolve => {
       const frame = document.createElement('iframe');
       frame.setAttribute('sandbox', 'allow-scripts');
-      frame.src = src;
+      frame.src = `${src}#${new URLSearchParams({ id: 'x', base, from: from || location.origin })}`;
       const listen = event => {
-        if (event.source !== frame.contentWindow) return;
-        if (event.data.ready) frame.contentWindow.postMessage({ id: 'x', base }, '*');
-        else if (event.data.id === 'x') { removeEventListener('message', listen); frame.remove(); resolve({ status: event.data.status, access: event.data.access }); }
+        if (event.source !== frame.contentWindow || event.data.id !== 'x') return;
+        removeEventListener('message', listen);
+        frame.remove();
+        resolve({ status: event.data.status, access: event.data.access, origin: event.origin });
       };
       addEventListener('message', listen);
       document.body.append(frame);
-      setTimeout(() => resolve({ status: -1 }), 6000);
-    }), { base, src: `${server.url}/partage/index.html` });
+      setTimeout(() => resolve({ status: -1 }), from ? 3000 : 6000);
+    }), { base, src: `${server.url}/partage/index.html`, from });
     const base = `${process.env.GRIST_URL}/api/docs/${doc}`;
     const until = async expected => { let last; for (let i = 0; i < 12; i++) { last = await read(base); if (last.status === expected) return last; await wait(300); } return last; };
     const privateDoc = await until(403);
@@ -128,5 +125,16 @@ test('la page de lecture du partage rend privé, public en lecture, public en mo
     assert.deepEqual(publicFromAnonymous(editors.status, editors.access), { state: 'public', role: 'editors' });
     // Une adresse qui n'est pas celle d'un document n'est pas interrogée.
     assert.equal((await read(`${process.env.GRIST_URL}/api/docs/${doc}/tables`)).status, 0, 'seule l\'adresse d\'un document est interrogée');
+    // Le cadre répond à l'origine dite par sa page, jamais à '*' : sa réponse arrive de l'origine « null » (bac à sable), et si la page dit une autre origine que la sienne, rien n'arrive.
+    assert.equal(editors.origin, 'null', 'la réponse vient d\'un cadre en bac à sable (origine « null »)');
+    assert.equal((await read(base, 'https://autre-origine.example')).status, -1, 'adressée à une autre origine, la réponse n\'arrive pas à la page');
+    assert.equal((await read(base, 'https://u:p@exemple.fr')).status, -1, 'une origine qui n\'en est pas une : aucune réponse');
+    // Le vrai code de la page du widget (js/app/public-probe.js), de bout en bout : privé, puis public.
+    const real = () => page.evaluate(async ({ base }) => (await import('/js/app/public-probe.js')).readPublicAccess(base), { base });
+    assert.deepEqual(await real(), { state: 'public', role: 'editors' }, 'readPublicAccess lit « public, éditeurs »');
+    await lab.share(owner, doc, { 'everyone@getgrist.com': null });
+    let again = await real();
+    for (let i = 0; i < 12 && again.state !== 'private'; i++) { await wait(300); again = await real(); }
+    assert.deepEqual(again, { state: 'private', role: null }, 'readPublicAccess lit « privé » une fois le partage retiré');
   } finally { await browser.close(); server.close(); }
 });

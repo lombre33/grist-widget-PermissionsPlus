@@ -4,22 +4,14 @@
 // lu dans un document ailleurs que dans le Grist de test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import * as lab from './lab.mjs';
+import { chromium, freshStore, newRun, readProbe, root, skip, validateAndSettle } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { serve } from './serveur.mjs';
 import { createStore } from '../../js/app/store.js';
-import { validate } from '../../js/app/apply.js';
 import { widgetNotes } from '../../js/ui/widget-frame.js';
 
-const require = createRequire(import.meta.url);
-let chromium = null;
-try { ({ chromium } = require('playwright')); } catch (e) { /* pas de Playwright : essai sauté */ }
-
-const skip = !lab.enabled() || !chromium;
-const root = new URL('../..', import.meta.url).pathname;
-const run = Date.now().toString(36);
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const run = newRun();
 const idCondition = id => ({ condition: `$id == ${id}`, conditionText: `la ligne n° ${id}` });
 
 test('widget personnalisé : ce que Grist lui remet est ce que la simulation annonce, selon son accès et la personne', { skip, timeout: 300000 }, async t => {
@@ -43,14 +35,9 @@ test('widget personnalisé : ce que Grist lui remet est ce que la simulation ann
   assert.equal(store.toggle({ effect: 'hide', scope: 'column', tableId: 'Projets', colId: 'Salaire' }), 'added');
   assert.equal(store.toggle({ effect: 'hide', scope: 'rows', tableId: 'Projets', rowId: 2, ...idCondition(2) }), 'added');
   assert.equal(store.toggle({ effect: 'hide', scope: 'table', tableId: 'Autre' }), 'added');
-  const result = await validate(store, port, { backup: false });
-  assert.equal(result.ok, true, result.error);
-  await wait(2500);
+  await validateAndSettle(store, port);
 
-  const fresh = createStore(port);
-  await fresh.load();
-  await fresh.loadAllRows();
-  fresh.set({ persona: { kind: 'role', value: 'editors', role: 'editors' } });
+  const fresh = await freshStore(port);
   const sim = fresh.simulate();
   const projets = sim.tables.get('Projets');
   assert.deepEqual(projets.hiddenColumns, ['Salaire']);
@@ -61,22 +48,7 @@ test('widget personnalisé : ce que Grist lui remet est ce que la simulation ann
   const browser = await chromium.launch();
   const probeUrl = `${server.url}/test/reel/sonde/index.html`;
   // La sonde, ouverte par `who` dans une page à l'accès `access` : ce que Grist lui a remis.
-  const probe = async (who, viewRef) => {
-    const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 } });
-    try {
-      await ctx.addCookies((await lab.loginCookies(who.email)).map(c => { const [name, ...v] = c.split('='); return { name, value: v.join('='), url: process.env.GRIST_URL }; }));
-      await ctx.route('https://docs.getgrist.com/grist-plugin-api.js', async route => {
-        const r = await fetch(`${process.env.GRIST_URL}/grist-plugin-api.js`);
-        await route.fulfill({ status: 200, contentType: 'application/javascript', body: await r.text() });
-      });
-      const page = await ctx.newPage();
-      await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
-      const out = page.frameLocator(`iframe[src^="${server.url}"]`).first().locator('#out[data-done="1"]');
-      for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
-      await out.waitFor({ timeout: 40000 });
-      return JSON.parse(await out.innerText());
-    } finally { await ctx.close(); }
-  };
+  const probe = (who, viewRef) => readProbe(browser, server.url, doc, who, viewRef);
 
   try {
     const read = await lab.addWidgetPage(owner, doc, 'Projets', probeUrl, 'read table');

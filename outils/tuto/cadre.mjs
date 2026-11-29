@@ -76,12 +76,9 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 // `attendreWidget` : false pour ouvrir une page de Grist qui n'est pas celle du widget.
 export async function ouvrir(browser, { doc, viewRef = null, chemin = null, email, racine, film = null, viewport = VIEWPORT, scale = 1, panneauDroit = false, attendreWidget = true }) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, locale: config.lang === 'en' ? 'en-US' : 'fr-FR', ...(film ? { recordVideo: { dir: film, size: viewport } } : {}) });
-  await ctx.addCookies((await lab.loginCookies(email)).map(c => { const [name, ...v] = c.split('='); return { name, value: v.join('='), url: process.env.GRIST_URL }; }));
+  await ctx.addCookies(await lab.browserCookies(email));
   await ctx.addInitScript(installOverlay);
-  await ctx.route('https://docs.getgrist.com/grist-plugin-api.js', async route => {
-    const r = await fetch(`${process.env.GRIST_URL}/grist-plugin-api.js`);
-    await route.fulfill({ status: 200, contentType: 'application/javascript', body: await r.text() });
-  });
+  await lab.serveWidgetApi(ctx);
   await ctx.route(`${PAGES}/**`, async route => {
     let path = decodeURIComponent(new URL(route.request().url()).pathname.slice('/grist-widget-PermissionsPlus/'.length)) || 'index.html';
     if (path.endsWith('/')) path += 'index.html';

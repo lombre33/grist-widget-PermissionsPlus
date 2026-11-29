@@ -1,0 +1,108 @@
+// Les morceaux de l'état du widget (js/app/) : l'historique du brouillon, les lignes à la demande, les gestes de l'interface, la personne que les règles voient.
+// Le parcours entier dans un vrai Grist est dans test/reel/store.test.mjs ; le store lui-même, avec un faux port, dans test/regles-vue.test.mjs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHistory } from '../js/app/history.js';
+import { createRowLoader } from '../js/app/row-loader.js';
+import { createUiActions } from '../js/app/ui-actions.js';
+import { userForPersona } from '../js/app/simulated-user.js';
+import { emptyDraft } from '../js/acl/draft.js';
+import { DEFAULT_PERSONA } from '../js/app/persona.js';
+
+test('historique du brouillon : annuler, rétablir, un nouveau changement efface le rétablissement, soixante pas au plus', () => {
+  const state = { draft: emptyDraft() };
+  let emitted = 0;
+  const history = createHistory(state, () => emitted++);
+  assert.deepEqual([history.canUndo(), history.canRedo(), history.undo(), history.redo()], [false, false, false, false]);
+  const change = value => { history.record(); state.draft = { ...state.draft, removed: [value] }; };
+  change(1);
+  change(2);
+  assert.equal(history.undo(), true);
+  assert.deepEqual(state.draft.removed, [1]);
+  assert.equal(history.canRedo(), true);
+  assert.equal(history.redo(), true);
+  assert.deepEqual(state.draft.removed, [2]);
+  history.undo();
+  change(3);
+  assert.equal(history.canRedo(), false, 'un nouveau changement efface ce qui pouvait être rétabli');
+  assert.equal(emitted, 3, 'chaque annulation ou rétablissement redessine');
+  for (let i = 0; i < 100; i++) change(i);
+  let steps = 0;
+  while (history.undo()) steps++;
+  assert.equal(steps, 60, 'au plus soixante pas en arrière');
+  assert.deepEqual(state.draft.choices, [], 'un brouillon restauré a toutes ses listes');
+});
+
+test('lignes à la demande : une lecture par table, deux mille lignes au plus, un seul chargement à la fois', async () => {
+  const state = { rows: new Map(), schema: { tables: new Map([['A', {}], ['B', {}]]) }, loading: false };
+  const reads = [];
+  let emitted = 0;
+  const port = { fetchRows: async id => { reads.push(id); await new Promise(r => setTimeout(r, 5)); return Array.from({ length: id === 'A' ? 2500 : 3 }, (_, i) => ({ id: i + 1 })); } };
+  const loader = createRowLoader(state, port, () => emitted++);
+  assert.deepEqual(loader.rowsOf('A'), [], 'rien n\'est lu tant qu\'on ne le demande pas');
+  assert.equal((await loader.loadRows('A')).length, 2000, 'deux mille lignes au plus');
+  await loader.loadRows('A');
+  assert.deepEqual(reads, ['A'], 'une table déjà lue n\'est pas relue');
+  const first = loader.wantRows(['A', 'B', 'Inconnue']);
+  assert.equal(await loader.wantRows(['B']), false, 'un chargement est déjà en cours : on n\'en lance pas un second');
+  assert.equal(await first, true);
+  assert.deepEqual([state.loading, loader.rowsOf('B').length, emitted >= 2], [false, 3, true]);
+  assert.equal(await loader.wantRows(['A', 'B']), false, 'tout est déjà là');
+  await loader.loadAllRows();
+  assert.deepEqual(reads, ['A', 'B']);
+});
+
+test('gestes de l\'interface : la barre épinglée, la cellule, le partage dit, les widgets exécutés', () => {
+  const state = { pin: null, cell: null, selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), persona: { kind: 'anon', role: 'viewers' }, publicAccess: 'viewers', publicSource: null, publicNote: 'x', detail: 'columns' };
+  let emitted = 0;
+  const ui = createUiActions(state, () => emitted++);
+  ui.togglePin('a');
+  assert.equal(state.pin, 'a');
+  ui.togglePin('a');
+  assert.equal(state.pin, null, 'un deuxième geste ferme la barre');
+  const cell = { tableId: 'T', colId: 'C', rowId: 1 };
+  ui.selectCell(cell);
+  assert.deepEqual(state.cell, cell);
+  ui.selectCell({ ...cell });
+  assert.equal(state.cell, null, 'la même cellule une seconde fois : on la lâche');
+  ui.togglePin('b');
+  ui.closeFloat();
+  assert.deepEqual([state.pin, state.cell], [null, null]);
+  const before = emitted;
+  ui.closeFloat();
+  assert.equal(emitted, before, 'rien à fermer : on ne redessine pas');
+  ui.toggleFold(7);
+  assert.equal(state.collapsed.has(7), true);
+  ui.toggleFold(7);
+  assert.equal(state.collapsed.has(7), false);
+  ui.setPublicAccess('editors', 'lu');
+  assert.deepEqual([state.publicAccess, state.publicSource, state.publicNote, state.persona], ['editors', 'lu', '', { kind: 'anon', role: 'editors' }]);
+  ui.setPublicAccess('autre chose');
+  assert.deepEqual([state.publicAccess, state.publicSource, state.persona], ['none', 'dit', { ...DEFAULT_PERSONA }], 'plus de visiteurs sans compte : on regarde comme par défaut');
+  ui.runWidget('w');
+  assert.deepEqual(state.widgetRuns.get('w'), { running: true, status: 'starting', writes: [] });
+  const changes = emitted;
+  ui.noteWidget('w', { status: 'starting' });
+  assert.equal(emitted, changes, 'rien de changé : on ne redessine pas');
+  ui.noteWidget('w', { status: 'ready', writes: [{ ok: true }] });
+  ui.noteWidget('absent', { status: 'x' });
+  assert.deepEqual([state.widgetRuns.get('w').status, state.widgetRuns.get('w').writes.length, state.widgetRuns.has('absent')], ['ready', 1, false]);
+  ui.stopWidget('w');
+  assert.deepEqual([state.widgetRuns.get('w').running, state.widgetRuns.get('w').status], [false, 'stopped']);
+});
+
+test('la personne que les règles voient : rôle, visiteur, personne de la table, adresse, groupe, inconnu', () => {
+  const link = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
+  const people = { tableId: 'Personnes', lookupColId: 'Email', rows: [{ id: 1, values: { id: 1, Email: 'a@x.fr', Nom: 'Alice', Groupes: ['L', 'RH'] } }], groups: [{ value: 'RH', label: 'RH' }], groupsColId: 'Groupes', groupsType: 'ChoiceList', column: { colId: 'Groupes', type: 'ChoiceList' } };
+  const user = persona => userForPersona(persona, link, people);
+  assert.equal(user({ kind: 'owner' }).Access, 'owners');
+  assert.deepEqual([user({ kind: 'anon', role: 'viewers' }).Access, user({ kind: 'anon', role: 'viewers' }).IsLoggedIn], ['viewers', false]);
+  assert.deepEqual([user({ kind: 'role', value: 'viewers' }).Access, user({ kind: 'role', value: 'editors' }).Access], ['viewers', 'editors']);
+  const alice = user({ kind: 'person', personId: 1, role: 'editors' });
+  assert.deepEqual([alice.Email, alice.Name, alice.Access], ['a@x.fr', 'Alice', 'editors']);
+  assert.equal(user({ kind: 'person', personId: 99, role: 'editors' }).Email, null, 'une personne qui n\'existe plus : sans adresse');
+  assert.equal(user({ kind: 'email', email: 'z@x.fr', role: 'viewers' }).Email, 'z@x.fr');
+  assert.equal(user({ kind: 'outsider', role: 'editors' }).Email, 'inconnu@exemple.invalid', 'connectée mais absente de la table des personnes');
+  assert.equal(user({ kind: 'n\'importe quoi' }).Email, 'inconnu@exemple.invalid');
+  assert.equal(userForPersona({ kind: 'outsider' }, null, null).Access, 'editors', 'sans table de personnes non plus, rien ne casse');
+});

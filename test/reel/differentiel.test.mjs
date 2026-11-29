@@ -3,13 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
+import { newRun, world } from './aides.mjs';
 import { readModel } from '../../js/acl/model.js';
 import { Ruler, viewOfTable } from '../../js/acl/ruler.js';
 import { RowView } from '../../js/acl/formula-eval.js';
 import { buildUser } from '../../js/acl/people.js';
 
 const skip = !lab.enabled();
-const run = Date.now().toString(36);
+const run = newRun();
 const ATTR = { name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
 
 // Des règles à la main : [tableId, colIds, aclFormula, permissionsText] (dans l'ordre de Grist).
@@ -22,12 +23,6 @@ const SCENARIOS = {
   'défaut du document': [['*', '*', 'user.Access == VIEWER', '-R'], ['Interne', '*', 'user.Access != OWNER', '-R']],
   'ou, et, non': [['Projets', '*', 'not (rec.Statut == "Ok" or rec.Salaire < 15) and user.Access != OWNER', '-R']],
 };
-
-async function world() {
-  const owner = await lab.person(`o-${run}@example.com`);
-  const who = { stag: await lab.person(`stag-${run}@example.com`), rh: await lab.person(`rh-${run}@example.com`), viewer: await lab.person(`v-${run}@example.com`), dehors: await lab.person(`dehors-${run}@example.com`) };
-  return { owner, who };
-}
 
 async function newDocWith(owner, who, name) {
   const doc = await lab.newDoc(owner, name);
@@ -61,7 +56,7 @@ async function setRules(owner, doc, rules) {
 }
 
 test('simulation et Grist d\'accord sur des règles écrites à la main', { skip, timeout: 180000 }, async () => {
-  const { owner, who } = await world();
+  const { owner, who } = await world(run);
   const doc = await newDocWith(owner, who, `diff-${run}`);
   const persons = (await lab.records(owner, doc, 'Personnes')).json.records;
   const rowsOf = () => persons.map(p => ({ id: p.id, values: p.fields }));

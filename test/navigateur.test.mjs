@@ -2,17 +2,12 @@
 // cliquer pour masquer une colonne, valider, puis vérifier ce que Grist rend vraiment à cette personne, et revenir en arrière.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import * as lab from './reel/lab.mjs';
+import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip } from './reel/aides.mjs';
 import { serve } from './reel/serveur.mjs';
 
-const require = createRequire(import.meta.url);
-let chromium = null;
-try { ({ chromium } = require('playwright')); } catch (e) { /* pas de Playwright : essai sauté */ }
-const skip = !lab.enabled() || !chromium;
-const run = Date.now().toString(36);
+const run = newRun();
 const mail = n => `${n}-${run}@example.com`;
-const root = new URL('..', import.meta.url).pathname;
 
 // Réessaie une mesure jusqu'à ce que l'interface (qui se redessine à la prochaine image) soit à jour.
 async function eventually(measure, expected, label) {
@@ -26,28 +21,15 @@ async function eventually(measure, expected, label) {
 }
 
 test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { skip, timeout: 120000 }, async () => {
-  const owner = await lab.person(mail('owner'));
-  const stag = await lab.person(mail('stag'));
-  const rh = await lab.person(mail('rh'));
+  const { owner, stag, rh } = await people(run, ['owner', 'stag', 'rh']);
   const doc = await lab.newDoc(owner, `nav-${run}`);
-  await lab.apply(owner, doc, [
-    ['AddTable', 'Personnes', [{ id: 'Email', type: 'Text' }, { id: 'Groupes', type: 'ChoiceList', widgetOptions: JSON.stringify({ choices: ['RH', 'Stagiaires'] }) }]],
-    ['AddTable', 'Projets', [{ id: 'Nom', type: 'Text' }, { id: 'Salaire', type: 'Numeric' }, { id: 'Statut', type: 'Text' }]],
-    ['BulkAddRecord', 'Personnes', [null, null], { Email: [stag.email, rh.email], Groupes: [['L', 'Stagiaires'], ['L', 'RH']] }],
-    ['BulkAddRecord', 'Projets', [null, null], { Nom: ['a', 'b'], Salaire: [10, 20], Statut: ['Ok', 'Secret'] }],
-  ]);
-  await lab.share(owner, doc, { [stag.email]: 'editors', [rh.email]: 'editors' });
+  await seedPeopleAndProjects(owner, doc, stag, rh);
   const server = await serve(root);
   const browser = await chromium.launch();
   try {
     await lab.addPage(owner, doc, 'Projets', 'form'); // un formulaire (« Projets (form) »), pour le voir dans le faux Grist
     const { viewRef } = await lab.addWidgetPage(owner, doc, 'Projets', `${server.url}/index.html`);
-    const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-    await ctx.addCookies((await lab.loginCookies(owner.email)).map(c => { const [name, ...v] = c.split('='); return { name, value: v.join('='), url: process.env.GRIST_URL }; }));
-    await ctx.route('https://docs.getgrist.com/grist-plugin-api.js', async route => {
-      const r = await fetch(`${process.env.GRIST_URL}/grist-plugin-api.js`);
-      await route.fulfill({ status: 200, contentType: 'application/javascript', body: await r.text() });
-    });
+    const ctx = await contextAs(browser, owner, { width: 1500, height: 1000 });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
@@ -63,7 +45,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
 
     await $('section.wg').first().waitFor({ timeout: 30000 });
     // La visite guidée d'accueil de Grist (nouvel utilisateur) couvre la page : on la ferme.
-    for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
+    await dismissPrompts(page);
     assert.equal(await $('section.wg').count(), 3, 'Table1, Personnes et Projets sont montrées (toutes les tables, par défaut)');
     assert.equal(await $('tbody tr.row:not(.newrow)').count(), 0, 'par défaut : les tables et leurs colonnes, sans les lignes');
     assert.equal(await $('#pp-cols').isChecked(), true, '« Colonnes » est cochée au départ');

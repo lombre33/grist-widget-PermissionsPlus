@@ -5,21 +5,15 @@
 // servi par Playwright : le widget n'exécute que du https. Ces essais n'exécutent que la sonde du dépôt, dans le Grist de test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import * as lab from './lab.mjs';
+import { chromium, root, skip, world } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { serve } from './serveur.mjs';
 import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
 import { createPeopleActions, groupCell, linkFor } from '../../js/app/people-setup.js';
 
-const require = createRequire(import.meta.url);
-let chromium = null;
-try { ({ chromium } = require('playwright')); } catch (e) { /* pas de Playwright : essai sauté */ }
-
-const skip = !lab.enabled() || !chromium;
-const root = new URL('../..', import.meta.url).pathname;
 const run = Date.now().toString(36);
 const SONDE = 'https://sonde.test/index.html';
 const PP = 'https://pp.test/index.html'; // Permissions+ lui-même, lancé comme widget dans l'aperçu
@@ -53,11 +47,10 @@ async function eventually(measure, expected, label) {
   }
   assert.equal(last, expected, label);
 }
-const login = async (ctx, email) => ctx.addCookies((await lab.loginCookies(email)).map(c => { const [name, ...v] = c.split('='); return { name, value: v.join('='), url: process.env.GRIST_URL }; }));
+const login = async (ctx, email) => ctx.addCookies(await lab.browserCookies(email));
 
 test('widgets exécutés : la sonde reçoit, dans le faux Grist, ce qu\'elle reçoit dans le vrai, pour chaque type d\'utilisateur', { skip, timeout: 600000 }, async t => {
-  const owner = await lab.person(`o-wf-${run}@example.com`);
-  const who = { stag: await lab.person(`stag-wf-${run}@example.com`), rh: await lab.person(`rh-wf-${run}@example.com`), viewer: await lab.person(`v-wf-${run}@example.com`), dehors: await lab.person(`d-wf-${run}@example.com`) };
+  const { owner, who } = await world(`wf-${run}`);
   const doc = await lab.newDoc(owner, `wfaux-${run}`);
   const port = await restPort(owner, doc);
   await port.apply(createPeopleActions({ mode: 'choice', names: ['RH', 'Stagiaires'] }));

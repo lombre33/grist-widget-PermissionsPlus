@@ -18,8 +18,8 @@ export const keyOf = { table: t => `t|${t}`, nav: (t, viewId) => `t|${t}|nav|${v
 export const focusable = (props, key, label) => ({ ...props, tabindex: 0, role: 'button', 'aria-label': label, dataset: { ...(props.dataset || {}), fk: key } });
 
 export function createFloat(store, root) {
-  const bar = h('div', { id: 'pp-float', class: 'float', role: 'toolbar', 'aria-label': 'Droits de l\'élément', hidden: true });
-  document.body.append(bar);
+  const toolbar = h('div', { id: 'pp-float', class: 'float', role: 'toolbar', 'aria-label': 'Droits de l\'élément', hidden: true });
+  document.body.append(toolbar);
   let hover = null;
   let timer = 0;
   let sim = null;
@@ -77,7 +77,7 @@ export function createFloat(store, root) {
     }
   }
 
-  function hide() { bar.hidden = true; bar.replaceChildren(); root.querySelectorAll('.is-cur,.cur-col,.cur-row,.cur-t').forEach(el => el.classList.remove(...MARKS)); }
+  function hide() { toolbar.hidden = true; toolbar.replaceChildren(); root.querySelectorAll('.is-cur,.cur-col,.cur-row,.cur-t').forEach(el => el.classList.remove(...MARKS)); }
 
   function paint() {
     frame = 0;
@@ -92,11 +92,11 @@ export function createFloat(store, root) {
     const rect = el.getBoundingClientRect();
     const box = area ? area.getBoundingClientRect() : { top: 0, bottom: innerHeight };
     if (rect.bottom < box.top + 4 || rect.top > box.bottom - 4) return hide();
-    bar.replaceChildren(...built.nodes);
-    bar.hidden = false;
+    toolbar.replaceChildren(...built.nodes);
+    toolbar.hidden = false;
     mark(key, built);
-    const w = bar.offsetWidth;
-    const hgt = bar.offsetHeight;
+    const w = toolbar.offsetWidth;
+    const hgt = toolbar.offsetHeight;
     const kind = key[0];
     let x;
     let y;
@@ -106,8 +106,8 @@ export function createFloat(store, root) {
     else if (kind === 'c') { x = rect.left; y = rect.top - hgt + 3; if (y < box.top) y = rect.bottom - 3; }
     else if (kind === 'q') { x = rect.left; y = rect.bottom + 4; if (y + hgt > innerHeight - 8) y = rect.top - hgt - 4; }
     else { x = rect.right - 6; y = rect.top + (rect.height - hgt) / 2; }
-    bar.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
-    bar.style.top = `${Math.max(4, y)}px`;
+    toolbar.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
+    toolbar.style.top = `${Math.max(4, y)}px`;
   }
   const later = () => { if (!frame) frame = requestAnimationFrame(paint); };
 
@@ -135,13 +135,13 @@ export function createFloat(store, root) {
     later();
   });
   document.addEventListener('pointerdown', e => {
-    if (!menu || bar.contains(e.target)) return;
+    if (!menu || toolbar.contains(e.target)) return;
     menu = null;
     store.closeFloat();
     later();
   });
-  bar.addEventListener('mouseover', () => clearTimeout(timer));
-  bar.addEventListener('mouseleave', leave);
+  toolbar.addEventListener('mouseover', () => clearTimeout(timer));
+  toolbar.addEventListener('mouseleave', leave);
   root.addEventListener('focusin', e => { const t = e.target.closest && e.target.closest('[data-fk]'); if (t) setHover(t.dataset.fk); });
   root.addEventListener('click', e => {
     const target = e.target.closest && e.target.closest('[data-fk]');

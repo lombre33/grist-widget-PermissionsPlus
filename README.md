@@ -10,7 +10,7 @@ Adresse du widget : `https://lombre33.github.io/grist-widget-PermissionsPlus/` (
 2. Dans « Construire un widget personnalisé », collez l'adresse ci-dessus et choisissez l'accès **Complet** (il lit et pose les règles d'accès).
 3. Il faut être **propriétaire** du document : Grist ne laisse lire et changer les règles qu'aux propriétaires.
 
-## Ce que fait le widget
+## Description : ce que fait le widget
 
 - **Le parcours en trois gestes** : 1) en haut, « Voir en tant que » : le type d'utilisateur (les rôles Owner, Editor et Viewer de Grist, les visiteurs sans compte, vos groupes, et une personne précise) ; 2) le centre montre le document comme ce type d'utilisateur le voit, dans un **faux Grist** (le volet des pages à gauche comme Grist le montre, pages imbriquées comprises ; au centre, la page choisie) ; 3) des **icônes qui s'ouvrent au survol** (au toucher ou au clic sur un écran tactile) posent les règles pour ce type d'utilisateur, **en un clic**, et la vue change aussitôt (un deuxième clic annule).
 - **Quatre icônes par niveau** : *Cacher* (œil), *Pas d'ajout* (plus), *Pas de modification* (crayon), *Pas de suppression* (corbeille) : sur une **table** (les quatre, aussi dans le volet de gauche), une **colonne** (cacher, modifier) et une **ligne** (cacher, modifier, supprimer, au survol du numéro de ligne). Un clic sur une **cellule** vise toutes les lignes qui lui ressemblent (« les lignes où Statut est égal à Secret », avec leur nombre). Les rôles Owner (jamais bloqué) et Viewer (lecture seule d'office) ont leurs icônes verrouillées.
@@ -83,9 +83,20 @@ node outils/essais.mjs --orphelins    # fichiers de js/ qu'aucune fonction ne no
 
 Sans framework, sans dépendance, sans étape de construction : HTML, CSS et modules ES. Le kit commun Grist Factory est en sous-module (`kit/`).
 
+## Carte du code (par où commencer)
+
+- `index.html` (la page du widget), `js/main.js` (démarrage et actions), `js/boot.js` (message clair si un fichier ne se charge pas).
+- `js/grist/` : **le seul endroit qui parle à Grist** (`port.js`, accès Complet) et la lecture de la structure du document (`schema.js`).
+- `js/acl/` : le **moteur de règles**, sans interface : lire les règles de Grist (`model.js`, `formula-parse.js`), les évaluer (`formula-eval.js`, `ruler.js`), fabriquer les actions à appliquer (`draft.js`, `diff.js`, `condition.js`), les dire avec des mots (`describe.js`, `rules-view.js`).
+- `js/app/` : **l'état et ses actions**, sans DOM (`store.js`), valider et sauvegarder (`apply.js`, `storage.js`), ce qui survit au rechargement (`persist.js`), le type d'utilisateur regardé (`persona.js`), la lecture du partage public (`public-probe.js`).
+- `js/ui/` : le dessin du faux Grist (volet `nav.js`, centre `stage.js`, tableau `grid.js`, barres `topbar.js` et `bottombar.js`, panneaux `rules-panel.js` et `users-panel.js`) et l'exécution d'un widget personnalisé dans l'aperçu (`widget-host.js`, `widget-rpc.js`, `widget-data.js`).
+- `partage/` : la petite page isolée qui lit le partage public (`sonde.js`). `kit/` : le kit commun Grist Factory (sous-module). `tuto/` : les tutoriels. `test/` et `outils/` : les essais et leur lanceur.
+
 ## Sécurité
 
 Politique de sécurité du contenu stricte (`index.html`) : aucun appel sortant (`connect-src 'self'`), aucun script hors du dépôt et du script d'API de Grist (adresse exacte, avec `'unsafe-eval'` que ce fichier exige), aucun style en ligne, aucun `innerHTML`, valeurs d'un document insérées comme texte seulement, formules fabriquées avec des constantes échappées. Rien ne quitte le document.
+
+Une seule page fait une requête : `partage/` (cadre en bac à sable, **sans cookie ni jeton**, seulement après la lecture du partage demandée par la page du widget). Elle fait un `GET` sur `<serveur Grist du document>/api/docs/<identifiant>` (https, ou http sur la machine même), l'adresse venant du jeton d'accès de Grist (sans le jeton). La page du widget lui donne cette adresse, un identifiant et sa propre origine dans l'**ancre** de l'adresse du cadre (jamais envoyée à un serveur) ; le cadre répond l'état HTTP et le niveau (« viewers » ou « editors ») **à cette origine seulement** : aucun `postMessage` vers `'*'`, et la page du widget n'accepte que la réponse de ce cadre (`event.source`, origine « null »). Sa politique (`connect-src https:`) doit rester ouverte à tout serveur https, puisque le serveur Grist n'est connu qu'à l'exécution : c'est la limite que `gwaudit` relève (C-CSP-03, C-EXFIL-02).
 
 Ce qui est contrôlé : `test/securite.test.mjs` garde la forme de la politique, l'absence de HTML inséré, d'appel sortant, d'évaluation, de `console.log`, le stockage refusé et les adresses dites dans `GFS-ETAT.md`. Ce qui ne l'est pas : la politique est **appliquée par le navigateur** (une alerte informe, elle ne protège pas) ; la page n'a pas été essayée sur l'instance de la DINUM ; ce n'est ni un audit externe ni une homologation. Le relais des appels bloqués vers GFS (S8) viendra avec l'intégration à GFS. Voir `GFS-ETAT.md` et `SECURITY.md`.
 

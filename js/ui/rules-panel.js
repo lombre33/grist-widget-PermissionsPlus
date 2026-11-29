@@ -171,14 +171,14 @@ function rulesBody(store, view, check) {
 export function renderRulesPanel(store, actions, check) {
   const { state } = store;
   const view = store.rulesView();
-  const c = view.counts;
+  const tally = view.counts;
   const me = audienceOf(state.persona, store.people());
   const filter = state.rulesFilter === 'me' && me ? 'me' : 'all';
   const tab = ([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(state.panelTab === id), dataset: { tab: id }, on: { click: () => store.set({ panelTab: id }) } }, label);
   return h('section', { class: 'rp', id: 'pp-rules', 'aria-label': 'Règles d\'accès du document' },
     h('header', { class: 'rph' }, h('h3', {}, 'Règles d\'accès du document'),
-      h('span', { class: 'sum' }, h('span', { class: 'bub b-new' }, plural(c.new, 'nouvelle', 'nouvelles')), h('span', { class: 'bub b-mod' }, plural(c.mod, 'modifiée', 'modifiées')),
-        h('span', { class: 'bub b-keep' }, plural(c.keep, 'existante', 'existantes')), c.del ? h('span', { class: 'bub b-del' }, plural(c.del, 'supprimée', 'supprimées')) : null),
+      h('span', { class: 'sum' }, h('span', { class: 'bub b-new' }, plural(tally.new, 'nouvelle', 'nouvelles')), h('span', { class: 'bub b-mod' }, plural(tally.mod, 'modifiée', 'modifiées')),
+        h('span', { class: 'bub b-keep' }, plural(tally.keep, 'existante', 'existantes')), tally.del ? h('span', { class: 'bub b-del' }, plural(tally.del, 'supprimée', 'supprimées')) : null),
       h('div', { class: 'tabs', role: 'tablist' }, [['rules', 'Règles'], ['saves', 'Sauvegardes et modèles']].map(tab)),
       state.panelTab === 'rules' ? h('div', { class: 'flt', role: 'group', 'aria-label': 'Types affichés' },
         h('button', { type: 'button', 'aria-pressed': String(filter === 'all'), on: { click: () => store.set({ rulesFilter: 'all' }) } }, 'Tous les types'),

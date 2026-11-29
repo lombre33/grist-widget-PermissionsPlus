@@ -1,5 +1,5 @@
 // La sonde : elle demande l'accès que la page lui accorde, note les lignes que Grist lui remet, puis tente de lire une autre table.
-// Avec `?write=1` elle tente aussi d'ajouter une ligne (l'accès complet est alors nécessaire) et note la réponse de Grist ; avec `?access=none` elle demande plus que la page ne lui donne.
+// Avec `?write=1` elle tente aussi d'ajouter une ligne (l'accès complet est alors nécessaire) et note la réponse de Grist ; si la page lui accorde moins que « lit cette table », elle le dit.
 const out = document.getElementById('out');
 const params = new URLSearchParams(location.search);
 const WRITE = params.get('write') === '1';
@@ -18,7 +18,8 @@ function paint() {
   view.append(ul);
 }
 const finish = () => { paint(); if (seen.records && seen.other && (!WRITE || seen.write)) { out.textContent = JSON.stringify(seen); out.dataset.done = '1'; } };
-grist.ready({ requiredAccess: params.get('ask') || 'read table' });
+// Le niveau demandé est écrit en clair : « lit cette table ». Ce que la page lui accorde (aucun, cette table, accès complet) change dans le document, pas ici.
+grist.ready({ requiredAccess: 'read table' });
 grist.onRecords(records => {
   seen.records = { ids: records.map(r => r.id), fields: [...new Set(records.flatMap(r => Object.keys(r).filter(k => k !== 'id')))] };
   finish();

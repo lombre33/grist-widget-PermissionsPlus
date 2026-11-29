@@ -24,7 +24,7 @@ test('seule l\'adresse de l\'API d\'un document est interrogée : https, sans id
   for (const bad of ['http://exemple.fr/api/docs/abc', 'javascript:alert(1)', 'https://u:p@exemple.fr/api/docs/abc', 'https://exemple.fr/autre/chemin', 'https://exemple.fr/api/docs/abc/tables', '', null, undefined]) assert.equal(documentBase(bad), null, String(bad));
 });
 
-test('la page de lecture : sa politique n\'ouvre que https en sortie, elle n\'écoute que son parent, n\'envoie ni cookie ni jeton', () => {
+test('la page de lecture : sa politique n\'ouvre que https en sortie, elle n\'écoute personne, répond à l\'origine de sa page seulement, n\'envoie ni cookie ni jeton', () => {
   const html = read('partage/index.html');
   const policy = html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
   assert.match(policy, /default-src 'none'/);
@@ -33,16 +33,21 @@ test('la page de lecture : sa politique n\'ouvre que https en sortie, elle n\'é
   assert.equal(/unsafe-inline|unsafe-eval|\*/.test(policy), false);
   assert.equal(/<script(?![^>]*\bsrc=)[^>]*>|\sstyle=|<style/.test(html), false, 'ni script ni style en ligne');
   const code = strip(read('partage/sonde.js'));
-  assert.match(code, /parent === window \|\| event\.source !== parent\) return/, 'elle n\'écoute que la page qui l\'a créée, et ne répond à personne quand on l\'ouvre seule');
-  assert.match(code, /typeof base !== 'string'\) return/, 'elle ne répond qu\'à une demande');
+  assert.equal(/addEventListener|onmessage/.test(code), false, 'elle n\'écoute aucun message : sa demande est dans l\'ancre de son adresse');
+  assert.equal(/postMessage\([^)]*['"]\*['"]\)/.test(code), false, 'aucun envoi vers \'*\'');
+  assert.match(code, /parent\.postMessage\(\{ id, status, access \}, origin\)/, 'elle répond à l\'origine de sa page, rien d\'autre');
+  assert.match(code, /if \(parent === window\) return/, 'ouverte seule, elle ne répond à personne');
+  assert.match(code, /url\.origin === text/, 'l\'origine de la page doit être une origine, rien d\'autre');
   assert.match(code, /credentials: 'omit'/, 'aucun cookie');
-  assert.match(code, /url\.protocol === 'https:' \|\| \(url\.protocol === 'http:' && local\)/, 'https, ou http sur la machine même');
+  assert.match(code, /url\.protocol === 'https:' \|\| \(url\.protocol === 'http:' && LOCAL_HOSTS\.includes\(url\.hostname\)\)/, 'https, ou http sur la machine même');
+  assert.match(code, /\/api\\\/docs\\\/\[\^\/\]\+\$\/\.test\(url\.pathname\)/, 'seule l\'adresse d\'un document est interrogée');
   assert.equal(/token|auth=|localStorage|sessionStorage|cookie/i.test(code), false, 'ni jeton, ni stockage');
   const probe = strip(read('js/app/public-probe.js'));
   assert.equal((probe.match(/addEventListener\(\s*['"]message['"]/g) || []).length, 1, 'un seul écouteur de messages côté page');
-  assert.match(probe, /event\.source !== frame\.contentWindow/, 'gardé par event.source');
+  assert.match(probe, /event\.source !== frame\.contentWindow \|\| event\.origin !== 'null'/, 'gardé par event.source et par l\'origine « null » d\'un cadre en bac à sable');
   assert.match(probe, /sandbox: 'allow-scripts'/);
   assert.equal(/allow-same-origin/.test(probe), false);
-  assert.match(probe, /postMessage\(\{ id, base: target \}, '\*'\)/, 'le cadre ne reçoit que l\'adresse de l\'API du document');
+  assert.equal(/postMessage/.test(probe), false, 'la page n\'envoie rien au cadre : sa demande est dans l\'ancre de son adresse');
+  assert.match(probe, /new URLSearchParams\(\{ id, base: target, from: location\.origin \}\)/, 'le cadre ne reçoit que l\'adresse de l\'API du document, un identifiant et l\'origine de la page');
   assert.equal(/\bfetch\(/.test(probe), false, 'la page du widget ne fait aucune requête : connect-src \'self\'');
 });

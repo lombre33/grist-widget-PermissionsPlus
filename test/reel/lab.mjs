@@ -62,6 +62,26 @@ export async function loginCookies(email) {
   return (login.res.headers.getSetCookie?.() || []).map(c => c.split(';')[0]);
 }
 
+// Les cookies de connexion de `email`, tels que Playwright les ajoute à un contexte de navigateur.
+export async function browserCookies(email) {
+  return (await loginCookies(email)).map(c => { const [name, ...value] = c.split('='); return { name, value: value.join('='), url: process.env.GRIST_URL }; });
+}
+
+// Le script d'API des widgets, servi par le Grist de test à la place de l'adresse officielle (le navigateur de test ne la joint pas).
+export function serveWidgetApi(ctx) {
+  return ctx.route('https://docs.getgrist.com/grist-plugin-api.js', async route => {
+    const api = await fetch(`${process.env.GRIST_URL}/grist-plugin-api.js`);
+    await route.fulfill({ status: 200, contentType: 'application/javascript', body: await api.text() });
+  });
+}
+
+// Retire toutes les règles d'accès du document (ressources comprises).
+export async function clearRules(owner, docId) {
+  const rules = (await metaTable(owner, docId, '_grist_ACLRules')).map(r => r.id);
+  const resources = (await metaTable(owner, docId, '_grist_ACLResources')).map(r => r.id);
+  if (rules.length) await apply(owner, docId, [['BulkRemoveRecord', '_grist_ACLRules', rules], ['BulkRemoveRecord', '_grist_ACLResources', resources]]);
+}
+
 export const patchRecords = (who, docId, table, records) => who.patch(`/api/docs/${docId}/tables/${table}/records`, { records });
 export const addRecords = (who, docId, table, records) => who.post(`/api/docs/${docId}/tables/${table}/records`, { records });
 export const deleteRows = (who, docId, table, ids) => who.post(`/api/docs/${docId}/tables/${table}/data/delete`, ids);

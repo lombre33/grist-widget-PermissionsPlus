@@ -13,8 +13,8 @@ button { cursor: pointer; }
 .soft, .muted { color: var(--text-muted); font-size: 12px; }
 p { margin: 0 0 8px; }
 svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-h4 { margin: 14px 0 6px; font-size: 12.5px; }
-h4:first-child { margin-top: 0; }
+h3, h4 { margin: 14px 0 6px; font-size: 12.5px; }
+h3:first-child, h4:first-child { margin-top: 0; }
 
 #app { height: 100%; }
 .app { height: 100%; min-height: 560px; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 10px; max-width: 1500px; margin: 0 auto; }
@@ -51,7 +51,7 @@ a.lk { cursor: pointer; }
 
 /* La barre du haut */
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
-.brand { font-weight: 700; font-size: 15px; }
+.brand { margin: 0; font-weight: 700; font-size: 15px; }
 .brand b { color: var(--accent-ink); }
 .lbl { color: var(--text-muted); font-size: 12px; font-weight: 500; }
 .who { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }

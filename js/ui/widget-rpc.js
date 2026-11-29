@@ -33,52 +33,58 @@ export function createRpc({ send, backend }) {
     if (state.firstRow !== null) send({ mtype: MSG.custom, data: { tableId: backend.tableId(), rowId: state.firstRow } });
   }
 
-  async function dispatch(iface, meth, args) {
-    switch (iface) {
-      case 'CustomSectionAPI':
-        if (meth === 'configure') {
-          declared = args[0] || {};
-          const asked = declared.requiredAccess || 'none';
-          const level = backend.access();
-          blocked = ACCESS_RANK[asked] > ACCESS_RANK[level] ? `Access not granted. Current access level ${level}` : null;
-          backend.configured(declared, { blocked: Boolean(blocked), asked, level });
-          if (ready) await sendData();
-          return null;
-        }
-        if (meth === 'mappings') { denied('read table'); return backend.mappings(); }
-        break;
-      case 'GristView':
-        if (meth === 'fetchSelectedTable') { denied('read table'); return backend.selectedTable(args[0] || {}); }
-        if (meth === 'fetchSelectedRecord') { denied('read table'); return backend.selectedRecord(args[0], args[1] || {}); }
-        if (['allowSelectBy', 'setSelectedRows', 'setCursorPos'].includes(meth)) return null;
-        break;
-      case 'GristDocAPI':
-        if (meth === 'getDocName') { denied('full'); return backend.docName(); }
-        if (meth === 'listTables') { denied('full'); return backend.listTables(); }
-        if (meth === 'fetchTable') { denied('full'); return backend.fetchTable(args[0]); }
-        if (meth === 'applyUserActions') { denied('full'); return backend.applyUserActions(args[0] || []); }
-        // Un jeton d'accès permettrait au widget d'agir au nom de la personne qui regarde l'aperçu : jamais.
-        if (meth === 'getAccessToken') throw new Error('Aucun jeton d\'accès dans l\'aperçu de Permissions+');
-        break;
-      case 'WidgetAPI':
-        if (meth === 'getOption') return options[args[0]] === undefined ? null : options[args[0]];
-        if (meth === 'getOptions') return Object.keys(options).length ? { ...options } : null;
-        if (meth === 'setOption') { options[args[0]] = args[1]; return null; }
-        if (meth === 'setOptions') { Object.assign(options, args[0] || {}); return null; }
-        if (meth === 'clearOptions') { for (const k of Object.keys(options)) delete options[k]; return null; }
-        break;
-      case 'CommandAPI':
+  // Les appels que Grist accepte d'un widget, par interface puis par méthode : chacun demande le niveau d'accès qu'il faut (`denied`) et rend ce que `backend` rend.
+  const handlers = {
+    CustomSectionAPI: {
+      async configure(args) {
+        declared = args[0] || {};
+        const asked = declared.requiredAccess || 'none';
+        const level = backend.access();
+        blocked = ACCESS_RANK[asked] > ACCESS_RANK[level] ? `Access not granted. Current access level ${level}` : null;
+        backend.configured(declared, { blocked: Boolean(blocked), asked, level });
+        if (ready) await sendData();
         return null;
-      default:
-    }
-    throw new Error(`Appel inconnu : ${iface}.${meth}`);
+      },
+      mappings() { denied('read table'); return backend.mappings(); },
+    },
+    GristView: {
+      fetchSelectedTable(args) { denied('read table'); return backend.selectedTable(args[0] || {}); },
+      fetchSelectedRecord(args) { denied('read table'); return backend.selectedRecord(args[0], args[1] || {}); },
+      allowSelectBy: () => null,
+      setSelectedRows: () => null,
+      setCursorPos: () => null,
+    },
+    GristDocAPI: {
+      getDocName() { denied('full'); return backend.docName(); },
+      listTables() { denied('full'); return backend.listTables(); },
+      fetchTable(args) { denied('full'); return backend.fetchTable(args[0]); },
+      applyUserActions(args) { denied('full'); return backend.applyUserActions(args[0] || []); },
+      // Un jeton d'accès permettrait au widget d'agir au nom de la personne qui regarde l'aperçu : jamais.
+      getAccessToken() { throw new Error('Aucun jeton d\'accès dans l\'aperçu de Permissions+'); },
+    },
+    WidgetAPI: {
+      getOption: args => (Object.hasOwn(options, args[0]) && options[args[0]] !== undefined ? options[args[0]] : null),
+      getOptions: () => (Object.keys(options).length ? { ...options } : null),
+      setOption(args) { options[args[0]] = args[1]; return null; },
+      setOptions(args) { Object.assign(options, args[0] || {}); return null; },
+      clearOptions() { for (const key of Object.keys(options)) delete options[key]; return null; },
+    },
+  };
+
+  async function dispatch(iface, meth, args) {
+    if (iface === 'CommandAPI') return null;
+    // Seuls les noms propres du tableau sont des appels : un widget ne peut pas atteindre `constructor` ou `__proto__` par le nom d'une interface ou d'une méthode.
+    const methods = Object.hasOwn(handlers, iface) ? handlers[iface] : null;
+    const handler = methods && Object.hasOwn(methods, meth) ? methods[meth] : null;
+    if (typeof handler !== 'function') throw new Error(`Appel inconnu : ${iface}.${meth}`);
+    return handler(args);
   }
 
   async function call(msg) {
     const { reqId, iface, meth } = msg;
     try {
-      const data = await dispatch(String(iface).split('@')[0], meth, Array.isArray(msg.args) ? msg.args : []);
-      send({ mtype: MSG.ok, reqId, data: data === undefined ? null : data });
+      const reply = await dispatch(String(iface).split('@')[0], meth, Array.isArray(msg.args) ? msg.args : []);
+      send({ mtype: MSG.ok, reqId, data: reply === undefined ? null : reply });
     } catch (e) {
       send({ mtype: MSG.err, reqId, mesg: String((e && e.message) || e), code: e && e.code ? e.code : undefined });
     }
