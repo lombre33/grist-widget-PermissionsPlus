@@ -85,7 +85,22 @@ export async function ouvrir(browser, { doc, viewRef = null, chemin = null, emai
     if (path.endsWith('/')) path += 'index.html';
     const file = join(racine, path);
     if (!file.startsWith(racine) || !existsSync(file)) return route.fulfill({ status: 404, body: 'introuvable' });
-    await route.fulfill({ status: 200, contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file) });
+    let body = readFileSync(file);
+    // Le Grist d'essai est en http sur cette machine : la page de lecture du partage n'appelle que https, on ajoute pour la prise son origine (et rien d'autre) à sa politique,
+    // comme le fait test/reel/serveur.mjs. Sur un vrai Grist (https), rien à changer.
+    if (path === 'partage/index.html') body = Buffer.from(body.toString('utf8').replace('connect-src https:;', `connect-src https: ${new URL(process.env.GRIST_URL).origin};`));
+    await route.fulfill({ status: 200, contentType: TYPES[extname(file)] || 'application/octet-stream', body });
+  });
+  // La page de lecture du partage public (partage/) interroge l'API du document sans compte ni cookie. Ici la page porte l'adresse publique du widget (GitHub Pages) et le Grist d'essai est
+  // en http sur cette machine : Chromium refuse ce passage vers le réseau local. On fait donc la même requête, sans cookie, depuis ce script, et on rend sa réponse à la page.
+  // Les requêtes de Grist lui-même vers l'API du document ne sont pas touchées.
+  await ctx.route(new RegExp(`^${process.env.GRIST_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/api/docs/[^/]+$`), async route => {
+    const request = route.request();
+    if (!request.frame()?.url().includes('/partage/')) return route.continue();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const r = await fetch(request.url(), { headers: { Accept: 'application/json' } });
+    await route.fulfill({ status: r.status, headers: { ...cors, 'content-type': 'application/json' }, body: await r.text() });
   });
   const page = await ctx.newPage();
   const pageCreatedAt = Date.now();

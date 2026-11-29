@@ -154,7 +154,7 @@ prise('w-tour', 'Le widget en un coup d\'œil (numéroté)', async ({ browser })
   await hoverBar(s, 'section[data-table="Projets"] th[data-col="Budget"]', 'hide');
   const { page } = s;
   await C.pastille(page, 1, s.$('header, .top').first().getByText('Voir en tant que').or(s.$('text=Voir en tant que').first()).first(), { dx: 22, dy: 8, droite: true });
-  await C.pastille(page, 2, s.$('#pp-users'), { dx: 4, dy: -2 });
+  await C.pastille(page, 2, s.$('#pp-users'), { dx: 20, dy: 8, droite: true });
   await C.pastille(page, 3, s.$('#pp-cols'), { dx: -108, dy: 9 });
   await C.pastille(page, 4, s.$('.gnav').first(), { dx: 20, dy: 14 });
   await C.pastille(page, 5, s.$('section[data-table="Projets"]').first(), { dx: 0, dy: 0 });
@@ -174,7 +174,6 @@ prise('w-choisir-qui', 'Choisir qui regarder, relier la table des personnes', ({
     await C.legende(page, '1. Choisissez qui vous voulez regarder');
     await C.attendre(page, 900);
     await C.cliquer(page, s.$('button.pc', { hasText: 'Viewer' }), { pause: 1300 });
-    await C.cliquer(page, s.$('button.pc', { hasText: 'Visiteurs' }), { pause: 1300 });
     await C.cliquer(page, s.$('button.pc', { hasText: 'Editor' }), { pause: 900 });
     await C.legende(page, 'Vos groupes : reliez votre table de personnes');
     await C.cliquer(page, s.$('#pp-users'), { pause: 900 });
