@@ -132,7 +132,7 @@ button.step { font: inherit; cursor: pointer; }
 .gp.is-current > .ico { color: var(--accent-ink); }
 .gp.is-current { background: var(--surface); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent-solid); }
 .prow.is-current { background: var(--surface); border-radius: 6px; box-shadow: inset 3px 0 0 var(--accent-solid); }
-.prow .gp, .prow .gp.is-current { background: none; box-shadow: none; flex: 1 1 60px; min-width: 0; }
+.prow .gp, .prow .gp.is-current { background: none; box-shadow: none; flex: 1 0.25 auto; width: auto; min-width: 84px; }
 .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* L'arbre des pages : retrait des pages imbriquées, flèche qui replie, et sous chaque page la pastille de ses tables */
 .tree { gap: 2px; }
@@ -144,10 +144,15 @@ button.pchev:hover { background: var(--accent-soft); color: var(--text); }
 .pchev[aria-expanded="true"] .ico { transform: rotate(180deg); }
 .pchev[aria-expanded="false"] .ico { transform: rotate(90deg); }
 .pg.d1 .prow { padding-left: 14px; } .pg.d2 .prow { padding-left: 28px; } .pg.d3 .prow { padding-left: 42px; } .pg.d4 .prow { padding-left: 56px; }
-.pt { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px 4px; flex: 0 1 auto; max-width: 46%; padding: 0 4px 0 0; }
-.tchip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 7px 1px 5px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--text-muted); font-size: 11.5px; line-height: 1.5; }
-.tchip .ico { flex: none; }
-.tchip:hover, .tchip.is-cur, .tchip.cur-t { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.pt { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0 2px; flex: 0 1 auto; max-width: 62%; min-width: 0; margin-left: auto; padding: 0 4px 0 0; overflow: hidden; }
+/* Les infos de table sont à droite de la même ligne, discrètes : du texte petit et pâle, sans cadre, pour que le volet se lise d'abord comme celui de Grist. */
+.tchip { display: inline-flex; align-items: center; gap: 3px; flex: 0 1 auto; min-width: 0; padding: 1px 5px; border: 0; border-radius: 4px; background: none; color: var(--text-muted); opacity: .8; font-size: 10.5px; line-height: 1.4; }
+.tchip .ico { flex: none; width: 10px; height: 10px; }
+.tchip .nm { flex: 0 1 auto; }
+.tchip:hover, .tchip.is-cur, .tchip.cur-t { background: var(--accent-soft); color: var(--text); opacity: 1; }
+.tchip .cnt { min-width: 13px; height: 13px; padding: 0 3px; border: 0; font-size: 9.5px; font-weight: 600; }
+.tchip .mk { gap: 1px; }
+.tchip .mk .ico { width: 10px; height: 10px; }
 .plink { padding: 0; border: 0; background: none; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; font: inherit; }
 .plink:hover { color: var(--text); }
 .mk { display: inline-flex; color: var(--danger-ink); gap: 2px; }
@@ -258,6 +263,12 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .wfa.t-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
 .wfa.t-muted { color: var(--text-muted); }
 .wfm { margin: 0; color: var(--text-muted); }
+.wfslot { min-height: 420px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); }
+.wfw { display: grid; gap: 4px; padding: 6px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); }
+.wfw ul { margin: 0; padding: 0 0 0 18px; display: grid; gap: 2px; } .wfw li.ok { color: var(--good); } .wfw li.no { color: var(--danger-ink); }
+.wfh .btn { flex: none; }
+#pp-frames { position: fixed; inset: 0; pointer-events: none; z-index: calc(var(--z-floating-toolbar) - 100); }
+.wframe { position: absolute; border: 0; visibility: hidden; pointer-events: auto; background: var(--surface); }
 .wfm s { color: var(--danger-ink); }
 .wfb { display: grid; gap: 6px; padding: 8px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); }
 .wfc { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }

@@ -17,6 +17,7 @@ const listJs = dir => readdirSync(join(root, dir)).flatMap(name => {
 // Le code du widget (le kit commun a ses propres gardes) ; les commentaires sont retirés pour ne juger que ce qui s'exécute.
 const widget = listJs('js').map(file => ({ file, code: read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1') }));
 
+const WIDGET_HOST = 'js/ui/widget-host.js';
 const html = read('index.html');
 const policy = Object.fromEntries(html.match(/Content-Security-Policy" content="([^"]+)"/)[1].split(';').map(d => d.trim().split(/\s+/)).filter(d => d[0]).map(([name, ...values]) => [name, values]));
 
@@ -24,7 +25,10 @@ test('la politique de sécurité de la page : fermée par défaut, aucun style n
   assert.deepEqual(policy['default-src'], ["'none'"]);
   assert.deepEqual(policy['script-src'], ["'self'", "'unsafe-eval'", 'https://docs.getgrist.com/grist-plugin-api.js'], 'le script d\'API de Grist par son adresse entière (il exige \'unsafe-eval\')');
   assert.deepEqual(policy['connect-src'], ["'self'"]);
-  for (const name of ['object-src', 'base-uri', 'form-action', 'frame-src', 'worker-src']) assert.deepEqual(policy[name], ["'none'"], name);
+  for (const name of ['object-src', 'base-uri', 'form-action', 'worker-src']) assert.deepEqual(policy[name], ["'none'"], name);
+  // Exception décidée par Antoine le 29/11/2026 : les widgets personnalisés du document s'exécutent dans l'aperçu, sur un geste, dans un cadre isolé (adresse lue dans le
+  // document, donc inconnue d'avance : seul « https: » la borne). Voir js/ui/widget-host.js et GFS-ETAT.md.
+  assert.deepEqual(policy['frame-src'], ['https:']);
   assert.deepEqual(policy['style-src'], ["'self'"]);
   assert.equal(/unsafe-inline|\sdata:|\*/.test(Object.entries(policy).filter(([k]) => k !== 'img-src').map(([, v]) => v.join(' ')).join(' ')), false, 'ni \'unsafe-inline\', ni joker, ni data: hors des images');
   assert.deepEqual(policy['img-src'], ["'self'", 'data:']);
@@ -37,8 +41,8 @@ test('le code du widget s\'interdit : HTML inséré, écoute de messages, envoi,
     [/\b(innerHTML|outerHTML|insertAdjacentHTML)\b/, 'HTML inséré dans la page'],
     [/\bdocument\.write/, 'document.write'],
     [/\bon(message|messageerror)\s*=/, 'window.onmessage ='],
-    [/\baddEventListener\(\s*['"]message['"]/, 'écoute de messages sans garde'],
-    [/\bpostMessage\b/, 'postMessage'],
+    [/\baddEventListener\(\s*['"]message['"]/, 'écoute de messages sans garde', WIDGET_HOST],
+    [/\bpostMessage\b/, 'postMessage', WIDGET_HOST],
     [/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts)\b/, 'appel sortant'],
     [/\bimport\s*\(/, 'import() dynamique'],
     [/\beval\s*\(|new\s+Function\b|\bsetTimeout\(\s*['"`]/, 'évaluation de texte'],
@@ -47,7 +51,22 @@ test('le code du widget s\'interdit : HTML inséré, écoute de messages, envoi,
     [/\bstyle\s*:\s*['"`]/, 'style en ligne par le constructeur h()'],
     [/\bcreateContextualFragment|\bDOMParser\b/, 'HTML lu comme du code'],
   ];
-  for (const { file, code } of widget) for (const [re, what] of banned) assert.equal(re.test(code), false, `${file} : ${what}`);
+  for (const { file, code } of widget) for (const [re, what, allowedIn] of banned) if (file !== allowedIn) assert.equal(re.test(code), false, `${file} : ${what}`);
+});
+
+// Le seul fichier qui parle à un cadre : un seul écouteur gardé par `event.source`, des réponses à cette fenêtre seulement, un cadre sans `allow-same-origin`, aucun chemin d'écriture
+// vers le document, aucun jeton d'accès donné au widget.
+test('l\'hôte des widgets : écouteur gardé par event.source, cadre en bac à sable sans allow-same-origin, aucune écriture dans le document, aucun jeton', () => {
+  const code = Object.fromEntries(widget.map(w => [w.file, w.code]));
+  const host = code[WIDGET_HOST];
+  assert.equal((host.match(/addEventListener\(\s*['"]message['"]/g) || []).length, 1, 'un seul écouteur de messages');
+  assert.match(host, /event\.source/, 'l\'écouteur lit event.source');
+  assert.match(host, /frame\.iframe\.contentWindow === event\.source/, 'il ne lit que la fenêtre d\'un cadre créé');
+  assert.match(host, /sandbox: 'allow-scripts'/, 'le cadre n\'a que le droit d\'exécuter des scripts');
+  assert.equal(Object.values(code).some(c => /allow-same-origin/.test(c)), false, 'aucun cadre avec allow-same-origin');
+  assert.equal(/postMessage\(msg, '\*'\)/.test(host), true);
+  for (const file of ['js/ui/widget-host.js', 'js/ui/widget-rpc.js', 'js/ui/widget-data.js']) assert.equal(/port\.apply|applyUserActions\(\[|\.apply\(/.test(code[file].replace(/applyUserActions\(actions\)/g, '')), false, `${file} n'écrit jamais dans le document`);
+  assert.match(code['js/ui/widget-rpc.js'], /getAccessToken'\) throw new Error/, 'aucun jeton d\'accès n\'est donné au widget');
 });
 
 test('le stockage du navigateur n\'est touché que par persist.js, et le widget marche s\'il est refusé', async () => {
@@ -161,7 +180,9 @@ test('du texte hostile dans le document (formulaire, widget, page, cellule) rest
     const widget = await look('Widget');
     assert.equal(widget.pwned, false);
     assert.deepEqual(widget.tags, [], 'le widget personnalisé n\'a créé ni cadre ni lien : son adresse est dite, pas ouverte');
-    assert.ok(widget.text.includes('Le widget lui-même n\'est pas exécuté'));
+    assert.ok(widget.text.includes('n\'a pas d\'adresse en https'), 'une adresse javascript: n\'est pas exécutable');
+    assert.equal(await page.locator('#pp-widget-run').isDisabled(), true, 'le bouton « Exécuter » est éteint pour une adresse qui n\'est pas en https');
+    assert.equal(await page.locator('#pp-frames iframe').count(), 0, 'aucun cadre n\'est créé');
     assert.deepEqual(requests.filter(u => /pirate\.invalid|javascript:/.test(u)), [], 'aucun appel vers une adresse lue dans le document');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }

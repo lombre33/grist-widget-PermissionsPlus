@@ -21,7 +21,7 @@ const ROW_LIMIT = 2000;
 export function createStore(port) {
   const state = {
     loaded: false, schema: null, rules: { resources: [], rules: [] }, model: null, link: null, groupsColId: null,
-    rows: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), cell: null,
+    rows: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), cell: null,
     problems: [], notice: null, busy: false, lastAudience: null,
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
     pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', usersSource: null, usersError: '', loading: false,
@@ -192,6 +192,19 @@ export function createStore(port) {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emit,
     set,
+    // Les widgets personnalisés exécutés dans l'aperçu (sur un geste, en mémoire de l'onglet seulement) : { running, status, declared, asked, level, blocked, missing, writes }.
+    runWidget(key) { state.widgetRuns.set(key, { running: true, status: 'starting', writes: [] }); emit(); },
+    stopWidget(key) { const run = state.widgetRuns.get(key); if (run) state.widgetRuns.set(key, { ...run, running: false, status: 'stopped' }); emit(); },
+    noteWidget(key, patch) {
+      const run = state.widgetRuns.get(key);
+      if (!run) return;
+      const next = { ...run };
+      let changed = false;
+      for (const [k, v] of Object.entries(patch)) {
+        if (k === 'writes') { next.writes = [...(run.writes || []), ...v].slice(-30); changed = true; } else if (JSON.stringify(run[k]) !== JSON.stringify(v)) { next[k] = v; changed = true; }
+      }
+      if (changed) { state.widgetRuns.set(key, next); emit(); }
+    },
     toggleFold(viewId) { if (state.collapsed.has(viewId)) state.collapsed.delete(viewId); else state.collapsed.add(viewId); emit(); },
     select(selected) { state.selected = selected; state.cell = null; state.pin = null; emit(); },
     selectCell(cell) { const c = state.cell; state.cell = c && c.tableId === cell.tableId && c.colId === cell.colId && c.rowId === cell.rowId ? null : cell; state.pin = null; emit(); },

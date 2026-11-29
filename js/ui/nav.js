@@ -1,6 +1,6 @@
 // Le volet de gauche du faux Grist, tel que Grist le montre au type d'utilisateur regardé : l'arbre de ses pages (une page imbriquée est sous sa page
-// parente, qu'on peut replier), puis « Données source ». Chaque page porte, sur la même ligne que son nom, la ou les tables qu'elle montre : cette pastille
-// de table est la poignée des droits de la table (survol : la même barre d'icônes que sur la table elle-même ; clic : on va à la page et la barre reste ouverte).
+// parente, qu'on peut replier), puis « Données source ». Le volet se lit d'abord comme celui de Grist : le nom de la page, lisible, passe avant tout. Sur la même ligne,
+// à droite, en petit et pâle, chaque page porte la ou les tables qu'elle montre : cette mention de table est la poignée des droits de la table (survol : la même barre d'icônes que sur la table elle-même ; clic : on va à la page et la barre reste ouverte).
 // L'icône d'une page dit le genre de sa vue, comme dans Grist (tableau, fiche, liste de fiches, graphique, formulaire, calendrier, widget personnalisé).
 // En rouge, en pointillés, hors de Grist : les tables cachées à ce type d'utilisateur, qu'un clic rétablit.
 import { h } from '../../kit/js/dom.js';
@@ -51,7 +51,7 @@ function tableChip(store, sim, tableId, viewId) {
   const flags = mine.flags.filter(f => FLAG_ICON[f.effect]);
   const key = keyOf.nav(tableId, viewId);
   return h('button', {
-    type: 'button', class: 'tchip', dataset: { fk: key, table: tableId }, 'aria-label': `Table ${tableId} : régler ses droits`,
+    type: 'button', class: 'tchip', dataset: { fk: key, table: tableId }, 'aria-label': `Table ${tableId} : régler ses droits`, title: `Table ${tableId} : survoler pour régler ses droits`,
     on: { click: () => { store.select({ kind: 'page', viewId }); store.set({ pin: key }); } },
   }, icon('table', { size: 12 }), h('span', { class: 'nm' }, tableId),
   flags.map(f => h('span', { class: 'mk', title: FLAG_ICON[f.effect][1] }, icon(FLAG_ICON[f.effect][0], { slash: true, size: 11 }))),

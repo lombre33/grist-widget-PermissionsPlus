@@ -169,6 +169,19 @@
         "test/structure.test.mjs",
         "test/reel/structure.test.mjs"
       ]
+    },
+    "widgets-executes": {
+      "titre": "Exécuter les widgets personnalisés dans le faux Grist sur un geste : cadre isolé, protocole de Grist, données de la personne regardée, écritures jugées par les règles",
+      "code": [
+        "js/ui/widget-data.js",
+        "js/ui/widget-rpc.js",
+        "js/ui/widget-host.js"
+      ],
+      "essais": [
+        "test/widgets.test.mjs",
+        "test/reel/widgets-faux.test.mjs",
+        "test/securite.test.mjs"
+      ]
     }
   }
 }
