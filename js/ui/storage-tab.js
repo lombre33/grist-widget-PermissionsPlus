@@ -1,6 +1,7 @@
 // L'onglet « Sauvegardes » : les sauvegardes faites avant chaque application, et les modèles de règles enregistrés.
 import { h } from '../../kit/js/dom.js';
 import { choiceLabel } from '../acl/describe.js';
+import { helpLink } from './help.js';
 
 const btn = (label, onClick, cls = 'btn link') => h('button', { type: 'button', class: cls, on: { click: onClick } }, label);
 const dateText = iso => { try { return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return String(iso); } };
@@ -11,7 +12,7 @@ export function renderStorage(store, actions) {
   const models = storage.items.filter(i => i.type === 'modele');
   const saves = storage.items.filter(i => i.type === 'sauvegarde').sort((a, b) => String(b.date).localeCompare(String(a.date)));
   return [
-    h('p', { class: 'hint' }, 'Les sauvegardes et les modèles sont rangés dans une table « PermissionsPlus » du document, réservée aux propriétaires. Elle n\'est créée qu\'avec votre accord.'),
+    h('p', { class: 'hint' }, 'Les sauvegardes et les modèles sont rangés dans une table « PermissionsPlus » du document, réservée aux propriétaires. Elle n\'est créée qu\'avec votre accord. ', helpLink('Revenir en arrière (tutoriel)', 'widget.html#retour')),
     h('h4', {}, 'Modèles de règles'),
     models.length ? h('ul', { class: 'list' }, models.map(m => h('li', { class: 'item' },
       h('div', { class: 'row' }, h('span', {}, m.name, h('small', {}, `${m.content.choices.length} choix · ${dateText(m.date)}`)),

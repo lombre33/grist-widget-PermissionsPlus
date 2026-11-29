@@ -2,11 +2,13 @@
 // et leurs médias sont ceux que le texte annonce (fichiers présents, tailles dites exactes, textes alternatifs, ancres qui mènent quelque part).
 // Sans navigateur, les contrôles lisent les fichiers ; avec Playwright, les pages sont ouvertes pour de vrai (console, requêtes, animation, thème, petit écran).
 // Les recettes de règles que la page « permissions » donne sont essayées dans un vrai Grist par test/reel/tuto-cas.test.mjs.
+// Chaque page existe en français (tuto/) et en anglais (tuto/en/) : mêmes ancres, mêmes images, mêmes formules, et chacune renvoie à son double dans l'autre langue.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { posix } from 'node:path';
 import { serve } from './reel/serveur.mjs';
 
 const require = createRequire(import.meta.url);
@@ -15,8 +17,14 @@ try { ({ chromium } = require('playwright')); } catch (e) { /* pas de Playwright
 
 const root = new URL('..', import.meta.url).pathname;
 const read = rel => readFileSync(join(root, rel), 'utf8');
-const PAGES = readdirSync(join(root, 'tuto')).filter(n => n.endsWith('.html')).sort();
+const htmlIn = dir => readdirSync(join(root, 'tuto', dir)).filter(n => n.endsWith('.html')).sort().map(n => posix.join(dir, n));
+const PAGES = [...htmlIn('.'), ...htmlIn('en')]; // chemins relatifs à tuto/ : « index.html », « en/index.html »…
 const pages = Object.fromEntries(PAGES.map(name => [name, read(`tuto/${name}`)]));
+const langOf = name => (name.startsWith('en/') ? 'en' : 'fr');
+const twin = name => (langOf(name) === 'en' ? name.slice(3) : `en/${name}`);
+const here = name => posix.dirname(name); // le dossier de la page, pour ses liens relatifs
+const resolve = (name, ref) => posix.normalize(posix.join(here(name), ref));
+const mbOf = (lang, bytes) => (lang === 'en' ? `${(bytes / 1048576).toFixed(1)} MB` : mo(bytes));
 
 // Les seuls liens qui sortent : la vidéo de la DINUM (adresse vérifiée) et la documentation de Grist.
 const VIDEO = 'https://tube.numerique.gouv.fr/w/3u3QfzMv66euFsa4zQDMhm';
@@ -37,8 +45,8 @@ function webpSize(buf) {
 const gifSize = buf => { assert.equal(buf.toString('ascii', 0, 3), 'GIF'); return { w: buf.readUInt16LE(6), h: buf.readUInt16LE(8) }; };
 const mo = bytes => `${(bytes / 1048576).toFixed(1).replace('.', ',')} Mo`;
 
-test('tutoriel : trois pages, chacune avec sa politique de sécurité fermée et rien en ligne', () => {
-  assert.deepEqual(PAGES, ['index.html', 'permissions.html', 'widget.html']);
+test('tutoriel : trois pages en français et leurs trois doubles en anglais, chacune avec sa politique de sécurité fermée et rien en ligne', () => {
+  assert.deepEqual(PAGES, ['index.html', 'permissions.html', 'widget.html', 'en/index.html', 'en/permissions.html', 'en/widget.html']);
   for (const [name, html] of Object.entries(pages)) {
     const csp = html.match(/Content-Security-Policy" content="([^"]+)"/);
     assert.ok(csp, `${name} : politique de sécurité`);
@@ -53,7 +61,7 @@ test('tutoriel : trois pages, chacune avec sa politique de sécurité fermée et
     assert.equal(/<style|\sstyle=/i.test(html), false, `${name} : aucun style en ligne`);
     assert.equal(/\son[a-z]+\s*=/i.test(html), false, `${name} : aucun gestionnaire en ligne`);
     assert.equal(/<(iframe|object|embed|form|input|video|audio|base)\b/i.test(html), false, `${name} : ni cadre, ni formulaire, ni lecteur intégré`);
-    assert.match(html, /<html lang="fr">/, name);
+    assert.match(html, new RegExp(`<html lang="${langOf(name)}">`), name);
     assert.equal((html.match(/<h1\b/g) || []).length, 1, `${name} : un seul titre de page`);
     assert.ok(html.match(/<title>([^<]{4,})<\/title>/), `${name} : un titre`);
   }
@@ -74,8 +82,9 @@ test('tutoriel : liens, ressources et ancres', () => {
     for (const t of [...tags(html, 'link'), ...tags(html, 'script'), ...tags(html, 'img')]) {
       const ref = t.href || t.src;
       if (!ref) continue;
+      if (t.rel === 'alternate') { assert.equal(resolve(name, ref), twin(name), `${name} : la version dans l'autre langue`); assert.equal(t.hreflang, langOf(twin(name)), name); }
       assert.equal(/^[a-z]+:|^\/\//i.test(ref), false, `${name} : ressource locale seulement (${ref})`);
-      assert.ok(existsSync(join(root, 'tuto', ref)), `${name} : ${ref} existe`);
+      assert.ok(existsSync(join(root, 'tuto', resolve(name, ref))), `${name} : ${ref} existe`);
     }
     for (const a of tags(html, 'a')) {
       if (!a.href) continue;
@@ -88,47 +97,87 @@ test('tutoriel : liens, ressources et ancres', () => {
         continue;
       }
       const [file, anchor] = a.href.split('#');
-      const target = file || name;
+      const target = file ? resolve(name, file) : name;
       assert.ok(existsSync(join(root, 'tuto', target)), `${name} : ${a.href} mène à un fichier`);
       if (anchor) assert.ok(new RegExp(`\\sid="${anchor}"`).test(pages[target] || read(`tuto/${target}`)), `${name} : l'ancre #${anchor} existe dans ${target}`);
+      if (a.class === 'lang') { assert.equal(target, twin(name), `${name} : le lien de langue mène au même tutoriel dans l'autre langue`); assert.equal(a.hreflang, langOf(twin(name)), name); }
     }
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
     assert.equal(new Set(ids).size, ids.length, `${name} : identifiants uniques`);
   }
-  assert.ok(pages['permissions.html'].includes(`href="${VIDEO}"`), 'la vidéo de la DINUM est liée');
+  for (const name of ['permissions.html', 'en/permissions.html']) assert.ok(pages[name].includes(`href="${VIDEO}"`), `${name} : la vidéo de la DINUM est liée`);
+  for (const name of PAGES) assert.ok(/<a class="lang"/.test(pages[name]), `${name} : un lien vers l'autre langue`);
+});
+
+test('tutoriel : le français et l\'anglais disent la même chose (mêmes ancres, mêmes images, mêmes formules)', () => {
+  const ids = html => [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  const imgs = html => tags(html, 'img').map(i => i.src);
+  const gifs = html => [...html.matchAll(/data-gif="([^"]+)"/g)].map(m => m[1]);
+  const formulas = html => [...new Set([...html.matchAll(/<code>([^<]+)<\/code>/g)].map(m => m[1].replace(/&quot;/g, '"')).filter(c => /[=!]=| in /.test(c)))].sort();
+  for (const name of PAGES.filter(n => langOf(n) === 'fr')) {
+    const fr = pages[name];
+    const en = pages[twin(name)];
+    assert.deepEqual(ids(en), ids(fr), `${name} : les ancres de la version anglaise sont celles de la française (le widget y renvoie)`);
+    assert.deepEqual(imgs(en), imgs(fr), `${name} : les mêmes images, dans le même ordre`);
+    assert.deepEqual(gifs(en), gifs(fr), `${name} : les mêmes animations`);
+    assert.deepEqual(formulas(en), formulas(fr), `${name} : les mêmes formules`);
+    assert.deepEqual(tags(en, 'a').filter(a => /^https?:/.test(a.href)).map(a => a.href), tags(fr, 'a').filter(a => /^https?:/.test(a.href)).map(a => a.href), `${name} : les mêmes liens qui sortent`);
+  }
+  // Les libellés du widget (en français : il n'a pas encore d'interface anglaise) sont cités tels quels dans la page anglaise du widget.
+  for (const label of ['Relier cette table', 'Types d\'utilisateurs', 'Revenir à celle-ci', 'Appliquer avec sauvegarde', 'Réserver la structure aux propriétaires', 'Sauvegardes et modèles', 'Ajouter au brouillon', 'Valider', 'Tout rétablir', 'Règles d\'accès']) {
+    assert.ok(pages['en/widget.html'].includes(label), `en/widget.html cite le libellé du widget « ${label} »`);
+  }
+});
+
+test('widget : chaque lien d\'aide du widget mène à un tutoriel et à une ancre qui existent, dans les deux langues', () => {
+  const listJs = dir => readdirSync(join(root, dir)).flatMap(n => (statSync(join(root, dir, n)).isDirectory() ? listJs(`${dir}/${n}`) : n.endsWith('.js') ? [`${dir}/${n}`] : []));
+  const calls = listJs('js').flatMap(f => [...read(f).matchAll(/helpLink\(\s*'(?:[^'\\]|\\.)*',\s*'([a-z]+\.html)(?:#([a-z-]+))?'/g)].map(m => ({ f, page: m[1], anchor: m[2] })));
+  assert.ok(calls.length >= 5, `le widget a ses liens d'aide (${calls.length})`);
+  for (const { f, page, anchor } of calls) {
+    for (const name of [page, `en/${page}`]) {
+      assert.ok(pages[name], `${f} : le tutoriel ${name} existe`);
+      if (anchor) assert.ok(new RegExp(`\\sid="${anchor}"`).test(pages[name]), `${f} : l'ancre #${anchor} existe dans ${name}`);
+    }
+  }
+  const help = read('js/ui/help.js');
+  assert.match(help, /target: '_blank'/); assert.match(help, /rel: 'noopener noreferrer'/);
+  assert.match(help, /href: `tuto\/\$\{page\}`/, 'le lien est relatif au widget : il suit le widget, où qu\'il soit servi');
 });
 
 test('tutoriel : chaque image dit ce qu\'elle montre, avec sa vraie taille ; chaque animation a son image fixe et sa taille exacte', () => {
   const used = new Set();
   for (const [name, html] of Object.entries(pages)) {
+    const lang = langOf(name);
     for (const img of tags(html, 'img')) {
       assert.ok(img.alt && img.alt.length > 20, `${name} : ${img.src} a un texte alternatif qui décrit`);
-      const file = join(root, 'tuto', img.src);
+      const file = join(root, 'tuto', resolve(name, img.src));
       const size = img.src.endsWith('.webp') ? webpSize(readFileSync(file)) : gifSize(readFileSync(file));
       assert.equal(`${img.width}x${img.height}`, `${size.w}x${size.h}`, `${name} : width et height de ${img.src}`);
-      used.add(img.src);
+      used.add(resolve(name, img.src));
     }
     for (const fig of html.matchAll(/<figure class="anim" data-gif="([^"]+)" data-size="([^"]+)">([\s\S]*?)<\/figure>/g)) {
       const [, gif, dit, inner] = fig;
-      const bytes = statSync(join(root, 'tuto', gif)).size;
-      assert.equal(dit, mo(bytes), `${name} : la taille de ${gif} est ${mo(bytes)} (mettre data-size et le lien à jour si l'animation a été refaite)`);
+      const bytes = statSync(join(root, 'tuto', resolve(name, gif))).size;
+      assert.equal(dit, mbOf(lang, bytes), `${name} : la taille de ${gif} est ${mbOf(lang, bytes)} (mettre data-size et le lien à jour si l'animation a été refaite)`);
       assert.ok(inner.includes(`href="${gif}"`) && inner.includes(`(${dit})`), `${name} : le lien direct vers ${gif} dit sa taille`);
       const poster = inner.match(/<img src="([^"]+)"/)[1];
-      const p = webpSize(readFileSync(join(root, 'tuto', poster)));
-      const g = gifSize(readFileSync(join(root, 'tuto', gif)));
+      const p = webpSize(readFileSync(join(root, 'tuto', resolve(name, poster))));
+      const g = gifSize(readFileSync(join(root, 'tuto', resolve(name, gif))));
       assert.ok(Math.abs(p.w / p.h - g.w / g.h) < 0.01, `${name} : l'image fixe et l'animation ${gif} ont la même proportion`);
-      used.add(gif);
+      used.add(resolve(name, gif));
     }
   }
-  const files = readdirSync(join(root, 'tuto/img'));
-  assert.deepEqual(files.filter(f => !used.has(`img/${f}`)), [], 'aucune image orpheline dans tuto/img');
   let total = 0;
-  for (const f of files) {
-    const bytes = statSync(join(root, 'tuto/img', f)).size;
-    total += bytes;
-    assert.ok(bytes < (f.endsWith('.gif') ? 4.5 : 0.5) * 1048576, `${f} reste dans le budget de poids (${mo(bytes)})`);
+  for (const dir of ['img', 'en/img']) {
+    const files = readdirSync(join(root, 'tuto', dir));
+    assert.deepEqual(files.filter(f => !used.has(`${dir}/${f}`)), [], `aucune image orpheline dans tuto/${dir}`);
+    for (const f of files) {
+      const bytes = statSync(join(root, 'tuto', dir, f)).size;
+      total += bytes;
+      assert.ok(bytes < (f.endsWith('.gif') ? 4.5 : 0.5) * 1048576, `${dir}/${f} reste dans le budget de poids (${mo(bytes)})`);
+    }
   }
-  assert.ok(total < 16 * 1048576, `le dossier des images reste sous 16 Mo (${mo(total)})`);
+  assert.ok(total < 32 * 1048576, `les deux dossiers d'images restent sous 32 Mo (${mo(total)})`);
 });
 
 test('tutoriel : une personne qui suit le tutoriel peut le faire avec les libellés de Grist et du widget', () => {
@@ -157,6 +206,7 @@ test('tutoriel : les pages s\'ouvrent sans erreur, ne demandent rien hors du dé
       await page.goto(`${server.url}/tuto/${name}`);
       await page.waitForLoadState('networkidle');
       assert.deepEqual(problems, [], `${name} : pas d'erreur ni de violation de la politique`);
+      assert.match(await page.locator('#theme-slot button').textContent(), langOf(name) === 'en' ? /^Theme/ : /^Thème/, `${name} : le bouton de thème parle la langue de la page`);
       assert.deepEqual(outside, [], `${name} : aucune requête hors du dépôt`);
       assert.equal(await page.locator('#theme-slot button').count(), 1, `${name} : le bouton de thème est posé`);
       const broken = await page.evaluate(() => [...document.images].filter(i => !(i.complete && i.naturalWidth > 0)).map(i => i.getAttribute('src')));
@@ -176,6 +226,7 @@ test('tutoriel : les pages s\'ouvrent sans erreur, ne demandent rien hors du dé
       const play = page.locator('figure.anim .play').first();
       if (await play.count()) {
         const img = page.locator('figure.anim img').first();
+        assert.match(await play.textContent(), langOf(name) === 'en' ? /Play/ : /Lancer/, `${name} : le bouton d'animation parle la langue de la page`);
         const poster = await img.getAttribute('src');
         assert.match(poster, /\.webp$/, `${name} : l'image fixe d'abord`);
         await play.click();

@@ -175,9 +175,17 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('section[data-table="Projets"]').waitFor();
 
     // Le clic droit sur un objet ouvre la même barre d'icônes, à la souris ; Échap la referme.
-    await $('section[data-table="Projets"] th[data-col="Nom"]').click({ button: 'right' });
-    await frame().locator('#pp-float .fb[data-effect="noupdate"]').waitFor();
-    assert.equal(await frame().locator('#pp-float .fb[data-effect="noupdate"]').getAttribute('data-key'), 'fb|column|Projets|Nom|noupdate', 'le clic droit vise la colonne cliquée');
+    // Le tableau se redessine quand les lignes arrivent : un clic droit donné à cet instant tombe sur la table et non sur l'en-tête (la barre vise alors la table). On le refait jusqu'à ce que l'en-tête soit posé ;
+    // si la barre ne vise jamais la colonne, l'essai échoue bien.
+    const cleColonne = 'fb|column|Projets|Nom|noupdate';
+    let cle = null;
+    for (let essai = 0; essai < 6 && cle !== cleColonne; essai++) {
+      if (essai) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
+      await $('section[data-table="Projets"] th[data-col="Nom"]').click({ button: 'right' });
+      await frame().locator('#pp-float .fb[data-effect="noupdate"]').waitFor();
+      cle = await frame().locator('#pp-float .fb[data-effect="noupdate"]').getAttribute('data-key');
+    }
+    assert.equal(cle, cleColonne, 'le clic droit vise la colonne cliquée');
     await page.keyboard.press('Escape');
     await frame().locator('#pp-float').waitFor({ state: 'hidden' });
     // Le clic droit sur le nom d'une page du volet de gauche ouvre la barre des droits de sa table (et non le menu du navigateur).

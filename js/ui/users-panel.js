@@ -6,6 +6,7 @@ import { Dialogs } from '../../kit/js/dialogs.js';
 import { addGroupActions, addPersonActions, createPeopleActions, groupsOfCell, linkFor, setGroupsActions } from '../app/people-setup.js';
 import { OTHER_CHIPS, PUBLIC_ACCESS, ROLE_CHIPS, personaChips, samePersona } from '../app/persona.js';
 import { openWindow } from './window.js';
+import { helpLink } from './help.js';
 
 const SUGGESTIONS = ['Équipe', 'Direction', 'Invités'];
 // Les trois réponses à « Votre document est-il public ? » : ce que dit Permissions+, jamais un réglage de Grist.
@@ -196,6 +197,6 @@ async function addPerson(actions, ppl) {
 
 export function renderUsersPanel(store, actions) {
   return h('section', { class: 'up', 'aria-label': 'Types d\'utilisateurs' },
-    h('div', { class: 'uph' }, h('h3', {}, 'Types d\'utilisateurs : qui sont-ils dans ce document ?'), btn('Fermer', () => store.set({ usersOpen: false }), 'lk')),
+    h('div', { class: 'uph' }, h('h3', {}, 'Types d\'utilisateurs : qui sont-ils dans ce document ?'), helpLink('Aide : choisir qui regarder (tutoriel)', 'widget.html#qui'), btn('Fermer', () => store.set({ usersOpen: false }), 'lk')),
     h('div', { class: 'ucols' }, typesColumn(store, actions), sourceColumn(store, actions), groupsColumn(store, actions)));
 }
