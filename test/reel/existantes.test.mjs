@@ -3,18 +3,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
+import { newRun, people } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
 
 const skip = !lab.enabled();
-const run = Date.now().toString(36);
+const run = newRun();
 
 test('règles existantes : gardées, complétées, retirées ; lecture seule', { skip, timeout: 180000 }, async () => {
-  const owner = await lab.person(`o-ex-${run}@example.com`);
-  const stag = await lab.person(`stag-ex-${run}@example.com`);
-  const rh = await lab.person(`rh-ex-${run}@example.com`);
-  const viewer = await lab.person(`v-ex-${run}@example.com`);
+  const { owner, stag, rh, viewer } = await people(`ex-${run}`, ['owner', 'stag', 'rh', 'viewer']);
   const doc = await lab.newDoc(owner, `exist-${run}`);
   await lab.apply(owner, doc, [
     ['AddTable', 'Personnes', [{ id: 'Email', type: 'Text' }, { id: 'Groupes', type: 'ChoiceList', widgetOptions: JSON.stringify({ choices: ['RH', 'Stagiaires'] }) }]],

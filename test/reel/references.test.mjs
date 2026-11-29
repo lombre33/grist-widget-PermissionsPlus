@@ -19,9 +19,7 @@ test('références : la formule s\'évalue sur le numéro, pas sur la valeur aff
   ]);
   await lab.share(owner, doc, { [ed.email]: 'editors' });
   const visible = async formula => {
-    const rules = (await lab.metaTable(owner, doc, '_grist_ACLRules')).map(r => r.id);
-    const resources = (await lab.metaTable(owner, doc, '_grist_ACLResources')).map(r => r.id);
-    if (rules.length) await lab.apply(owner, doc, [['BulkRemoveRecord', '_grist_ACLRules', rules], ['BulkRemoveRecord', '_grist_ACLResources', resources]]);
+    await lab.clearRules(owner, doc);
     const done = await lab.apply(owner, doc, [['AddRecord', '_grist_ACLResources', -1, { tableId: 'Projets', colIds: '*' }], ['AddRecord', '_grist_ACLRules', null, { resource: -1, aclFormula: formula, permissionsText: '-R', rulePos: 1 }]]);
     assert.equal(done.status, 200, formula);
     return (await lab.records(ed, doc, 'Projets')).json.records.map(r => r.fields.Nom);

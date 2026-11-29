@@ -2,27 +2,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
+import { newRun, people, seedPeopleAndProjects } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/store.js';
 import { checkBeforeApply, restoreActions, validate, verifyApplied } from '../../js/app/apply.js';
 import { STORAGE_TABLE } from '../../js/app/storage.js';
 
 const skip = !lab.enabled();
-const run = Date.now().toString(36);
-const mail = n => `${n}-${run}@example.com`;
+const run = newRun();
 
 test('parcours complet : choisir, simuler, valider, vérifier, revenir', { skip }, async () => {
-  const owner = await lab.person(mail('owner'));
-  const stag = await lab.person(mail('stag'));
-  const rh = await lab.person(mail('rh'));
+  const { owner, stag, rh } = await people(run, ['owner', 'stag', 'rh']);
   const doc = await lab.newDoc(owner, `parcours-${run}`);
-  await lab.apply(owner, doc, [
-    ['AddTable', 'Personnes', [{ id: 'Email', type: 'Text' }, { id: 'Groupes', type: 'ChoiceList', widgetOptions: JSON.stringify({ choices: ['RH', 'Stagiaires'] }) }]],
-    ['AddTable', 'Projets', [{ id: 'Nom', type: 'Text' }, { id: 'Salaire', type: 'Numeric' }, { id: 'Statut', type: 'Text' }]],
-    ['BulkAddRecord', 'Personnes', [null, null], { Email: [stag.email, rh.email], Groupes: [['L', 'Stagiaires'], ['L', 'RH']] }],
-    ['BulkAddRecord', 'Projets', [null, null], { Nom: ['a', 'b'], Salaire: [10, 20], Statut: ['Ok', 'Secret'] }],
-  ]);
-  await lab.share(owner, doc, { [stag.email]: 'editors', [rh.email]: 'editors' });
+  await seedPeopleAndProjects(owner, doc, stag, rh);
   const port = await restPort(owner, doc);
   const store = createStore(port);
   await store.load();

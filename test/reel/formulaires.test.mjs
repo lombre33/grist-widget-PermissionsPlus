@@ -5,14 +5,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import * as lab from './lab.mjs';
+import { EDITORS, freshStore, newRun, wait } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
 import { formNotes } from '../../js/ui/form-view.js';
 
 const skip = !lab.enabled();
-const run = Date.now().toString(36);
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const run = newRun();
 
 // La clé du lien public d'un formulaire : tirée au hasard par Grist, lue dans la base du serveur de test.
 function shareKey(linkId) {
@@ -51,17 +51,14 @@ test('formulaires : publié, le lien public passe outre les règles du document 
   const store = createStore(port);
   await store.load();
   assert.equal(widgetOf(store).published, true, 'lu dans le document : le formulaire est publié');
-  store.set({ persona: { kind: 'role', value: 'editors', role: 'editors' } });
+  store.set({ persona: { ...EDITORS } });
   assert.equal(store.toggle({ effect: 'nocreate', scope: 'table', tableId: 'Demandes' }), 'added');
   const result = await validate(store, port, { backup: false });
   assert.equal(result.ok, true, result.error);
   await wait(2500);
 
   // Ce que dit le faux Grist pour les éditeurs : publié → avertissement, et les règles refuseraient l'ajout.
-  const fresh = createStore(port);
-  await fresh.load();
-  await fresh.loadAllRows();
-  fresh.set({ persona: { kind: 'role', value: 'editors', role: 'editors' } });
+  const fresh = await freshStore(port);
   const sim = fresh.simulate();
   const view = sim.tables.get('Demandes');
   assert.equal(view.table.create, 'deny', 'la simulation refuse l\'ajout aux éditeurs');

@@ -93,7 +93,7 @@ export function renderStage(store, sim) {
     const real = view.tables.filter(id => !schema.tables.get(id).summary);
     const summaries = view.tables.filter(id => schema.tables.get(id).summary);
     parts.push(...real.map(id => rawSection(store, sim, schema.tables.get(id))));
-    if (summaries.length) parts.push(h('h4', {}, 'Tables de synthèse'), ...summaries.map(id => rawSection(store, sim, schema.tables.get(id))));
+    if (summaries.length) parts.push(h('h3', {}, 'Tables de synthèse'), ...summaries.map(id => rawSection(store, sim, schema.tables.get(id))));
   }
   if (parts.length === 1) parts.push(emptyStage(store, sim, view.hiddenTable ? `La table « ${view.hiddenTable} » est cachée pour ce type d'utilisateur.` : 'Plus rien n\'est visible pour ce type d\'utilisateur.'));
   return h('main', { class: 'stage' }, ...parts);
@@ -103,7 +103,7 @@ export function renderStage(store, sim) {
 export function renderWindow(store, sim, nav, stage, tone) {
   const { persona } = store.state;
   const people = store.people();
-  return h('div', { class: `gwin tone-${tone}`, role: 'region', 'aria-label': 'Aperçu du document' },
+  return h('div', { class: `gwin tone-${tone}`, role: 'group', 'aria-label': 'Aperçu du document' },
     h('div', { class: 'gtag', title: persona.kind === 'owner' ? 'Voit tout et garde tous les droits' : `Aperçu en direct : ${personaLabel(persona, people)}` }, viewTitle(persona, people)),
     h('div', { class: 'gbody' }, nav, stage));
 }

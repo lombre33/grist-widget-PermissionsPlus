@@ -36,7 +36,7 @@ export function renderTopbar(store) {
   });
   const open = state.publicAccess !== 'none';
   return h('header', { class: 'top' },
-    h('div', { class: 'brand' }, 'Permissions', h('b', {}, '+')),
+    h('h1', { class: 'brand' }, 'Permissions', h('b', {}, '+')),
     h('span', { class: 'lbl', id: 'pp-who' }, 'Voir en tant que'),
     h('div', { class: 'who', role: 'radiogroup', 'aria-labelledby': 'pp-who' }, ...nodes,
       h('button', { type: 'button', class: `pubpill ${open ? 'is-open' : ''}`, id: 'pp-public', dataset: { source: state.publicSource || 'dit' },
@@ -53,7 +53,7 @@ export function renderGuide(store, actions) {
   const { state } = store;
   const dirty = store.isDirty();
   const [short, long] = HINT[state.detail];
-  return h('div', { class: 'guide' },
+  return h('section', { class: 'guide', 'aria-label': 'Conseil et actions' },
     h('span', { class: 'ghint', title: long }, short),
     structureButton(store),
     h('span', { class: 'gsp' }),

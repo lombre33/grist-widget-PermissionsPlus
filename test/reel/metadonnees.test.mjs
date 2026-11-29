@@ -2,21 +2,14 @@
 // (Permissions+ lui-même les lit pour trouver les tables, les pages et les règles). La sonde (test/reel/sonde/) demande chaque table par `?other=`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import * as lab from './lab.mjs';
+import { chromium, newRun, readProbe, root, skip, validateAndSettle } from './aides.mjs';
 import { serve } from './serveur.mjs';
 import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/store.js';
-import { validate } from '../../js/app/apply.js';
 import { systemTable } from '../../js/ui/widget-data.js';
 
-const require = createRequire(import.meta.url);
-let chromium = null;
-try { ({ chromium } = require('playwright')); } catch (e) { /* pas de Playwright : essai sauté */ }
-
-const skip = !lab.enabled() || !chromium;
-const root = new URL('../..', import.meta.url).pathname;
-const run = Date.now().toString(36);
+const run = newRun();
 const META = ['_grist_Tables', '_grist_Tables_column', '_grist_Views', '_grist_Views_section', '_grist_Views_section_field', '_grist_Pages', '_grist_ACLResources', '_grist_ACLRules', '_grist_Shares', '_grist_DocInfo'];
 
 test('tables système lues par un widget à accès complet : propriétaire, éditeur, lecteur', { skip, timeout: 400000 }, async t => {
@@ -37,28 +30,11 @@ test('tables système lues par un widget à accès complet : propriétaire, édi
   store.set({ persona: { kind: 'role', value: 'editors', role: 'editors' } });
   assert.equal(store.toggle({ effect: 'hide', scope: 'column', tableId: 'Projets', colId: 'Salaire' }), 'added');
   assert.equal(store.toggle({ effect: 'hide', scope: 'table', tableId: 'Autre' }), 'added');
-  const result = await validate(store, port, { backup: false });
-  assert.equal(result.ok, true, result.error);
-  await new Promise(r => setTimeout(r, 2500));
+  await validateAndSettle(store, port);
   const server = await serve(root);
   const browser = await chromium.launch();
   const probeUrl = `${server.url}/test/reel/sonde/index.html`;
-  const probe = async (who, viewRef) => {
-    const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 } });
-    try {
-      await ctx.addCookies((await lab.loginCookies(who.email)).map(c => { const [name, ...v] = c.split('='); return { name, value: v.join('='), url: process.env.GRIST_URL }; }));
-      await ctx.route('https://docs.getgrist.com/grist-plugin-api.js', async route => {
-        const r = await fetch(`${process.env.GRIST_URL}/grist-plugin-api.js`);
-        await route.fulfill({ status: 200, contentType: 'application/javascript', body: await r.text() });
-      });
-      const page = await ctx.newPage();
-      await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
-      const out = page.frameLocator(`iframe[src^="${server.url}"]`).first().locator('#out[data-done="1"]');
-      for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
-      await out.waitFor({ timeout: 40000 });
-      return JSON.parse(await out.innerText()).other;
-    } finally { await ctx.close(); }
-  };
+  const probe = async (who, viewRef) => (await readProbe(browser, server.url, doc, who, viewRef)).other;
   try {
     // Une page à la sonde par table système (elles s'ajoutent aux pages du document : les poser toutes avant de lire, pour comparer les mêmes lignes).
     const wanted = META.filter(m => m !== '_grist_DocInfo');

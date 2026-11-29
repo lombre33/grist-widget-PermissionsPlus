@@ -32,9 +32,7 @@ test('tutoriel : les trois recettes de règles écrites à la main font ce que l
   await lab.share(claire, doc, { [marc.email]: 'editors', [sophie.email]: 'editors', [karim.email]: 'editors' });
 
   const poser = async regles => {
-    const anciennes = (await lab.metaTable(claire, doc, '_grist_ACLRules')).map(r => r.id);
-    const ressources = (await lab.metaTable(claire, doc, '_grist_ACLResources')).map(r => r.id);
-    if (anciennes.length) await lab.apply(claire, doc, [['BulkRemoveRecord', '_grist_ACLRules', anciennes], ['BulkRemoveRecord', '_grist_ACLResources', ressources]]);
+    await lab.clearRules(claire, doc);
     const actions = [];
     regles.forEach((r, i) => {
       actions.push(['AddRecord', '_grist_ACLResources', -(i + 1), { tableId: r.tableId || 'Projets', colIds: r.colIds || '*' }]);

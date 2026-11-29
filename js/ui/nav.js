@@ -80,11 +80,11 @@ export function renderNav(store, sim) {
   const currentPage = selected.kind === 'page' && rows.some(r => r.page.viewId === selected.viewId) ? selected.viewId : null;
   const restoreOf = table => (sim.applied.get(table.tableId) || { flags: [] }).flags.filter(f => f.effect === 'hide');
   return h('nav', { class: 'gnav', 'aria-label': 'Pages du document' },
-    h('ul', { class: 'navlist tree', role: 'tree' }, rows.length ? rows.map(r => pageEntry(store, sim, r, currentPage === r.page.viewId)) : [h('li', { class: 'none' }, 'Aucune page visible')]),
-    h('h4', { class: 'gh' }, 'Outils'),
+    h('ul', { class: 'navlist tree' }, rows.length ? rows.map(r => pageEntry(store, sim, r, currentPage === r.page.viewId)) : [h('li', { class: 'none' }, 'Aucune page visible')]),
+    h('h2', { class: 'gh' }, 'Outils'),
     h('ul', { class: 'navlist' }, h('li', {}, h('button', { type: 'button', class: `gp ${selected.kind === 'raw' || selected.kind === 'table' ? 'is-current' : ''}`, dataset: { page: 'raw' }, title: 'Toutes les tables du document, comme la page « Données source » de Grist', on: { click: () => store.select({ kind: 'raw' }) } },
       icon('database', { size: 16 }), h('span', { class: 'nm' }, 'Données source')))),
-    h('h4', { class: 'gh our' }, 'Tables cachées', hidden.length ? h('span', { class: 'cnt' }, String(hidden.length)) : null),
+    h('h2', { class: 'gh our' }, 'Tables cachées', hidden.length ? h('span', { class: 'cnt' }, String(hidden.length)) : null),
     h('ul', { class: 'navlist' }, hidden.length ? hidden.map(t => h('li', { class: 'hid' }, icon('table', { size: 16 }), h('s', {}, t.tableId),
       restoreOf(t).length
         ? h('button', { type: 'button', class: 'back', 'aria-label': `Rétablir la table ${t.tableId}`, dataset: { restore: t.tableId }, on: { click: () => restoreOf(t).forEach(f => store.restoreItem(f)) } }, icon('restore', { size: 12 }), 'Rétablir')
