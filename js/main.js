@@ -62,12 +62,12 @@ function render() {
   const view = store.rulesView();
   const notes = [];
   if (sim.errors.length) notes.push(h('div', { class: 'banner warn' }, `Une règle ne se lit pas comme prévu : ${sim.errors[0].message}`));
-  if (!store.people()) notes.push(h('div', { class: 'banner' }, 'Astuce : reliez une table de personnes pour donner des droits par groupe ou simuler une personne précise. ',
-    h('button', { type: 'button', class: 'btn link', on: { click: () => store.set({ usersOpen: true }) } }, 'Ouvrir « Types d\'utilisateurs »')));
+  if (!store.people()) notes.push(h('div', { class: 'banner' }, 'Pas de table de personnes reliée : ni groupes ni personne précise. ',
+    h('button', { type: 'button', class: 'btn link', title: 'Pour donner des droits par groupe ou simuler une personne précise', on: { click: () => store.set({ usersOpen: true }) } }, 'En relier une')));
   // Une personne qui peut changer la structure peut écrire une formule, qui lit tout : ce qu'on lui cache n'est alors plus caché.
   const limited = [...sim.tables.values()].some(v => v.hidden || v.hiddenColumns.length || v.removedRows.length);
-  if (sim.structure === 'allow' && limited && state.persona.kind !== 'owner') notes.push(h('div', { class: 'banner warn', id: 'pp-structure-banner' }, 'Cette personne peut changer la structure : une colonne de formule lui montrerait ce que les règles lui cachent ici. ',
-    h('button', { type: 'button', class: 'btn link', on: { click: () => store.set({ structureOpen: true }) } }, 'Voir la structure')));
+  if (sim.structure === 'allow' && limited && state.persona.kind !== 'owner') notes.push(h('div', { class: 'banner warn', id: 'pp-structure-banner' }, 'Peut changer la structure : une formule lui montrerait ce que les règles cachent. ',
+    h('button', { type: 'button', class: 'btn link', on: { click: () => store.set({ structureOpen: true }) } }, 'Voir')));
   const stage = renderStage(store, sim);
   stage.prepend(...notes);
   const scrolls = remember();

@@ -56,6 +56,26 @@ export function readableTables(schema, sim) {
   return [...schema.tables.values()].filter(t => !t.summary && sim.tables.get(t.tableId) && !sim.tables.get(t.tableId).hidden).map(t => t.tableId);
 }
 
+// Les tables système (`_grist_…`) que lit un widget à accès complet (Permissions+ les lit pour trouver les tables, les pages et les règles). Mesuré dans un vrai Grist
+// (test/reel/metadonnees.test.mjs) : la structure (tables, colonnes, pages, vues, partages) est rendue en entier à toute personne qui ouvre le document, même quand une table
+// lui est cachée ; les règles (`_grist_ACLResources`, `_grist_ACLRules`) le sont en entier à un propriétaire et à une personne que les règles ne limitent pas en lecture, et
+// rendues vides (sans erreur) à une personne qu'une règle limite en lecture (table, colonne ou lignes cachées) ; limiter seulement l'écriture n'y change rien.
+export const isSystemTable = tableId => String(tableId).startsWith('_grist_');
+const RULE_TABLES = new Set(['_grist_ACLResources', '_grist_ACLRules']);
+export const limitedToRead = sim => [...sim.tables.values()].some(v => v.hidden || v.hiddenColumns.length || v.removedRows.length);
+export const needsAllRows = tableId => RULE_TABLES.has(tableId);
+
+export function systemTable(tableId, { meta, sim, user }) {
+  if (!meta || !meta.has(tableId)) throw new Error(`Table système « ${tableId} » non servie par l'aperçu`);
+  const rows = meta.get(tableId);
+  const emptied = RULE_TABLES.has(tableId) && !(user && user.Access === 'owners') && limitedToRead(sim);
+  const shown = emptied ? [] : rows;
+  const names = [...new Set(rows.flatMap(r => Object.keys(r)))].filter(k => k !== 'id');
+  const out = { id: shown.map(r => r.id) };
+  for (const name of names) out[name] = shown.map(r => (r[name] === undefined ? null : r[name]));
+  return out;
+}
+
 const STRUCTURE_ACTIONS = new Set(['AddTable', 'RemoveTable', 'RenameTable', 'AddColumn', 'AddHiddenColumn', 'AddVisibleColumn', 'RemoveColumn', 'RenameColumn', 'ModifyColumn', 'CreateViewSection', 'RemoveView', 'RemoveViewSection']);
 const CREATES = new Set(['AddRecord', 'BulkAddRecord']);
 const UPDATES = new Set(['UpdateRecord', 'BulkUpdateRecord']);
@@ -86,7 +106,13 @@ export function simulateWrites(actions, { schema, sim, user }) {
       continue;
     }
     const kind = CREATES.has(name) ? 'create' : UPDATES.has(name) ? 'update' : DELETES.has(name) ? 'delete' : null;
-    if (!kind || !tableId || String(tableId).startsWith('_grist_')) {
+    if (tableId && isSystemTable(tableId)) {
+      // Les règles et la structure du document ne sont jamais modifiées depuis l'aperçu (un propriétaire le pourrait dans Grist, le faux Grist ne pose rien).
+      refuse(`Action ${name || '?'} dans « ${tableId} »`, 'Aperçu : les règles et la structure du document ne sont jamais modifiées d\'ici');
+      retValues.push(null);
+      continue;
+    }
+    if (!kind || !tableId) {
       refuse(`Action ${name || '?'}`, 'Action non simulée dans l\'aperçu');
       retValues.push(null);
       continue;

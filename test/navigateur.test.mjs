@@ -58,6 +58,8 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
     const frame = () => page.frameLocator(`iframe[src^="${server.url}"]`).first();
     const $ = (sel, opts) => frame().locator(sel, opts);
+    // PP_SHOTS_DIR : captures de la relecture (jamais en temps normal).
+    const shot = async name => { if (process.env.PP_SHOTS_DIR) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.PP_SHOTS_DIR}/${name}.png` }); } };
 
     await $('section.wg').first().waitFor({ timeout: 30000 });
     // La visite guidée d'accueil de Grist (nouvel utilisateur) couvre la page : on la ferme.
@@ -71,6 +73,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     assert.match(await $('#pp-structure').innerText(), /ouverte aux éditeurs/);
     await $('#pp-structure').click();
     await $('#pp-structure-panel').waitFor();
+    await shot('structure');
     assert.match(await $('#pp-structure-panel').innerText(), /Les éditeurs peuvent changer la structure/);
     await $('#pp-structure-toggle').click();
     await $('#pp-structure', { hasText: 'réservée aux propriétaires' }).waitFor();
@@ -83,14 +86,15 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
 
     // La barre : document privé au départ (pas de visiteurs sans compte), et sans table de personnes reliée ni « absents de la table » ni groupes.
     // Le partage public est lu dans Grist, comme le verrait un visiteur sans compte (page `partage/` en cadre isolé) : ce document n'est pas public.
-    await eventually(() => $('#pp-public small', { hasText: 'lu dans Grist' }).count(), 1, 'le partage public est lu dans Grist');
-    assert.match(await $('#pp-public').innerText(), /Partage : privé/);
+    await eventually(() => $('#pp-public[data-source="lu"]').count(), 1, 'le partage public est lu dans Grist');
+    assert.match(await $('#pp-public').innerText(), /Document privé/);
+    assert.match(await $('#pp-public').getAttribute('title'), /lu dans Grist/);
     assert.equal(await $('button.pc[data-persona="anon"]').count(), 0, 'privé : pas de visiteurs');
     assert.equal(await $('button.pc[data-persona="outsider"]').count(), 0, 'sans table de personnes : pas de « absents de la table »');
     // 1. Relier la table des personnes (panneau « Types d'utilisateurs »).
     await $('#pp-users').click();
     // Le partage public est une simple indication : le panneau le dit en toutes lettres (il ne règle rien dans Grist).
-    assert.match(await $('#pp-public-warn').innerText(), /ne règle rien dans Grist et ne change pas votre document/);
+    assert.match(await $('#pp-public-warn').innerText(), /Ne règle rien dans Grist et ne change pas votre document/);
     assert.match(await $('#pp-public').getAttribute('title'), /ne règle rien dans Grist/);
     await $('#pp-existing-table').selectOption('Personnes');
     await $('#pp-existing-col').selectOption('Email');
@@ -100,7 +104,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     assert.match(await $('.who .cap', { hasText: 'Connectés' }).first().innerText(), /Connectés/, 'avec la table reliée : les connectés absents, puis présents dans la table');
     assert.ok(await $('.who .cap', { hasText: 'présents dans la table' }).count() > 0);
     // Se tromper de table : on la change (c'est au brouillon, rien n'est écrit avant la validation), on annule, ou on ne relie pas.
-    assert.match(await $('#pp-link-note').innerText(), /sera posé à la validation du brouillon/);
+    assert.match(await $('#pp-link-note').innerText(), /posé à « Valider »/);
     await $('#pp-change-table').click();
     assert.equal(await $('#pp-existing-table').inputValue(), 'Personnes', 'la table reliée est présélectionnée');
     await $('#pp-change-cancel').click();
@@ -114,6 +118,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('#pp-existing-col').selectOption('Email');
     await $('button', { hasText: 'Relier cette table' }).click();
     await $('button.pc[data-persona="group:Stagiaires"]').waitFor();
+    await shot('types-utilisateurs');
     await $('#pp-users').click();
 
     // 2. Choisir le type d'utilisateur (le groupe Stagiaires), avec les colonnes puis les données.
@@ -135,6 +140,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await eventually(() => $('section[data-table="Projets"] .hc', { hasText: 'Colonne Salaire cachée' }).count(), 1, 'une pastille sous la table le dit');
     await $('#pp-open-rules').click();
     await eventually(() => $('.rr.st-new', { hasText: 'Masquer la colonne « Salaire »' }).count(), 1, 'la règle est dans le panneau, « Nouveau »');
+    await shot('regles');
     assert.match(await $('#pp-open-rules').innerText(), /1 nouvelle/);
     await $('#pp-open-rules').click();
     // Un clic sur la pastille rétablit la colonne.
@@ -167,6 +173,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     // Un formulaire s'affiche comme dans Grist, sans la colonne que ce groupe ne voit pas, avec ce que ses droits changent à l'envoi.
     await $('.gnav .gp', { hasText: 'Projets (form)' }).click();
     await $('.fcard').waitFor();
+    await shot('formulaire');
     assert.equal(await $('.fcard .ffield[data-col="Nom"]').count(), 1, 'le champ Nom est dans le formulaire');
     assert.equal(await $('.fcard .ffield[data-col="Salaire"]').count(), 0, 'la colonne cachée à ce groupe n\'est plus un champ du formulaire');
     assert.match(await $('.fwrap .fnote.good').innerText(), /peut ajouter des lignes/);

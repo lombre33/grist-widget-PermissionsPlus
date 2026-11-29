@@ -27,7 +27,7 @@ export function renderStructurePanel(store) {
   const lock = next.editors !== 'deny';
   const rule = next.standard || (store.state.draft.structure === 'lock' ? { id: null } : null);
   return h('section', { class: 'spanel', id: 'pp-structure-panel', 'aria-label': 'Structure du document' },
-    h('div', { class: 'uph' }, h('h3', {}, 'Structure du document : qui peut changer les tables, les colonnes, les formules et les pages ?'),
+    h('div', { class: 'uph' }, h('h3', { title: 'Tables, colonnes, formules et pages' }, 'Structure du document : qui peut la changer ?'),
       h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ structureOpen: false }) } }, 'Fermer')),
     h('p', { class: 'sstate' }, 'Dans le document aujourd\'hui : ', h('b', {}, `structure ${structureLabel(saved)}`),
       changed ? [' · après « Valider » : ', h('b', {}, `structure ${structureLabel(next)}`)] : null),
@@ -36,5 +36,5 @@ export function renderStructurePanel(store) {
     h('div', { class: 'sact' },
       h('button', { type: 'button', class: 'btn', id: 'pp-structure-toggle', on: { click: () => store.setStructureLock(lock) } }, icon('lock', { size: 14 }),
         lock ? 'Réserver la structure aux propriétaires' : 'Rouvrir la structure aux éditeurs'),
-      h('small', {}, rule || !lock ? 'Rien ne change dans le document avant « Valider » ; « Annuler » défait ce choix.' : 'Pose la règle « user.Access != OWNER → -S » sur tout le document ; rien ne change avant « Valider ».')));
+      h('small', { title: rule || !lock ? '« Annuler » défait ce choix.' : 'Pose la règle « user.Access != OWNER → -S » sur tout le document.' }, 'Rien ne change avant « Valider ».')));
 }

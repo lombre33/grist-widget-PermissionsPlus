@@ -21,7 +21,7 @@ const ROW_LIMIT = 2000;
 export function createStore(port) {
   const state = {
     loaded: false, schema: null, rules: { resources: [], rules: [] }, model: null, link: null, groupsColId: null,
-    rows: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), cell: null,
+    rows: new Map(), meta: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), widgetHelp: new Set(), cell: null,
     problems: [], notice: null, busy: false, lastAudience: null,
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
     pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
@@ -37,6 +37,8 @@ export function createStore(port) {
       port.fetchRows('_grist_Shares').catch(() => []), // les liens publics (formulaires publiés) : absents des Grist anciens
     ]);
     state.schema = buildSchema({ tables, columns, views, sections, pages, fields, shares });
+    // Les tables système telles que Grist les a rendues : un widget à accès complet lancé dans l'aperçu les lit (voir js/ui/widget-data.js, systemTable).
+    state.meta = new Map([...Object.values(META), '_grist_ACLResources', '_grist_ACLRules', '_grist_Shares'].map((id, i) => [id, [tables, columns, views, sections, pages, fields, resources, rules, shares][i]]));
     state.rules = { resources, rules };
     state.model = readModel(resources, rules);
     state.link = findPeopleLink(state.model);

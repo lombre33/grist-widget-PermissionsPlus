@@ -8,7 +8,7 @@
 //  - en revanche le widget reçoit les données simulées : comme dans Grist, il peut les envoyer où son code le décide, d'où le geste, l'adresse affichée et le https exigé.
 // Le cadre vit dans une couche à part (hors de la page, qui est redessinée à chaque clic : un cadre déplacé dans le DOM se rechargerait) et se pose sur son emplacement.
 import { h } from '../../kit/js/dom.js';
-import { accessOf, columnar, mappingOf, readableTables, receivedColumns, simulateWrites, unmappedColumns } from './widget-data.js';
+import { accessOf, columnar, isSystemTable, mappingOf, needsAllRows, readableTables, receivedColumns, simulateWrites, systemTable, unmappedColumns } from './widget-data.js';
 import { createRpc } from './widget-rpc.js';
 
 export const widgetKey = widget => `${widget.viewId}:${widget.id}`;
@@ -68,6 +68,12 @@ export function createWidgetHost({ store, root }) {
       docName: () => 'Aperçu de Permissions+',
       listTables: () => readableTables(schema(), store.simulate()),
       async fetchTable(tableId) {
+        if (isSystemTable(tableId)) {
+          // Les règles ne sont lues en entier que par qui n'est limité en rien : pour le savoir, toutes les lignes doivent être là (une règle de lignes peut en cacher).
+          if (needsAllRows(tableId)) await store.wantRows([...schema().tables.keys()]);
+          const sim = store.simulate();
+          return systemTable(tableId, { meta: store.state.meta, sim, user: sim.user });
+        }
         const sim = store.simulate();
         const target = schema().tables.get(tableId);
         if (!target) throw new Error(`Table not found "${tableId}"`);

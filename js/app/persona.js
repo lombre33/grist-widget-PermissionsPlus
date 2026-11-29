@@ -112,6 +112,9 @@ export const DEFAULT_TYPES = { owner: true, editors: true, viewers: true, anon: 
 // Le partage public du document (qui peut l'ouvrir sans compte) : un widget ne peut pas le lire, c'est un réglage du serveur et non du document. Par défaut : privé.
 export const PUBLIC_ACCESS = { none: 'Privé', viewers: 'Public, en lecture', editors: 'Public, en modification' };
 export const publicLabel = mode => PUBLIC_ACCESS[mode] || PUBLIC_ACCESS.none;
+// Le libellé court de la pastille du haut ; l'explication est dans son infobulle.
+const SHORT = { none: 'Document privé', viewers: 'Document public · lecture', editors: 'Document public · modification' };
+export const publicShort = mode => SHORT[mode] || SHORT.none;
 
 const initials = text => String(text).trim().slice(0, 2);
 

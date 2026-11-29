@@ -106,6 +106,7 @@ a.lk { cursor: pointer; }
 
 /* Le guide en trois étapes */
 .guide { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 0 4px; }
+.ghint { color: var(--text-muted); font-size: 12.5px; }
 .step { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px 3px 4px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); }
 .step b { flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-sunken); color: var(--text-muted); font-size: 11px; }
 .step.done b { background: var(--good); color: var(--surface); }
@@ -264,24 +265,32 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .fnote.bad { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
 .fnote.muted { color: var(--text-muted); background: none; border-style: dashed; }
 /* Un widget personnalisé : son cadre, son niveau d'accès, ce que Grist lui remet */
-.wfr { display: grid; gap: 8px; margin: 10px 12px 12px; }
-.wfh { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.wfr { display: grid; gap: 6px; margin: 8px 12px 10px; }
+.wfh { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
 .wfu { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wfa { padding: 1px 9px; border-radius: 10px; border: 1px solid var(--border-strong); font-size: 12px; font-weight: 600; flex: none; }
+.wfa { padding: 0 8px; border-radius: 10px; border: 1px solid var(--border-strong); font-size: 11.5px; font-weight: 500; flex: none; }
 .wfa.t-accent { background: var(--accent-soft); border-color: var(--accent-soft-border); color: var(--accent-ink); }
 .wfa.t-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
 .wfa.t-muted { color: var(--text-muted); }
 .wfm { margin: 0; color: var(--text-muted); }
 .wfslot { min-height: 420px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); }
-.wfw { display: grid; gap: 4px; padding: 6px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); }
+.wfw { display: grid; gap: 4px; padding: 2px 0; font-size: 12px; }
 .wfw ul { margin: 0; padding: 0 0 0 18px; display: grid; gap: 2px; } .wfw li.ok { color: var(--good); } .wfw li.no { color: var(--danger-ink); }
 .wfh .btn { flex: none; }
 #pp-frames { position: fixed; inset: 0; pointer-events: none; z-index: calc(var(--z-floating-toolbar) - 100); }
 .wframe { position: absolute; border: 0; visibility: hidden; pointer-events: auto; background: var(--surface); }
 .wfm s { color: var(--danger-ink); }
-.wfb { display: grid; gap: 6px; padding: 8px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); }
 .wfc { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.chipc { padding: 0 8px; border-radius: 10px; background: var(--accent-soft); border: 1px solid var(--accent-soft-border); color: var(--accent-ink); font-size: 12px; }
+.chipc { padding: 0 7px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-size: 11.5px; }
+.chipc.gone { background: none; color: var(--text-muted); text-decoration: line-through; }
+.wfl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; }
+.wfd { margin-left: auto; font-size: 12px; } .wfd[open] { flex: 1 0 100%; margin-left: 0; }
+.wfd summary { list-style: none; cursor: pointer; width: 18px; height: 18px; line-height: 16px; text-align: center; border: 1px solid var(--border-strong); border-radius: 50%; color: var(--text-muted); font-weight: 600; margin-left: auto; }
+.wfd summary::-webkit-details-marker { display: none; }
+.wfd summary:hover, .wfd[open] summary { border-color: var(--accent); color: var(--accent-ink); }
+.wfn { display: grid; gap: 4px; margin-top: 6px; }
+.wfr .fnote { padding: 0 2px; border: 0; background: none; font-size: 12px; }
+.wfr .fnote.warn { color: var(--danger-ink); } .wfr .fnote.bad { color: var(--danger-ink); } .wfr .fnote.good { color: var(--good); } .wfr .fnote.muted { color: var(--text-muted); }
 .placeholder { display: flex; align-items: center; gap: 12px; margin: 10px 12px; padding: 18px; border: 1px dashed var(--border-strong); border-radius: 4px; color: var(--text-muted); }
 .placeholder .ico, .pill .ico, .back .ico, .lk .ico, .copy .ico, .why .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .placeholder small { display: block; font-weight: 400; }

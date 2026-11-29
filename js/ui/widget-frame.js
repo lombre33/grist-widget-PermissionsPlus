@@ -7,10 +7,11 @@ import { icon } from './icons.js';
 import { renderGrid } from './grid.js';
 import { runnableUrl, widgetKey } from './widget-host.js';
 
+// Le niveau d'accès demandé : un mot court dans la carte, la phrase entière dans l'infobulle.
 export const ACCESS = {
-  none: { label: 'Aucun accès aux données', tone: 'muted' },
-  'read table': { label: 'Lit cette table', tone: 'accent' },
-  full: { label: 'Accès complet au document', tone: 'danger' },
+  none: { label: 'Aucun accès', says: 'Aucun accès aux données du document', tone: 'muted' },
+  'read table': { label: 'Lit la table', says: 'Lit la table de sa vue', tone: 'accent' },
+  full: { label: 'Accès complet', says: 'Accès complet au document : lit toutes les tables que la personne lit', tone: 'danger' },
 };
 const accessOf = def => ACCESS[def.access] ? def.access : 'none';
 
@@ -42,9 +43,9 @@ function runNotes(run) {
   if (!run || !run.running) return notes;
   if (run.status === 'refused') notes.push({ kind: 'bad', text: run.reason });
   else if (run.status === 'loading' || run.status === 'starting') notes.push({ kind: 'muted', text: 'Chargement du widget…' });
-  if (run.blocked) notes.push({ kind: 'warn', text: `Le widget demande l'accès « ${ACCESS[run.asked] ? ACCESS[run.asked].label : run.asked} » mais la page ne lui donne que « ${ACCESS[run.level].label} » : Grist demanderait de l'accepter, il ne reçoit rien ici.` });
-  if (run.missing && run.missing.length) notes.push({ kind: 'warn', text: `Colonnes à associer avant que le widget reçoive des données : ${run.missing.join(', ')}.` });
-  if (run.hiddenTable) notes.push({ kind: 'bad', text: 'La table du widget est cachée à cette personne : il ne reçoit rien.' });
+  if (run.blocked) notes.push({ kind: 'warn', text: `Il demande l'accès « ${ACCESS[run.asked] ? ACCESS[run.asked].label : run.asked} » mais la page ne lui donne que « ${ACCESS[run.level].label} » : il ne reçoit rien.` });
+  if (run.missing && run.missing.length) notes.push({ kind: 'warn', text: `Colonnes à associer : ${run.missing.join(', ')}.` });
+  if (run.hiddenTable) notes.push({ kind: 'bad', text: 'Table cachée à cette personne : il ne reçoit rien.' });
   return notes;
 }
 
@@ -64,22 +65,29 @@ export function renderCustomWidget(store, sim, widget, table, view, level) {
     return { name, cols: one };
   }) : [];
   const control = running
-    ? h('button', { type: 'button', class: 'btn', id: 'pp-widget-stop', on: { click: () => store.stopWidget(key) } }, 'Arrêter le widget')
-    : h('button', { type: 'button', class: 'btn primary', id: 'pp-widget-run', disabled: !url, title: url ? `Charge ${url} dans un cadre isolé` : 'Seules les adresses en https sont exécutées', on: { click: () => store.runWidget(key) } }, 'Exécuter ce widget');
+    ? h('button', { type: 'button', class: 'btn', id: 'pp-widget-stop', on: { click: () => store.stopWidget(key) } }, 'Arrêter')
+    : h('button', { type: 'button', class: 'btn primary', id: 'pp-widget-run', disabled: !url, title: url ? `Charge ${url} dans un cadre isolé, avec les données que cette personne lit` : 'Seules les adresses en https sont exécutées', on: { click: () => store.runWidget(key) } }, 'Exécuter ce widget');
+  // Une seule ligne dit ce que le widget reçoit : les colonnes (barrées quand cette personne ne les lit pas) ; les phrases entières sont derrière le « ? ».
+  const line = access === 'none' ? h('span', { class: 'muted' }, 'Ne reçoit aucune donnée')
+    : view.hidden ? h('span', { class: 'muted' }, 'Table cachée : ne reçoit rien')
+      : [h('span', { class: 'muted' }, 'Reçoit'), cols.length ? cols.map(c => (view.hiddenColumns.includes(c.colId) ? h('s', { class: 'chipc gone', title: 'Cachée pour cette personne : le widget ne la reçoit pas' }, c.label) : h('span', { class: 'chipc' }, c.label))) : h('em', {}, 'aucune colonne')];
+  const help = store.state.widgetHelp;
+  const details = h('details', { class: 'wfd', open: help.has(key), on: { toggle: e => { if (e.target.open) help.add(key); else help.delete(key); } } },
+    h('summary', { title: 'Ce que le widget reçoit et peut faire', 'aria-label': 'Détails sur ce widget' }, '?'),
+    h('div', { class: 'wfn' }, notes.map(n => h('p', { class: `fnote ${n.kind}` }, n.text)),
+      h('p', { class: 'fnote muted' }, running ? 'Cadre isolé : les écritures du widget sont jugées par les règles et jamais écrites dans le document ; aucun jeton d\'accès ne lui est donné.'
+        : url ? `Pas exécuté tant que vous ne cliquez pas : il serait chargé depuis ${hostOf(def.url)} dans un cadre isolé.` : 'Non exécutable ici : seules les adresses en https le sont.')));
   return h('div', { class: 'wfr' },
     h('div', { class: 'wfh' }, icon('page', { size: 14 }),
-      h('span', { class: 'wfu', title: def.url || 'Aucune adresse' }, def.url ? hostOf(def.url) : 'Widget personnalisé non configuré'),
-      h('span', { class: `wfa t-${ACCESS[access].tone}`, title: 'Niveau d\'accès demandé par le widget' }, ACCESS[access].label), control),
-    running ? h('div', { class: 'wfslot', dataset: { wkey: key }, role: 'region', 'aria-label': `Widget personnalisé : ${hostOf(def.url)}` }) : null,
+      h('span', { class: 'wfu', title: def.url || 'Aucune adresse' }, def.url ? hostOf(def.url) : 'Widget non configuré'),
+      h('span', { class: `wfa t-${ACCESS[access].tone}`, title: ACCESS[access].says }, ACCESS[access].label), control),
+    access === 'none' || level === 'tables' ? details : h('div', { class: 'wfl' }, line, details),
     runNotes(run).map(n => h('p', { class: `fnote ${n.kind}` }, n.text)),
-    running && run.writes && run.writes.length ? h('div', { class: 'wfw' }, h('p', { class: 'wfc' }, h('b', {}, 'Écritures tentées par le widget'), ' (jugées par les règles, jamais écrites dans le document)'),
+    url ? null : h('p', { class: 'fnote muted' }, 'Il n\'a pas d\'adresse en https : non exécutable ici.'),
+    running ? h('div', { class: 'wfslot', dataset: { wkey: key }, role: 'region', 'aria-label': `Widget personnalisé : ${hostOf(def.url)}` }) : null,
+    running && run.writes && run.writes.length ? h('div', { class: 'wfw' }, h('p', { class: 'wfc' }, h('b', {}, 'Écritures tentées'), ' (jugées, jamais écrites)'),
       h('ul', {}, run.writes.map(w => h('li', { class: w.ok ? 'ok' : 'no' }, w.text)))) : null,
     mapped.length ? h('p', { class: 'wfm' }, 'Colonnes associées : ', mapped.map((m, i) => [i ? ' · ' : '', h('b', {}, m.name), ' → ',
       m.cols.length ? m.cols.map(c => (view.hiddenColumns.includes(c.colId) ? h('s', { title: 'Cachée pour cette personne : le widget ne la reçoit pas' }, c.label) : c.label)) : 'non associée'])) : null,
-    access === 'none' || level === 'tables' ? null : h('div', { class: 'wfb' },
-      h('p', { class: 'wfc' }, h('b', {}, 'Ce que le widget reçoit'), received.length ? received.map(c => h('span', { class: 'chipc' }, c.label)) : h('em', {}, 'aucune colonne')),
-      level === 'data' && received.length ? renderGrid(store, sim, table, view, { columns: cols, showData: true }) : null),
-    notes.map(n => h('p', { class: `fnote ${n.kind}` }, n.text)),
-    running ? h('p', { class: 'fnote muted' }, 'Le widget tourne dans un cadre isolé : il reçoit les données de cette personne ; ses écritures sont jugées par les règles et jamais écrites dans le document, aucun jeton d\'accès ne lui est donné.')
-      : h('p', { class: 'fnote muted' }, url ? `Le widget n'est pas exécuté tant que vous ne cliquez pas sur « Exécuter ce widget » : il serait chargé depuis ${hostOf(def.url)} dans un cadre isolé, avec les données que cette personne lit.` : 'Ce widget n\'a pas d\'adresse en https : il n\'est pas exécutable ici.'));
+    access !== 'none' && level === 'data' && received.length && !view.hidden ? renderGrid(store, sim, table, view, { columns: cols, showData: true }) : null);
 }

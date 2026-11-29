@@ -116,14 +116,13 @@ function attributesBlock(store) {
   });
   if (link && !list.some(u => u.name === link.attrName)) list.push({ ...link, name: link.attrName, status: 'new' });
   if (!list.length) return null;
-  return h('div', { class: 'rsec' }, h('h4', {}, 'Propriétés de l\'utilisateur'),
+  return h('div', { class: 'rsec' }, h('h4', { title: 'Sert à reconnaître les personnes de la table des personnes : les groupes en dépendent.' }, 'Propriétés de l\'utilisateur'),
     h('div', { class: 'rblock attrs' },
       h('div', { class: 'rh attrs-h', role: 'row' }, ['Nom', 'Propriété d\'appariement', 'Table d\'appariement', 'Colonne cible', 'Statut'].map(t => h('span', {}, t))),
       ...list.map(u => h('div', { class: `rr st-${u.status} attr`, role: 'row', dataset: { status: u.status } },
         h('b', {}, u.name), h('code', {}, highlight(`user.${u.charId || 'Email'}`)), h('span', {}, u.tableId, u.was ? h('small', { class: 'was-attr' }, ` (avant : ${u.was})`) : null), h('span', {}, u.lookupColId),
         h('div', { class: 'state' }, pill(u.status), u.status === 'mod' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.setLink(null) } }, 'Annuler')
-          : u.id && u.status === 'keep' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.removeExisting(u.id) } }, 'Retirer') : u.id ? h('button', { type: 'button', class: 'lk', on: { click: () => store.keepExisting(u.id) } }, 'Garder') : null)))),
-    h('p', { class: 'why solo' }, icon('note', { size: 13 }), 'Sert à reconnaître les personnes de la table des personnes : les groupes en dépendent.'));
+          : u.id && u.status === 'keep' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.removeExisting(u.id) } }, 'Retirer') : u.id ? h('button', { type: 'button', class: 'lk', on: { click: () => store.keepExisting(u.id) } }, 'Garder') : null)))));
 }
 
 function tableBlocks(store, view, mineOf, keep) {
@@ -142,7 +141,7 @@ function tableBlocks(store, view, mineOf, keep) {
 
 function defaultsBlock() {
   return h('div', { class: 'rsec' }, h('h4', {}, 'Règles par défaut de Grist'),
-    h('p', { class: 'rpn' }, 'Toujours appliquées en dernier, quand aucune règle ci-dessus ne dit le droit.'),
+    h('p', { class: 'rpn' }, 'Appliquées en dernier, si aucune règle ci-dessus ne dit le droit.'),
     h('div', { class: 'rblock' }, h('div', { class: 'rbody' }, h('div', { class: 'cols' }, 'Toutes'),
       h('div', { class: 'rows' }, DEFAULTS.map(([formula, text, rights]) => h('div', { class: 'rr st-keep', role: 'row' },
         h('span', { class: 'mk', 'aria-hidden': 'true' }, '+'),
@@ -186,6 +185,7 @@ export function renderRulesPanel(store, actions, check) {
         h('button', { type: 'button', 'aria-pressed': String(filter === 'me'), disabled: !me, on: { click: () => store.set({ rulesFilter: 'me' }) } }, `Seulement ${me ? viewFor(state.persona, store.people()) : 'ce type'}`)) : null,
       h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ rulesOpen: false }) }, 'aria-label': 'Replier le panneau des règles' }, icon('chevron', { size: 14 }), 'Replier')),
     state.panelTab === 'rules'
-      ? [h('p', { class: 'rpn legend' }, h('b', {}, 'Dans chaque bloc, l\'ordre compte'), ' : Grist lit les règles de haut en bas. Droits : ', h('b', {}, 'R'), ' lire, ', h('b', {}, 'U'), ' modifier, ', h('b', {}, 'C'), ' créer, ', h('b', {}, 'D'), ' supprimer ; vert = autorisé, barré rouge = refusé, pointillé = non défini. Les règles « Nouveau », « Modifié » et « Supprimé » ne s\'appliquent qu\'au clic sur « Valider », après une sauvegarde. ', helpLink('Relire et valider (tutoriel)', 'widget.html#valider')), ...rulesBody(store, view, check)]
+      ? [h('p', { class: 'rpn legend', title: 'Dans chaque bloc, l\'ordre compte : Grist lit les règles de haut en bas. Vert = autorisé, barré rouge = refusé, pointillé = non défini. Les règles « Nouveau », « Modifié » et « Supprimé » ne s\'appliquent qu\'au clic sur « Valider », après une sauvegarde.' },
+        'Lues de haut en bas. ', h('b', {}, 'R'), ' lire · ', h('b', {}, 'U'), ' modifier · ', h('b', {}, 'C'), ' créer · ', h('b', {}, 'D'), ' supprimer. Rien ne s\'applique avant « Valider ». ', helpLink('Tutoriel', 'widget.html#valider')), ...rulesBody(store, view, check)]
       : [h('div', { class: 'rpb pad' }, h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', disabled: !state.draft.choices.length, on: { click: () => actions.saveModel() } }, 'Enregistrer le brouillon comme modèle')), ...renderStorage(store, actions))]);
 }

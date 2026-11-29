@@ -22,6 +22,8 @@ const skip = !lab.enabled() || !chromium;
 const root = new URL('../..', import.meta.url).pathname;
 const run = Date.now().toString(36);
 const SONDE = 'https://sonde.test/index.html';
+const PP = 'https://pp.test/index.html'; // Permissions+ lui-même, lancé comme widget dans l'aperçu
+let ppBase = null; // l'adresse du serveur local qui sert le widget, posée quand il tourne
 const FILES = { '/index.html': ['text/html; charset=utf-8', 'sonde/index.html'], '/sonde.js': ['text/javascript; charset=utf-8', 'sonde/sonde.js'] };
 const clean = r => ({ ids: [...r.ids].sort((a, b) => a - b), fields: r.fields.filter(f => !/^gristHelper_|^manualSort$/.test(f)).sort() });
 
@@ -30,6 +32,10 @@ async function route(ctx) {
   await ctx.route('https://docs.getgrist.com/grist-plugin-api.js', async r => {
     const res = await fetch(`${process.env.GRIST_URL}/grist-plugin-api.js`);
     await r.fulfill({ status: 200, contentType: 'application/javascript', body: await res.text() });
+  });
+  await ctx.route('https://pp.test/**', async r => {
+    const res = await fetch(`${ppBase}${new URL(r.request().url()).pathname}`);
+    await r.fulfill({ status: res.status, contentType: res.headers.get('content-type') || 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: Buffer.from(await res.arrayBuffer()) });
   });
   await ctx.route('https://sonde.test/**', async r => {
     const hit = FILES[new URL(r.request().url()).pathname];
@@ -90,8 +96,11 @@ test('widgets exécutés : la sonde reçoit, dans le faux Grist, ce qu\'elle re�
     pages[name] = await lab.addWidgetPage(owner, doc, 'Projets', `${SONDE}${query}`, access);
     await lab.apply(owner, doc, [['UpdateRecord', '_grist_Views', pages[name].viewRef, { name }]]);
   }
+  const lui = await lab.addWidgetPage(owner, doc, 'Projets', PP, 'full');
+  await lab.apply(owner, doc, [['UpdateRecord', '_grist_Views', lui.viewRef, { name: 'PermissionsDansApercu' }]]);
 
   const server = await serve(root);
+  ppBase = server.url;
   const browser = await chromium.launch();
   const open = async email => { const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } }); if (email) await login(ctx, email); await route(ctx); return ctx; };
   const dismissTour = async page => { for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); } };
@@ -109,10 +118,10 @@ test('widgets exécutés : la sonde reçoit, dans le faux Grist, ce qu\'elle re�
     await $('section.wg').first().waitFor({ timeout: 30000 });
     await dismissTour(page);
     // Le partage public est lu tout seul dans Grist (comme le verrait un visiteur sans compte) : le document est partagé en lecture à tous, la pastille « Visiteurs » apparaît.
-    await $('#pp-public', { hasText: 'public, en lecture' }).waitFor({ timeout: 30000 });
+    await $('#pp-public[data-source="lu"]', { hasText: 'public · lecture' }).waitFor({ timeout: 30000 });
     await $('button.pc[data-persona="anon"]').waitFor();
     assert.match(await $('button.pc[data-persona="anon"]').innerText(), /public · lecteurs/);
-    assert.match(await $('#pp-public').innerText(), /lu dans Grist/);
+    assert.match(await $('#pp-public').getAttribute('title'), /lu dans Grist/);
     const widgetFrame = () => frame().frameLocator('iframe.wframe').first();
     const fauxProbe = async (persona, name, { wait = 40000 } = {}) => {
       await $(`button.pc[data-persona="${persona}"]`).click();
@@ -184,7 +193,7 @@ test('widgets exécutés : la sonde reçoit, dans le faux Grist, ce qu\'elle re�
     }
     // Un widget qui demande plus d'accès que la page n'en donne (« lit la table » demandé, « aucun » accordé) ne reçoit rien, ni dans Grist ni ici ; le faux Grist le dit.
     await assert.rejects(() => fauxProbe(FAUX.dehors, 'SondeAucun', { wait: 6000 }), /Timeout/, 'faux Grist : rien reçu quand la page ne donne pas l\'accès demandé');
-    assert.match(await $('.wfr .fnote.warn').first().innerText(), /demande l'accès « .*» mais la page ne lui donne que « .*» : .* il ne reçoit rien/s);
+    assert.match(await $('.wfr > .fnote.warn').first().innerText(), /demande l'accès « .*» mais la page ne lui donne que « .*» : il ne reçoit rien/s);
     await stop();
     await assert.rejects(() => realProbe(who.dehors.email, 'SondeAucun', 6000), /Timeout/, 'vrai Grist : rien reçu non plus');
 
@@ -229,6 +238,15 @@ test('widgets exécutés : la sonde reçoit, dans le faux Grist, ce qu\'elle re�
     await eventually(() => $('.pagetitle', { hasText: 'SondeLecture' }).count(), 1, 'on est sur l\'autre page');
     await eventually(() => $('iframe.wframe').count(), 0, 'le cadre de l\'autre page n\'existe plus');
     assert.match(await $('#pp-widget-run').innerText(), /Exécuter ce widget/, 'le widget de cette page n\'a pas été lancé : il attend le geste');
+    // ---- Permissions+ lancé dans l'aperçu : il lit les tables système (tables, colonnes, pages, règles) comme dans Grist, sans l'erreur « Table not found "_grist_Tables" ».
+    await $('button.pc[data-persona="owner"]').click();
+    await $('.gnav .gp', { hasText: 'PermissionsDansApercu' }).click();
+    await $('.wfr').waitFor();
+    await $('#pp-widget-run').click();
+    await widgetFrame().locator('section.wg').first().waitFor({ timeout: 60000 });
+    assert.equal(await widgetFrame().locator('.banner.warn', { hasText: 'Impossible de lire' }).count(), 0, 'Permissions+ lit le document depuis l\'aperçu');
+    assert.ok(await widgetFrame().locator('section.wg').count() >= 1, 'il montre les tables du document');
+    if (process.env.PP_SHOTS_DIR) await page.screenshot({ path: `${process.env.PP_SHOTS_DIR}/permissions-dans-apercu.png` });
     assert.deepEqual(errors, [], 'aucune erreur de page jusqu\'au bout');
   } finally { await browser.close(); server.close(); }
 });

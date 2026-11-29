@@ -3,7 +3,7 @@
 // test/reel/widgets-faux.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { columnar, mappingOf, readableTables, receivedColumns, simulateWrites, unmappedColumns } from '../js/ui/widget-data.js';
+import { columnar, mappingOf, readableTables, receivedColumns, simulateWrites, systemTable, unmappedColumns } from '../js/ui/widget-data.js';
 import { MSG, createRpc } from '../js/ui/widget-rpc.js';
 import { runnableUrl } from '../js/ui/widget-host.js';
 
@@ -54,7 +54,7 @@ test('écritures d\'un widget : jugées d\'après les règles, avec les messages
   assert.equal(simulateWrites([['UpdateRecord', 'T', 1, { Nom: 'm' }]], { schema, sim: noSalaire, user: editor }).error, null, 'une autre colonne reste modifiable');
   assert.equal(simulateWrites([['AddColumn', 'T', 'N', {}]], { schema, sim: simOf(view(), 'deny'), user: editor }).error, 'Blocked by full structure access rules');
   assert.equal(simulateWrites([['AddColumn', 'T', 'N', {}]], { schema, sim: simOf(view(), 'allow'), user: editor }).error, null);
-  assert.equal(simulateWrites([['UpdateRecord', '_grist_ACLRules', 1, {}]], { schema, sim: simOf(view()), user: editor }).error, 'Action non simulée dans l\'aperçu', 'les tables de Grist ne sont pas simulées');
+  assert.equal(simulateWrites([['UpdateRecord', '_grist_ACLRules', 1, {}]], { schema, sim: simOf(view()), user: editor }).error, 'Aperçu : les règles et la structure du document ne sont jamais modifiées d\'ici', 'les tables de Grist ne sont pas modifiées depuis l\'aperçu');
   assert.match(simulateWrites([['AddRecord', 'Inconnue', null, {}]], { schema, sim: simOf(view()), user: editor }).error, /Table not found/);
   const batch = simulateWrites([['AddRecord', 'T', null, {}], ['RemoveRecord', 'T', 1]], { schema, sim: noDelete, user: editor });
   assert.equal(batch.error, 'Blocked by table delete access rules', 'une action refusée refuse tout le lot');
@@ -154,4 +154,20 @@ test('protocole : « les données ont changé » repart quand les règles change
 test('adresse d\'un widget : seulement https, jamais javascript:, data:, http: ni adresse relative', () => {
   assert.equal(runnableUrl('https://gristlabs.github.io/grist-widget/calendar/index.html'), 'https://gristlabs.github.io/grist-widget/calendar/index.html');
   for (const bad of ['javascript:alert(1)', 'data:text/html,<script>1</script>', 'http://exemple.fr/w', '//exemple.fr/w', '/w/index.html', 'w/index.html', '', null, undefined, 'https://']) assert.equal(runnableUrl(bad), null, String(bad));
+});
+
+test('tables système lues par un widget à accès complet : structure pour tous, règles seulement à qui n\'est pas limité en lecture', () => {
+  const meta = new Map([['_grist_Tables', [{ id: 1, tableId: 'A' }, { id: 2, tableId: 'B' }]], ['_grist_ACLRules', [{ id: 5, aclFormula: 'x', permissionsText: 'all' }]]]);
+  const sim = (tables = {}) => ({ tables: new Map(Object.entries(tables)) });
+  const free = sim({ A: view() });
+  const limited = sim({ A: view({ hiddenColumns: ['Salaire'] }) });
+  assert.deepEqual(systemTable('_grist_Tables', { meta, sim: limited, user: { Access: 'editors' } }), { id: [1, 2], tableId: ['A', 'B'] }, 'la structure est lue en entier, même par une personne limitée');
+  assert.deepEqual(systemTable('_grist_ACLRules', { meta, sim: free, user: { Access: 'editors' } }), { id: [5], aclFormula: ['x'], permissionsText: ['all'] }, 'non limité : les règles sont lues');
+  assert.deepEqual(systemTable('_grist_ACLRules', { meta, sim: limited, user: { Access: 'editors' } }), { id: [], aclFormula: [], permissionsText: [] }, 'limité en lecture : vides, sans erreur');
+  assert.equal(systemTable('_grist_ACLRules', { meta, sim: limited, user: { Access: 'owners' } }).id.length, 1, 'un propriétaire lit toujours les règles');
+  assert.equal(systemTable('_grist_ACLRules', { meta, sim: sim({ A: view({ removedRows: [2] }) }), user: { Access: 'viewers' } }).id.length, 0, 'des lignes cachées limitent aussi');
+  assert.throws(() => systemTable('_grist_DocInfo', { meta, sim: free, user: null }), /non servie par l'aperçu/);
+  // Les règles et la structure ne sont jamais modifiées depuis l'aperçu, même par un propriétaire.
+  const done = simulateWrites([['AddRecord', '_grist_ACLRules', null, { aclFormula: '' }]], { schema: { tables: new Map() }, sim: free, user: { Access: 'owners' } });
+  assert.match(done.error, /ne sont jamais modifiées d'ici/);
 });

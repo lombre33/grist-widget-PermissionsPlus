@@ -3,7 +3,8 @@ import { h } from '../../kit/js/dom.js';
 import { icon } from './icons.js';
 import { summaryText } from './rules-panel.js';
 
-const DEFAULT_STATUS = 'Aucun changement en attente. Survolez un élément du faux Grist et cliquez sur une icône pour poser une règle.';
+const DEFAULT_STATUS = 'Aucun changement.';
+const DEFAULT_WHY = 'Survolez un élément du faux Grist et cliquez sur une icône pour poser une règle.';
 
 export function renderBottomBar(store, actions, check, counts) {
   const { state } = store;
@@ -12,8 +13,8 @@ export function renderBottomBar(store, actions, check, counts) {
   const n = changes + (state.draft.link ? 1 : 0);
   const status = state.notice
     ? h('p', { class: `status ${state.notice.kind || ''}`, role: 'status', 'aria-live': 'polite' }, state.notice.text, h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ notice: null }) } }, 'Fermer'))
-    : h('p', { class: 'status', role: 'status', 'aria-live': 'polite' }, dirty
-      ? `${changes ? `${summaryText({ ...counts, keep: 0 })} en attente` : 'Changements en attente'} : ouvrez « Règles d'accès » pour les relire, puis « Valider ».`
+    : h('p', { class: 'status', role: 'status', 'aria-live': 'polite', title: dirty ? 'Ouvrez « Règles d\'accès » pour les relire, puis « Valider ».' : DEFAULT_WHY }, dirty
+      ? (changes ? `${summaryText({ ...counts, keep: 0 })} en attente.` : 'Changements en attente.')
       : DEFAULT_STATUS);
   const label = changes ? `Règles d'accès : ${summaryText(counts)}` : `Règles d'accès : ${counts.keep} existante${counts.keep > 1 ? 's' : ''}`;
   return h('footer', { class: 'bot' }, status,
