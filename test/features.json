@@ -171,6 +171,20 @@
         "test/reel/structure.test.mjs"
       ]
     },
+    "tutoriel": {
+      "titre": "Tutoriels (tuto/) : pages de formation au widget et aux permissions avancées de Grist, captures et animations, sans rien charger hors du dépôt",
+      "code": [
+        "tuto/index.html",
+        "tuto/widget.html",
+        "tuto/permissions.html",
+        "tuto/tuto.js",
+        "tuto/tuto.css"
+      ],
+      "essais": [
+        "test/tuto.test.mjs",
+        "test/reel/tuto-cas.test.mjs"
+      ]
+    },
     "widgets-executes": {
       "titre": "Exécuter les widgets personnalisés dans le faux Grist sur un geste : cadre isolé, protocole de Grist, données de la personne regardée, écritures jugées par les règles",
       "code": [

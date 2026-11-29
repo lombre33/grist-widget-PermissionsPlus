@@ -32,6 +32,15 @@ Adresse du widget : `https://lombre33.github.io/grist-widget-PermissionsPlus/` (
 - **Règles existantes** : lues, dites avec des mots, simulées avec le reste, retirables ou modifiables (les règles posées à la main sont gardées tant que vous ne les retirez pas).
 - **Modèles** : enregistrez un brouillon comme modèle de règles, réappliquez-le plus tard (dans ce document ou un autre qui a les mêmes tables).
 
+## Tutoriels
+
+`tuto/` : deux tutoriels pour des personnes qui découvrent les règles d'accès, en français, avec captures et animations (`tuto/index.html` à l'adresse `https://lombre33.github.io/grist-widget-PermissionsPlus/tuto/`) :
+
+- `tuto/widget.html` : ajouter le widget, choisir qui regarder, cacher une colonne, cacher des lignes, relire et valider, vérifier, revenir en arrière ;
+- `tuto/permissions.html` : les rôles, activer les permissions avancées, lire et écrire une règle, « Voir en tant que », trois recettes, les pièges (propriétaires non exemptés, formulaire publié, structure), et un **lien** vers le webinaire de la DINUM (`tube.numerique.gouv.fr`).
+
+Ces pages suivent les consignes de sécurité du widget (politique fermée, aucun script ni style en ligne, rien chargé hors du dépôt) : la vidéo de la DINUM est un lien, pas une intégration ; les animations (GIF) ne se chargent qu'au clic sur « Lancer l'animation » et ont toutes une image fixe et un lien direct. Elles ne gardent dans le navigateur que le thème (`pp_theme`, comme le widget). Les captures et animations sont **produites dans un vrai Grist** par `outils/tuto/captures.mjs` (document fictif de `outils/tuto/monde.mjs`, personnes en `example.com`) : `GRIST_URL=http://localhost:8484 node outils/tuto/captures.mjs [--only nom,nom]`, avec Playwright et ffmpeg ; à relancer quand l'interface change, puis mettre à jour les `data-size` des animations si `test/tuto.test.mjs` le demande. Les recettes de règles du tutoriel sont essayées dans un vrai Grist par `test/reel/tuto-cas.test.mjs`. Version anglaise : à venir.
+
 ## Pourquoi l'accès Complet, ce qui est lu et écrit
 
 Le widget lit et pose les **règles d'accès**, qui sont dans des tables système de Grist (`_grist_ACLRules`, `_grist_ACLResources`) : Grist n'y donne accès qu'avec le niveau **Complet**, et qu'à un propriétaire. Il lit aussi la structure (tables, colonnes, pages), la table des personnes et les lignes des tables que vous montrez (case « Données »). Il écrit les règles, la table `PermissionsPlus` (sauvegardes et modèles, créée avec votre accord) et, si vous le demandez, les tables de personnes et de groupes. La liste détaillée est dans `GFS-ETAT.md`. **Rien ne quitte le document** : aucun appel sortant, aucun service tiers.

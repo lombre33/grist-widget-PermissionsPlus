@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Les permissions avancées de Grist</title>
+<meta name="description" content="Comprendre les rôles et les permissions avancées de Grist : activer, lire une règle, écrire une règle, « Voir en tant que », les pièges à connaître, et le webinaire de la DINUM.">
+<link rel="stylesheet" href="../kit/css/tokens.css">
+<link rel="stylesheet" href="tuto.css">
+<script type="module" src="tuto.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">Permissions<b>+</b> <span>tutoriels</span></a>
+    <nav aria-label="Tutoriels">
+      <a href="index.html">Accueil</a>
+      <a href="widget.html">Utiliser le widget</a>
+      <a href="permissions.html" aria-current="page">Les permissions avancées de Grist</a>
+    </nav>
+    <span id="theme-slot"></span>
+  </div>
+</header>
+
+<div class="wrap">
+<aside class="toc" aria-label="Sommaire">
+  <h2>Sur cette page</h2>
+  <ol>
+    <li class="plain"><a href="#idee">L'idée en 30 secondes</a></li>
+    <li class="plain"><a href="#roles">Les rôles</a></li>
+    <li class="plain"><a href="#activer">Activer les permissions avancées</a></li>
+    <li class="plain"><a href="#anatomie">Lire une règle</a></li>
+    <li class="plain"><a href="#ecrire">Écrire une règle</a></li>
+    <li class="plain"><a href="#voir">« Voir en tant que »</a></li>
+    <li class="plain"><a href="#cas">Trois cas courants</a></li>
+    <li class="plain"><a href="#pieges">Les pièges à connaître</a></li>
+    <li class="plain"><a href="#video">Le webinaire de la DINUM</a></li>
+    <li class="plain"><a href="#aller-plus-loin">Pour aller plus loin</a></li>
+  </ol>
+</aside>
+
+<main id="contenu">
+  <h1>Les permissions avancées de Grist</h1>
+  <p class="lead">Ce tutoriel explique ce que Grist propose par lui-même, sans le widget : qui peut quoi, comment lire une règle, comment en écrire une et comment vérifier le résultat. Il suffit de savoir ouvrir un document Grist.</p>
+  <p class="meta">Version décrite : Grist 1.7.22 en français, le 29 novembre 2026. Le document de démonstration est présenté sur la <a href="index.html#fil-rouge">page d'accueil</a>.</p>
+
+  <h2 id="idee">L'idée en 30 secondes</h2>
+  <ul>
+    <li>Par défaut, la personne a un <strong>rôle</strong> sur tout le document : Propriétaire, Éditeur ou Lecture seule. Le même droit vaut pour toutes les tables, toutes les colonnes et toutes les lignes.</li>
+    <li>Les <strong>permissions avancées</strong> (on dit aussi « règles d'accès ») ajoutent des exceptions : « <em>si</em> telle condition est vraie, <em>alors</em> tel droit est accordé ou refusé », pour une table, une colonne ou des lignes.</li>
+    <li>Il y a quatre droits : <span class="perm ok">R</span> lire, <span class="perm ok">U</span> modifier (update), <span class="perm ok">C</span> créer des lignes, <span class="perm ok">D</span> supprimer des lignes.</li>
+    <li>Rien n'est appliqué tant que vous n'avez pas cliqué sur « Enregistrer ».</li>
+  </ul>
+
+  <h2 id="roles">Les rôles : la base</h2>
+  <p>Les rôles se donnent par le menu <strong>Partager</strong>, puis <strong>Gérer les utilisateurs</strong> : saisissez une adresse e-mail et choisissez son rôle.</p>
+  <figure class="narrow">
+    <div class="frame"><img src="img/p-roles.webp" alt="La fenêtre « Inviter des personnes à document » de Grist : un champ pour saisir une adresse e-mail, puis la liste des personnes avec leur rôle : Claire Martin Propriétaire, Karim Benali Éditeur, Marc Dupont Éditeur, Sophie Leroy Éditeur." width="1208" height="860"></div>
+    <figcaption>Gérer les utilisateurs : une personne, un rôle.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Rôle</th><th scope="col">Lit les données</th><th scope="col">Modifie les données</th><th scope="col">Gère les personnes et les règles d'accès</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Propriétaire (Owner)</th><td>oui</td><td>oui</td><td>oui</td></tr>
+        <tr><th scope="row">Éditeur (Editor)</th><td>oui</td><td>oui</td><td>non</td></tr>
+        <tr><th scope="row">Lecture seule (Viewer)</th><td>oui</td><td>non</td><td>non</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Les rôles suffisent tant que tout le monde peut voir tout le document. Dès qu'une personne ne doit pas voir une colonne ou certaines lignes, il faut des règles.</p>
+
+  <h2 id="activer">Activer les permissions avancées</h2>
+  <ol>
+    <li>Dans le volet de gauche, sous <strong>Outils</strong>, cliquez sur <strong>Permissions avancées</strong>. La page s'intitule « Règles d'accès ».</li>
+    <li>Cliquez sur <strong>Activer les Permissions Avancées</strong>, puis confirmez avec <strong>Continuer</strong>.</li>
+  </ol>
+  <figure>
+    <div class="frame"><img src="img/p-activer.webp" alt="La page « Règles d'accès » avant activation : un texte explique que les accès de base se règlent par « Gérer les utilisateurs » et que les permissions avancées permettent un contrôle plus fin, avec le bouton vert « Activer les Permissions Avancées »." width="2518" height="760"></div>
+    <figcaption>La page avant activation.</figcaption>
+  </figure>
+  <p>La page se transforme. Voici ses six zones :</p>
+  <figure>
+    <div class="frame"><img src="img/p-page.webp" alt="La page des règles d'accès une fois activée. En haut les boutons « Enregistrer », « Réinitialiser », « Ajouter des règles pour la table », « Ajouter des propriétés d'utilisateur » et « Voir en tant que ». Dessous les règles par défaut, les règles spéciales et le bouton « Désactiver les Permissions Avancées ». Six pastilles numérotées renvoient à la légende sous l'image." width="2518" height="1280"></div>
+    <figcaption>La page des règles d'accès, une fois activée.</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><strong>Enregistrer</strong> : tant que vous n'avez pas cliqué dessus, rien n'est appliqué. « Réinitialiser » abandonne vos changements.</li>
+    <li><strong>Ajouter des règles pour la table</strong> : choisissez la table pour laquelle écrire des règles.</li>
+    <li><strong>Ajouter des propriétés d'utilisateur</strong> : permet de retrouver la personne dans une table du document (par son e-mail) pour utiliser ses colonnes dans les règles, par exemple ses groupes.</li>
+    <li><strong>Voir en tant que</strong> : voir le document comme une autre personne le voit. Voir plus bas.</li>
+    <li><strong>Règles par défaut</strong> : valent pour toutes les tables, après les règles propres à une table. Ici : propriétaires et éditeurs ont tous les droits, les lecteurs lisent seulement, tous les autres n'ont rien.</li>
+    <li><strong>Règles spéciales</strong> : qui peut modifier la structure du document, qui peut voir les règles d'accès, et le cas des modèles.</li>
+  </ol>
+
+  <h2 id="anatomie">Lire une règle</h2>
+  <p>Une règle tient sur une ligne. Voici une règle écrite pour la table Projets : elle refuse la lecture des projets confidentiels à tout le monde sauf aux propriétaires.</p>
+  <figure>
+    <div class="frame"><img src="img/p-anatomie.webp" alt="Une règle de la table Projets : colonnes « Toutes », condition « rec.Statut == Confidentiel and user.Access != OWNER », droit R refusé en rouge barré, droits U, C et D non définis en pointillé. Cinq pastilles numérotées renvoient à la légende sous l'image." width="2518" height="390"></div>
+    <figcaption>Une règle de Grist, de gauche à droite.</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><strong>La table</strong> concernée : « Règles pour la table Projets ».</li>
+    <li><strong>Les colonnes</strong> concernées : « Toutes », ou une colonne précise (les règles d'une colonne passent avant celles de la table).</li>
+    <li><strong>La condition</strong> : une formule qui doit être vraie pour que la règle s'applique. Vide, la règle vaut pour tout le monde.</li>
+    <li><strong>Les droits</strong> : vert, autorisé ; barré rouge, refusé ; pointillé, non défini (la règle suivante décide).</li>
+    <li><strong>Le +</strong> : ajoute une règle sous celle-ci.</li>
+  </ol>
+  <p>Cette règle se lit : « Pour la table Projets, pour toutes les colonnes : si la ligne a le statut Confidentiel <em>et</em> que la personne n'est pas propriétaire, alors la lecture est refusée. »</p>
+
+  <h3>Les mots des conditions</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">On écrit</th><th scope="col">Ça veut dire</th><th scope="col">Exemple</th></tr></thead>
+      <tbody>
+        <tr><td><code>user.Access</code></td><td>le rôle de la personne : <code>OWNER</code>, <code>EDITOR</code> ou <code>VIEWER</code></td><td><code>user.Access != OWNER</code></td></tr>
+        <tr><td><code>user.Email</code></td><td>l'adresse e-mail de la personne</td><td><code>user.Email == "marc.dupont@example.com"</code></td></tr>
+        <tr><td><code>rec.Colonne</code> ou <code>$Colonne</code></td><td>la valeur de la colonne dans la ligne concernée</td><td><code>$Statut == "Confidentiel"</code></td></tr>
+        <tr><td><code>user.Personne.Groupes</code></td><td>une colonne de la fiche de la personne, retrouvée par une propriété d'utilisateur nommée « Personne » (e-mail de la personne cherché dans la colonne Email de la table Personnes)</td><td><code>"Stagiaires" in user.Personne.Groupes</code></td></tr>
+        <tr><td><code>and</code>, <code>or</code>, <code>not</code>, <code>in</code></td><td>« et », « ou », « non », « fait partie de »</td><td><code>$Statut == "Confidentiel" and user.Access != OWNER</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Dans quel ordre Grist lit les règles</h3>
+  <ul>
+    <li>Pour chaque droit (R, U, C, D) séparément, Grist cherche <strong>la première règle dont la condition est vraie et qui dit quelque chose</strong> de ce droit, puis s'arrête.</li>
+    <li>Il lit les règles dans l'ordre où la page les montre : celles d'une colonne, puis celles de la table, puis les règles par défaut, et dans chaque bloc <strong>de haut en bas</strong>. L'ordre compte.</li>
+  </ul>
+
+  <h2 id="ecrire">Écrire une règle</h2>
+  <p>Voici la règle précédente, écrite de zéro. Les six gestes sont ceux de l'animation :</p>
+  <ol>
+    <li>Activez les permissions avancées.</li>
+    <li>Cliquez sur « Ajouter des règles pour la table » et choisissez <strong>Projets</strong>.</li>
+    <li>Cliquez sur le <strong>+</strong> pour ajouter une règle au-dessus de « Tout le monde ».</li>
+    <li>Écrivez la condition : <code>rec.Statut == "Confidentiel" and user.Access != OWNER</code></li>
+    <li>Dans les droits, cliquez sur <strong>R</strong> pour refuser la lecture quand la condition est vraie.</li>
+    <li>Cliquez sur <strong>Enregistrer</strong> : la règle est active.</li>
+  </ol>
+  <figure class="anim" data-gif="img/p-regle-a-la-main.gif" data-size="1,4 Mo">
+    <div class="frame"><img src="img/p-regle-a-la-main-fixe.webp" alt="La règle de la table Projets une fois enregistrée : la condition « rec.Statut == Confidentiel and user.Access != OWNER » avec la lecture refusée, et le bouton « Enregistré » grisé." width="1259" height="520"></div>
+    <div class="anim-bar"><a href="img/p-regle-a-la-main.gif">Ouvrir l'animation seule (1,4 Mo)</a></div>
+    <figcaption>Animation : écrire la règle des projets confidentiels, de l'activation à l'enregistrement.</figcaption>
+  </figure>
+  <div class="warn">
+    <p><strong>N'oubliez pas <code>user.Access != OWNER</code>.</strong> Nous avons mesuré dans Grist 1.7.22 qu'un propriétaire est soumis aux règles de refus comme tout le monde : sans cette exception, la règle ci-dessus cacherait aussi les deux projets confidentiels à la propriétaire. Ajoutez-la à chaque règle de refus, sauf si c'est voulu.</p>
+  </div>
+
+  <h2 id="voir">« Voir en tant que » : vérifier avant de publier</h2>
+  <p>Sur la page des règles, le bouton <strong>Voir en tant que</strong> montre le document tel qu'une autre personne le voit. Il est réservé aux propriétaires. Le menu propose les personnes avec qui le document est partagé (« Utilisateurs partagés ») et des profils types (« Utilisateurs tests » : Owner, Editor, Viewer, et un inconnu sans accès).</p>
+  <figure class="narrow">
+    <div class="frame"><img src="img/p-voir-menu.webp" alt="Le menu « Voir en tant que » : trois utilisateurs partagés (Karim Benali, Marc Dupont, Sophie Leroy, tous éditeurs) puis cinq utilisateurs tests (Owner, Editor 1, Editor 2, Viewer et Unknown User sans accès)." width="800" height="1280"></div>
+    <figcaption>Le menu « Voir en tant que ».</figcaption>
+  </figure>
+  <p>Choisissez Marc : un bandeau jaune rappelle que vous voyez le document en tant que lui, avec un bouton pour revenir à vous-même.</p>
+  <figure>
+    <div class="frame"><img src="img/p-voir-comme.webp" alt="Le bandeau « Vous voyez ce document en tant que marc.dupont (Éditeur) » avec le bouton « Voir en tant que vous-même », puis le tableau Projets de Marc : quatre projets sur six, avec la colonne Budget." width="2518" height="520"></div>
+    <figcaption>Marc voit quatre projets sur six : les deux confidentiels sont cachés. La colonne Budget reste visible, aucune règle ne la cache.</figcaption>
+  </figure>
+
+  <h2 id="cas">Trois cas courants</h2>
+  <p>Chaque formule ci-dessous a été essayée dans un vrai Grist avec les quatre personnes du document de démonstration. Elle se pose dans « Ajouter des règles pour la table » → <em>Projets</em>, avec le droit R refusé.</p>
+  <div class="table-wrap">
+    <table class="cases">
+      <thead><tr><th scope="col">Je veux…</th><th scope="col">Colonnes</th><th scope="col">Condition</th><th scope="col">Résultat</th></tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row">Cacher la colonne Budget au groupe Stagiaires</th>
+          <td>Budget</td>
+          <td><code>user.Access != OWNER and "Stagiaires" in user.Personne.Groupes</code><br>Il faut d'abord la propriété d'utilisateur « Personne » (voir « Ajouter des propriétés d'utilisateur »).</td>
+          <td>Marc ne reçoit plus la colonne Budget ; Sophie et Claire la reçoivent.</td>
+        </tr>
+        <tr>
+          <th scope="row">Cacher les projets confidentiels</th>
+          <td>Toutes</td>
+          <td><code>$Statut == "Confidentiel" and user.Access != OWNER</code></td>
+          <td>Les éditeurs lisent quatre lignes ; Claire en lit six.</td>
+        </tr>
+        <tr>
+          <th scope="row">Que chacun ne voie que ses projets</th>
+          <td>Toutes</td>
+          <td><code>$Responsable != user.Email and user.Access != OWNER</code></td>
+          <td>Karim lit ses trois projets, Marc aucun, Claire les six. Une ligne sans responsable n'est lue que des propriétaires.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Le widget Permissions+ pose les deux premiers sans formule (<a href="widget.html">voir son tutoriel</a>). Le troisième se fait à la main.</p>
+
+  <h2 id="pieges">Les pièges à connaître</h2>
+  <ul>
+    <li><strong>Les propriétaires ne sont pas exemptés.</strong> Une règle de refus qui ne les exclut pas (<code>user.Access != OWNER</code>) leur cache aussi les données.</li>
+    <li><strong>Un formulaire publié contourne les règles.</strong> Il reçoit des lignes par son lien public même si une règle refuse l'ajout de lignes. Nous l'avons mesuré dans un vrai Grist. Dépubliez le formulaire pour que les règles s'appliquent.</li>
+    <li><strong>La structure peut contourner les règles.</strong> Une personne qui peut changer la structure du document peut ajouter une colonne de formule et lire ainsi ce que vos règles lui cachent. La case « Autoriser les Éditeurs à modifier la structure » (règles spéciales) est à cocher en connaissance de cause : Grist lui-même prévient qu'avec elle, les éditeurs peuvent contourner les règles des tables et des colonnes.</li>
+    <li><strong>Les formules lisent le numéro d'une référence, pas le texte affiché.</strong> Pour une colonne qui renvoie à une autre table, <code>rec.Structure == 2</code> compare le numéro de la fiche ; <code>rec.Structure.Nom == "RH"</code> ne cache rien.</li>
+    <li><strong>Un widget personnalisé ne reçoit que ce que la personne lit.</strong> Avec l'accès complet, il lit aussi les autres tables, mais seulement celles que la personne a le droit de lire.</li>
+    <li><strong>Seuls les propriétaires voient la page des règles.</strong> La règle spéciale « Autoriser tout le monde à voir les permissions avancées » l'ouvre aux autres.</li>
+  </ul>
+
+  <h2 id="video">Le webinaire de la DINUM</h2>
+  <p>La DINUM (direction interministérielle du numérique) a présenté les permissions avancées de Grist dans un webinaire. Il est hébergé sur sa plateforme vidéo.</p>
+  <div class="video">
+    <div class="ico" aria-hidden="true">▶</div>
+    <div>
+      <h3>Webinaire Permissions Avancées, 23 mai 2024</h3>
+      <p>Sur tube.numerique.gouv.fr, le service vidéo de la DINUM. Le lien s'ouvre dans un nouvel onglet : rien n'est chargé depuis ce site tant que vous ne cliquez pas.</p>
+      <p><a class="btn" href="https://tube.numerique.gouv.fr/w/3u3QfzMv66euFsa4zQDMhm" target="_blank" rel="noopener noreferrer">Voir la vidéo (nouvel onglet)</a></p>
+    </div>
+  </div>
+  <div class="note">
+    <p><strong>Pourquoi un lien et pas la vidéo dans la page ?</strong> Intégrer la vidéo ferait charger du code du site de la DINUM dans cette page. Nos consignes de sécurité n'autorisent aucun contenu extérieur : un lien est plus simple et ne change rien pour vous.</p>
+  </div>
+
+  <h2 id="aller-plus-loin">Pour aller plus loin</h2>
+  <p>La documentation officielle de Grist est en anglais :</p>
+  <ul>
+    <li><a href="https://support.getgrist.com/access-rules/" target="_blank" rel="noopener noreferrer">Access rules</a>, la page d'ensemble ;</li>
+    <li><a href="https://support.getgrist.com/access-rules/#user-attribute-tables" target="_blank" rel="noopener noreferrer">User attribute tables</a> : les propriétés d'utilisateur ;</li>
+    <li><a href="https://support.getgrist.com/access-rules/#row-level-access-control" target="_blank" rel="noopener noreferrer">Row-level access control</a> : cacher des lignes ;</li>
+    <li><a href="https://support.getgrist.com/access-rules/#access-rule-conditions" target="_blank" rel="noopener noreferrer">Access rule conditions</a> : tout ce qu'on peut écrire dans une condition ;</li>
+    <li><a href="https://support.getgrist.com/access-rules/#view-as-another-user" target="_blank" rel="noopener noreferrer">View as another user</a> ;</li>
+    <li><a href="https://support.getgrist.com/access-rules/#lock-down-structure" target="_blank" rel="noopener noreferrer">Allow Editors to edit structure</a> : la règle spéciale de la structure.</li>
+  </ul>
+
+  <nav class="prev-next" aria-label="Page précédente">
+    <a href="widget.html">← Utiliser le widget</a>
+    <a href="index.html">Accueil des tutoriels →</a>
+  </nav>
+</main>
+</div>
+
+<footer class="foot">
+  <div class="in">
+    <p>Permissions+ est un widget Grist de Grist Factory. Tutoriel écrit pour la version du 29 novembre 2026.</p>
+  </div>
+</footer>
+</body>
+</html>

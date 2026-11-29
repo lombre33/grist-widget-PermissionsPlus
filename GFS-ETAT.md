@@ -19,6 +19,12 @@ Widget autonome pour l'instant ; son intégration à GFS viendra plus tard.
 - S8 · en cours · relais des appels bloqués vers GFS pas encore branché
 - S9 · tenue · `SECURITY.md`
 
+## Tutoriels (`tuto/`, pages statiques, sans Grist)
+- Chaque page a sa propre politique de sécurité, plus stricte que celle du widget : `default-src 'none'`, `script-src 'self'`, `style-src 'self'`, `img-src 'self' data:`, `connect-src 'none'`, `frame-src 'none'`. Aucun script ni style en ligne, aucune bibliothèque, aucun appel sortant, aucune vidéo intégrée.
+- Liens qui sortent (navigation seulement, `rel="noopener noreferrer"`, jamais chargés par la page) : la vidéo de la DINUM `https://tube.numerique.gouv.fr/w/3u3QfzMv66euFsa4zQDMhm` et la documentation de Grist `https://support.getgrist.com/access-rules/` (ancres lues sur la page le 29/11/2026). Envoie des données de la personne : non.
+- Stockage du navigateur : `localStorage` `pp_theme` seulement (le thème, par le kit commun), rien dans `sessionStorage`.
+- Gardé par `test/tuto.test.mjs` (politique, absence de style/script en ligne, liens sortants nommés, ressources et ancres, images et tailles, page ouverte dans un vrai navigateur sans requête hors du dépôt).
+
 ## Données du document
 - Lit : `_grist_Tables`, `_grist_Tables_column`, `_grist_Views`, `_grist_Views_section`, `_grist_Views_section_field`, `_grist_Pages`, `_grist_Shares` (pour savoir si un formulaire est publié), `_grist_ACLResources`, `_grist_ACLRules`, la table des personnes, les tables de groupes, et les tables du document (lignes, pour la simulation).
 - Écrit : `_grist_ACLResources` et `_grist_ACLRules` (déclaré : c'est l'objet du widget, propriétaires seulement), la table `PermissionsPlus` (créée avec l'accord de la personne), et, à la demande de la personne, les tables de personnes et de groupes.
