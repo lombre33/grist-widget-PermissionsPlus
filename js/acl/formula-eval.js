@@ -79,7 +79,7 @@ function compileNode(node) {
     const [a, b] = args.map(compileNode);
     return input => BINARY[type](a(input), b(input));
   }
-  if (type === 'Not') { const a = compileNode(args[0]); return input => !a(input); }
+  if (type === 'Not') { const operand = compileNode(args[0]); return input => !operand(input); }
   if (type === 'List') { const parts = args.map(compileNode); return input => parts.map(p => p(input)); }
   if (type === 'Const') { const v = node[1]; return () => v; }
   if (type === 'Comment') return compileNode(args[0]);

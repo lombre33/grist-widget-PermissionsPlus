@@ -118,7 +118,7 @@ const actions = {
   },
   async validate() {
     const view = store.rulesView();
-    const c = counts(view.counts);
+    const tally = counts(view.counts);
     const choice = await Dialogs.choose({
       title: 'Appliquer ces règles ?',
       message: `${summaryText({ ...view.counts, keep: 0 }) || 'Aucun changement de règle'}.\nGrist rechargera le document. Les règles actuelles sont sauvegardées avant (table « PermissionsPlus », réservée aux propriétaires), pour pouvoir revenir en arrière.`,
@@ -126,10 +126,10 @@ const actions = {
     });
     if (!choice) return;
     store.set({ busy: true });
-    const result = await validate(store, port, { backup: choice === 'backup', label: 'Avant application', persist: v => keep('verify', v && { ...v, counts: c }) });
+    const result = await validate(store, port, { backup: choice === 'backup', label: 'Avant application', persist: v => keep('verify', v && { ...v, counts: tally }) });
     store.set({ busy: false });
     if (!result.ok) { store.set({ notice: { kind: 'warn', text: `Rien n'a été appliqué : ${result.error}` } }); return; }
-    await finishApply(result.expected, c);
+    await finishApply(result.expected, tally);
   },
   async saveModel() {
     const name = await Dialogs.prompt({ title: 'Enregistrer comme modèle', label: 'Nom du modèle', confirmLabel: 'Enregistrer' });
@@ -166,8 +166,8 @@ async function finishApply(expected, saved) {
   store.discard();
   keep('draft', null);
   await store.load();
-  const c = counts(saved || {});
-  const said = summaryText({ ...c, keep: 0 }) || 'aucun changement de règle';
+  const tally = counts(saved || {});
+  const said = summaryText({ ...tally, keep: 0 }) || 'aucun changement de règle';
   store.set({ notice: check.ok
     ? { kind: 'good', text: `Règles appliquées (${said}). Une sauvegarde est dans « Règles d'accès », onglet « Sauvegardes et modèles ».` }
     : { kind: 'warn', text: `Grist n'a pas rangé toutes les règles attendues (${check.missing.length} manquante(s)). Revenez à la sauvegarde si besoin.` } });

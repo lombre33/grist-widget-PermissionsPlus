@@ -104,6 +104,6 @@ export function renderWindow(store, sim, nav, stage, tone) {
   const { persona } = store.state;
   const people = store.people();
   return h('div', { class: `gwin tone-${tone}`, role: 'group', 'aria-label': 'Aperçu du document' },
-    h('div', { class: 'gtag', title: persona.kind === 'owner' ? 'Voit tout et garde tous les droits' : `Aperçu en direct : ${personaLabel(persona, people)}` }, viewTitle(persona, people)),
+    h('div', { class: 'gtag', role: 'region', 'aria-label': 'Qui est observé', title: persona.kind === 'owner' ? 'Voit tout et garde tous les droits' : `Aperçu en direct : ${personaLabel(persona, people)}` }, viewTitle(persona, people)),
     h('div', { class: 'gbody' }, nav, stage));
 }

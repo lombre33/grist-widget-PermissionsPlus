@@ -39,10 +39,10 @@ export function tokenize(src) {
   let comment = null;
   let i = 0;
   while (i < src.length) {
-    const c = src[i];
-    if (/\s/.test(c)) { i++; continue; }
-    if (c === '#') { comment = src.slice(i + 1).trim(); break; }
-    if (c === '"' || c === "'") {
+    const char = src[i];
+    if (/\s/.test(char)) { i++; continue; }
+    if (char === '#') { comment = src.slice(i + 1).trim(); break; }
+    if (char === '"' || char === "'") {
       const { value, end } = readString(src, i);
       tokens.push({ t: 'str', v: value, pos: i });
       i = end;
@@ -58,7 +58,7 @@ export function tokenize(src) {
       continue;
     }
     const op = /^(==|!=|<=|>=|[<>()[\],.$+\-*/%])/.exec(src.slice(i));
-    if (!op) throw new FormulaError(`Caractère inattendu « ${c} »`, i);
+    if (!op) throw new FormulaError(`Caractère inattendu « ${char} »`, i);
     tokens.push({ t: 'op', v: op[0], pos: i });
     i += op[0].length;
   }

@@ -83,8 +83,8 @@ export function createRpc({ send, backend }) {
   async function call(msg) {
     const { reqId, iface, meth } = msg;
     try {
-      const data = await dispatch(String(iface).split('@')[0], meth, Array.isArray(msg.args) ? msg.args : []);
-      send({ mtype: MSG.ok, reqId, data: data === undefined ? null : data });
+      const reply = await dispatch(String(iface).split('@')[0], meth, Array.isArray(msg.args) ? msg.args : []);
+      send({ mtype: MSG.ok, reqId, data: reply === undefined ? null : reply });
     } catch (e) {
       send({ mtype: MSG.err, reqId, mesg: String((e && e.message) || e), code: e && e.code ? e.code : undefined });
     }

@@ -20,14 +20,14 @@ export function buildSchema(meta) {
     byRef.set(t.id, info);
   }
   const colRef = new Map(meta.columns.map(c => [c.id, c]));
-  for (const c of [...meta.columns].sort((a, b) => (a.parentPos || 0) - (b.parentPos || 0))) {
-    const table = byRef.get(c.parentId);
-    if (!table || HIDDEN_COLUMN.test(c.colId)) continue;
+  for (const column of [...meta.columns].sort((a, b) => (a.parentPos || 0) - (b.parentPos || 0))) {
+    const table = byRef.get(column.parentId);
+    if (!table || HIDDEN_COLUMN.test(column.colId)) continue;
     table.columns.push({
-      id: c.id, colId: c.colId, label: c.label || c.colId, type: c.type || 'Text', isFormula: Boolean(c.isFormula && c.formula),
-      choices: choicesOf(c.widgetOptions), widgetOptions: c.widgetOptions || '',
-      display: c.displayCol && colRef.get(c.displayCol) ? colRef.get(c.displayCol).colId : null, // la colonne cachée qui porte la valeur affichée d'une référence
-      visible: c.visibleCol && colRef.get(c.visibleCol) ? colRef.get(c.visibleCol).colId : null, // la colonne de la table visée que la référence montre
+      id: column.id, colId: column.colId, label: column.label || column.colId, type: column.type || 'Text', isFormula: Boolean(column.isFormula && column.formula),
+      choices: choicesOf(column.widgetOptions), widgetOptions: column.widgetOptions || '',
+      display: column.displayCol && colRef.get(column.displayCol) ? colRef.get(column.displayCol).colId : null, // la colonne cachée qui porte la valeur affichée d'une référence
+      visible: column.visibleCol && colRef.get(column.visibleCol) ? colRef.get(column.visibleCol).colId : null, // la colonne de la table visée que la référence montre
     });
   }
   const viewById = new Map(meta.views.map(v => [v.id, v]));
@@ -36,12 +36,12 @@ export function buildSchema(meta) {
   const colById = new Map(meta.columns.map(c => [c.id, c]));
   const fieldsOf = new Map();
   const fieldDefsOf = new Map(); // les champs d'une vue avec leur numéro (la mise en page d'un formulaire les cite par numéro) et leurs options
-  for (const f of [...(meta.fields || [])].sort((a, b) => (a.parentPos || 0) - (b.parentPos || 0))) {
-    const col = colById.get(f.colRef);
+  for (const field of [...(meta.fields || [])].sort((a, b) => (a.parentPos || 0) - (b.parentPos || 0))) {
+    const col = colById.get(field.colRef);
     if (!col || HIDDEN_COLUMN.test(col.colId)) continue;
-    if (!fieldsOf.has(f.parentId)) { fieldsOf.set(f.parentId, []); fieldDefsOf.set(f.parentId, []); }
-    fieldsOf.get(f.parentId).push(col.colId);
-    fieldDefsOf.get(f.parentId).push({ id: f.id, colId: col.colId, options: parse(f.widgetOptions, {}) });
+    if (!fieldsOf.has(field.parentId)) { fieldsOf.set(field.parentId, []); fieldDefsOf.set(field.parentId, []); }
+    fieldsOf.get(field.parentId).push(col.colId);
+    fieldDefsOf.get(field.parentId).push({ id: field.id, colId: col.colId, options: parse(field.widgetOptions, {}) });
   }
   const shares = new Map((meta.shares || []).map(x => [x.id, parse(x.options, {})]));
   const widgets = sections.map(s => {

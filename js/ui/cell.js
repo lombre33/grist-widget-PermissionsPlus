@@ -4,12 +4,12 @@ import { decodeCell } from '../acl/formula-eval.js';
 
 const two = n => String(n).padStart(2, '0');
 const isoDate = secs => {
-  const d = new Date(secs * 1000);
-  return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}`;
+  const date = new Date(secs * 1000);
+  return `${date.getUTCFullYear()}-${two(date.getUTCMonth() + 1)}-${two(date.getUTCDate())}`;
 };
 const isoDateTime = secs => {
-  const d = new Date(secs * 1000);
-  return `${isoDate(secs)} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
+  const date = new Date(secs * 1000);
+  return `${isoDate(secs)} ${two(date.getUTCHours())}:${two(date.getUTCMinutes())}`;
 };
 
 // L'alignement d'une colonne : les nombres à droite, les cases au centre.

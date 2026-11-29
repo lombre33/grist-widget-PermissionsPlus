@@ -48,25 +48,25 @@ const EMAIL = /^\(?user\.Access != OWNER and user\.Email\.lower\(\) == ("(?:[^"\
 // Sépare la formule d'une règle en « qui » (un public reconnu) et « condition » (le reste, sur la ligne).
 // Rend { audience, label, cond, who } : `who` est la formule du public seul ('' si la formule n'est pas reconnue).
 export function splitWho(formula, people) {
-  const f = String(formula || '').trim();
-  if (!f) return { audience: null, label: 'Tout le monde', cond: '', who: '' };
-  if (f === OWNER_FORMULA) return { audience: { kind: 'owner' }, label: 'Owners', cond: '', who: f };
+  const formulaText = String(formula || '').trim();
+  if (!formulaText) return { audience: null, label: 'Tout le monde', cond: '', who: '' };
+  if (formulaText === OWNER_FORMULA) return { audience: { kind: 'owner' }, label: 'Owners', cond: '', who: formulaText };
   for (const audience of candidates(people)) {
     const who = audienceFormula(audience, people);
-    const rest = who ? tail(f, who) : null;
+    const rest = who ? tail(formulaText, who) : null;
     if (rest !== null) return { audience, label: whoLabel(audience, people), cond: rest, who };
   }
-  const m = EMAIL.exec(f);
+  const m = EMAIL.exec(formulaText);
   if (m) {
-    const after = f.slice(m[0].length);
-    const wrapped = f.startsWith('(');
+    const after = formulaText.slice(m[0].length);
+    const wrapped = formulaText.startsWith('(');
     const cond = !wrapped && after === '' ? '' : wrapped && after === ')' ? '' : wrapped && after.startsWith(') and (') && after.endsWith(')') ? after.slice(7, -1) : null;
     if (cond !== null) {
       const audience = { kind: 'email', value: JSON.parse(m[1]) };
       return { audience, label: whoLabel(audience, people), cond, who: audienceFormula(audience, people) };
     }
   }
-  return { audience: null, label: 'Selon la formule', cond: f, who: '' };
+  return { audience: null, label: 'Selon la formule', cond: formulaText, who: '' };
 }
 
 const permsOf = text => { try { return parsePermissions(text); } catch (e) { return emptySet(); } };

@@ -93,7 +93,7 @@ function ruleActions(currentRules, resources, userAttributes) {
   if (adds.length) {
     const cols = ['resource', 'rulePos', 'aclFormula', 'permissionsText', 'memo', 'userAttributes'];
     const values = {};
-    for (const c of cols) values[c] = adds.map(a => (a[c] === undefined ? (c === 'resource' || c === 'rulePos' ? 0 : '') : a[c]));
+    for (const col of cols) values[col] = adds.map(add => (add[col] === undefined ? (col === 'resource' || col === 'rulePos' ? 0 : '') : add[col]));
     actions.push(['BulkAddRecord', RULES, adds.map(() => null), values]);
   }
   return actions;

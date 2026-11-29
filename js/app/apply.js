@@ -113,11 +113,11 @@ export async function saveItem(store, port, { type, name, content }) {
 export function usableChoices(state, choices) {
   const keep = [];
   const skipped = [];
-  for (const c of choices) {
-    const table = state.schema.tables.get(c.tableId);
+  for (const choice of choices) {
+    const table = state.schema.tables.get(choice.tableId);
     const okTable = Boolean(table);
-    const okCol = c.scope !== 'column' || (okTable && table.columns.some(col => col.colId === c.colId));
-    (okTable && okCol ? keep : skipped).push(c);
+    const okCol = choice.scope !== 'column' || (okTable && table.columns.some(col => col.colId === choice.colId));
+    (okTable && okCol ? keep : skipped).push(choice);
   }
   return { keep, skipped };
 }
