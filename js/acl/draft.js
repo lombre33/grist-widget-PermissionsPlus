@@ -9,6 +9,7 @@
 // droits (`edits` : identifiant -> nouveau texte de droits, comme « -U » ou « +R-CUD »).
 import { pyLiteral } from './formula-parse.js';
 import { MEMO_PREFIX, cloneModel, columnResource, ensureResource, treeOf } from './model.js';
+import { lockRule, structureState } from './structure.js';
 
 // Les droits retirés par chaque effet, selon ce qu'il vise. Une colonne n'a que la lecture et la modification : ajouter et
 // supprimer concernent des lignes, donc la table ou des lignes choisies par une condition.
@@ -20,7 +21,8 @@ export const PERMS = {
   nodelete: { table: '-D', rows: '-D' },
 };
 
-export const emptyDraft = () => ({ choices: [], removed: [], edits: {}, link: null, restore: null });
+// `structure` : 'lock' pour réserver la structure aux propriétaires (voir structure.js) ; null sinon.
+export const emptyDraft = () => ({ choices: [], removed: [], edits: {}, link: null, restore: null, structure: null });
 
 // Formule « qui » d'un public. `people` : la table des personnes (voir people.js), ou null.
 export function audienceFormula(audience, people) {
@@ -101,6 +103,7 @@ export function applyDraft(model, draft, { people, memoOf, extraRules = [] }) {
       add(res, { id: null, tree: treeOf(extra.aclFormula), origin: 'draft', ...extra });
     }
   }
+  if (draft.structure === 'lock' && !structureState(out).standard) add(ensureResource(out, '*', '*'), lockRule());
   for (const [res, rules] of additions) res.rules = [...rules, ...res.rules];
   return out;
 }

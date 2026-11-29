@@ -158,6 +158,17 @@
         "test/securite.test.mjs",
         "test/condition.test.mjs"
       ]
+    },
+    "structure": {
+      "titre": "Structure du document : lire qui peut la changer (droit S), dire ce que ça change pour les gens, la réserver aux propriétaires ou la rouvrir",
+      "code": [
+        "js/acl/structure.js",
+        "js/ui/structure-panel.js"
+      ],
+      "essais": [
+        "test/structure.test.mjs",
+        "test/reel/structure.test.mjs"
+      ]
     }
   }
 }

@@ -5,6 +5,7 @@ import { Ruler, viewOfTable } from '../acl/ruler.js';
 import { RowView } from '../acl/formula-eval.js';
 import { MEMO_PREFIX, missingEntities, readModel } from '../acl/model.js';
 import { applyDraft, emptyDraft, newChoiceId } from '../acl/draft.js';
+import { structureState } from '../acl/structure.js';
 import { diffActions, summarize } from '../acl/diff.js';
 import { buildSchema, findPeopleLink, groupColumnCandidates, groupsOf } from '../grist/schema.js';
 import { buildUser } from '../acl/people.js';
@@ -23,7 +24,7 @@ export function createStore(port) {
     rows: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), cell: null,
     problems: [], notice: null, busy: false, lastAudience: null,
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
-    pin: null, usersOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', usersSource: null, usersError: '', loading: false,
+    pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', usersSource: null, usersError: '', loading: false,
   };
   const history = { undo: [], redo: [] };
   const listeners = new Set();
@@ -134,7 +135,7 @@ export function createStore(port) {
       const rows = rowsOf(table.tableId).map(r => ({ id: r.id, view: new RowView(r) }));
       tables.set(table.tableId, viewOfTable(ruler, table.tableId, cols, rows, user));
     }
-    return { next, ruler, user, tables, errors: ruler.errors, applied: appliedByTable({ next, user, people: people(), choices: state.draft.choices }) };
+    return { next, ruler, user, tables, structure: ruler.schemaAccess({ user }), errors: ruler.errors, applied: appliedByTable({ next, user, people: people(), choices: state.draft.choices }) };
   }
 
   const pending = () => {
@@ -227,7 +228,22 @@ export function createStore(port) {
     redo() { return step(history.redo, history.undo); },
     canUndo: () => history.undo.length > 0,
     canRedo: () => history.redo.length > 0,
-    isDirty() { return Boolean(state.draft.choices.length || state.draft.removed.length || Object.keys(state.draft.edits).length || state.draft.link || state.draft.restore); },
+    // La structure : l'état dans le document, et dans le document avec le brouillon.
+    structure: () => ({ saved: structureState(state.model), next: structureState(effectiveModel()) }),
+    // Réserver la structure aux propriétaires (true) ou la rouvrir aux éditeurs (false) : le brouillon pose la règle standard, ou retire celle du document.
+    setStructureLock(lock) {
+      const saved = structureState(state.model);
+      record();
+      if (lock) {
+        if (saved.standard) state.draft.removed = state.draft.removed.filter(id => id !== saved.standard.id);
+        else state.draft.structure = 'lock';
+      } else {
+        state.draft.structure = null;
+        if (saved.standard && saved.standard.id && !state.draft.removed.includes(saved.standard.id)) state.draft.removed.push(saved.standard.id);
+      }
+      emit();
+    },
+    isDirty() { return Boolean(state.draft.structure || state.draft.choices.length || state.draft.removed.length || Object.keys(state.draft.edits).length || state.draft.link || state.draft.restore); },
     applied, rulesView, wantRows,
     MEMO_PREFIX,
   };

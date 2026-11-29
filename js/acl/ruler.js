@@ -84,6 +84,9 @@ export class Ruler {
     return set ? this._process(set, input, () => this._docDefault(input)) : this._docDefault(input);
   }
 
+  // Le droit de changer la structure (colonnes, tables, formules, pages) : 'allow', 'deny' ou 'mixed'. Il ne vient que des règles du document entier.
+  schemaAccess(input) { return this._docDefault(input).schemaEdit; }
+
   // Droits sur une colonne : { read, update, … } valant 'allow', 'deny' ou 'mixed' (sans ligne : dépend des lignes).
   columnAccess(tableId, colId, input) {
     const set = this.columnMap.get(`${tableId}:${colId}`);

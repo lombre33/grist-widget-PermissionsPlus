@@ -14,6 +14,7 @@ import { renderBottomBar } from './ui/bottombar.js';
 import { createFloat } from './ui/float.js';
 import { renderNav } from './ui/nav.js';
 import { renderRulesPanel, summaryText } from './ui/rules-panel.js';
+import { renderStructurePanel } from './ui/structure-panel.js';
 import { renderStage, renderWindow, stageView } from './ui/stage.js';
 import { renderGuide, renderTopbar } from './ui/topbar.js';
 import { renderUsersPanel } from './ui/users-panel.js';
@@ -60,6 +61,10 @@ function render() {
   if (sim.errors.length) notes.push(h('div', { class: 'banner warn' }, `Une règle ne se lit pas comme prévu : ${sim.errors[0].message}`));
   if (!store.people()) notes.push(h('div', { class: 'banner' }, 'Astuce : reliez une table de personnes pour donner des droits par groupe ou simuler une personne précise. ',
     h('button', { type: 'button', class: 'btn link', on: { click: () => store.set({ usersOpen: true }) } }, 'Ouvrir « Types d\'utilisateurs »')));
+  // Une personne qui peut changer la structure peut écrire une formule, qui lit tout : ce qu'on lui cache n'est alors plus caché.
+  const limited = [...sim.tables.values()].some(v => v.hidden || v.hiddenColumns.length || v.removedRows.length);
+  if (sim.structure === 'allow' && limited && state.persona.kind !== 'owner') notes.push(h('div', { class: 'banner warn', id: 'pp-structure-banner' }, 'Cette personne peut changer la structure : une colonne de formule lui montrerait ce que les règles lui cachent ici. ',
+    h('button', { type: 'button', class: 'btn link', on: { click: () => store.set({ structureOpen: true }) } }, 'Voir la structure')));
   const stage = renderStage(store, sim);
   stage.prepend(...notes);
   const scrolls = remember();
@@ -67,6 +72,7 @@ function render() {
     renderTopbar(store),
     state.usersOpen ? renderUsersPanel(store, actions) : null,
     renderGuide(store, actions),
+    state.structureOpen ? renderStructurePanel(store) : null,
     renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona)),
     state.rulesOpen ? renderRulesPanel(store, actions, check) : null,
     renderBottomBar(store, actions, check, view.counts)));
@@ -75,7 +81,7 @@ function render() {
   // Les lignes ne se chargent que si « Données » est coché, et seulement pour les tables que le centre montre.
   if (state.detail === 'data') { const view = stageView(store, sim); store.wantRows([...view.tables, ...(view.also || [])]).catch(fail); }
   if (resumed) {
-    keep('draft', { choices: state.draft.choices, removed: state.draft.removed, edits: state.draft.edits, link: state.draft.link });
+    keep('draft', { choices: state.draft.choices, removed: state.draft.removed, edits: state.draft.edits, link: state.draft.link, structure: state.draft.structure });
     // « Données » n'est jamais retenue : à chaque ouverture, on repart sans charger les lignes (un gros document ralentirait).
     keep('view', { persona: state.persona, detail: state.detail === 'data' ? 'columns' : state.detail, selected: state.selected, types: state.types, groupRole: state.groupRole });
   }
@@ -157,9 +163,9 @@ async function finishApply(expected, saved) {
 async function resume() {
   const saved = recall('draft');
   const view = recall('view');
-  if (saved && (saved.choices || []).length + (saved.removed || []).length + Object.keys(saved.edits || {}).length + (saved.link ? 1 : 0) > 0) {
+  if (saved && (saved.choices || []).length + (saved.removed || []).length + Object.keys(saved.edits || {}).length + (saved.link ? 1 : 0) + (saved.structure ? 1 : 0) > 0) {
     const { keep: usable, skipped } = usableChoices(store.state, saved.choices || []);
-    Object.assign(store.state.draft, { choices: usable, removed: saved.removed || [], edits: saved.edits || {}, link: saved.link || null });
+    Object.assign(store.state.draft, { choices: usable, removed: saved.removed || [], edits: saved.edits || {}, link: saved.link || null, structure: saved.structure === 'lock' ? 'lock' : null });
     await store.setLink(store.state.draft.link);
     store.state.notice = { kind: skipped.length ? 'warn' : 'good', text: `Brouillon retrouvé (gardé dans cet onglet) : ${usable.length} choix${skipped.length ? `, ${skipped.length} écarté(s) car leur table ou colonne n'existe plus` : ''}.` };
   }

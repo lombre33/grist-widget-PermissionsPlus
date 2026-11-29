@@ -67,6 +67,18 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     assert.equal(await $('#pp-cols').isChecked(), true, '« Colonnes » est cochée au départ');
     assert.ok(await $('section[data-table="Projets"] th[data-col="Nom"]').count() > 0, 'les en-têtes de colonnes sont dessinés au départ');
     assert.equal(await $('#pp-data').isChecked(), false, '« Données » est décochée au départ (charger les lignes peut ralentir)');
+    // La structure : l'état est lu dans le document (aucune règle : ouverte aux éditeurs), le volet dit les conséquences, le choix est un brouillon qu'on annule.
+    assert.match(await $('#pp-structure').innerText(), /ouverte aux éditeurs/);
+    await $('#pp-structure').click();
+    await $('#pp-structure-panel').waitFor();
+    assert.match(await $('#pp-structure-panel').innerText(), /Les éditeurs peuvent changer la structure/);
+    await $('#pp-structure-toggle').click();
+    await $('#pp-structure', { hasText: 'réservée aux propriétaires' }).waitFor();
+    assert.match(await $('#pp-structure').innerText(), /au brouillon/);
+    await $('#pp-structure-toggle').click();
+    await eventually(async () => ((await $('#pp-structure').innerText()).includes('au brouillon') ? 1 : 0), 0, 'le deuxième clic annule le choix');
+    await $('#pp-structure').click();
+    await $('#pp-structure-panel').waitFor({ state: 'detached' });
     assert.equal(await $('button.pc[aria-checked="true"]').getAttribute('data-persona'), 'role:editors', 'on regarde d\'abord comme un Editor');
 
     // 1. Relier la table des personnes (panneau « Types d'utilisateurs »).

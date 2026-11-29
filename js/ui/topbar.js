@@ -4,6 +4,7 @@ import { h } from '../../kit/js/dom.js';
 import { personaChips, samePersona, toneOf } from '../app/persona.js';
 import { levelLabel } from './stage.js';
 import { icon } from './icons.js';
+import { structureButton } from './structure-panel.js';
 
 const HINT = {
   tables: 'un nom de table, à gauche ou au centre',
@@ -50,6 +51,7 @@ export function renderGuide(store, actions) {
     step(1, true, false, ['Qui : ', h('em', {}, mine ? mine.name : '…')]),
     step(2, state.detail !== 'tables', state.detail === 'tables', ['Détail : ', h('em', {}, levelLabel(state.detail))]),
     step(3, dirty, !dirty, ['Réglez : survolez ou touchez ', h('em', {}, HINT[state.detail])]),
+    structureButton(store),
     h('span', { class: 'gsp' }),
     h('button', { type: 'button', class: 'lk', id: 'pp-discard', disabled: !dirty, on: { click: () => actions.discard() } }, 'Annuler mes changements'));
 }
