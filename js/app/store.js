@@ -24,7 +24,7 @@ export function createStore(port) {
     rows: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), cell: null,
     problems: [], notice: null, busy: false, lastAudience: null,
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
-    pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersError: '', loading: false,
+    pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
   };
   const history = { undo: [], redo: [] };
   const listeners = new Set();
@@ -80,7 +80,8 @@ export function createStore(port) {
     return true;
   }
   const rowsOf = tableId => state.rows.get(tableId) || [];
-  const link = () => (state.draft.link || state.link);
+  // Le lien vers la table des personnes : celui du brouillon, sinon celui du document (sauf si le brouillon le retire).
+  const link = () => state.draft.link || (state.link && !state.draft.removed.includes(state.link.ruleId) ? state.link : null);
 
   // Les personnes et leurs groupes, tels que les audiences et la simulation les lisent.
   function people() {
@@ -246,7 +247,7 @@ export function createStore(port) {
       emit();
     },
     restoreItem(item) { api.restoreItems([item]); },
-    async setLink(l) { if (state.draft.link !== l) record(); state.draft.link = l; await loadLinked(); emit(); },
+    async setLink(l) { if (state.draft.link !== l) record(); state.draft.link = l; state.usersChange = false; await loadLinked(); emit(); },
     discard() { if (api.isDirty()) record(); state.draft = emptyDraft(); emit(); },
     undo() { return step(history.undo, history.redo); },
     redo() { return step(history.redo, history.undo); },

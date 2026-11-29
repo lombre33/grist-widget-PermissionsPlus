@@ -89,6 +89,9 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     assert.equal(await $('button.pc[data-persona="outsider"]').count(), 0, 'sans table de personnes : pas de « absents de la table »');
     // 1. Relier la table des personnes (panneau « Types d'utilisateurs »).
     await $('#pp-users').click();
+    // Le partage public est une simple indication : le panneau le dit en toutes lettres (il ne règle rien dans Grist).
+    assert.match(await $('#pp-public-warn').innerText(), /ne règle rien dans Grist et ne change pas votre document/);
+    assert.match(await $('#pp-public').getAttribute('title'), /ne règle rien dans Grist/);
     await $('#pp-existing-table').selectOption('Personnes');
     await $('#pp-existing-col').selectOption('Email');
     await $('button', { hasText: 'Relier cette table' }).click();
@@ -96,6 +99,21 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('button.pc[data-persona="outsider"]').waitFor();
     assert.match(await $('.who .cap', { hasText: 'Connectés' }).first().innerText(), /Connectés/, 'avec la table reliée : les connectés absents, puis présents dans la table');
     assert.ok(await $('.who .cap', { hasText: 'présents dans la table' }).count() > 0);
+    // Se tromper de table : on la change (c'est au brouillon, rien n'est écrit avant la validation), on annule, ou on ne relie pas.
+    assert.match(await $('#pp-link-note').innerText(), /sera posé à la validation du brouillon/);
+    await $('#pp-change-table').click();
+    assert.equal(await $('#pp-existing-table').inputValue(), 'Personnes', 'la table reliée est présélectionnée');
+    await $('#pp-change-cancel').click();
+    await $('#pp-change-table').click();
+    await $('#pp-existing-table').selectOption('Table1');
+    await $('#pp-change-apply').click();
+    await $('.ucols p b', { hasText: 'Table1' }).first().waitFor();
+    assert.equal(await $('button.pc[data-persona="group:Stagiaires"]').count(), 0, 'Table1 n\'a pas ces groupes : la barre suit la nouvelle table');
+    await $('#pp-unlink').click();
+    await $('#pp-existing-table').selectOption('Personnes');
+    await $('#pp-existing-col').selectOption('Email');
+    await $('button', { hasText: 'Relier cette table' }).click();
+    await $('button.pc[data-persona="group:Stagiaires"]').waitFor();
     await $('#pp-users').click();
 
     // 2. Choisir le type d'utilisateur (le groupe Stagiaires), avec les colonnes puis les données.

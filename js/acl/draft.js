@@ -72,10 +72,18 @@ export const choicePermissions = choice => (PERMS[choice.effect] || {})[choice.s
 // `memoOf(choice)` : le texte lisible du choix (mémo de la règle, que Grist montre lors d'un refus).
 export function applyDraft(model, draft, { people, memoOf, extraRules = [] }) {
   const out = cloneModel(model);
-  if (draft.link && !out.userAttributes.some(u => u.name === draft.link.attrName)) {
-    out.userAttributes.push({ id: null, name: draft.link.attrName, tableId: draft.link.tableId, lookupColId: draft.link.lookupColId, charId: draft.link.charId });
-  }
   const removed = new Set(draft.removed || []);
+  // « Propriétés de l'utilisateur » : une propriété retirée disparaît ; le lien du brouillon s'ajoute, ou prend la place (même nom, même rang) de celui du document
+  // quand on change de table des personnes.
+  out.userAttributes = out.userAttributes.filter(u => !(u.id && removed.has(u.id)));
+  if (draft.link) {
+    const spec = { name: draft.link.attrName, tableId: draft.link.tableId, lookupColId: draft.link.lookupColId, charId: draft.link.charId };
+    const at = out.userAttributes.findIndex(u => u.name === spec.name);
+    if (at < 0) out.userAttributes.push({ id: null, ...spec });
+    else if (out.userAttributes[at].tableId !== spec.tableId || out.userAttributes[at].lookupColId !== spec.lookupColId || out.userAttributes[at].broken) {
+      out.userAttributes[at] = { id: out.userAttributes[at].id, rulePos: out.userAttributes[at].rulePos, ...spec };
+    }
+  }
   const edits = draft.edits || {};
   for (const res of out.resources) {
     res.rules = res.rules.filter(r => !(r.id && removed.has(r.id)))

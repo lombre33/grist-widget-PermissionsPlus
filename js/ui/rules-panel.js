@@ -106,15 +106,22 @@ function ruleLine(store, row, mine) {
 // « Propriétés de l'utilisateur » : la ligne qui relie la personne connectée à la table des personnes.
 function attributesBlock(store) {
   const { state } = store;
-  const list = state.model.userAttributes.map(u => ({ ...u, status: state.draft.removed.includes(u.id) ? 'del' : 'keep' }));
-  if (state.draft.link && !list.some(u => u.name === state.draft.link.attrName)) list.push({ ...state.draft.link, name: state.draft.link.attrName, status: 'new' });
+  const link = state.draft.link;
+  // Une propriété du document dont le brouillon change la table des personnes : « Modifié », avec l'ancienne table en dessous.
+  const list = state.model.userAttributes.map(u => {
+    const del = state.draft.removed.includes(u.id);
+    const changed = !del && link && link.attrName === u.name && (link.tableId !== u.tableId || link.lookupColId !== u.lookupColId);
+    return changed ? { ...u, tableId: link.tableId, lookupColId: link.lookupColId, status: 'mod', was: `${u.tableId} · ${u.lookupColId}` } : { ...u, status: del ? 'del' : 'keep' };
+  });
+  if (link && !list.some(u => u.name === link.attrName)) list.push({ ...link, name: link.attrName, status: 'new' });
   if (!list.length) return null;
   return h('div', { class: 'rsec' }, h('h4', {}, 'Propriétés de l\'utilisateur'),
     h('div', { class: 'rblock attrs' },
       h('div', { class: 'rh attrs-h', role: 'row' }, ['Nom', 'Propriété d\'appariement', 'Table d\'appariement', 'Colonne cible', 'Statut'].map(t => h('span', {}, t))),
       ...list.map(u => h('div', { class: `rr st-${u.status} attr`, role: 'row', dataset: { status: u.status } },
-        h('b', {}, u.name), h('code', {}, highlight(`user.${u.charId || 'Email'}`)), h('span', {}, u.tableId), h('span', {}, u.lookupColId),
-        h('div', { class: 'state' }, pill(u.status), u.id && u.status === 'keep' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.removeExisting(u.id) } }, 'Retirer') : u.id ? h('button', { type: 'button', class: 'lk', on: { click: () => store.keepExisting(u.id) } }, 'Garder') : null)))),
+        h('b', {}, u.name), h('code', {}, highlight(`user.${u.charId || 'Email'}`)), h('span', {}, u.tableId, u.was ? h('small', { class: 'was-attr' }, ` (avant : ${u.was})`) : null), h('span', {}, u.lookupColId),
+        h('div', { class: 'state' }, pill(u.status), u.status === 'mod' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.setLink(null) } }, 'Annuler')
+          : u.id && u.status === 'keep' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.removeExisting(u.id) } }, 'Retirer') : u.id ? h('button', { type: 'button', class: 'lk', on: { click: () => store.keepExisting(u.id) } }, 'Garder') : null)))),
     h('p', { class: 'why solo' }, icon('note', { size: 13 }), 'Sert à reconnaître les personnes de la table des personnes : les groupes en dépendent.'));
 }
 

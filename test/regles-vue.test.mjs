@@ -186,3 +186,45 @@ test('le store : le partage public dit par la personne décide des visiteurs san
   store.setPublicAccess('nimporte quoi');
   assert.equal(store.state.publicAccess, 'none', 'une valeur inconnue vaut privé');
 });
+
+// La table des personnes : on peut s'être trompé de table. Pour un lien déjà écrit dans les règles du document, changer de table change cette ligne des règles
+// (même nom, même rang), seulement à la validation du brouillon ; on peut aussi retirer le lien.
+const linkRules = [...rules, { id: 20, resource: 1, rulePos: 0, aclFormula: '', permissionsText: '', userAttributes: JSON.stringify({ name: 'Personne', tableId: 'Table1', lookupColId: 'email', charId: 'Email' }) }];
+test('changer de table des personnes remplace le lien du document à sa place, le retirer le supprime', () => {
+  const model = () => readModel(resources, linkRules);
+  const done = draft => applyDraft(model(), { ...emptyDraft(), ...draft }, { people, memoOf: () => 'x' });
+  const elsewhere = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
+  const changed = done({ link: elsewhere });
+  assert.equal(changed.userAttributes.length, 1, 'une seule propriété : l\'ancienne est remplacée, pas doublée');
+  assert.deepEqual((({ id, name, tableId, lookupColId }) => ({ id, name, tableId, lookupColId }))(changed.userAttributes[0]), { id: 20, name: 'Personne', tableId: 'Personnes', lookupColId: 'Email' });
+  const actions = diffActions({ resources, rules: linkRules }, changed);
+  const update = actions.find(a => a[0] === 'UpdateRecord' && a[2] === 20);
+  assert.ok(update, 'la ligne du document est mise à jour, pas supprimée puis recréée');
+  assert.equal(JSON.parse(update[3].userAttributes).tableId, 'Personnes');
+  assert.deepEqual(diffActions({ resources, rules: linkRules }, done({ link: { ...elsewhere, tableId: 'Table1', lookupColId: 'email' } })), diffActions({ resources, rules: linkRules }, done({})), 'la même table que le document : rien de plus que sans brouillon');
+  const removed = done({ removed: [20] });
+  assert.equal(removed.userAttributes.length, 0, 'un lien retiré par le brouillon disparaît du modèle');
+  assert.ok(diffActions({ resources, rules: linkRules }, removed).some(a => a[0] === 'BulkRemoveRecord' && a[2].includes(20)));
+});
+
+test('le store : le lien du document, changé puis annulé, ou retiré', async () => {
+  const port = fakePort();
+  const real = port.fetchRows;
+  const withLink = { ...port, async fetchRows(t) { return t === '_grist_ACLRules' ? linkRules : t === '_grist_Tables' ? [{ id: 1, tableId: 'Projets' }, { id: 2, tableId: 'Table1' }, { id: 3, tableId: 'Personnes' }] : t === '_grist_Tables_column'
+    ? [...await real(t), { id: 3, parentId: 2, colId: 'email', type: 'Text', parentPos: 1 }, { id: 4, parentId: 3, colId: 'Email', type: 'Text', parentPos: 1 }] : t === 'Table1' || t === 'Personnes' ? [] : real(t); } };
+  const store = createStore(withLink);
+  await store.load();
+  assert.equal(store.people().tableId, 'Table1', 'le lien du document est lu');
+  await store.setLink({ attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' });
+  assert.equal(store.people().tableId, 'Personnes', 'on regarde avec la nouvelle table dès le brouillon');
+  assert.equal(store.isDirty(), true);
+  assert.equal(store.pending().actions.some(a => a[0] === 'UpdateRecord' && a[2] === 20), true, 'à la validation : la ligne du document est mise à jour');
+  assert.equal(store.rulesView().counts.mod >= 0, true);
+  await store.setLink(null);
+  assert.equal(store.people().tableId, 'Table1', 'revenir à la table du document');
+  assert.equal(store.isDirty(), false);
+  store.removeExisting(20);
+  assert.equal(store.people(), null, 'le lien retiré par le brouillon : plus de table des personnes');
+  store.keepExisting(20);
+  assert.equal(store.people().tableId, 'Table1');
+});

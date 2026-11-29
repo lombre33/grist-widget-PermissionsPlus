@@ -8,6 +8,12 @@ import { OTHER_CHIPS, PUBLIC_ACCESS, ROLE_CHIPS, personaChips, samePersona } fro
 import { openWindow } from './window.js';
 
 const SUGGESTIONS = ['Équipe', 'Direction', 'Invités'];
+// Les trois réponses à « Votre document est-il public ? » : ce que dit Permissions+, jamais un réglage de Grist.
+const SHARING = {
+  none: { title: 'Il est privé', note: 'Seules les personnes invitées l\'ouvrent : pas de « Visiteurs » dans la barre.' },
+  viewers: { title: 'Il est public, en lecture', note: 'Toute personne qui a le lien le lit sans compte : Permissions+ ajoute « Visiteurs » dans la barre, en lecture seule.' },
+  editors: { title: 'Il est public, en modification', note: 'Toute personne qui a le lien le modifie sans compte : Permissions+ ajoute « Visiteurs » dans la barre, avec les droits d\'un éditeur.' },
+};
 const btn = (label, onClick, cls = 'btn', extra = {}) => h('button', { type: 'button', class: cls, on: { click: onClick }, ...extra }, label);
 const realTables = state => [...state.schema.tables.values()].filter(t => !t.summary && !t.tableId.startsWith('PermissionsPlus'));
 
@@ -35,14 +41,17 @@ function typesColumn(store, actions) {
     h('h4', {}, '1. Rôles Grist'),
     ROLE_CHIPS.filter(c => c.id !== 'anon').map(box),
     h('p', { class: 'muted' }, 'Proposés par défaut : Grist les reconnaît tout seul.'),
-    // Le partage public : un widget ne peut pas le lire (il est dans les réglages du serveur, pas dans le document). On le dit ici ; il décide si des visiteurs sans compte existent.
-    h('h4', {}, 'Partage public du document'),
-    ...Object.entries(PUBLIC_ACCESS).map(([value, title]) => h('label', { class: 'rd' }, h('input', { type: 'radio', name: 'pp-public', checked: state.publicAccess === value, dataset: { public: value }, on: { change: () => store.setPublicAccess(value) } }),
-      h('span', {}, h('b', {}, title), h('small', {}, value === 'none' ? 'Seules les personnes invitées ouvrent le document : aucun visiteur sans compte.' : value === 'viewers' ? 'Toute personne qui a le lien le lit sans compte : la pastille « Visiteurs » apparaît, en lecture seule.' : 'Toute personne qui a le lien le modifie sans compte : la pastille « Visiteurs » apparaît, avec les droits d\'un éditeur.')))),
+    // Le partage public : un widget ne peut pas le lire dans le document (il est dans les réglages du serveur). Permissions+ le lit comme un visiteur sans compte, ou la personne le dit ici.
+    // Ce n'est qu'une indication pour savoir s'il existe des visiteurs sans compte : rien n'est réglé dans Grist, et c'est écrit en toutes lettres.
+    h('h4', {}, 'Votre document est-il public ?'),
+    h('p', { class: 'banner', id: 'pp-public-warn' }, h('b', {}, 'Cela ne règle rien dans Grist et ne change pas votre document. '),
+      'Vous dites seulement à Permissions+ comment il est partagé, pour qu\'il montre ou non les visiteurs sans compte. Le partage se règle dans Grist (bouton « Partager »).'),
+    ...Object.keys(PUBLIC_ACCESS).map(value => h('label', { class: 'rd' }, h('input', { type: 'radio', name: 'pp-public', checked: state.publicAccess === value, dataset: { public: value }, on: { change: () => store.setPublicAccess(value) } }),
+      h('span', {}, h('b', {}, SHARING[value].title), h('small', {}, SHARING[value].note)))),
     h('p', { class: 'muted', id: 'pp-public-note' }, state.publicNote || (state.publicSource === 'lu'
-      ? 'Lu dans Grist, comme le verrait un visiteur sans compte (une requête sans compte ni cookie vers votre serveur Grist, sans donnée du document).'
-      : 'Le widget n\'a pas pu le lire : dites-le ici (dans Grist, bouton « Partager », « Accès public »).')),
-    btn('Relire depuis Grist', () => actions.readSharing(), 'btn', { id: 'pp-public-read', title: 'Une requête sans compte ni cookie vers votre serveur Grist : elle dit seulement si le document est public, et à quel niveau.' }),
+      ? 'Permissions+ l\'a lu dans Grist, comme le ferait un visiteur sans compte (une requête sans compte ni cookie vers votre serveur Grist, sans donnée du document). Rien n\'a été modifié.'
+      : 'Permissions+ n\'a pas pu le lire : indiquez ci-dessus ce que vous avez réglé dans Grist (bouton « Partager », « Accès public »). Rien n\'est modifié dans le document.')),
+    btn('Relire depuis Grist', () => actions.readSharing(), 'btn', { id: 'pp-public-read', title: 'Une requête sans compte ni cookie vers votre serveur Grist : elle dit seulement si le document est public, et à quel niveau. Rien n\'est modifié.' }),
     h('h4', {}, 'Autres types'),
     OTHER_CHIPS.filter(c => !c.needsPeople || people).map(box),
     h('label', { class: 'sel' }, 'Les membres d\'un groupe ou une personne sont simulés comme',
@@ -63,25 +72,53 @@ function sourceColumn(store, actions) {
   const pick = value => store.set({ usersSource: value });
   const radio = (value, title, note) => h('label', { class: 'rd' }, h('input', { type: 'radio', name: 'pp-source', checked: source === value, dataset: { source: value }, on: { change: () => pick(value) } }), h('span', {}, h('b', {}, title), h('small', {}, note)));
   const head = h('h4', {}, '2. Groupes : comment les reconnaître ?');
+  // Les deux listes (table, colonne e-mail). `current` : la table déjà reliée, présélectionnée quand on veut en changer.
+  const picker = current => {
+    const table = h('select', { id: 'pp-existing-table', 'aria-label': 'Table des personnes' }, ...tables.map(t => h('option', { value: t.tableId, selected: Boolean(current) && t.tableId === current.tableId }, t.tableId)));
+    const column = h('select', { id: 'pp-existing-col', 'aria-label': 'Colonne des adresses e-mail' });
+    const fill = () => {
+      const t = state.schema.tables.get(table.value);
+      column.replaceChildren(...(t ? t.columns : []).map(c => h('option', { value: c.colId }, c.label)));
+      const email = current && table.value === current.tableId ? t.columns.find(c => c.colId === current.lookupColId) : t && t.columns.find(c => /mail|courriel/i.test(c.colId));
+      if (email) column.value = email.colId;
+    };
+    table.addEventListener('change', fill);
+    fill();
+    return { table, column };
+  };
   if (people) {
+    const doc = state.link; // le lien écrit dans les règles du document (rien à voir avec le brouillon)
+    const pending = state.draft.link;
+    // Se tromper de table : on peut en changer. Pour un lien déjà dans les règles du document, c'est cette ligne des règles qui change, à la validation du brouillon seulement.
+    if (state.usersChange) {
+      const attrName = pending ? pending.attrName : doc ? doc.attrName : 'Personne';
+      const { table, column } = picker(people);
+      const used = state.model.resources.flatMap(r => r.rules).filter(r => String(r.aclFormula || '').includes(`user.${attrName}.`)).length;
+      const apply = async () => {
+        const wanted = linkFor(table.value, column.value, attrName);
+        const same = o => Boolean(o) && o.tableId === wanted.tableId && o.lookupColId === wanted.lookupColId;
+        if (same(doc)) await store.setLink(null); // la table du document : on revient simplement à elle
+        else if (!same(people)) await store.setLink(wanted);
+        store.set({ usersChange: false });
+      };
+      return h('div', {}, head,
+        h('p', {}, 'Choisissez la table qui contient les personnes de ce document (une ligne par personne, avec son adresse e-mail).'),
+        doc ? h('p', { class: 'banner warn' }, `Ce lien est écrit dans les règles de votre document (« Propriétés de l'utilisateur »). Le changer le modifiera dans le document, mais seulement quand vous validerez le brouillon : rien n'est écrit avant.${used ? ` ${used} règle${used > 1 ? 's' : ''} du document s'en servent : elle${used > 1 ? 's liront' : ' lira'} la nouvelle table.` : ''}`) : null,
+        h('div', { class: 'sel3' }, h('label', {}, 'Table', table), h('label', {}, 'Colonne e-mail', column),
+          btn('Utiliser cette table', apply, 'btn cta', { id: 'pp-change-apply' }), btn('Annuler', () => store.set({ usersChange: false }), 'btn link', { id: 'pp-change-cancel' })));
+    }
     const select = h('select', { id: 'pp-groups-col', 'aria-label': 'Colonne des groupes', on: { change: e => actions.setGroupsColumn(e.target.value) } }, ...people.candidates.map(c => h('option', { value: c.colId, selected: c.colId === people.groupsColId }, c.label)));
     return h('div', {}, head,
       h('p', {}, 'Avec la table « ', h('b', {}, people.tableId), ' » (adresse e-mail : ', h('b', {}, people.lookupColId), ').'),
-      state.draft.link ? h('p', { class: 'ok' }, 'Le lien avec cette table sera posé à la validation du brouillon.') : null,
+      pending ? h('p', { class: 'ok', id: 'pp-link-note' }, doc ? `Pas encore appliqué : jusqu'à la validation du brouillon, les règles du document gardent la table « ${doc.tableId} ».` : 'Le lien avec cette table sera posé à la validation du brouillon.')
+        : doc ? h('p', { class: 'muted', id: 'pp-link-note' }, 'Ce lien est écrit dans les règles de votre document (« Propriétés de l\'utilisateur »).') : null,
+      h('p', {}, btn('Ce n\'est pas la bonne table ? Changer', () => store.set({ usersChange: true }), 'btn', { id: 'pp-change-table' }),
+        pending ? btn(doc ? `Revenir à « ${doc.tableId} »` : 'Ne pas relier', () => store.setLink(null), 'btn link', { id: 'pp-unlink' }) : null),
       people.candidates.length ? h('label', { class: 'sel' }, 'Colonne des groupes', select)
         : h('p', { class: 'banner warn' }, 'Cette table n\'a pas de colonne de groupes (liste de choix ou référence). Ajoutez-en une dans Grist pour viser des groupes.'),
       h('p', { class: 'muted' }, 'Une personne peut être dans plusieurs groupes (choix multiple ou référence multiple).'));
   }
-  const table = h('select', { id: 'pp-existing-table', 'aria-label': 'Table des personnes' }, ...tables.map(t => h('option', { value: t.tableId }, t.tableId)));
-  const column = h('select', { id: 'pp-existing-col', 'aria-label': 'Colonne des adresses e-mail' });
-  const fill = () => {
-    const t = state.schema.tables.get(table.value);
-    column.replaceChildren(...(t ? t.columns : []).map(c => h('option', { value: c.colId }, c.label)));
-    const email = t && t.columns.find(c => /mail|courriel/i.test(c.colId));
-    if (email) column.value = email.colId;
-  };
-  table.addEventListener('change', fill);
-  fill();
+  const { table, column } = picker(null);
   const mode = h('select', { id: 'pp-new-mode', 'aria-label': 'Façon de ranger les groupes' }, h('option', { value: 'choice' }, 'Liste de choix (la plus simple)'), h('option', { value: 'reflist' }, 'Références vers une table « Groupes »'));
   const names = h('input', { type: 'text', id: 'pp-new-groups', placeholder: 'Ex. : RH, Stagiaires, Direction', 'aria-label': 'Groupes de départ' });
   return h('fieldset', { class: 'srcs' }, h('legend', {}, 'Comment reconnaître les groupes ?'), head,
