@@ -63,10 +63,15 @@
       "titre": "État du widget, validation, sauvegarde et retour arrière",
       "code": [
         "js/app/store.js",
+        "js/app/history.js",
+        "js/app/row-loader.js",
+        "js/app/simulated-user.js",
+        "js/app/ui-actions.js",
         "js/app/apply.js",
         "js/app/storage.js"
       ],
       "essais": [
+        "test/store.test.mjs",
         "test/reel/store.test.mjs",
         "test/reel/regles.test.mjs",
         "test/reel/existantes.test.mjs"

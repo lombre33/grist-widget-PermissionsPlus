@@ -1,0 +1,39 @@
+// Les gestes de l'interface sur l'état (sans règles ni brouillon) : la page ou la table montrée, la barre flottante épinglée, le niveau de détail, le partage public dit, les
+// widgets personnalisés exécutés dans l'aperçu. Chacun change `state` puis appelle `emit`.
+import { DEFAULT_PERSONA } from './persona.js';
+
+export function createUiActions(state, emit) {
+  return {
+    // Les widgets personnalisés exécutés dans l'aperçu (sur un geste, en mémoire de l'onglet seulement) : { running, status, declared, asked, level, blocked, missing, writes }.
+    runWidget(key) { state.widgetRuns.set(key, { running: true, status: 'starting', writes: [] }); emit(); },
+    stopWidget(key) { const run = state.widgetRuns.get(key); if (run) state.widgetRuns.set(key, { ...run, running: false, status: 'stopped' }); emit(); },
+    noteWidget(key, patch) {
+      const run = state.widgetRuns.get(key);
+      if (!run) return;
+      const next = { ...run };
+      let changed = false;
+      for (const [k, v] of Object.entries(patch)) {
+        if (k === 'writes') { next.writes = [...(run.writes || []), ...v].slice(-30); changed = true; } else if (JSON.stringify(run[k]) !== JSON.stringify(v)) { next[k] = v; changed = true; }
+      }
+      if (changed) { state.widgetRuns.set(key, next); emit(); }
+    },
+    toggleFold(viewId) { if (state.collapsed.has(viewId)) state.collapsed.delete(viewId); else state.collapsed.add(viewId); emit(); },
+    select(selected) { state.selected = selected; state.cell = null; state.pin = null; emit(); },
+    selectCell(cell) { const c = state.cell; state.cell = c && c.tableId === cell.tableId && c.colId === cell.colId && c.rowId === cell.rowId ? null : cell; state.pin = null; emit(); },
+    // Épingle la barre flottante d'un élément (un toucher, ou un clic, la garde ouverte) ; un deuxième la ferme.
+    togglePin(key) { state.pin = state.pin === key ? null : key; state.cell = null; emit(); },
+    closeFloat() { if (state.pin || state.cell) { state.pin = null; state.cell = null; emit(); } },
+    async setDetail(detail) { state.detail = detail; state.cell = null; emit(); },
+    // Le partage public du document, dit par la personne (un widget ne peut pas le lire) : 'none', 'viewers' ou 'editors'. Il décide si des visiteurs sans compte existent, et avec quel rôle.
+    // `source` : 'lu' (lu dans Grist par une requête sans compte) ou 'dit' (indiqué par la personne).
+    setPublicAccess(mode, source = 'dit') {
+      state.publicAccess = mode === 'viewers' || mode === 'editors' ? mode : 'none';
+      state.publicSource = source === 'lu' ? 'lu' : 'dit';
+      state.publicNote = '';
+      if (state.persona.kind === 'anon') state.persona = state.publicAccess === 'none' ? { ...DEFAULT_PERSONA } : { kind: 'anon', role: state.publicAccess };
+      state.cell = null;
+      state.pin = null;
+      emit();
+    },
+  };
+}

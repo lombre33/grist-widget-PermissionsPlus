@@ -68,7 +68,7 @@ test('l\'hôte des widgets : écouteur gardé par event.source, cadre en bac à 
   assert.equal(Object.values(code).some(c => /allow-same-origin/.test(c)), false, 'aucun cadre avec allow-same-origin');
   assert.equal(/postMessage\(msg, '\*'\)/.test(host), true);
   for (const file of ['js/ui/widget-host.js', 'js/ui/widget-rpc.js', 'js/ui/widget-data.js']) assert.equal(/port\.apply|applyUserActions\(\[|\.apply\(/.test(code[file].replace(/applyUserActions\(actions\)/g, '')), false, `${file} n'écrit jamais dans le document`);
-  assert.match(code['js/ui/widget-rpc.js'], /getAccessToken'\) throw new Error/, 'aucun jeton d\'accès n\'est donné au widget');
+  assert.match(code['js/ui/widget-rpc.js'], /getAccessToken\(\) \{ throw new Error/, 'aucun jeton d\'accès n\'est donné au widget');
 });
 
 test('le stockage du navigateur n\'est touché que par persist.js, et le widget marche s\'il est refusé', async () => {

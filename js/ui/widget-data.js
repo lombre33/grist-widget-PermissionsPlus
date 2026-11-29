@@ -82,52 +82,55 @@ const UPDATES = new Set(['UpdateRecord', 'BulkUpdateRecord']);
 const DELETES = new Set(['RemoveRecord', 'BulkRemoveRecord']);
 const ANNOUNCE = { create: 'Ajout', update: 'Modification', delete: 'Suppression' };
 
+const accept = (text, value = null) => ({ ok: true, text, value });
+const reject = (text, message, value = null) => ({ ok: false, text, message, value });
+
+const kindOf = name => (CREATES.has(name) ? 'create' : UPDATES.has(name) ? 'update' : DELETES.has(name) ? 'delete' : null);
+
+// Le jugement d'une action d'enregistrement (ajout, modification, suppression) sur une table que la personne peut voir. `ids` donne les numéros des lignes que Grist rendrait à un ajout.
+function judgeRecordAction({ name, kind, tableId, rest, view, user }, ids) {
+  const label = `${ANNOUNCE[kind]} dans « ${tableId} »`;
+  const created = kind === 'create' ? (name === 'BulkAddRecord' ? (rest[0] || []).map(() => ids.next++) : ids.next++) : null;
+  const fields = kind === 'update' ? Object.keys(rest[1] || {}) : [];
+  const columnDenied = fields.find(c => view.colState && view.colState[c] && view.colState[c].update === 'deny');
+  if (user && user.Access === 'owners') return accept(`${label} : accepté (propriétaire), rien n'est écrit dans le document`, created);
+  if (columnDenied) return reject(label, 'Blocked by column update access rules', created);
+  if (view.table[kind] === 'deny') return reject(label, `Blocked by table ${kind} access rules`, created);
+  return accept(`${label} : accepté${view.table[kind] === 'allow' ? '' : ' (selon les lignes)'}, rien n'est écrit dans le document`, created);
+}
+
+// Le jugement d'une action : { ok, text, message, value } (`value` : ce que Grist rendrait à cette action).
+function judgeAction(action, { schema, sim, user }, ids) {
+  const [name, tableId, ...rest] = Array.isArray(action) ? action : [];
+  // Un lecteur (et un visiteur sans compte) ne modifie rien : Grist le refuse avant de regarder les règles (mesuré : « No write access »).
+  if (user && user.Access === 'viewers') return reject(`Action ${name || '?'}${tableId ? ` dans « ${tableId} »` : ''}`, 'No write access');
+  if (STRUCTURE_ACTIONS.has(name)) {
+    return sim.structure === 'allow'
+      ? accept(`Changement de structure (${name}) : accepté, rien n'est écrit dans le document`)
+      : reject(`Changement de structure (${name})`, 'Blocked by full structure access rules');
+  }
+  // Les règles et la structure du document ne sont jamais modifiées depuis l'aperçu (un propriétaire le pourrait dans Grist, le faux Grist ne pose rien).
+  if (tableId && isSystemTable(tableId)) return reject(`Action ${name || '?'} dans « ${tableId} »`, 'Aperçu : les règles et la structure du document ne sont jamais modifiées d\'ici');
+  const kind = kindOf(name);
+  if (!kind || !tableId) return reject(`Action ${name || '?'}`, 'Action non simulée dans l\'aperçu');
+  const table = schema.tables.get(tableId);
+  const view = sim.tables.get(tableId);
+  if (!table || !view) return reject(`${ANNOUNCE[kind]} dans « ${tableId} »`, `Table not found "${tableId}"`);
+  return judgeRecordAction({ name, kind, tableId, rest, view, user }, ids);
+}
+
 // Ce que Grist dirait d'un lot d'actions de ce widget pour cette personne : { error, log, retValues }. Une seule action refusée refuse tout le lot (comme Grist) ; une acceptée est
 // seulement dite : rien n'est écrit. `log` : [{ ok, text }] pour l'affichage.
-export function simulateWrites(actions, { schema, sim, user }) {
+export function simulateWrites(actions, env) {
   const log = [];
-  let error = null;
-  const refuse = (text, message) => { log.push({ ok: false, text: `${text} : refusé (${message})` }); if (!error) error = message; };
   const retValues = [];
-  let nextId = 1000000;
-  const viewer = Boolean(user) && user.Access === 'viewers';
+  const ids = { next: 1000000 };
+  let error = null;
   for (const action of Array.isArray(actions) ? actions : []) {
-    const [name, tableId, ...rest] = Array.isArray(action) ? action : [];
-    // Un lecteur (et un visiteur sans compte) ne modifie rien : Grist le refuse avant de regarder les règles (mesuré : « No write access »).
-    if (viewer) {
-      refuse(`Action ${name || '?'}${tableId ? ` dans « ${tableId} »` : ''}`, 'No write access');
-      retValues.push(null);
-      continue;
-    }
-    if (STRUCTURE_ACTIONS.has(name)) {
-      if (sim.structure === 'allow') log.push({ ok: true, text: `Changement de structure (${name}) : accepté, rien n'est écrit dans le document` });
-      else refuse(`Changement de structure (${name})`, 'Blocked by full structure access rules');
-      retValues.push(null);
-      continue;
-    }
-    const kind = CREATES.has(name) ? 'create' : UPDATES.has(name) ? 'update' : DELETES.has(name) ? 'delete' : null;
-    if (tableId && isSystemTable(tableId)) {
-      // Les règles et la structure du document ne sont jamais modifiées depuis l'aperçu (un propriétaire le pourrait dans Grist, le faux Grist ne pose rien).
-      refuse(`Action ${name || '?'} dans « ${tableId} »`, 'Aperçu : les règles et la structure du document ne sont jamais modifiées d\'ici');
-      retValues.push(null);
-      continue;
-    }
-    if (!kind || !tableId) {
-      refuse(`Action ${name || '?'}`, 'Action non simulée dans l\'aperçu');
-      retValues.push(null);
-      continue;
-    }
-    const table = schema.tables.get(tableId);
-    const view = sim.tables.get(tableId);
-    if (!table || !view) { refuse(`${ANNOUNCE[kind]} dans « ${tableId} »`, `Table not found "${tableId}"`); retValues.push(null); continue; }
-    const label = `${ANNOUNCE[kind]} dans « ${tableId} »`;
-    const fields = kind === 'update' ? Object.keys(rest[1] || {}) : [];
-    const columnDenied = fields.find(c => view.colState && view.colState[c] && view.colState[c].update === 'deny');
-    if (user && user.Access === 'owners') log.push({ ok: true, text: `${label} : accepté (propriétaire), rien n'est écrit dans le document` });
-    else if (columnDenied) refuse(label, 'Blocked by column update access rules');
-    else if (view.table[kind] === 'deny') refuse(label, `Blocked by table ${kind} access rules`);
-    else log.push({ ok: true, text: `${label} : accepté${view.table[kind] === 'allow' ? '' : ' (selon les lignes)'}, rien n'est écrit dans le document` });
-    retValues.push(kind === 'create' ? (name === 'BulkAddRecord' ? (rest[0] || []).map(() => nextId++) : nextId++) : null);
+    const verdict = judgeAction(action, env, ids);
+    log.push({ ok: verdict.ok, text: verdict.ok ? verdict.text : `${verdict.text} : refusé (${verdict.message})` });
+    if (!verdict.ok && !error) error = verdict.message;
+    retValues.push(verdict.value);
   }
   return { error, log, retValues };
 }
