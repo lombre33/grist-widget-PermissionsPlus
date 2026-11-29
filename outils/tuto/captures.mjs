@@ -309,7 +309,7 @@ prise('w-retour', 'Revenir en arrière avec la sauvegarde', ({ browser }) => gif
     await C.cliquer(page, s.frame.locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }), { pause: 500 });
     await s.$('.status.good').waitFor({ timeout: 40000 });
     await C.legende(page, 'Retour fait : Marc voit de nouveau tout');
-    await C.glisser(page, zone.x + 700, zone.y + 700, { pause: 1200 });
+    await C.glisser(page, zone.x + 700, zone.y + 300, { pause: 1200 });
     await fixe(s, s.nom, zone);
     await C.attendre(page, 700);
   },
