@@ -1,0 +1,108 @@
+// Gardes de sécurité, sans Grist : la politique de la page, ce que le code s'interdit, le stockage refusé, les adresses dites dans GFS-ETAT.md,
+// et la page qui dit ce qui manque quand le script d'API de Grist ne se charge pas. Ce sont des gardes de code : elles prouvent que ces règles
+// tiennent à chaque essai, pas que la page est « sécurisée » (la politique est appliquée par le navigateur, l'alerte informe sans protéger).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { serve } from './reel/serveur.mjs';
+
+const root = new URL('..', import.meta.url).pathname;
+const read = rel => readFileSync(join(root, rel), 'utf8');
+const listJs = dir => readdirSync(join(root, dir)).flatMap(name => {
+  const rel = `${dir}/${name}`;
+  return statSync(join(root, rel)).isDirectory() ? listJs(rel) : rel.endsWith('.js') ? [rel] : [];
+});
+// Le code du widget (le kit commun a ses propres gardes) ; les commentaires sont retirés pour ne juger que ce qui s'exécute.
+const widget = listJs('js').map(file => ({ file, code: read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1') }));
+
+const html = read('index.html');
+const policy = Object.fromEntries(html.match(/Content-Security-Policy" content="([^"]+)"/)[1].split(';').map(d => d.trim().split(/\s+/)).filter(d => d[0]).map(([name, ...values]) => [name, values]));
+
+test('la politique de sécurité de la page : fermée par défaut, aucun style ni script en ligne, aucun appel sortant', () => {
+  assert.deepEqual(policy['default-src'], ["'none'"]);
+  assert.deepEqual(policy['script-src'], ["'self'", "'unsafe-eval'", 'https://docs.getgrist.com/grist-plugin-api.js'], 'le script d\'API de Grist par son adresse entière (il exige \'unsafe-eval\')');
+  assert.deepEqual(policy['connect-src'], ["'self'"]);
+  for (const name of ['object-src', 'base-uri', 'form-action', 'frame-src', 'worker-src']) assert.deepEqual(policy[name], ["'none'"], name);
+  assert.deepEqual(policy['style-src'], ["'self'"]);
+  assert.equal(/unsafe-inline|\sdata:|\*/.test(Object.entries(policy).filter(([k]) => k !== 'img-src').map(([, v]) => v.join(' ')).join(' ')), false, 'ni \'unsafe-inline\', ni joker, ni data: hors des images');
+  assert.deepEqual(policy['img-src'], ["'self'", 'data:']);
+  assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/.test(html), false, 'aucun script en ligne dans index.html');
+  assert.equal(/\sstyle=|<style/.test(html), false, 'aucun style en ligne dans index.html');
+});
+
+test('le code du widget s\'interdit : HTML inséré, écoute de messages, envoi, évaluation, chargement dynamique, console.log, style en ligne', () => {
+  const banned = [
+    [/\b(innerHTML|outerHTML|insertAdjacentHTML)\b/, 'HTML inséré dans la page'],
+    [/\bdocument\.write/, 'document.write'],
+    [/\bon(message|messageerror)\s*=/, 'window.onmessage ='],
+    [/\baddEventListener\(\s*['"]message['"]/, 'écoute de messages sans garde'],
+    [/\bpostMessage\b/, 'postMessage'],
+    [/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts)\b/, 'appel sortant'],
+    [/\bimport\s*\(/, 'import() dynamique'],
+    [/\beval\s*\(|new\s+Function\b|\bsetTimeout\(\s*['"`]/, 'évaluation de texte'],
+    [/\bconsole\.log\b/, 'console.log'],
+    [/setAttribute\(\s*['"]style['"]/, 'style en ligne par setAttribute'],
+    [/\bstyle\s*:\s*['"`]/, 'style en ligne par le constructeur h()'],
+    [/\bcreateContextualFragment|\bDOMParser\b/, 'HTML lu comme du code'],
+  ];
+  for (const { file, code } of widget) for (const [re, what] of banned) assert.equal(re.test(code), false, `${file} : ${what}`);
+});
+
+test('le stockage du navigateur n\'est touché que par persist.js, et le widget marche s\'il est refusé', async () => {
+  for (const { file, code } of widget) if (file !== 'js/app/persist.js') assert.equal(/\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/.test(code), false, `${file} touche le stockage hors de persist.js`);
+  const refused = { get localStorage() { throw new Error('refusé'); }, get sessionStorage() { throw new Error('refusé'); } };
+  const before = globalThis.window;
+  globalThis.window = refused;
+  try {
+    const persist = await import('../js/app/persist.js');
+    persist.setScope('doc');
+    assert.doesNotThrow(() => persist.keep('draft', { choices: [] }));
+    assert.doesNotThrow(() => persist.keep('verify', { at: 1 }));
+    assert.equal(persist.recall('draft'), null);
+    assert.equal(persist.recall('verify'), null);
+  } finally { globalThis.window = before; }
+});
+
+test('chaque adresse du code est dite dans GFS-ETAT.md, et la politique n\'en ouvre pas d\'autre', () => {
+  const said = read('GFS-ETAT.md');
+  const found = new Set();
+  for (const file of ['index.html', ...listJs('js')]) for (const m of read(file).matchAll(/https?:\/\/[^\s'"`)<>;]+/g)) found.add(m[0].replace(/[.,]$/, ''));
+  found.delete('http://www.w3.org/2000/svg'); // l'espace de noms des icônes SVG, pas une adresse appelée
+  assert.ok(found.size > 0);
+  for (const url of found) assert.ok(said.includes(url), `${url} n'est pas dit dans GFS-ETAT.md`);
+  for (const [name, values] of Object.entries(policy)) for (const v of values) if (/^https?:/.test(v)) assert.ok(said.includes(v), `${name} ouvre ${v} sans le dire dans GFS-ETAT.md`);
+});
+
+test('README et SECURITY.md disent ce que les consignes demandent', () => {
+  const readme = read('README.md');
+  assert.match(readme, /localStorage/, 'le README dit ce que le widget garde dans localStorage');
+  assert.match(readme, /Accès complet|accès \*\*Complet\*\*|accès complet/i, 'le README dit pourquoi l\'accès complet');
+  assert.match(read('SECURITY.md'), /vdp\.numerique\.gouv\.fr/, 'SECURITY.md donne la politique de divulgation de l\'État');
+  assert.match(read('SECURITY.md'), /Report a vulnerability/, 'SECURITY.md dit où signaler en privé');
+});
+
+// Sans le script d'API de Grist (adresse bloquée) : la page le dit, avec l'adresse, au lieu de rester sur « Chargement… ».
+const require = createRequire(import.meta.url);
+let chromium = null;
+try { ({ chromium } = require('playwright')); } catch (e) { /* pas de Playwright : essai sauté */ }
+
+test('sans le script d\'API de Grist, la page le dit et ne laisse aucune erreur non rattrapée', { skip: !chromium, timeout: 60000 }, async () => {
+  const server = await serve(root);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    const violations = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.addInitScript(() => document.addEventListener('securitypolicyviolation', e => { (window.__violations = window.__violations || []).push(`${e.violatedDirective} ${e.blockedURI}`); }));
+    await page.route('https://docs.getgrist.com/grist-plugin-api.js', route => route.abort());
+    await page.goto(`${server.url}/index.html`);
+    await page.locator('.banner.warn').waitFor({ timeout: 10000 });
+    assert.match(await page.locator('.banner.warn').innerText(), /script d'API de Grist n'a pas pu être chargé \(https:\/\/docs\.getgrist\.com\/grist-plugin-api\.js\)/);
+    violations.push(...await page.evaluate(() => window.__violations || []));
+    assert.deepEqual(errors, []);
+    assert.deepEqual(violations, [], 'aucune violation de la politique de sécurité au chargement');
+  } finally { await browser.close(); server.close(); }
+});

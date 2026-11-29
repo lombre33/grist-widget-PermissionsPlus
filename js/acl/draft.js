@@ -5,7 +5,8 @@
 //   condition? (formule sur la ligne, pour scope 'rows'), audience: { kind, value? } }.
 // Publics (audience.kind) : 'all' (tout le monde sauf les propriétaires), 'anon' (personnes non connectées),
 //   'outsider' (connectées mais absentes de la table des personnes), 'group', 'notgroup', 'email', 'role'.
-// Le brouillon garde aussi les règles existantes que la personne veut retirer (`removed` : identifiants).
+// Le brouillon garde aussi les règles existantes que la personne veut retirer (`removed` : identifiants) et celles dont elle change les
+// droits (`edits` : identifiant -> nouveau texte de droits, comme « -U » ou « +R-CUD »).
 import { pyLiteral } from './formula-parse.js';
 import { MEMO_PREFIX, cloneModel, columnResource, ensureResource, treeOf } from './model.js';
 
@@ -19,7 +20,7 @@ export const PERMS = {
   nodelete: { table: '-D', rows: '-D' },
 };
 
-export const emptyDraft = () => ({ choices: [], removed: [], link: null, restore: null });
+export const emptyDraft = () => ({ choices: [], removed: [], edits: {}, link: null, restore: null });
 
 // Formule « qui » d'un public. `people` : la table des personnes (voir people.js), ou null.
 export function audienceFormula(audience, people) {
@@ -73,7 +74,11 @@ export function applyDraft(model, draft, { people, memoOf, extraRules = [] }) {
     out.userAttributes.push({ id: null, name: draft.link.attrName, tableId: draft.link.tableId, lookupColId: draft.link.lookupColId, charId: draft.link.charId });
   }
   const removed = new Set(draft.removed || []);
-  for (const res of out.resources) res.rules = res.rules.filter(r => !(r.id && removed.has(r.id)));
+  const edits = draft.edits || {};
+  for (const res of out.resources) {
+    res.rules = res.rules.filter(r => !(r.id && removed.has(r.id)))
+      .map(r => (r.id && edits[r.id] !== undefined && edits[r.id] !== r.permissionsText ? { ...r, permissionsText: edits[r.id], origin: 'edited' } : r));
+  }
   const additions = new Map(); // ressource -> [règles]
   const add = (res, rule) => {
     if (!additions.has(res)) additions.set(res, []);

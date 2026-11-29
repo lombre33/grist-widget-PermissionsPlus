@@ -10,7 +10,7 @@ import { STORAGE_TABLE } from './storage.js';
 const fingerprint = (res, rule) => `${res.tableId}|${res.colIds === '*' ? '*' : res.colIds.join(',')}|${rule.aclFormula}|${rule.permissionsText}`;
 
 export function expectedRules(model) {
-  return model.resources.flatMap(res => res.rules.filter(r => r.origin === 'draft').map(r => fingerprint(res, r)));
+  return model.resources.flatMap(res => res.rules.filter(r => r.origin === 'draft' || r.origin === 'edited').map(r => fingerprint(res, r)));
 }
 
 // Ce qui empêcherait d'appliquer, ou qui mérite d'être dit avant : { errors: [texte], warnings: [texte] }.

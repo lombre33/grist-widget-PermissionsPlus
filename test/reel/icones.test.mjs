@@ -103,5 +103,5 @@ test('icônes : cacher, empêcher d\'ajouter, de modifier, de supprimer — tabl
   assert.equal(sim.tables.get('Projets').table.create, 'deny');
   assert.equal(sim.tables.get('Projets').table.delete, 'deny');
   assert.equal(fresh.toggle({ effect: 'hide', scope: 'column', tableId: 'Projets', colId: 'Salaire' }), 'blocked', 'une règle déjà posée : on l\'indique, on n\'en pose pas une deuxième');
-  assert.match(fresh.state.notice.text, /autre règle/);
+  assert.match(fresh.state.notice.text, /règle du document/);
 });

@@ -2,7 +2,8 @@
 // regarder le document comme le groupe « Stagiaires », puis cliquer sur « masquer », pose une règle pour ce groupe.
 import { groupCell } from './people-setup.js';
 
-export const DEFAULT_PERSONA = { kind: 'all', role: 'editors' };
+// Au départ on regarde le document comme un Editor : le rôle le plus courant, et celui que les règles visent le plus souvent.
+export const DEFAULT_PERSONA = { kind: 'role', value: 'editors', role: 'editors' };
 
 const ROLE_WORD = { editors: 'éditeur', viewers: 'lecteur' };
 
@@ -91,3 +92,85 @@ export function groupMember(persona, people) {
   const email = 'membre-du-groupe@exemple.invalid';
   return { id: -1, values: { id: -1, [people.lookupColId]: email, [people.groupsColId]: groupCell(people.column, [persona.value]) }, email };
 }
+
+// ---- La barre des types d'utilisateurs : des pastilles à un clic (rôles de Grist, groupes), plutôt qu'une liste.
+
+// Les rôles de Grist proposés d'office : Owner, Editor, Viewer, et les visiteurs sans compte.
+export const ROLE_CHIPS = [
+  { id: 'owner', persona: { kind: 'owner', role: 'owners' }, name: 'Owner', sub: 'rôle', ini: 'Ow', desc: 'Propriétaire du document. Garde tous les droits : on ne peut pas lui en retirer.' },
+  { id: 'editors', persona: { kind: 'role', value: 'editors', role: 'editors' }, name: 'Editor', sub: 'rôle', ini: 'Ed', desc: 'Peut modifier les données du document.' },
+  { id: 'viewers', persona: { kind: 'role', value: 'viewers', role: 'viewers' }, name: 'Viewer', sub: 'rôle', ini: 'Vw', desc: 'Peut seulement consulter : aucune modification.' },
+  { id: 'anon', persona: { kind: 'anon', role: 'viewers' }, name: 'Visiteurs', sub: 'sans compte', ini: 'Vi', desc: 'Personnes sans compte (lien public), en lecture seule.' },
+];
+// Les autres types, à afficher si on veut : tous sauf les propriétaires, et les personnes connectées mais absentes de la table des personnes.
+export const OTHER_CHIPS = [
+  { id: 'all', persona: { kind: 'all', role: 'editors' }, name: 'Tout le monde', sub: 'sauf Owners', ini: 'To', desc: 'Tous les types d\'utilisateurs, sauf les propriétaires.' },
+  { id: 'outsider', persona: { kind: 'outsider', role: 'editors' }, name: 'Connectés inconnus', sub: '', ini: 'Ci', desc: 'Personnes connectées mais absentes de la table des personnes.', needsPeople: true },
+];
+export const DEFAULT_TYPES = { owner: true, editors: true, viewers: true, anon: true, all: false, outsider: false };
+
+const initials = text => String(text).trim().slice(0, 2);
+
+// Les pastilles à montrer : rôles et autres types cochés, puis un groupe par groupe reconnu, puis le type regardé s'il n'a pas de pastille
+// (une personne précise, une adresse). `types` : voir DEFAULT_TYPES.
+export function personaChips(people, types, current, groupRole = 'editors') {
+  const shown = { ...DEFAULT_TYPES, ...(types || {}) };
+  const chips = [...ROLE_CHIPS, ...OTHER_CHIPS].filter(c => shown[c.id] !== false && shown[c.id] && (!c.needsPeople || people))
+    .map(c => ({ ...c, value: personaValue(c.persona), kind: c.persona.kind }));
+  for (const g of (people && people.groups) || []) {
+    chips.push({ id: `group:${g.value}`, value: `group:${g.value}`, kind: 'group', persona: { kind: 'group', value: g.value, role: groupRole }, name: g.label, sub: '', ini: initials(g.label), desc: `Les personnes du groupe ${g.label}.` });
+  }
+  if (current && !chips.some(c => c.value === personaValue(current))) {
+    const label = personaLabel(current, people);
+    chips.push({ id: personaValue(current), value: personaValue(current), kind: current.kind, persona: current, name: current.kind === 'person' || current.kind === 'email' ? label.replace(/ \(.*\)$/, '') : label, sub: '', ini: initials(label), desc: label });
+  }
+  return chips;
+}
+
+// La teinte du cadre du faux Grist : une couleur de la charte par famille de types (le texte du bandeau dit toujours qui on regarde).
+export function toneOf(persona) {
+  switch (persona.kind) {
+    case 'owner': return 'good';
+    case 'anon': return 'danger';
+    case 'role': return persona.value === 'viewers' ? 'muted' : 'accent';
+    case 'all': case 'outsider': return 'muted';
+    default: return 'accent';
+  }
+}
+
+// Ce que le rôle interdit déjà, quoi qu'on pose : un lecteur ne modifie jamais, un propriétaire garde tout.
+export function lockedEffects(persona) {
+  if (persona.kind === 'owner') return { all: true, effects: ['hide', 'nocreate', 'noupdate', 'nodelete'], why: 'Les propriétaires gardent tous les droits : on ne peut pas leur en retirer.' };
+  const viewer = persona.kind === 'anon' || persona.role === 'viewers' || (persona.kind === 'role' && persona.value === 'viewers');
+  if (viewer) return { all: false, effects: ['nocreate', 'noupdate', 'nodelete'], why: 'Déjà interdit par le rôle : un lecteur ne modifie jamais les données.' };
+  return { all: false, effects: [], why: '' };
+}
+
+// Le bandeau du faux Grist : « Vue du rôle Editor », « Vue du groupe RH »…
+export function viewTitle(persona, people) {
+  switch (persona.kind) {
+    case 'owner': return 'Vue du rôle Owner';
+    case 'anon': return 'Vue des Visiteurs';
+    case 'role': return persona.value === 'viewers' ? 'Vue du rôle Viewer' : 'Vue du rôle Editor';
+    case 'all': return 'Vue de tout le monde (sauf les Owners)';
+    case 'outsider': return 'Vue des connectés inconnus';
+    case 'group': return `Vue du groupe ${(people && people.groups.find(g => String(g.value) === String(persona.value)) || { label: persona.value }).label}`;
+    default: return `Vue de ${personaLabel(persona, people)}`;
+  }
+}
+
+// « pour les Editors », « pour le groupe RH » : à qui s'adresse ce qu'on pose en regardant comme ce type.
+export function viewFor(persona, people) {
+  switch (persona.kind) {
+    case 'owner': return 'les Owners';
+    case 'anon': return 'les Visiteurs';
+    case 'role': return persona.value === 'viewers' ? 'les Viewers' : 'les Editors';
+    case 'all': return 'tout le monde (sauf les Owners)';
+    case 'outsider': return 'les connectés inconnus';
+    case 'group': return `le groupe ${(people && people.groups.find(g => String(g.value) === String(persona.value)) || { label: persona.value }).label}`;
+    default: return personaLabel(persona, people).replace(/ \(.*\)$/, '');
+  }
+}
+
+// Deux « voir en tant que » désignent-ils le même type d'utilisateur ? (le rôle de simulation d'un groupe ne compte pas)
+export const samePersona = (a, b) => a.kind === b.kind && String(a.value ?? '') === String(b.value ?? '') && (a.personId ?? null) === (b.personId ?? null) && (a.email || '') === (b.email || '');

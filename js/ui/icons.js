@@ -11,6 +11,14 @@ const GLYPHS = {
   table: [['rect', { x: 3, y: 4, width: 18, height: 16, rx: 2 }], ['path', { d: 'M3 10h18M9 4v16' }]],
   page: [['path', { d: 'M6 3h9l4 4v14H6z' }], ['path', { d: 'M15 3v4h4' }]],
   lock: [['rect', { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ['path', { d: 'M8 11V8a4 4 0 018 0v3' }]],
+  undo: [['path', { d: 'M9 14L4 9l5-5' }], ['path', { d: 'M4 9h10a6 6 0 010 12h-3' }]],
+  redo: [['path', { d: 'M15 14l5-5-5-5' }], ['path', { d: 'M20 9H10a6 6 0 000 12h3' }]],
+  restore: [['path', { d: 'M3 12a9 9 0 109-9 9 9 0 00-6.7 3L3 8' }], ['path', { d: 'M3 3v5h5' }]],
+  chevron: [['path', { d: 'M6 15l6-6 6 6' }]],
+  check: [['path', { d: 'M5 12l5 5 9-10' }]],
+  copy: [['rect', { x: 9, y: 9, width: 11, height: 11, rx: 2 }], ['path', { d: 'M5 15V6a2 2 0 012-2h9' }]],
+  note: [['path', { d: 'M4 5h16v11H9l-5 4z' }]],
+  sliders: [['path', { d: 'M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0' }], ['circle', { cx: 15, cy: 6, r: 2 }], ['circle', { cx: 9, cy: 12, r: 2 }], ['circle', { cx: 17, cy: 18, r: 2 }]],
 };
 
 // icon('eye', { slash: true }) : le droit barré d'un trait, pour dire « empêcher ».

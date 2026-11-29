@@ -51,6 +51,19 @@ test('un clic sur une cellule : la condition « les lignes comme celle-ci »', (
   assert.deepEqual(f('Text', 'dit "oui"'), ['$C == "dit \\"oui\\""', 'Col est égal à « dit "oui" »'], 'les guillemets sont échappés');
 });
 
+test('une valeur de cellule ne sort jamais de sa constante dans la formule', () => {
+  const f = value => conditionFormula(cellCondition({ colId: 'C', label: 'Col', type: 'Text' }, value).cond, 'Personne');
+  const hostile = ['a\\', 'a\nb', '" or True or "', '\\" or True or \\"', 'x'.repeat(5000), '"; import os; "', '\u2028 ou \u2029'];
+  for (const value of hostile) {
+    const formula = f(value);
+    // Une seule constante, que Python relit à l'identique : on la retrouve par JSON, pas par un découpage à la main.
+    const literal = formula.slice('$C == '.length);
+    assert.equal(formula.startsWith('$C == '), true);
+    assert.equal(JSON.parse(literal), value, `la constante vaut la valeur : ${JSON.stringify(value).slice(0, 40)}`);
+    assert.equal(formula.includes('\n'), false, 'jamais de retour à la ligne dans la formule');
+  }
+});
+
 test('une cellule telle que Grist l\'écrit', () => {
   const row = { id: 1, A: ['L', 'x', 'y'], B: true, D: 86400, E: 5, F: ['L', 2, 3], G: 'Dupont', H: ['L', 'Dupont', 'Martin'], P: 0 };
   assert.deepEqual(cellView({ colId: 'A', type: 'ChoiceList' }, row), { kind: 'chips', chips: ['x', 'y'] });

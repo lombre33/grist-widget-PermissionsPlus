@@ -9,7 +9,8 @@ import { diffActions, summarize } from '../acl/diff.js';
 import { buildSchema, findPeopleLink, groupColumnCandidates, groupsOf } from '../grist/schema.js';
 import { buildUser } from '../acl/people.js';
 import { choiceLabel } from '../acl/describe.js';
-import { DEFAULT_PERSONA, audienceOf, groupMember } from './persona.js';
+import { appliedByTable, ruleRows } from '../acl/rules-view.js';
+import { DEFAULT_PERSONA, DEFAULT_TYPES, audienceOf, groupMember } from './persona.js';
 import { effectState, findChoice } from './effects.js';
 import { createStorage } from './storage.js';
 
@@ -19,9 +20,12 @@ const ROW_LIMIT = 2000;
 export function createStore(port) {
   const state = {
     loaded: false, schema: null, rules: { resources: [], rules: [] }, model: null, link: null, groupsColId: null,
-    rows: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'tables', ghost: true, selected: { kind: 'raw' }, cell: null,
-    problems: [], notice: null, busy: false, tab: 'draft', lastAudience: null,
+    rows: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'tables', selected: { kind: 'raw' }, cell: null,
+    problems: [], notice: null, busy: false, lastAudience: null,
+    // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
+    pin: null, usersOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', usersSource: null, usersError: '', loading: false,
   };
+  const history = { undo: [], redo: [] };
   const listeners = new Set();
   const emit = () => listeners.forEach(fn => fn(state));
   const storage = createStorage(port, state);
@@ -38,7 +42,6 @@ export function createStore(port) {
     state.rows = new Map();
     await storage.refresh();
     await loadLinked();
-    if (state.detail === 'data') await loadAllRows();
     state.groupsColId = state.groupsColId || (await port.getOption('groupsColId')) || null;
     state.loaded = true;
     emit();
@@ -59,6 +62,21 @@ export function createStore(port) {
     return state.rows.get(tableId);
   }
   async function loadAllRows() { for (const t of state.schema.tables.keys()) await loadRows(t); }
+  // Les lignes à la demande : seulement celles des tables que le centre montre, et seulement quand « Données » est coché (charger un
+  // gros document peut ralentir). Rend vrai si quelque chose a été chargé (l'interface se redessine alors).
+  let loadingNow = null;
+  async function wantRows(tableIds) {
+    const missing = tableIds.filter(t => state.schema.tables.has(t) && !state.rows.has(t));
+    if (!missing.length || loadingNow) return false;
+    loadingNow = (async () => {
+      state.loading = true;
+      emit();
+      try { for (const t of missing) await loadRows(t); } finally { state.loading = false; loadingNow = null; }
+    })();
+    await loadingNow;
+    emit();
+    return true;
+  }
   const rowsOf = tableId => state.rows.get(tableId) || [];
   const link = () => (state.draft.link || state.link);
 
@@ -115,7 +133,7 @@ export function createStore(port) {
       const rows = rowsOf(table.tableId).map(r => ({ id: r.id, view: new RowView(r) }));
       tables.set(table.tableId, viewOfTable(ruler, table.tableId, cols, rows, user));
     }
-    return { next, ruler, user, tables, errors: ruler.errors };
+    return { next, ruler, user, tables, errors: ruler.errors, applied: appliedByTable({ next, user, people: people(), choices: state.draft.choices }) };
   }
 
   const pending = () => {
@@ -129,37 +147,87 @@ export function createStore(port) {
   function toggle(spec, label = '') {
     const audience = audienceOf(state.persona, people());
     if (!audience) {
-      set({ notice: { kind: 'warn', text: 'Choisissez d\'abord, en haut, qui vous voulez regarder : les règles que vous posez visent ce type d\'utilisateur.' } });
+      set({ notice: { kind: 'warn', text: state.persona.kind === 'owner'
+        ? 'Les propriétaires gardent tous les droits : on ne peut pas leur en retirer. Choisissez un autre type d\'utilisateur.'
+        : 'Choisissez d\'abord, en haut, qui vous voulez regarder : les règles que vous posez visent ce type d\'utilisateur.' } });
       return 'blocked';
     }
     const found = findChoice(state.draft, spec, audience);
-    if (found) { state.draft.choices = state.draft.choices.filter(c => c !== found); emit(); return 'removed'; }
+    if (found) { record(); state.draft.choices = state.draft.choices.filter(c => c !== found); emit(); return 'removed'; }
     if ((spec.rowId !== undefined || spec.scope !== 'rows') && effectState(simulate(), spec) === 'on') {
-      set({ notice: { kind: 'warn', text: `${label || 'Ceci'} est déjà bloqué pour cette personne par une autre règle : regardez l'onglet « Brouillon » ou « Règles » pour la retirer.` } });
+      set({ notice: { kind: 'warn', text: `${label || 'Ceci'} est déjà bloqué pour cette personne par une règle du document : touchez la pastille sous la table (ou le panneau « Règles d'accès ») pour la retirer.` } });
       return 'blocked';
     }
     const { rowId, ...rest } = spec;
+    record();
     state.draft.choices.push({ ...rest, audience, id: newChoiceId() });
     emit();
     return 'added';
   }
   const set = patch => { Object.assign(state, patch); emit(); };
 
-  return {
+  // L'historique du brouillon (Annuler / Rétablir) : une photo avant chaque changement, gardée en mémoire seulement.
+  const photo = () => JSON.stringify(state.draft);
+  function record() {
+    history.undo.push(photo());
+    if (history.undo.length > 60) history.undo.shift();
+    history.redo = [];
+  }
+  function step(from, to) {
+    if (!from.length) return false;
+    to.push(photo());
+    state.draft = { ...emptyDraft(), ...JSON.parse(from.pop()) };
+    emit();
+    return true;
+  }
+
+  // Les règles que la personne regardée subit, table par table (pastilles, tables cachées) et la comparaison avec le document (panneau).
+  const applied = () => simulate().applied;
+  const rulesView = () => ruleRows({ base: state.model, next: effectiveModel(), choices: state.draft.choices, people: people(), tableOrder: [...state.schema.tables.keys()] });
+
+  const api = {
     state, storage, load, toggle, audience: () => audienceOf(state.persona, people()), loadRows, loadAllRows, rowsOf, people, userOf, simulate, pending, effectiveModel,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emit,
     set,
-    select(selected) { state.selected = selected; state.cell = null; emit(); },
-    selectCell(cell) { const c = state.cell; state.cell = c && c.tableId === cell.tableId && c.colId === cell.colId && c.rowId === cell.rowId ? null : cell; emit(); },
-    async setDetail(detail) { state.detail = detail; if (detail === 'data') await loadAllRows(); emit(); },
-    addChoice(choice) { state.draft.choices.push({ ...choice, id: choice.id || newChoiceId() }); emit(); },
-    removeChoice(id) { state.draft.choices = state.draft.choices.filter(c => c.id !== id); emit(); },
-    removeExisting(ruleId) { if (!state.draft.removed.includes(ruleId)) state.draft.removed.push(ruleId); emit(); },
-    keepExisting(ruleId) { state.draft.removed = state.draft.removed.filter(id => id !== ruleId); emit(); },
-    async setLink(l) { state.draft.link = l; await loadLinked(); emit(); },
-    discard() { state.draft = emptyDraft(); emit(); },
-    isDirty() { return Boolean(state.draft.choices.length || state.draft.removed.length || state.draft.link || state.draft.restore); },
+    select(selected) { state.selected = selected; state.cell = null; state.pin = null; emit(); },
+    selectCell(cell) { const c = state.cell; state.cell = c && c.tableId === cell.tableId && c.colId === cell.colId && c.rowId === cell.rowId ? null : cell; state.pin = null; emit(); },
+    // Épingle la barre flottante d'un élément (un toucher, ou un clic, la garde ouverte) ; un deuxième la ferme.
+    togglePin(key) { state.pin = state.pin === key ? null : key; state.cell = null; emit(); },
+    closeFloat() { if (state.pin || state.cell) { state.pin = null; state.cell = null; emit(); } },
+    async setDetail(detail) { state.detail = detail; state.cell = null; emit(); },
+    addChoice(choice) { record(); state.draft.choices.push({ ...choice, id: choice.id || newChoiceId() }); emit(); },
+    removeChoice(id) { record(); state.draft.choices = state.draft.choices.filter(c => c.id !== id); emit(); },
+    removeExisting(ruleId) { if (!state.draft.removed.includes(ruleId)) { record(); state.draft.removed.push(ruleId); } emit(); },
+    keepExisting(ruleId) { record(); state.draft.removed = state.draft.removed.filter(id => id !== ruleId); emit(); },
+    // Change les droits d'une règle du document (« Modifié » dans le panneau) ; remettre les droits d'origine annule le changement.
+    editRule(ruleId, permissionsText) {
+      record();
+      const original = state.model.resources.flatMap(r => r.rules).find(r => r.id === ruleId);
+      if (!original || original.permissionsText === permissionsText) delete state.draft.edits[ruleId];
+      else state.draft.edits[ruleId] = permissionsText;
+      emit();
+    },
+    revertRule(ruleId) { record(); delete state.draft.edits[ruleId]; state.draft.removed = state.draft.removed.filter(id => id !== ruleId); emit(); },
+    // Rétablit un élément caché ou limité : retire le choix du brouillon, ou la règle du document qui le produit.
+    restoreItems(items) {
+      record();
+      for (const item of items) {
+        if (item.choiceId) state.draft.choices = state.draft.choices.filter(c => c.id !== item.choiceId);
+        else if (item.ruleId && !state.draft.removed.includes(item.ruleId)) state.draft.removed.push(item.ruleId);
+      }
+      emit();
+    },
+    restoreItem(item) { api.restoreItems([item]); },
+    async setLink(l) { if (state.draft.link !== l) record(); state.draft.link = l; await loadLinked(); emit(); },
+    discard() { if (api.isDirty()) record(); state.draft = emptyDraft(); emit(); },
+    undo() { return step(history.undo, history.redo); },
+    redo() { return step(history.redo, history.undo); },
+    canUndo: () => history.undo.length > 0,
+    canRedo: () => history.redo.length > 0,
+    isDirty() { return Boolean(state.draft.choices.length || state.draft.removed.length || Object.keys(state.draft.edits).length || state.draft.link || state.draft.restore); },
+    applied, rulesView, wantRows,
     MEMO_PREFIX,
   };
+  return api;
 }

@@ -43,15 +43,15 @@ const placeholder = (glyph, text, note) => h('div', { class: 'placeholder' }, ic
 
 function fiche(store, table, view, cols, showData) {
   const row = showData ? store.rowsOf(table.tableId).find(r => !view.removedRows.includes(r.id)) : null;
-  return h('dl', { class: 'fiche' }, cols.filter(c => store.state.ghost || !view.hiddenColumns.includes(c.colId)).map(c => [
-    h('dt', { class: view.hiddenColumns.includes(c.colId) ? 'is-hidden' : '' }, c.label),
-    h('dd', { class: view.hiddenColumns.includes(c.colId) ? 'is-hidden' : '' }, row ? cellView(c, row).text || '' : ''),
+  return h('dl', { class: 'fiche' }, cols.filter(c => !view.hiddenColumns.includes(c.colId)).map(c => [
+    h('dt', {}, c.label),
+    h('dd', {}, row ? cellView(c, row).text || '' : ''),
   ]));
 }
 
-function formMock(store, view, cols) {
-  const shown = cols.filter(c => store.state.ghost || !view.hiddenColumns.includes(c.colId));
-  return h('div', { class: 'formmock' }, shown.map(c => h('div', { class: `formfield ${view.hiddenColumns.includes(c.colId) ? 'is-hidden' : ''} ${view.colState[c.colId] && view.colState[c.colId].update === 'deny' ? 'is-locked' : ''}` },
+function formMock(view, cols) {
+  const shown = cols.filter(c => !view.hiddenColumns.includes(c.colId));
+  return h('div', { class: 'formmock' }, shown.map(c => h('div', { class: `formfield ${view.colState[c.colId] && view.colState[c.colId].update === 'deny' ? 'is-locked' : ''}` },
     h('span', {}, c.label), h('span', { class: 'fakeinput' }))),
   h('span', { class: `btn primary ${view.table.create === 'deny' ? 'is-locked' : ''}` }, 'Envoyer'));
 }
@@ -63,7 +63,7 @@ export function widgetBody(store, sim, widget, table, view, level) {
   const showData = level === 'data';
   switch (widget.kind) {
     case 'single': case 'detail': return fiche(store, table, view, cols, showData);
-    case 'form': return formMock(store, view, cols);
+    case 'form': return formMock(view, cols);
     case 'chart': return placeholder('table', `Graphique sur « ${table.tableId} »`, 'Les données qu\'il résume suivent les droits de la personne.');
     case 'record': return renderGrid(store, sim, table, view, { columns: cols, showData });
     default: return placeholder('page', kindLabel(widget.kind), widget.custom ? 'Un widget voit ce que son niveau d\'accès lui donne ; les règles s\'appliquent à la personne qui l\'ouvre.' : null);

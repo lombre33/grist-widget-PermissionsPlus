@@ -76,7 +76,7 @@
       "titre": "Assistant des personnes et des groupes",
       "code": [
         "js/app/people-setup.js",
-        "js/ui/people-tab.js"
+        "js/ui/users-panel.js"
       ],
       "essais": [
         "test/reel/personnes.test.mjs",
@@ -84,20 +84,22 @@
       ]
     },
     "interface": {
-      "titre": "Interface : faux Grist (pages, tableaux), icônes en un clic, barre, panneau, brouillon enregistré tout seul",
+      "titre": "Interface : barre des types d'utilisateurs, faux Grist cadré (volet Tables, tableaux), barre d'icônes flottante, pastilles des éléments cachés, barre du bas, brouillon enregistré tout seul",
       "code": [
         "js/main.js",
         "js/app/persist.js",
-        "js/ui/bar.js",
-        "js/ui/preview.js",
-        "js/ui/panel.js",
+        "js/ui/topbar.js",
+        "js/ui/stage.js",
+        "js/ui/nav.js",
+        "js/ui/grid.js",
+        "js/ui/float.js",
+        "js/ui/strip.js",
+        "js/ui/tools.js",
+        "js/ui/bottombar.js",
         "js/ui/choice-form.js",
         "js/ui/audience.js",
         "js/ui/window.js",
         "js/ui/storage-tab.js",
-        "js/ui/nav.js",
-        "js/ui/grid.js",
-        "js/ui/tools.js",
         "js/ui/icons.js"
       ],
       "essais": [
@@ -125,6 +127,30 @@
         "test/persona.test.mjs",
         "test/condition.test.mjs",
         "test/reel/icones.test.mjs"
+      ]
+    },
+    "regles-vue": {
+      "titre": "Panneau « Règles d'accès » façon Grist : nouvelles, existantes, modifiées, supprimées ; éléments cachés ou limités ; annuler et rétablir ; droits d'une règle existante",
+      "code": [
+        "js/acl/rules-view.js",
+        "js/ui/rules-panel.js"
+      ],
+      "essais": [
+        "test/regles-vue.test.mjs",
+        "test/navigateur.test.mjs"
+      ]
+    },
+    "securite": {
+      "titre": "Gardes de sécurité : politique de la page, interdits du code, stockage refusé, adresses dites, script d'API absent",
+      "code": [
+        "index.html",
+        "README.md",
+        "SECURITY.md",
+        "GFS-ETAT.md"
+      ],
+      "essais": [
+        "test/securite.test.mjs",
+        "test/condition.test.mjs"
       ]
     }
   }

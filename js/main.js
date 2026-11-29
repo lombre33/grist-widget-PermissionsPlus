@@ -1,17 +1,22 @@
 // Démarrage : lie le port de Grist, l'état et l'interface, et porte les actions de la personne (valider, enregistrer, revenir…).
+// La page : la barre du haut (types d'utilisateurs), le guide, le faux Grist (volet de gauche, tables), le panneau « Règles d'accès » qui se
+// déplie, et la barre du bas (état, annuler, rétablir, valider).
 import { h } from '../kit/js/dom.js';
 import { Dialogs } from '../kit/js/dialogs.js';
 import { I18n } from '../kit/js/i18n.js';
 import { Theme } from '../kit/js/theme.js';
 import * as port from './grist/port.js';
 import { createStore } from './app/store.js';
-import { restoreActions, saveItem, usableChoices, validate, verifyApplied } from './app/apply.js';
+import { checkBeforeApply, saveItem, usableChoices, validate, verifyApplied } from './app/apply.js';
 import { newChoiceId } from './acl/draft.js';
-import { renderBar } from './ui/bar.js';
+import { DEFAULT_TYPES, toneOf } from './app/persona.js';
+import { renderBottomBar } from './ui/bottombar.js';
+import { createFloat } from './ui/float.js';
 import { renderNav } from './ui/nav.js';
-import { renderPanel } from './ui/panel.js';
-import { renderPreview } from './ui/preview.js';
-import { openWindow } from './ui/window.js';
+import { renderRulesPanel, summaryText } from './ui/rules-panel.js';
+import { renderStage, renderWindow, stageView } from './ui/stage.js';
+import { renderGuide, renderTopbar } from './ui/topbar.js';
+import { renderUsersPanel } from './ui/users-panel.js';
 import { keep, recall, setScope } from './app/persist.js';
 
 Theme.init({ storageKey: 'pp_theme' });
@@ -19,51 +24,69 @@ I18n.init({ storageKey: 'pp_lang' });
 
 const store = createStore(port);
 const root = document.getElementById('app');
+const float = createFloat(store, root);
 let scheduled = false;
 let resumed = false; // tant que ce que la personne avait gardé n'est pas relu, on n'écrit rien par-dessus
 
-function render() {
-  scheduled = false;
-  const active = document.activeElement;
-  const focus = active && (active.id || (active.dataset && active.dataset.key)) ? { id: active.id, key: active.dataset && active.dataset.key } : null;
-  const { state } = store;
-  if (!state.loaded) { root.replaceChildren(h('p', { class: 'banner' }, 'Chargement du document…')); return; }
-  const sim = store.simulate();
-  const banners = [];
-  if (state.notice) banners.push(h('div', { class: `banner ${state.notice.kind || ''}`, role: 'status' }, state.notice.text, h('button', { type: 'button', class: 'btn link', on: { click: () => store.set({ notice: null }) } }, 'Fermer')));
-  if (sim.errors.length) banners.push(h('div', { class: 'banner warn' }, `Une règle ne se lit pas comme prévu : ${sim.errors[0].message}`));
-  if (!store.people()) banners.push(h('div', { class: 'banner' }, 'Astuce : reliez une table de personnes pour donner des droits par groupe ou simuler une personne précise. ',
-    h('button', { type: 'button', class: 'btn link', on: { click: () => store.set({ tab: 'people' }) } }, 'Ouvrir l\'assistant')));
-  const preview = h('main', { class: 'preview' }, ...banners, ...renderPreview(store, sim));
-  const panel = h('aside', { class: 'panel', 'aria-label': 'Brouillon et réglages' }, ...renderPanel(store, actions));
-  const scrolls = remember();
-  root.replaceChildren(h('div', { class: 'app' }, renderBar(store, actions), h('div', { class: 'main' }, renderNav(store, sim), preview, panel)));
-  restore(scrolls, focus);
-  if (resumed) {
-    keep('draft', { choices: state.draft.choices, removed: state.draft.removed, link: state.draft.link });
-    keep('view', { persona: state.persona, detail: state.detail, ghost: state.ghost, selected: state.selected });
-  }
+// Ce qui garde la place de la personne quand tout est redessiné (à chaque clic) : les défilements et l'élément qui avait le focus.
+const SCROLLERS = ['.gnav', '.stage', '.rp', '.up'];
+function focusOf() {
+  const el = document.activeElement;
+  if (!el || el === document.body || !el.dataset) return null;
+  if (el.id) return { sel: `#${CSS.escape(el.id)}` };
+  const attr = ['key', 'fk', 'persona', 'restore'].find(a => el.dataset[a]);
+  return attr ? { sel: `${el.tagName.toLowerCase()}[data-${attr}="${CSS.escape(el.dataset[attr])}"]` } : null;
 }
-
-// Redessiner à chaque clic ne doit ni faire sauter la page ni perdre la place de la personne : on garde les défilements et le focus.
-const SCROLLERS = ['.nav', '.preview', '.tabbody'];
 function remember() {
-  const spots = SCROLLERS.map(sel => { const el = root.querySelector(sel); return el ? [el.scrollTop, el.scrollLeft] : null; });
-  const grids = [...root.querySelectorAll('.gridwrap')].map(el => [el.scrollTop, el.scrollLeft]);
-  return { spots, grids };
+  return { spots: SCROLLERS.map(sel => { const el = root.querySelector(sel); return el ? [el.scrollTop, el.scrollLeft] : null; }),
+    grids: [...root.querySelectorAll('.gridwrap')].map(el => [el.scrollTop, el.scrollLeft]) };
 }
 function restore({ spots, grids }, focus) {
   SCROLLERS.forEach((sel, i) => { const el = root.querySelector(sel); if (el && spots[i]) { el.scrollTop = spots[i][0]; el.scrollLeft = spots[i][1]; } });
   root.querySelectorAll('.gridwrap').forEach((el, i) => { if (grids[i]) { el.scrollTop = grids[i][0]; el.scrollLeft = grids[i][1]; } });
-  if (!focus) return;
-  const el = focus.id ? document.getElementById(focus.id) : root.querySelector(`[data-key="${CSS.escape(focus.key)}"]`);
+  const el = focus && root.querySelector(focus.sel);
   if (el) el.focus({ preventScroll: true });
+}
+
+function render() {
+  scheduled = false;
+  const { state } = store;
+  if (!state.loaded) { root.replaceChildren(h('p', { class: 'banner' }, 'Chargement du document…')); return; }
+  const focus = focusOf();
+  const sim = store.simulate();
+  const check = store.isDirty() ? checkBeforeApply(store) : { errors: [], warnings: [] };
+  const view = store.rulesView();
+  const notes = [];
+  if (sim.errors.length) notes.push(h('div', { class: 'banner warn' }, `Une règle ne se lit pas comme prévu : ${sim.errors[0].message}`));
+  if (!store.people()) notes.push(h('div', { class: 'banner' }, 'Astuce : reliez une table de personnes pour donner des droits par groupe ou simuler une personne précise. ',
+    h('button', { type: 'button', class: 'btn link', on: { click: () => store.set({ usersOpen: true }) } }, 'Ouvrir « Types d\'utilisateurs »')));
+  const stage = renderStage(store, sim);
+  stage.prepend(...notes);
+  const scrolls = remember();
+  root.replaceChildren(h('div', { class: 'app' },
+    renderTopbar(store),
+    state.usersOpen ? renderUsersPanel(store, actions) : null,
+    renderGuide(store, actions),
+    renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona)),
+    state.rulesOpen ? renderRulesPanel(store, actions, check) : null,
+    renderBottomBar(store, actions, check, view.counts)));
+  restore(scrolls, focus);
+  float.refresh(sim);
+  // Les lignes ne se chargent que si « Données » est coché, et seulement pour les tables que le centre montre.
+  if (state.detail === 'data') store.wantRows(stageView(store, sim).tables).catch(fail);
+  if (resumed) {
+    keep('draft', { choices: state.draft.choices, removed: state.draft.removed, edits: state.draft.edits, link: state.draft.link });
+    // « Données » n'est jamais retenue : à chaque ouverture, on repart sans charger les lignes (un gros document ralentirait).
+    keep('view', { persona: state.persona, detail: state.detail === 'data' ? 'columns' : state.detail, selected: state.selected, types: state.types, groupRole: state.groupRole });
+  }
 }
 
 store.subscribe(() => { if (!scheduled) { scheduled = true; requestAnimationFrame(render); } });
 
+const counts = c => ({ new: c.new || c.added || 0, mod: c.mod || c.changed || 0, del: c.del || c.removed || 0 });
+
 const actions = {
-  discard() { store.discard(); keep('draft', null); },
+  discard() { store.discard(); },
   async setGroupsColumn(colId) { store.state.groupsColId = colId; await port.setOption('groupsColId', colId); store.emit(); },
   // Des changements de données (jamais de règles) : on les applique, on relit, le brouillon reste.
   async data(list, { link = null } = {}) {
@@ -72,23 +95,20 @@ const actions = {
     if (link) await store.setLink(link);
     store.emit();
   },
-  repair() {
-    for (const p of store.state.problems) p.resource.rules.forEach(r => r.id && store.removeExisting(r.id));
-  },
   async validate() {
-    const pend = store.pending();
-    const s = pend.summary;
+    const view = store.rulesView();
+    const c = counts(view.counts);
     const choice = await Dialogs.choose({
       title: 'Appliquer ces règles ?',
-      message: `${s.added} règle(s) ajoutée(s), ${s.changed} modifiée(s), ${s.removed} retirée(s).\nGrist rechargera le document. Les règles actuelles sont sauvegardées avant (table « PermissionsPlus », réservée aux propriétaires), pour pouvoir revenir en arrière.`,
+      message: `${summaryText({ ...view.counts, keep: 0 }) || 'Aucun changement de règle'}.\nGrist rechargera le document. Les règles actuelles sont sauvegardées avant (table « PermissionsPlus », réservée aux propriétaires), pour pouvoir revenir en arrière.`,
       choices: [{ value: 'no-backup', label: 'Sans sauvegarde' }, { value: 'backup', label: 'Appliquer avec sauvegarde', primary: true }],
     });
     if (!choice) return;
     store.set({ busy: true });
-    const result = await validate(store, port, { backup: choice === 'backup', label: 'Avant application', persist: v => keep('verify', v) });
+    const result = await validate(store, port, { backup: choice === 'backup', label: 'Avant application', persist: v => keep('verify', v && { ...v, counts: c }) });
     store.set({ busy: false });
     if (!result.ok) { store.set({ notice: { kind: 'warn', text: `Rien n'a été appliqué : ${result.error}` } }); return; }
-    await finishApply(result.expected, result.summary);
+    await finishApply(result.expected, c);
   },
   async saveModel() {
     const name = await Dialogs.prompt({ title: 'Enregistrer comme modèle', label: 'Nom du modèle', confirmLabel: 'Enregistrer' });
@@ -96,16 +116,16 @@ const actions = {
     const content = { choices: store.state.draft.choices.map(({ id, ...c }) => c), people: store.people() ? { attrName: store.people().attrName } : null };
     try { await saveItem(store, port, { type: 'modele', name: name.trim(), content }); } catch (e) { fail(e); return; }
     await store.load();
-    store.set({ tab: 'saves', notice: { kind: 'good', text: `Modèle « ${name.trim()} » enregistré.` } });
+    store.set({ panelTab: 'saves', rulesOpen: true, notice: { kind: 'good', text: `Modèle « ${name.trim()} » enregistré.` } });
   },
   applyModel(item) {
     const { keep: usable, skipped } = usableChoices(store.state, item.content.choices);
     usable.forEach(c => store.addChoice({ ...c, id: newChoiceId() }));
-    store.set({ tab: 'draft', notice: { kind: skipped.length ? 'warn' : 'good', text: `${usable.length} choix ajouté(s) au brouillon${skipped.length ? `, ${skipped.length} ignoré(s) (table ou colonne absente)` : ''}.` } });
+    store.set({ panelTab: 'rules', notice: { kind: skipped.length ? 'warn' : 'good', text: `${usable.length} choix ajouté(s) au brouillon${skipped.length ? `, ${skipped.length} ignoré(s) (table ou colonne absente)` : ''}.` } });
   },
   restoreBackup(item) {
     store.state.draft.restore = { name: item.name, resources: item.content.resources, rules: item.content.rules };
-    store.set({ tab: 'draft' });
+    store.set({ panelTab: 'rules', rulesOpen: true });
   },
   async removeItem(item) {
     const ok = await Dialogs.confirm({ title: 'Supprimer ?', message: `« ${item.name} » sera supprimé définitivement.`, confirmLabel: 'Supprimer', danger: true });
@@ -119,14 +139,16 @@ function fail(e) {
   store.set({ notice: { kind: 'warn', text: `Grist a refusé : ${String((e && e.message) || e).slice(0, 300)}` } });
 }
 
-async function finishApply(expected, summary) {
+async function finishApply(expected, saved) {
   const check = await verifyApplied(port, expected);
   keep('verify', null);
   store.discard();
   keep('draft', null);
   await store.load();
+  const c = counts(saved || {});
+  const said = summaryText({ ...c, keep: 0 }) || 'aucun changement de règle';
   store.set({ notice: check.ok
-    ? { kind: 'good', text: `Règles appliquées (${summary.added} ajoutée(s), ${summary.changed} modifiée(s), ${summary.removed} retirée(s)). Une sauvegarde est dans l'onglet « Sauvegardes ».` }
+    ? { kind: 'good', text: `Règles appliquées (${said}). Une sauvegarde est dans « Règles d'accès », onglet « Sauvegardes et modèles ».` }
     : { kind: 'warn', text: `Grist n'a pas rangé toutes les règles attendues (${check.missing.length} manquante(s)). Revenez à la sauvegarde si besoin.` } });
 }
 
@@ -135,22 +157,27 @@ async function finishApply(expected, summary) {
 async function resume() {
   const saved = recall('draft');
   const view = recall('view');
-  if (saved && (saved.choices || []).length + (saved.removed || []).length + (saved.link ? 1 : 0) > 0) {
+  if (saved && (saved.choices || []).length + (saved.removed || []).length + Object.keys(saved.edits || {}).length + (saved.link ? 1 : 0) > 0) {
     const { keep: usable, skipped } = usableChoices(store.state, saved.choices || []);
-    Object.assign(store.state.draft, { choices: usable, removed: saved.removed || [], link: saved.link || null });
+    Object.assign(store.state.draft, { choices: usable, removed: saved.removed || [], edits: saved.edits || {}, link: saved.link || null });
     await store.setLink(store.state.draft.link);
     store.state.notice = { kind: skipped.length ? 'warn' : 'good', text: `Brouillon retrouvé (enregistré automatiquement dans ce navigateur) : ${usable.length} choix${skipped.length ? `, ${skipped.length} écarté(s) car leur table ou colonne n'existe plus` : ''}.` };
   }
   if (view && view.persona && view.persona.kind) {
-    const { persona, detail, ghost, selected } = view;
-    Object.assign(store.state, { persona, ghost: ghost !== false, selected: selected && selected.kind ? selected : { kind: 'raw' } });
-    if (['columns', 'data'].includes(detail)) await store.setDetail(detail);
+    const { persona, detail, selected, types, groupRole } = view;
+    Object.assign(store.state, { persona, selected: selected && selected.kind ? selected : { kind: 'raw' }, types: { ...DEFAULT_TYPES, ...(types || {}) }, groupRole: groupRole === 'viewers' ? 'viewers' : 'editors' });
+    if (['columns'].includes(detail)) store.state.detail = detail;
   }
   resumed = true;
 }
 
 async function boot() {
-  port.start();
+  // Le script d'API de Grist n'est pas chargé (adresse filtrée par un pare-feu, politique de sécurité qui refuse `'unsafe-eval'`, page ouverte hors de Grist) :
+  // on le dit, avec l'adresse, au lieu de rester sur « Chargement… ».
+  try { port.start(); } catch (e) {
+    root.replaceChildren(h('p', { class: 'banner warn', role: 'alert' }, 'Le script d\'API de Grist n\'a pas pu être chargé (https://docs.getgrist.com/grist-plugin-api.js). Ce widget doit être ouvert dans un document Grist, et cette adresse ne doit pas être bloquée par le réseau.'));
+    return;
+  }
   setScope(await port.docName());
   try {
     await store.load();
@@ -160,9 +187,8 @@ async function boot() {
   }
   await resume();
   const pendingCheck = recall('verify');
-  if (pendingCheck && Date.now() - pendingCheck.at < 10 * 60 * 1000) { await finishApply(pendingCheck.expected, pendingCheck.summary); return; }
+  if (pendingCheck && Date.now() - pendingCheck.at < 10 * 60 * 1000) { await finishApply(pendingCheck.expected, pendingCheck.counts || pendingCheck.summary); return; }
   store.emit();
 }
 
 boot();
-void openWindow;

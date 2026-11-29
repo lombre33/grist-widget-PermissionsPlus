@@ -1,0 +1,183 @@
+// Le panneau « Règles d'accès du document » qui se déplie sous le faux Grist, sur le modèle de la page des règles d'accès de Grist (et de la
+// maquette d'Antoine) : les propriétés de l'utilisateur, puis un bloc par table (colonnes, condition en code avec un bouton pour la copier, droits
+// R U C D, état), les règles par défaut à la fin. Chaque règle dit par son état si elle est nouvelle (posée par le brouillon), existante (déjà dans
+// le document), modifiée (droits changés) ou supprimée (retirée par le brouillon).
+import { h } from '../../kit/js/dom.js';
+import { RIGHTS } from '../acl/rules-view.js';
+import { emptySet, permissionsToText } from '../acl/permissions.js';
+import { audienceOf, viewFor } from '../app/persona.js';
+import { icon } from './icons.js';
+import { renderStorage } from './storage-tab.js';
+
+export const STATUS = { new: 'Nouveau', keep: 'Existant', mod: 'Modifié', del: 'Supprimé' };
+const MARK = { new: '+', keep: '+', mod: '~', del: '−' };
+const RIGHT_SAYS = { allow: 'autorisé', deny: 'refusé', '': 'non défini' };
+const NEXT_RIGHT = { '': 'deny', deny: 'allow', allow: '' };
+const DEFAULTS = [
+  ['user.Access in [EDITOR, OWNER]', 'Owners et Editors : tout est permis', { read: 'allow', create: 'allow', update: 'allow', delete: 'allow' }],
+  ['user.Access in [VIEWER]', 'Viewers : lecture seule', { read: 'allow', create: 'deny', update: 'deny', delete: 'deny' }],
+  ['', 'Tous les autres : rien', { read: 'deny', create: 'deny', update: 'deny', delete: 'deny' }],
+];
+
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+export function summaryText(counts) {
+  const parts = [];
+  if (counts.new) parts.push(plural(counts.new, 'nouvelle', 'nouvelles'));
+  if (counts.mod) parts.push(plural(counts.mod, 'modifiée', 'modifiées'));
+  if (counts.del) parts.push(plural(counts.del, 'supprimée', 'supprimées'));
+  return parts.length ? parts.join(', ') : counts.keep ? plural(counts.keep, 'existante', 'existantes') : '';
+}
+
+const pill = status => h('span', { class: `bub b-${status}` }, STATUS[status]);
+const sameAudience = (a, b) => Boolean(a && b) && JSON.stringify(a) === JSON.stringify(b);
+
+// Une condition en code, colorée comme dans Grist : mots-clés en gras, propriétés en bleu penché, textes en vert.
+const TOKEN = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(and|or|not|in|is|None|True|False)\b|\.([A-Za-z_]\w*)|\b(OWNER|EDITOR|VIEWER)\b|(\$[A-Za-z_]\w*)|([\s\S])/g;
+export function highlight(formula) {
+  const out = [];
+  let text = '';
+  const flush = () => { if (text) { out.push(text); text = ''; } };
+  for (const m of String(formula).matchAll(TOKEN)) {
+    const [all, str, kw, attr, constant, field] = m;
+    if (str) { flush(); out.push(h('span', { class: 'tk-str' }, str)); }
+    else if (kw) { flush(); out.push(h('span', { class: 'tk-kw' }, kw)); }
+    else if (attr) { flush(); out.push('.', h('span', { class: 'tk-attr' }, attr)); }
+    else if (constant) { flush(); out.push(h('span', { class: 'tk-const' }, constant)); }
+    else if (field) { flush(); out.push(h('span', { class: 'tk-attr' }, field)); }
+    else text += all;
+  }
+  flush();
+  return out;
+}
+
+// Copier une condition pour ne pas la retaper. Grist peut refuser l'accès au presse-papiers à un widget : on essaie, puis on le dit.
+async function copyText(store, text) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    const area = h('textarea', { 'aria-hidden': 'true', tabindex: -1, class: 'sr' }, text);
+    document.body.append(area);
+    area.select();
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    area.remove();
+  }
+  store.set({ notice: ok ? { kind: 'good', text: 'Condition copiée.' } : { kind: 'warn', text: 'Grist n\'a pas permis de copier : sélectionnez la condition et copiez-la à la main.' } });
+}
+
+// Les quatre droits en pastilles R U C D : vert = autorisé, barré rouge = refusé, pointillé = non défini. Sur une règle du document, un clic
+// fait tourner « non défini, refusé, autorisé » (c'est ce qui la rend « Modifié »).
+function rightChips(store, row) {
+  const editable = ['keep', 'mod'].includes(row.status) && row.ruleId;
+  return h('span', { class: 'rights', role: 'group', 'aria-label': 'Droits' }, RIGHTS.map(([key, label, letter]) => {
+    const value = row.rights[key] || '';
+    const say = `${label} : ${RIGHT_SAYS[value]}`;
+    const cls = `rt-chip ${value === 'allow' ? 'yes' : value === 'deny' ? 'no' : 'undef'}`;
+    if (!editable) return h('span', { class: cls, title: say, 'aria-label': say, role: 'img' }, letter);
+    return h('button', {
+      type: 'button', class: `${cls} pmb`, title: `${say}. Cliquez pour changer.`, 'aria-label': `${say}. Cliquez pour changer.`, dataset: { right: key },
+      on: { click: () => store.editRule(row.ruleId, permissionsToText({ ...emptySet(), ...row.rights, [key]: NEXT_RIGHT[value] })) },
+    }, letter);
+  }));
+}
+
+function rowAction(store, row) {
+  const act = (label, fn) => h('button', { type: 'button', class: 'lk', dataset: { act: label }, on: { click: fn } }, label);
+  if (row.status === 'new' && row.choiceId) return act('Annuler', () => store.removeChoice(row.choiceId));
+  if (row.status === 'keep' && row.ruleId) return act('Retirer', () => store.removeExisting(row.ruleId));
+  if (row.status === 'mod' && row.ruleId) return act('Annuler', () => store.revertRule(row.ruleId));
+  if (row.status === 'del' && row.ruleId) return act('Garder', () => store.revertRule(row.ruleId));
+  return null;
+}
+
+// La ligne d'une règle : repère, condition (ou « Tous les autres »), commentaire, droits, état. `facts` : { formula, why, who } déjà prêts.
+function ruleLine(store, row, mine) {
+  const formula = row.formula || '';
+  const comment = row.why || (row.audience && row.audience.kind !== 'owner' ? `Pour : ${row.who}${row.condText ? ` · ${row.condText}` : ''}` : '');
+  return h('div', { class: `rr st-${row.status} ${mine ? 'me' : ''}`, role: 'row', dataset: { status: row.status, rule: row.ruleId || row.choiceId || '' } },
+    h('span', { class: 'mk', 'aria-hidden': 'true' }, MARK[row.status]),
+    h('div', { class: 'cond' },
+      h('div', { class: 'cond-line' }, formula ? h('code', {}, highlight(formula)) : h('code', { class: 'others' }, 'Tous les autres'),
+        formula ? h('button', { type: 'button', class: 'copy', title: 'Copier la condition', 'aria-label': 'Copier la condition', on: { click: () => copyText(store, formula) } }, icon('copy', { size: 13 })) : null),
+      comment ? h('div', { class: 'why' }, icon('note', { size: 13 }), comment) : null,
+      row.was ? h('div', { class: 'why was' }, icon('note', { size: 13 }), row.was) : null),
+    rightChips(store, row),
+    h('div', { class: 'state' }, pill(row.status), rowAction(store, row)));
+}
+
+// « Propriétés de l'utilisateur » : la ligne qui relie la personne connectée à la table des personnes.
+function attributesBlock(store) {
+  const { state } = store;
+  const list = state.model.userAttributes.map(u => ({ ...u, status: state.draft.removed.includes(u.id) ? 'del' : 'keep' }));
+  if (state.draft.link && !list.some(u => u.name === state.draft.link.attrName)) list.push({ ...state.draft.link, name: state.draft.link.attrName, status: 'new' });
+  if (!list.length) return null;
+  return h('div', { class: 'rsec' }, h('h4', {}, 'Propriétés de l\'utilisateur'),
+    h('div', { class: 'rblock attrs' },
+      h('div', { class: 'rh attrs-h', role: 'row' }, ['Nom', 'Propriété d\'appariement', 'Table d\'appariement', 'Colonne cible', 'Statut'].map(t => h('span', {}, t))),
+      ...list.map(u => h('div', { class: `rr st-${u.status} attr`, role: 'row', dataset: { status: u.status } },
+        h('b', {}, u.name), h('code', {}, highlight(`user.${u.charId || 'Email'}`)), h('span', {}, u.tableId), h('span', {}, u.lookupColId),
+        h('div', { class: 'state' }, pill(u.status), u.id && u.status === 'keep' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.removeExisting(u.id) } }, 'Retirer') : u.id ? h('button', { type: 'button', class: 'lk', on: { click: () => store.keepExisting(u.id) } }, 'Garder') : null)))),
+    h('p', { class: 'why solo' }, icon('note', { size: 13 }), 'Sert à reconnaître les personnes de la table des personnes : les groupes en dépendent.'));
+}
+
+function tableBlocks(store, view, mineOf, keep) {
+  const out = [];
+  for (const section of view.sections) {
+    const blocks = section.blocks.map(b => ({ ...b, rows: b.rows.filter(keep) })).filter(b => b.rows.length);
+    if (!blocks.length) continue;
+    out.push(h('div', { class: 'rsec', dataset: { section: section.tableId } }, h('h4', {}, section.tableId === '*' || section.tableId === '*SPECIAL' ? section.title : `Règles pour la table ${section.tableId}`),
+      ...blocks.map(block => h('div', { class: 'rblock' },
+        h('div', { class: 'rh', role: 'row' }, h('span', {}, 'Colonnes'), h('span', {}, 'Condition'), h('span', { class: 'ctr' }, 'Droits'), h('span', { class: 'ctr' }, 'Statut')),
+        h('div', { class: 'rbody' }, h('div', { class: 'cols' }, block.wide ? 'Toutes' : block.rows[0].colIds.join(', ')),
+          h('div', { class: 'rows' }, block.rows.map(row => ruleLine(store, row, mineOf(row)))))))));
+  }
+  return out;
+}
+
+function defaultsBlock() {
+  return h('div', { class: 'rsec' }, h('h4', {}, 'Règles par défaut de Grist'),
+    h('p', { class: 'rpn' }, 'Toujours appliquées en dernier, quand aucune règle ci-dessus ne dit le droit.'),
+    h('div', { class: 'rblock' }, h('div', { class: 'rbody' }, h('div', { class: 'cols' }, 'Toutes'),
+      h('div', { class: 'rows' }, DEFAULTS.map(([formula, text, rights]) => h('div', { class: 'rr st-keep', role: 'row' },
+        h('span', { class: 'mk', 'aria-hidden': 'true' }, '+'),
+        h('div', { class: 'cond' }, h('div', { class: 'cond-line' }, formula ? h('code', {}, highlight(formula)) : h('code', { class: 'others' }, 'Tous les autres')), h('div', { class: 'why' }, icon('note', { size: 13 }), text)),
+        h('span', { class: 'rights', role: 'group', 'aria-label': 'Droits' }, RIGHTS.map(([key, label, letter]) => h('span', { class: `rt-chip ${rights[key] === 'allow' ? 'yes' : 'no'}`, role: 'img', 'aria-label': `${label} : ${RIGHT_SAYS[rights[key]]}`, title: `${label} : ${RIGHT_SAYS[rights[key]]}` }, letter))),
+        h('div', { class: 'state' }, pill('keep'))))))));
+}
+
+function rulesBody(store, view, check) {
+  const { state } = store;
+  const people = store.people();
+  const me = audienceOf(state.persona, people);
+  const filter = state.rulesFilter === 'me' && me ? 'me' : 'all';
+  const mineOf = row => sameAudience(row.audience, me);
+  const blocks = tableBlocks(store, view, mineOf, row => filter === 'all' || mineOf(row));
+  return [
+    state.draft.restore ? h('p', { class: 'banner' }, `Retour à la sauvegarde « ${state.draft.restore.name} » en attente. `, h('button', { type: 'button', class: 'btn link', on: { click: () => store.discard() } }, 'Annuler le retour')) : null,
+    ...check.errors.map(e => h('p', { class: 'banner warn', role: 'alert' }, e)),
+    state.problems.length ? h('p', { class: 'banner warn' }, 'Des règles du document visent une table ou une colonne qui n\'existe plus. ', h('button', { type: 'button', class: 'btn', on: { click: () => state.problems.forEach(p => p.resource.rules.forEach(r => r.id && store.removeExisting(r.id))) } }, 'Réparer les règles cassées')) : null,
+    h('div', { class: 'rpb' },
+      attributesBlock(store),
+      blocks.length ? blocks : h('p', { class: 'rpn pad' }, filter === 'me' ? `Aucune règle pour ${viewFor(state.persona, people)}.` : 'Aucune règle d\'accès dans ce document : Grist applique ses règles par défaut.'),
+      defaultsBlock()),
+  ];
+}
+
+export function renderRulesPanel(store, actions, check) {
+  const { state } = store;
+  const view = store.rulesView();
+  const c = view.counts;
+  const me = audienceOf(state.persona, store.people());
+  const filter = state.rulesFilter === 'me' && me ? 'me' : 'all';
+  const tab = ([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(state.panelTab === id), dataset: { tab: id }, on: { click: () => store.set({ panelTab: id }) } }, label);
+  return h('section', { class: 'rp', id: 'pp-rules', 'aria-label': 'Règles d\'accès du document' },
+    h('header', { class: 'rph' }, h('h3', {}, 'Règles d\'accès du document'),
+      h('span', { class: 'sum' }, h('span', { class: 'bub b-new' }, plural(c.new, 'nouvelle', 'nouvelles')), h('span', { class: 'bub b-mod' }, plural(c.mod, 'modifiée', 'modifiées')),
+        h('span', { class: 'bub b-keep' }, plural(c.keep, 'existante', 'existantes')), c.del ? h('span', { class: 'bub b-del' }, plural(c.del, 'supprimée', 'supprimées')) : null),
+      h('div', { class: 'tabs', role: 'tablist' }, [['rules', 'Règles'], ['saves', 'Sauvegardes et modèles']].map(tab)),
+      state.panelTab === 'rules' ? h('div', { class: 'flt', role: 'group', 'aria-label': 'Types affichés' },
+        h('button', { type: 'button', 'aria-pressed': String(filter === 'all'), on: { click: () => store.set({ rulesFilter: 'all' }) } }, 'Tous les types'),
+        h('button', { type: 'button', 'aria-pressed': String(filter === 'me'), disabled: !me, on: { click: () => store.set({ rulesFilter: 'me' }) } }, `Seulement ${me ? viewFor(state.persona, store.people()) : 'ce type'}`)) : null,
+      h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ rulesOpen: false }) }, 'aria-label': 'Replier le panneau des règles' }, icon('chevron', { size: 14 }), 'Replier')),
+    state.panelTab === 'rules'
+      ? [h('p', { class: 'rpn legend' }, h('b', {}, 'Dans chaque bloc, l\'ordre compte'), ' : Grist lit les règles de haut en bas. Droits : ', h('b', {}, 'R'), ' lire, ', h('b', {}, 'U'), ' modifier, ', h('b', {}, 'C'), ' créer, ', h('b', {}, 'D'), ' supprimer ; vert = autorisé, barré rouge = refusé, pointillé = non défini. Les règles « Nouveau », « Modifié » et « Supprimé » ne s\'appliquent qu\'au clic sur « Valider », après une sauvegarde.'), ...rulesBody(store, view, check)]
+      : [h('div', { class: 'rpb pad' }, h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', disabled: !state.draft.choices.length, on: { click: () => actions.saveModel() } }, 'Enregistrer le brouillon comme modèle')), ...renderStorage(store, actions))]);
+}
