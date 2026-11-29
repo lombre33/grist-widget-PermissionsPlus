@@ -34,3 +34,32 @@ test('droits dits avec des mots', () => {
   assert.equal(permissionsLabel('-RU'), 'ne peuvent pas lire, modifier');
   assert.equal(permissionsLabel('+R-CUD'), 'ne peuvent pas ajouter, modifier, supprimer ; peuvent lire');
 });
+
+import { cellCondition } from '../js/acl/condition.js';
+import { cellView, alignOf } from '../js/ui/cell.js';
+
+test('un clic sur une cellule : la condition « les lignes comme celle-ci »', () => {
+  const f = (type, value) => { const { cond, text } = cellCondition({ colId: 'C', label: 'Col', type }, value); return [conditionFormula(cond, 'Personne'), text]; };
+  assert.deepEqual(f('Text', 'Secret'), ['$C == "Secret"', 'Col est égal à « Secret »']);
+  assert.deepEqual(f('Numeric', 12), ['$C == 12', 'Col est égal à « 12 »']);
+  assert.deepEqual(f('Bool', true), ['$C', 'Col est coché']);
+  assert.deepEqual(f('Bool', false), ['not $C', 'Col n\'est pas coché']);
+  assert.deepEqual(f('Text', ''), ['not $C', 'Col est vide']);
+  assert.deepEqual(f('ChoiceList', ['a', 'b']), ['"a" in $C', 'Col contient « a »']);
+  assert.deepEqual(f('RefList:G', [3, 4]), ['3 in $C', 'Col contient « 3 »']);
+  assert.deepEqual(f('Ref:G', 5), ['$C == 5', 'Col est égal à « 5 »']);
+  assert.deepEqual(f('Text', 'dit "oui"'), ['$C == "dit \\"oui\\""', 'Col est égal à « dit "oui" »'], 'les guillemets sont échappés');
+});
+
+test('une cellule telle que Grist l\'écrit', () => {
+  const row = { id: 1, A: ['L', 'x', 'y'], B: true, D: 86400, E: 5, F: ['L', 2, 3], G: 'Dupont', H: ['L', 'Dupont', 'Martin'], P: 0 };
+  assert.deepEqual(cellView({ colId: 'A', type: 'ChoiceList' }, row), { kind: 'chips', chips: ['x', 'y'] });
+  assert.deepEqual(cellView({ colId: 'B', type: 'Bool' }, row), { kind: 'bool', checked: true });
+  assert.equal(cellView({ colId: 'D', type: 'Date' }, row).text, '1970-01-02');
+  assert.equal(cellView({ colId: 'E', type: 'Int' }, row).text, '5');
+  assert.equal(cellView({ colId: 'F', type: 'RefList:G' }, row).text, '#2, #3', 'sans colonne affichée : le numéro de la fiche');
+  assert.deepEqual(cellView({ colId: 'F', type: 'RefList:G', display: 'H' }, row).chips, ['Dupont', 'Martin']);
+  assert.equal(cellView({ colId: 'P', type: 'Ref:G', display: 'G' }, row).text, 'Dupont');
+  assert.equal(cellView({ colId: 'Z', type: 'Text' }, row).kind, 'empty');
+  assert.equal(alignOf('Numeric'), 'right');
+});

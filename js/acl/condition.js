@@ -74,3 +74,20 @@ export function conditionSentence(cond, colLabel) {
   const value = needsValue(cond.op) ? ` « ${cond.value} »` : '';
   return `${colLabel || cond.colId} ${operatorLabel(cond.op)}${value}`;
 }
+
+// La condition « les lignes où cette colonne vaut comme dans cette cellule » : un clic sur une cellule suffit.
+// `column` : { colId, type, label } ; `value` : la valeur de la cellule décodée. Rend { cond, text } (la condition et sa phrase).
+export function cellCondition(column, value) {
+  const kindOf = columnKind(column.type);
+  const label = column.label || column.colId;
+  const isEmpty = value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length);
+  if (kindOf === 'bool') {
+    const op = value === true ? 'true' : 'false';
+    return { cond: { colId: column.colId, op, kindOf }, text: `${label} ${operatorLabel(op)}` };
+  }
+  if (isEmpty) return { cond: { colId: column.colId, op: 'empty', kindOf }, text: `${label} ${operatorLabel('empty')}` };
+  const one = Array.isArray(value) ? value[0] : value;
+  const op = kindOf === 'list' || kindOf === 'reflist' ? 'contains' : 'eq';
+  const shown = kindOf === 'number' || kindOf === 'ref' || kindOf === 'reflist' ? one : String(one);
+  return { cond: { colId: column.colId, op, value: shown, kindOf }, text: `${label} ${operatorLabel(op)} « ${one} »` };
+}

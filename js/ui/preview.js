@@ -1,21 +1,19 @@
-// L'aperçu au centre : le document tel que la personne simulée le voit. Les tables d'abord ; avec la case
-// « colonnes », leurs colonnes ; avec la case « données », leurs lignes. Ce qui est caché reste visible en
-// fantôme (barré), pour pouvoir le rétablir d'un clic ; la case « fantômes » le retire pour voir ce que la
-// personne voit vraiment.
+// Le centre : un « faux Grist » où la personne regardée voit le document. Les pages à gauche (nav.js), au centre les vues d'une page ou
+// toutes les tables (données brutes). Chaque table a ses icônes, chaque colonne et chaque ligne aussi (grid.js) : un clic, et la vue change.
 import { h } from '../../kit/js/dom.js';
-import { decodeCell } from '../acl/formula-eval.js';
+import { cellCondition, conditionFormula } from '../acl/condition.js';
+import { audienceLabel } from '../acl/describe.js';
+import { personaLabel } from '../app/persona.js';
+import { findChoice } from '../app/effects.js';
 import { askChoice } from './choice-form.js';
-import { renderPages } from './pages-view.js';
+import { renderGrid } from './grid.js';
+import { icon } from './icons.js';
+import { visiblePages } from './nav.js';
+import { kindLabel, widgetBody, widgetState } from './pages-view.js';
+import { effectGroup } from './tools.js';
 
-const ROWS_SHOWN = 15;
-
-function cellText(value) {
-  const v = decodeCell(value);
-  if (v === null || v === undefined) return '';
-  if (Array.isArray(v)) return v.join(', ');
-  if (typeof v === 'object') return JSON.stringify(v);
-  return String(v);
-}
+const EFFECT_WORD = { hide: 'masquées', readonly: 'en lecture seule', nocreate: 'sans ajout', noupdate: 'non modifiables', nodelete: 'non supprimables' };
+const ID_CONDITION = /^\$id == \d+$/;
 
 function tableState(view) {
   if (view.hidden) return { text: 'Masquée', cls: 'bad' };
@@ -24,76 +22,83 @@ function tableState(view) {
   return { text: 'Visible', cls: 'good' };
 }
 
-function columnClass(view, colId) {
-  const access = view.colState[colId];
-  if (access.read === 'deny') return 'is-hidden';
-  if (access.update === 'deny' && view.table.update !== 'deny') return 'is-readonly';
-  return '';
+// Les règles « par condition » du brouillon pour ce public sur cette table, en pastilles qu'on retire d'un clic.
+function ruleChips(store, table) {
+  const audience = store.audience();
+  const mine = store.state.draft.choices.filter(c => c.scope === 'rows' && c.tableId === table.tableId && !ID_CONDITION.test(c.condition || '')
+    && audience && findChoice(store.state.draft, { effect: c.effect, scope: 'rows', tableId: c.tableId, condition: c.condition }, audience) === c);
+  if (!mine.length) return null;
+  return h('div', { class: 'rulechips' }, mine.map(c => h('span', { class: 'rulechip' }, `Lignes où ${c.conditionText || c.condition} : ${EFFECT_WORD[c.effect] || c.effect}`,
+    h('button', { type: 'button', class: 'x', title: 'Retirer cette règle', 'aria-label': 'Retirer cette règle', on: { click: () => store.removeChoice(c.id) } }, icon('close', { size: 12 })))));
 }
 
-function columnButtons(store, table, view, showGhost) {
-  const buttons = table.columns.filter(c => showGhost || !view.hiddenColumns.includes(c.colId)).map(c => h('button', {
-    type: 'button', class: `colbtn ${columnClass(view, c.colId)}`, title: `Agir sur la colonne ${c.label}`,
-    on: { click: () => askChoice(store, { scope: 'column', tableId: table.tableId, colId: c.colId }) },
-  }, c.label, h('small', {}, c.type.replace(/:.*/, ''))));
-  return h('div', { class: 'cols' }, buttons);
+// La barre de la cellule choisie : « les lignes où Statut est égal à Secret », avec les icônes pour agir sur elles.
+function cellBar(store, sim, table) {
+  const sel = store.state.cell;
+  if (!sel || sel.tableId !== table.tableId) return null;
+  const col = table.columns.find(c => c.colId === sel.colId);
+  if (!col) return null;
+  const people = store.people();
+  const { cond, text } = cellCondition(col, sel.value);
+  const condition = conditionFormula(cond, people && people.attrName);
+  if (!condition) return null;
+  const target = { tableId: table.tableId, condition, conditionText: text };
+  return h('div', { class: 'cellbar', role: 'region', 'aria-label': 'Lignes comme la cellule choisie' },
+    h('span', {}, 'Toutes les lignes où ', h('strong', {}, text)),
+    effectGroup(store, sim, 'rows', target, { fixed: 'off', label: 'Droits sur ces lignes', what: 'Ces lignes' }),
+    h('button', { type: 'button', class: 'btn link', on: { click: () => store.set({ cell: null }) } }, 'Fermer'));
 }
 
-function dataGrid(store, table, view, showGhost) {
-  const { state } = store;
-  const rows = store.rowsOf(table.tableId);
-  const cols = table.columns.filter(c => showGhost || !view.hiddenColumns.includes(c.colId));
-  const removed = new Set(view.removedRows);
-  const shown = rows.filter(r => showGhost || !removed.has(r.id)).slice(0, ROWS_SHOWN);
-  const head = h('tr', {}, ...cols.map(c => h('th', { class: view.hiddenColumns.includes(c.colId) ? 'is-hidden' : '' },
-    h('button', { type: 'button', on: { click: () => askChoice(store, { scope: 'column', tableId: table.tableId, colId: c.colId }) } }, c.label))));
-  const body = shown.map(r => h('tr', { class: removed.has(r.id) ? 'is-removed' : '' }, ...cols.map(c => {
-    const hiddenCol = view.hiddenColumns.includes(c.colId);
-    const censored = (view.censored[r.id] || []).includes(c.colId);
-    const text = censored ? 'masqué' : cellText(r[c.colId]);
-    return h('td', {
-      class: `cell ${hiddenCol ? 'is-hidden' : ''} ${censored ? 'censored' : ''}`, title: 'Masquer des lignes comme celle-ci',
-      on: { click: () => askChoice(store, { scope: 'rows', tableId: table.tableId, cell: { colId: c.colId, value: decodeCell(r[c.colId]) } }) },
-    }, text);
-  })));
-  const hiddenCount = view.removedRows.length;
-  const info = rows.length > ROWS_SHOWN || hiddenCount
-    ? h('p', { class: 'more' }, `${rows.length} ligne${rows.length > 1 ? 's' : ''}${hiddenCount ? `, dont ${hiddenCount} masquée${hiddenCount > 1 ? 's' : ''} pour cette personne` : ''}${rows.length > ROWS_SHOWN ? ` (${ROWS_SHOWN} affichées)` : ''}.`)
-    : null;
-  void state;
-  return [h('div', { class: 'gridwrap' }, h('table', { class: 'data' }, h('thead', {}, head), h('tbody', {}, body))), info];
+// Une vue de table : son titre, son état, ses icônes, puis son contenu (un tableau ou ce que la vue de la page montre).
+function section(store, sim, table, view, { title, subtitle, state, body }) {
+  const head = h('header', { class: 'gsec-head' },
+    h('h3', { class: 'gsec-title' }, title, subtitle ? h('small', {}, subtitle) : null),
+    h('span', { class: `chip ${state.cls}` }, state.text),
+    store.state.detail === 'tables' ? null : h('button', { type: 'button', class: 'btn link', title: 'Viser des lignes avec une ou plusieurs conditions', on: { click: () => askChoice(store, { scope: 'rows', tableId: table.tableId }) } }, 'Condition…'),
+    effectGroup(store, sim, 'table', { tableId: table.tableId }, { label: `Droits sur la table ${table.tableId}`, what: `La table « ${table.tableId} »` }));
+  const hiddenNote = view.hidden ? h('p', { class: 'hint' }, 'Cette personne ne voit pas cette table.') : null;
+  return h('section', { class: `gsec ${view.hidden ? 'is-hidden' : ''}`, dataset: { table: table.tableId } }, head, hiddenNote, ruleChips(store, table), cellBar(store, sim, table), body);
 }
 
-function pagesLine(table) {
-  if (!table.pages.length) return null;
-  return h('div', { class: 'pages' }, `Affichée dans : ${table.pages.join(', ')}`);
+function rawSection(store, sim, table) {
+  const view = sim.tables.get(table.tableId);
+  const { detail } = store.state;
+  const body = detail === 'tables' ? null : renderGrid(store, sim, table, view, { columns: table.columns, showData: detail === 'data' });
+  return section(store, sim, table, view, { title: table.tableId, subtitle: table.pages.length ? `dans : ${table.pages.join(', ')}` : '', state: tableState(view), body });
 }
 
-function tableCard(store, table, view, detail, showGhost) {
-  const st = tableState(view);
-  const head = h('div', { class: 'card-head' },
-    h('h3', {}, table.tableId),
-    h('span', { class: `chip ${st.cls}` }, st.text),
-    h('button', { type: 'button', class: 'btn link', on: { click: () => askChoice(store, { scope: 'table', tableId: table.tableId }) }, 'aria-label': `Agir sur la table ${table.tableId}` }, 'Masquer…'));
-  const body = [pagesLine(table)];
-  if (detail !== 'tables' && !view.hidden) body.push(columnButtons(store, table, view, showGhost));
-  if (detail === 'data' && !view.hidden) body.push(...dataGrid(store, table, view, showGhost));
-  return h('section', { class: `card ${view.hidden ? 'is-hidden' : ''}`, dataset: { table: table.tableId } }, head, ...body);
+function renderRaw(store, sim) {
+  const { schema, ghost } = store.state;
+  const visible = list => list.filter(t => ghost || !sim.tables.get(t.tableId).hidden);
+  const all = [...schema.tables.values()];
+  const tables = visible(all.filter(t => !t.summary));
+  const summaries = visible(all.filter(t => t.summary));
+  return [h('h2', { class: 'pagetitle' }, 'Données brutes'), ...tables.map(t => rawSection(store, sim, t)),
+    summaries.length ? h('h4', {}, 'Tables de synthèse') : null, ...summaries.map(t => rawSection(store, sim, t))];
+}
+
+function renderPage(store, sim, page) {
+  const { detail, schema, ghost } = store.state;
+  const sections = page.widgets.filter(w => ghost || !sim.tables.get(w.tableId).hidden).map(w => {
+    const table = schema.tables.get(w.tableId);
+    const view = sim.tables.get(w.tableId);
+    const st = widgetState(w, view, table);
+    return section(store, sim, table, view, { title: w.title || table.tableId, subtitle: kindLabel(w.kind), state: st, body: [widgetBody(store, sim, w, table, view, detail), st.notes.length && detail !== 'tables' ? h('p', { class: 'hint' }, st.notes.join(' · ')) : null] });
+  });
+  return [h('h2', { class: 'pagetitle' }, page.name), ...sections];
+}
+
+// Qui on regarde, et pour qui les icônes posent des règles.
+function whoLine(store) {
+  const { persona } = store.state;
+  const people = store.people();
+  const audience = store.audience();
+  return h('p', { class: 'who' }, 'Vous voyez le document comme ', h('strong', {}, personaLabel(persona, people)), '. ',
+    audience ? ['Les icônes posent des règles pour ', h('strong', {}, audienceLabel(audience, people)), '.'] : 'Choisissez un type d\'utilisateur pour poser des règles.');
 }
 
 export function renderPreview(store, sim) {
-  const { state } = store;
-  if (state.detail === 'pages') return renderPages(store, sim);
-  const showGhost = state.ghost;
-  const user = store.userOf();
-  const tables = [...state.schema.tables.values()].filter(t => !t.summary);
-  const summaries = [...state.schema.tables.values()].filter(t => t.summary);
-  const visible = list => list.filter(t => showGhost || !sim.tables.get(t.tableId).hidden);
-  const wide = state.detail === 'data';
-  const cards = visible(tables).map(t => tableCard(store, t, sim.tables.get(t.tableId), state.detail, showGhost));
-  const sumCards = visible(summaries).map(t => tableCard(store, t, sim.tables.get(t.tableId), state.detail === 'data' ? 'columns' : state.detail, showGhost));
-  const out = [h('div', { class: `cards ${wide ? 'wide' : ''}`, id: 'pp-cards' }, cards)];
-  if (sumCards.length) out.push(h('h4', {}, 'Tables de synthèse'), h('div', { class: 'cards' }, sumCards));
-  void user;
-  return out;
+  const { selected } = store.state;
+  const page = selected.kind === 'page' ? visiblePages(store, sim).find(p => p.viewId === selected.viewId) : null;
+  return [whoLine(store), ...(page ? renderPage(store, sim, page) : renderRaw(store, sim))];
 }

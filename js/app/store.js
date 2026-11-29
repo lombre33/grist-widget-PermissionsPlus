@@ -9,6 +9,8 @@ import { diffActions, summarize } from '../acl/diff.js';
 import { buildSchema, findPeopleLink, groupColumnCandidates, groupsOf } from '../grist/schema.js';
 import { buildUser } from '../acl/people.js';
 import { choiceLabel } from '../acl/describe.js';
+import { DEFAULT_PERSONA, audienceOf, groupMember } from './persona.js';
+import { effectState, findChoice } from './effects.js';
 import { createStorage } from './storage.js';
 
 const META = { tables: '_grist_Tables', columns: '_grist_Tables_column', views: '_grist_Views', sections: '_grist_Views_section', pages: '_grist_Pages', fields: '_grist_Views_section_field' };
@@ -17,7 +19,7 @@ const ROW_LIMIT = 2000;
 export function createStore(port) {
   const state = {
     loaded: false, schema: null, rules: { resources: [], rules: [] }, model: null, link: null, groupsColId: null,
-    rows: new Map(), draft: emptyDraft(), persona: { kind: 'owner', role: 'editors' }, detail: 'tables', ghost: true,
+    rows: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'tables', ghost: true, selected: { kind: 'raw' }, cell: null,
     problems: [], notice: null, busy: false, tab: 'draft', lastAudience: null,
   };
   const listeners = new Set();
@@ -78,15 +80,22 @@ export function createStore(port) {
   function userOf(persona = state.persona) {
     const l = link();
     const ppl = people();
-    const rows = tableId => (tableId === (l && l.tableId) ? ppl.rows : []);
-    const base = { owner: { access: 'owners', email: null }, anon: { access: persona.role || 'viewers', email: null, loggedIn: false } };
-    if (persona.kind === 'owner' || persona.kind === 'anon') return buildUser(base[persona.kind], l, rows);
-    if (persona.kind === 'person') {
-      const row = ppl && ppl.rows.find(r => r.id === persona.personId);
-      return buildUser({ access: persona.role || 'editors', email: row ? row.values[ppl.lookupColId] : null, name: row ? (row.values.Nom || row.values.Name || null) : null }, l, rows);
+    const member = persona.kind === 'group' ? groupMember(persona, ppl) : null;
+    const rows = tableId => (tableId === (l && l.tableId) ? [...ppl.rows, ...(member ? [member] : [])] : []);
+    const role = persona.role || 'editors';
+    const stranger = { access: role, email: 'inconnu@exemple.invalid' };
+    switch (persona.kind) {
+      case 'owner': return buildUser({ access: 'owners', email: null }, l, rows);
+      case 'anon': return buildUser({ access: persona.role || 'viewers', email: null, loggedIn: false }, l, rows);
+      case 'person': {
+        const row = ppl && ppl.rows.find(r => r.id === persona.personId);
+        return buildUser({ access: role, email: row ? row.values[ppl.lookupColId] : null, name: row ? (row.values.Nom || row.values.Name || null) : null }, l, rows);
+      }
+      case 'email': return buildUser({ access: role, email: persona.email }, l, rows);
+      case 'group': return member ? buildUser({ access: role, email: member.email }, l, rows) : buildUser(stranger, l, rows);
+      case 'role': return buildUser({ ...stranger, access: persona.value === 'viewers' ? 'viewers' : 'editors' }, l, rows);
+      default: return buildUser(stranger, l, rows);
     }
-    if (persona.kind === 'email') return buildUser({ access: persona.role || 'editors', email: persona.email }, l, rows);
-    return buildUser({ access: persona.role || 'editors', email: 'inconnu@exemple.invalid' }, l, rows);
   }
 
   const memoOf = choice => choiceLabel(choice, people());
@@ -115,11 +124,34 @@ export function createStore(port) {
     return { next, actions, summary: summarize(actions) };
   };
 
+  // Un clic sur une icône : pose le choix pour le type d'utilisateur regardé, ou le retire s'il est déjà au brouillon.
+  // Rend 'added', 'removed' ou 'blocked' (une règle existante, ou un autre choix, le produit déjà : on le dit).
+  function toggle(spec, label = '') {
+    const audience = audienceOf(state.persona, people());
+    if (!audience) {
+      set({ notice: { kind: 'warn', text: 'Choisissez d\'abord, en haut, qui vous voulez regarder : les règles que vous posez visent ce type d\'utilisateur.' } });
+      return 'blocked';
+    }
+    const found = findChoice(state.draft, spec, audience);
+    if (found) { state.draft.choices = state.draft.choices.filter(c => c !== found); emit(); return 'removed'; }
+    if ((spec.rowId !== undefined || spec.scope !== 'rows') && effectState(simulate(), spec) === 'on') {
+      set({ notice: { kind: 'warn', text: `${label || 'Ceci'} est déjà bloqué pour cette personne par une autre règle : regardez l'onglet « Brouillon » ou « Règles » pour la retirer.` } });
+      return 'blocked';
+    }
+    const { rowId, ...rest } = spec;
+    state.draft.choices.push({ ...rest, audience, id: newChoiceId() });
+    emit();
+    return 'added';
+  }
+  const set = patch => { Object.assign(state, patch); emit(); };
+
   return {
-    state, storage, load, loadRows, loadAllRows, rowsOf, people, userOf, simulate, pending, effectiveModel,
+    state, storage, load, toggle, audience: () => audienceOf(state.persona, people()), loadRows, loadAllRows, rowsOf, people, userOf, simulate, pending, effectiveModel,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emit,
-    set(patch) { Object.assign(state, patch); emit(); },
+    set,
+    select(selected) { state.selected = selected; state.cell = null; emit(); },
+    selectCell(cell) { const c = state.cell; state.cell = c && c.tableId === cell.tableId && c.colId === cell.colId && c.rowId === cell.rowId ? null : cell; emit(); },
     async setDetail(detail) { state.detail = detail; if (detail === 'data') await loadAllRows(); emit(); },
     addChoice(choice) { state.draft.choices.push({ ...choice, id: choice.id || newChoiceId() }); emit(); },
     removeChoice(id) { state.draft.choices = state.draft.choices.filter(c => c.id !== id); emit(); },

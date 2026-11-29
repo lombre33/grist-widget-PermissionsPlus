@@ -29,9 +29,15 @@ const SCOPE = {
 export function choiceLabel(choice, people) {
   const what = SCOPE[choice.scope](choice);
   const who = audienceLabel(choice.audience, people);
-  const verb = choice.effect === 'hide' ? 'Masquer' : 'Mettre en lecture seule';
   const cond = choice.scope === 'rows' && choice.conditionText ? ` (${choice.conditionText})` : '';
-  return `${verb} ${what}${cond} pour ${who}`;
+  const sentence = {
+    hide: `Masquer ${what}${cond}`,
+    readonly: `Mettre en lecture seule ${what}${cond}`,
+    nocreate: `Empêcher d'ajouter des lignes dans ${what}`,
+    noupdate: `Empêcher de modifier ${what}${cond}`,
+    nodelete: choice.scope === 'rows' ? `Empêcher de supprimer ${what}${cond}` : `Empêcher de supprimer des lignes de ${what}`,
+  }[choice.effect] || `${choice.effect} ${what}`;
+  return `${sentence} pour ${who}`;
 }
 
 // Les droits d'une règle existante : « ne peuvent pas lire », « peuvent modifier »…

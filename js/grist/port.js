@@ -34,6 +34,11 @@ export async function setOption(key, value) {
   try { await api().setOption(key, value); } catch (e) { console.warn(e); }
 }
 
+// Le nom du document (sert à ranger le brouillon par document dans le navigateur).
+export async function docName() {
+  try { return await api().docApi.getDocName(); } catch (e) { return ''; }
+}
+
 // L'accès réel de la personne : un propriétaire seulement peut poser des règles.
 export async function accessLevel() {
   try {

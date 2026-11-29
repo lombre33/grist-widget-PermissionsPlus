@@ -64,3 +64,14 @@ export async function loginCookies(email) {
 
 export const patchRecords = (who, docId, table, records) => who.patch(`/api/docs/${docId}/tables/${table}/records`, { records });
 export const addRecords = (who, docId, table, records) => who.post(`/api/docs/${docId}/tables/${table}/records`, { records });
+export const deleteRows = (who, docId, table, ids) => who.post(`/api/docs/${docId}/tables/${table}/data/delete`, ids);
+
+// Une page avec un widget de genre `kind` ('record', 'form', 'chart', 'single'…) sur la table `tableId`, nommée comme la table.
+export async function addPage(owner, docId, tableId, kind = 'record', pagePos = 50) {
+  const tablesRows = (await owner.get(`/api/docs/${docId}/tables/_grist_Tables/data`)).json;
+  const tableRef = tablesRows.id[tablesRows.tableId.indexOf(tableId)];
+  const r = await apply(owner, docId, [['CreateViewSection', tableRef, 0, kind, null, null]]);
+  const { viewRef, sectionRef } = r.json.retValues[0];
+  await apply(owner, docId, [['UpdateRecord', '_grist_Views', viewRef, { name: `${tableId} (${kind})` }]]);
+  return { viewRef, sectionRef };
+}

@@ -8,7 +8,7 @@ import { openWindow } from './window.js';
 const EFFECTS = {
   table: [['hide', 'Masquer la table'], ['readonly', 'La laisser visible mais en lecture seule']],
   column: [['hide', 'Masquer la colonne'], ['readonly', 'La laisser visible mais en lecture seule']],
-  rows: [['hide', 'Masquer ces lignes'], ['readonly', 'Les laisser visibles mais en lecture seule']],
+  rows: [['hide', 'Masquer ces lignes'], ['noupdate', 'Empêcher de les modifier'], ['nodelete', 'Empêcher de les supprimer'], ['readonly', 'Les laisser visibles mais en lecture seule']],
 };
 
 function effectField(scope) {
@@ -62,7 +62,7 @@ export async function askChoice(store, target) {
   const table = state.schema.tables.get(target.tableId);
   const people = store.people();
   const effect = effectField(target.scope);
-  const audience = audienceField(people, suggestAudience(state.persona, people, state.lastAudience));
+  const audience = audienceField(people, store.audience() || suggestAudience(state.persona, people, state.lastAudience));
   const columns = table.columns;
   const first = target.cell ? { colId: target.cell.colId, op: 'eq', value: target.cell.value === null || target.cell.value === undefined ? '' : String(target.cell.value) } : null;
   const conditions = target.scope === 'rows' ? conditionsField(columns, first) : null;

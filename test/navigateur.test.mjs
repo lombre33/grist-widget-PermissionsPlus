@@ -54,10 +54,11 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     const frame = () => page.frameLocator(`iframe[src^="${server.url}"]`).first();
     const $ = (sel, opts) => frame().locator(sel, opts);
 
-    await $('#pp-cards').waitFor({ timeout: 30000 });
+    await $('.gsec').first().waitFor({ timeout: 30000 });
     // La visite guidée d'accueil de Grist (nouvel utilisateur) couvre la page : on la ferme.
     for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
-    assert.equal(await $('section.card').count(), 3, 'Table1, Personnes et Projets sont montrées');
+    assert.equal(await $('section.gsec').count(), 3, 'Table1, Personnes et Projets sont montrées (données brutes, par défaut)');
+    assert.equal(await $('tbody tr').count(), 0, 'par défaut : les tables seulement, ni colonnes ni données');
 
     // 1. Relier la table des personnes (étape de l'assistant).
     await $('.tabs button').filter({ hasText: 'Personnes' }).click();
@@ -65,39 +66,60 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('#pp-existing-col').selectOption('Email');
     await $('button', { hasText: 'Relier cette table' }).click();
     await $('#pp-persona').waitFor();
+    await $('.tabs button', { hasText: 'Brouillon' }).click();
 
-    // 2. Voir en tant que le stagiaire, avec les données.
-    await $('.seg button', { hasText: 'Données' }).click();
-    const stagId = await $('#pp-persona option').evaluateAll((opts, email) => opts.find(o => o.textContent === email).value, stag.email);
-    await $('#pp-persona').selectOption(stagId);
+    // 2. Choisir le type d'utilisateur (le groupe Stagiaires), avec les colonnes puis les données.
+    await $('#pp-persona').selectOption('group:Stagiaires');
+    await $('#pp-data').check();
+    await eventually(() => $('#pp-cols').isChecked(), true, 'les données montrent aussi les colonnes');
+    await $('section[data-table="Projets"] tbody tr.row').first().waitFor();
+    assert.match(await $('.who').innerText(), /groupe « Stagiaires »/);
 
-    // 3. Un clic sur la colonne Salaire : le formulaire propose déjà le groupe du stagiaire.
-    await $('section[data-table="Projets"] th button', { hasText: 'Salaire' }).click();
-    await $('#pp-audience').waitFor();
-    assert.match(await $('#pp-audience').evaluate(s => s.options[s.selectedIndex].textContent), /Stagiaires/);
-    await frame().locator('.pp-modal-primary').filter({ hasText: 'Ajouter au brouillon' }).click();
+    // 3. Un clic sur l'icône « masquer » de la colonne Salaire : la vue change aussitôt, le choix est au brouillon.
+    await $('section[data-table="Projets"] th[data-col="Salaire"] .tool[data-effect="hide"]').click();
+    await eventually(() => $('section[data-table="Projets"] th.is-hidden[data-col="Salaire"]').count(), 1, 'Salaire barré en fantôme');
     await $('.tabs button', { hasText: 'Brouillon' }).click();
     await eventually(() => $('.item.draft', { hasText: 'Masquer la colonne « Salaire »' }).count(), 1, 'le choix est au brouillon');
-
-    // L'aperçu : Salaire barré en fantôme, puis absent quand on retire les fantômes.
-    await eventually(() => $('section[data-table="Projets"] th.is-hidden').count(), 1, 'Salaire barré en fantôme');
     await $('#pp-ghost').uncheck();
     await eventually(() => $('section[data-table="Projets"] th', { hasText: 'Salaire' }).count(), 0, 'Salaire absent sans fantômes');
     await $('#pp-ghost').check();
+    // Un deuxième clic annule.
+    await $('section[data-table="Projets"] th[data-col="Salaire"] .tool[data-effect="hide"]').click();
+    await eventually(() => $('section[data-table="Projets"] th.is-hidden[data-col="Salaire"]').count(), 0, 'le deuxième clic rétablit Salaire');
+    await $('section[data-table="Projets"] th[data-col="Salaire"] .tool[data-effect="hide"]').click();
+    await eventually(() => $('section[data-table="Projets"] th.is-hidden[data-col="Salaire"]').count(), 1);
 
-    // Le niveau « Pages » : les vues du document et ce que la personne en voit (la colonne Salaire est masquée au brouillon).
-    await $('.seg button', { hasText: 'Pages' }).click();
-    await eventually(() => $('.pagelist .item', { hasText: 'Widget personnalisé' }).count(), 1, 'le widget personnalisé de la page est listé');
-    await $('.seg button', { hasText: 'Données' }).click();
+    // 4. Les pages : le volet de gauche, comme dans Grist.
+    await $('.navitem', { hasText: 'Projets' }).first().click();
+    await $('.pagetitle', { hasText: 'Projets' }).waitFor();
+    await eventually(() => $('section[data-table="Projets"] th.is-hidden[data-col="Salaire"]').count(), 1, 'la page montre aussi Salaire barré');
+    await $('.navitem', { hasText: 'Données brutes' }).click();
     await $('section[data-table="Projets"]').waitFor();
 
-    // 4. Un clic sur une cellule : masquer les lignes dont le statut est « Secret » pour le groupe.
+    // 5. Un clic sur une cellule, puis l'icône « masquer » : toutes les lignes dont le statut est « Secret ».
     await $('section[data-table="Projets"] td.cell', { hasText: 'Secret' }).click();
-    await $('#pp-audience').waitFor();
-    await frame().locator('.pp-modal-primary').filter({ hasText: 'Ajouter au brouillon' }).click();
+    await $('section[data-table="Projets"] .cellbar .tool[data-effect="hide"]').click();
     await eventually(() => $('section[data-table="Projets"] tr.is-removed').count(), 1, 'la ligne Secret est barrée pour le stagiaire');
+    await eventually(() => $('section[data-table="Projets"] .rulechip', { hasText: 'Secret' }).count(), 1, 'la règle de lignes est dite en pastille');
+    // Une icône de ligne : empêcher de modifier la ligne 1.
+    await $('section[data-table="Projets"] tr[data-row="1"] td.rn').hover();
+    await $('section[data-table="Projets"] tr[data-row="1"] .tool[data-effect="noupdate"]').click();
+    await eventually(() => $('section[data-table="Projets"] tr[data-row="1"] .tool.is-draft[data-effect="noupdate"]').count(), 1, 'l\'icône de la ligne est allumée');
+    await $('section[data-table="Projets"] tr[data-row="1"] td.rn').hover();
+    await $('section[data-table="Projets"] tr[data-row="1"] .tool[data-effect="noupdate"]').click();
+    await eventually(() => $('section[data-table="Projets"] tr[data-row="1"] .tool.is-draft').count(), 0, 'le deuxième clic annule');
 
-    // 5. Valider : avec sauvegarde.
+    // 6. Le brouillon s'enregistre tout seul : on recharge la page, il revient.
+    const stored = await frame().locator('body').evaluate(() => Object.keys(window.localStorage).filter(k => k.startsWith('pp.') && k.endsWith('.draft')).length);
+    assert.equal(stored, 1, 'le brouillon est enregistré dans le navigateur');
+    await page.reload();
+    await $('.gsec').first().waitFor({ timeout: 30000 });
+    await $('.banner', { hasText: 'Brouillon retrouvé' }).waitFor();
+    await eventually(() => $('#pp-persona').evaluate(s => s.value), 'group:Stagiaires', 'on retrouve le type d\'utilisateur regardé');
+    await $('.tabs button', { hasText: 'Brouillon' }).click();
+    await eventually(() => $('.item.draft', { hasText: 'Masquer la colonne « Salaire »' }).count(), 1, 'le brouillon est revenu après rechargement');
+
+    // 7. Valider : avec sauvegarde.
     await $('button', { hasText: 'Valider et appliquer' }).click();
     await frame().locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }).click();
     await page.waitForTimeout(4000);
@@ -109,7 +131,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     assert.ok(!('Salaire' in asStag.json.records[0].fields));
     assert.deepEqual((await lab.records(rh, doc, 'Projets')).json.records.map(r => r.id), [1, 2]);
 
-    // 6. Revenir à la sauvegarde.
+    // 8. Revenir à la sauvegarde.
     await $('.tabs button', { hasText: 'Sauvegardes' }).click();
     await $('button', { hasText: 'Revenir à celle-ci' }).first().click();
     await $('button', { hasText: 'Valider et appliquer' }).click();

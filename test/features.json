@@ -84,7 +84,7 @@
       ]
     },
     "interface": {
-      "titre": "Interface : barre, aperçu, formulaires, panneau, démarrage",
+      "titre": "Interface : faux Grist (pages, tableaux), icônes en un clic, barre, panneau, brouillon enregistré tout seul",
       "code": [
         "js/main.js",
         "js/app/persist.js",
@@ -94,10 +94,15 @@
         "js/ui/choice-form.js",
         "js/ui/audience.js",
         "js/ui/window.js",
-        "js/ui/storage-tab.js"
+        "js/ui/storage-tab.js",
+        "js/ui/nav.js",
+        "js/ui/grid.js",
+        "js/ui/tools.js",
+        "js/ui/icons.js"
       ],
       "essais": [
-        "test/navigateur.test.mjs"
+        "test/navigateur.test.mjs",
+        "test/reel/icones.test.mjs"
       ]
     },
     "pages": {
@@ -107,6 +112,19 @@
       ],
       "essais": [
         "test/pages.test.mjs"
+      ]
+    },
+    "icones": {
+      "titre": "Type d'utilisateur regardé, icônes (cacher, ajouter, modifier, supprimer) à chaque niveau, cellules telles que Grist les écrit",
+      "code": [
+        "js/app/persona.js",
+        "js/app/effects.js",
+        "js/ui/cell.js"
+      ],
+      "essais": [
+        "test/persona.test.mjs",
+        "test/condition.test.mjs",
+        "test/reel/icones.test.mjs"
       ]
     }
   }

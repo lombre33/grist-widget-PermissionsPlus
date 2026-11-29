@@ -1,7 +1,7 @@
 // Le brouillon : la liste des choix de la personne (« masquer la colonne Salaire pour le groupe Stagiaires »),
 // traduite en règles Grist. Un choix ne connaît que des mots simples ; ce module écrit les formules.
 //
-// Un choix : { id, effect: 'hide' | 'readonly', scope: 'table' | 'column' | 'rows', tableId, colId?,
+// Un choix : { id, effect: 'hide' | 'readonly' | 'nocreate' | 'noupdate' | 'nodelete', scope: 'table' | 'column' | 'rows', tableId, colId?,
 //   condition? (formule sur la ligne, pour scope 'rows'), audience: { kind, value? } }.
 // Publics (audience.kind) : 'all' (tout le monde sauf les propriétaires), 'anon' (personnes non connectées),
 //   'outsider' (connectées mais absentes de la table des personnes), 'group', 'notgroup', 'email', 'role'.
@@ -9,9 +9,14 @@
 import { pyLiteral } from './formula-parse.js';
 import { MEMO_PREFIX, cloneModel, columnResource, ensureResource, treeOf } from './model.js';
 
-const PERMS = {
+// Les droits retirés par chaque effet, selon ce qu'il vise. Une colonne n'a que la lecture et la modification : ajouter et
+// supprimer concernent des lignes, donc la table ou des lignes choisies par une condition.
+export const PERMS = {
   hide: { table: '-CRUD', column: '-RU', rows: '-CRUD' },
   readonly: { table: '-CUD', column: '-U', rows: '-UD' },
+  nocreate: { table: '-C' },
+  noupdate: { table: '-U', column: '-U', rows: '-U' },
+  nodelete: { table: '-D', rows: '-D' },
 };
 
 export const emptyDraft = () => ({ choices: [], removed: [], link: null, restore: null });
@@ -49,6 +54,7 @@ function groupTest(value, people) {
 }
 
 export function choiceFormula(choice, people) {
+  if (!choicePermissions(choice)) return null;
   const who = audienceFormula(choice.audience, people);
   if (!who) return null;
   if (choice.scope !== 'rows') return who;
@@ -56,7 +62,7 @@ export function choiceFormula(choice, people) {
   return cond ? `(${who}) and (${cond})` : null;
 }
 
-export const choicePermissions = choice => PERMS[choice.effect][choice.scope];
+export const choicePermissions = choice => (PERMS[choice.effect] || {})[choice.scope] || null;
 
 // Applique le brouillon à une copie du modèle. Les règles du brouillon passent avant les règles
 // existantes de leur ressource (la première règle qui dit un droit décide), dans l'ordre des choix.

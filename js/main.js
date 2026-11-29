@@ -7,11 +7,12 @@ import * as port from './grist/port.js';
 import { createStore } from './app/store.js';
 import { restoreActions, saveItem, usableChoices, validate, verifyApplied } from './app/apply.js';
 import { newChoiceId } from './acl/draft.js';
-import { renderBar, personaLabel } from './ui/bar.js';
+import { renderBar } from './ui/bar.js';
+import { renderNav } from './ui/nav.js';
 import { renderPanel } from './ui/panel.js';
 import { renderPreview } from './ui/preview.js';
 import { openWindow } from './ui/window.js';
-import { keep, recall } from './app/persist.js';
+import { keep, recall, setScope } from './app/persist.js';
 
 Theme.init({ storageKey: 'pp_theme' });
 I18n.init({ storageKey: 'pp_lang' });
@@ -19,10 +20,12 @@ I18n.init({ storageKey: 'pp_lang' });
 const store = createStore(port);
 const root = document.getElementById('app');
 let scheduled = false;
+let resumed = false; // tant que ce que la personne avait gardé n'est pas relu, on n'écrit rien par-dessus
 
 function render() {
   scheduled = false;
-  const focus = document.activeElement && document.activeElement.id;
+  const active = document.activeElement;
+  const focus = active && (active.id || (active.dataset && active.dataset.key)) ? { id: active.id, key: active.dataset && active.dataset.key } : null;
   const { state } = store;
   if (!state.loaded) { root.replaceChildren(h('p', { class: 'banner' }, 'Chargement du document…')); return; }
   const sim = store.simulate();
@@ -31,21 +34,35 @@ function render() {
   if (sim.errors.length) banners.push(h('div', { class: 'banner warn' }, `Une règle ne se lit pas comme prévu : ${sim.errors[0].message}`));
   if (!store.people()) banners.push(h('div', { class: 'banner' }, 'Astuce : reliez une table de personnes pour donner des droits par groupe ou simuler une personne précise. ',
     h('button', { type: 'button', class: 'btn link', on: { click: () => store.set({ tab: 'people' }) } }, 'Ouvrir l\'assistant')));
-  const preview = h('main', { class: 'preview' }, ...banners, h('p', { class: 'who' }, 'Vue de : ', h('strong', {}, personaLabel(store))), ...renderPreview(store, sim));
+  const preview = h('main', { class: 'preview' }, ...banners, ...renderPreview(store, sim));
   const panel = h('aside', { class: 'panel', 'aria-label': 'Brouillon et réglages' }, ...renderPanel(store, actions));
-  root.replaceChildren(h('div', { class: 'app' }, renderBar(store, actions), h('div', { class: 'main' }, preview, panel)));
-  if (focus) { const el = document.getElementById(focus); if (el) el.focus(); }
-  keep('draft', state.draft);
+  const scrolls = remember();
+  root.replaceChildren(h('div', { class: 'app' }, renderBar(store, actions), h('div', { class: 'main' }, renderNav(store, sim), preview, panel)));
+  restore(scrolls, focus);
+  if (resumed) {
+    keep('draft', { choices: state.draft.choices, removed: state.draft.removed, link: state.draft.link });
+    keep('view', { persona: state.persona, detail: state.detail, ghost: state.ghost, selected: state.selected });
+  }
+}
+
+// Redessiner à chaque clic ne doit ni faire sauter la page ni perdre la place de la personne : on garde les défilements et le focus.
+const SCROLLERS = ['.nav', '.preview', '.tabbody'];
+function remember() {
+  const spots = SCROLLERS.map(sel => { const el = root.querySelector(sel); return el ? [el.scrollTop, el.scrollLeft] : null; });
+  const grids = [...root.querySelectorAll('.gridwrap')].map(el => [el.scrollTop, el.scrollLeft]);
+  return { spots, grids };
+}
+function restore({ spots, grids }, focus) {
+  SCROLLERS.forEach((sel, i) => { const el = root.querySelector(sel); if (el && spots[i]) { el.scrollTop = spots[i][0]; el.scrollLeft = spots[i][1]; } });
+  root.querySelectorAll('.gridwrap').forEach((el, i) => { if (grids[i]) { el.scrollTop = grids[i][0]; el.scrollLeft = grids[i][1]; } });
+  if (!focus) return;
+  const el = focus.id ? document.getElementById(focus.id) : root.querySelector(`[data-key="${CSS.escape(focus.key)}"]`);
+  if (el) el.focus({ preventScroll: true });
 }
 
 store.subscribe(() => { if (!scheduled) { scheduled = true; requestAnimationFrame(render); } });
 
 const actions = {
-  setPersona(value) {
-    const role = store.state.persona.role || 'editors';
-    if (value.startsWith('person:')) store.set({ persona: { kind: 'person', personId: Number(value.slice(7)), role } });
-    else store.set({ persona: { kind: value, role: value === 'anon' ? 'viewers' : role, email: '' } });
-  },
   discard() { store.discard(); keep('draft', null); },
   async setGroupsColumn(colId) { store.state.groupsColId = colId; await port.setOption('groupsColId', colId); store.emit(); },
   // Des changements de données (jamais de règles) : on les applique, on relit, le brouillon reste.
@@ -113,16 +130,35 @@ async function finishApply(expected, summary) {
     : { kind: 'warn', text: `Grist n'a pas rangé toutes les règles attendues (${check.missing.length} manquante(s)). Revenez à la sauvegarde si besoin.` } });
 }
 
+// Reprendre où la personne s'était arrêtée : le brouillon (les choix dont la table ou la colonne a disparu sont écartés, et on le dit) et ses
+// réglages de l'aperçu.
+async function resume() {
+  const saved = recall('draft');
+  const view = recall('view');
+  if (saved && (saved.choices || []).length + (saved.removed || []).length + (saved.link ? 1 : 0) > 0) {
+    const { keep: usable, skipped } = usableChoices(store.state, saved.choices || []);
+    Object.assign(store.state.draft, { choices: usable, removed: saved.removed || [], link: saved.link || null });
+    await store.setLink(store.state.draft.link);
+    store.state.notice = { kind: skipped.length ? 'warn' : 'good', text: `Brouillon retrouvé (enregistré automatiquement dans ce navigateur) : ${usable.length} choix${skipped.length ? `, ${skipped.length} écarté(s) car leur table ou colonne n'existe plus` : ''}.` };
+  }
+  if (view && view.persona && view.persona.kind) {
+    const { persona, detail, ghost, selected } = view;
+    Object.assign(store.state, { persona, ghost: ghost !== false, selected: selected && selected.kind ? selected : { kind: 'raw' } });
+    if (['columns', 'data'].includes(detail)) await store.setDetail(detail);
+  }
+  resumed = true;
+}
+
 async function boot() {
   port.start();
+  setScope(await port.docName());
   try {
     await store.load();
   } catch (e) {
     root.replaceChildren(h('p', { class: 'banner warn' }, `Impossible de lire le document : ${String((e && e.message) || e)}. Le widget a besoin de l'accès complet, et d'un compte propriétaire pour poser des règles.`));
     return;
   }
-  const saved = recall('draft');
-  if (saved && (saved.choices || []).length + (saved.removed || []).length + (saved.link ? 1 : 0) > 0) { Object.assign(store.state.draft, saved); await store.setLink(store.state.draft.link); }
+  await resume();
   const pendingCheck = recall('verify');
   if (pendingCheck && Date.now() - pendingCheck.at < 10 * 60 * 1000) { await finishApply(pendingCheck.expected, pendingCheck.summary); return; }
   store.emit();

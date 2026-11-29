@@ -15,12 +15,14 @@ export function buildSchema(meta) {
     tables.set(t.tableId, info);
     byRef.set(t.id, info);
   }
+  const colRef = new Map(meta.columns.map(c => [c.id, c]));
   for (const c of [...meta.columns].sort((a, b) => (a.parentPos || 0) - (b.parentPos || 0))) {
     const table = byRef.get(c.parentId);
     if (!table || HIDDEN_COLUMN.test(c.colId)) continue;
     table.columns.push({
       id: c.id, colId: c.colId, label: c.label || c.colId, type: c.type || 'Text', isFormula: Boolean(c.isFormula && c.formula),
       choices: choicesOf(c.widgetOptions), widgetOptions: c.widgetOptions || '',
+      display: c.displayCol && colRef.get(c.displayCol) ? colRef.get(c.displayCol).colId : null, // la colonne cachée qui porte la valeur affichée d'une référence
     });
   }
   const viewById = new Map(meta.views.map(v => [v.id, v]));

@@ -1,10 +1,12 @@
-// Le niveau « Pages » de l'aperçu : les pages du document avec leurs vues (tableau, fiche, graphique, formulaire,
-// widget personnalisé), et ce que la personne simulée en voit. Une vue montre une table et certaines de ses colonnes ;
+// Les pages du document et leurs vues : ce que la personne regardée en voit. Une vue montre une table et certaines de ses colonnes ;
 // un formulaire demande en plus le droit d'ajouter des lignes ; un widget personnalisé dépend de son niveau d'accès.
 import { h } from '../../kit/js/dom.js';
+import { icon } from './icons.js';
+import { cellView } from './cell.js';
+import { renderGrid } from './grid.js';
 
 const KINDS = { record: 'Tableau', single: 'Fiche', detail: 'Fiche', chart: 'Graphique', form: 'Formulaire', custom: 'Widget personnalisé', 'custom.calendar': 'Calendrier', calendar: 'Calendrier' };
-const kindLabel = kind => KINDS[kind] || String(kind);
+export const kindLabel = kind => KINDS[kind] || String(kind);
 
 export function widgetState(widget, view, table) {
   if (!view) return { text: 'Inconnue', cls: '', notes: [] };
@@ -24,21 +26,46 @@ export function widgetState(widget, view, table) {
   return { text: hiddenCols.length || notes.length ? 'Partiellement visible' : 'Visible', cls: hiddenCols.length || notes.length ? 'warn' : 'good', notes };
 }
 
-export function renderPages(store, sim) {
-  const { state } = store;
+// Les pages, dans l'ordre du document : [{ viewId, name, widgets }]. Les vues « brutes » n'y sont pas (schema.js les écarte).
+export function pagesOf(schema) {
   const pages = new Map();
-  for (const w of state.schema.widgets.filter(x => x.onPage)) {
-    if (!pages.has(w.viewId)) pages.set(w.viewId, { name: w.pageName, widgets: [] });
+  for (const w of schema.widgets.filter(x => x.onPage)) {
+    if (!pages.has(w.viewId)) pages.set(w.viewId, { viewId: w.viewId, name: w.pageName, widgets: [] });
     pages.get(w.viewId).widgets.push(w);
   }
-  if (!pages.size) return [h('p', { class: 'empty' }, 'Ce document n\'a pas encore de page.')];
-  return [...pages.values()].map(page => h('section', { class: 'card' },
-    h('div', { class: 'card-head' }, h('h3', {}, page.name)),
-    h('ul', { class: 'list pagelist' }, page.widgets.map(w => {
-      const table = state.schema.tables.get(w.tableId);
-      const st = widgetState(w, sim.tables.get(w.tableId), table);
-      return h('li', { class: 'item' }, h('div', { class: 'row' },
-        h('span', {}, `${w.title || kindLabel(w.kind)} `, h('small', {}, `${kindLabel(w.kind)} · table ${w.tableId}`)),
-        h('span', { class: `chip ${st.cls}` }, st.text)), ...st.notes.map(n => h('small', {}, n)));
-    }))));
+  return [...pages.values()];
+}
+
+// Les colonnes que montre un widget : celles de ses champs, dans l'ordre ; toutes si la vue n'a pas de champs.
+export const columnsOf = (widget, table) => (widget.fields.length ? widget.fields.map(id => table.columns.find(c => c.colId === id)).filter(Boolean) : table.columns);
+
+const placeholder = (glyph, text, note) => h('div', { class: 'placeholder' }, icon(glyph, { size: 22 }), h('div', {}, h('strong', {}, text), note ? h('small', {}, note) : null));
+
+function fiche(store, table, view, cols, showData) {
+  const row = showData ? store.rowsOf(table.tableId).find(r => !view.removedRows.includes(r.id)) : null;
+  return h('dl', { class: 'fiche' }, cols.filter(c => store.state.ghost || !view.hiddenColumns.includes(c.colId)).map(c => [
+    h('dt', { class: view.hiddenColumns.includes(c.colId) ? 'is-hidden' : '' }, c.label),
+    h('dd', { class: view.hiddenColumns.includes(c.colId) ? 'is-hidden' : '' }, row ? cellView(c, row).text || '' : ''),
+  ]));
+}
+
+function formMock(store, view, cols) {
+  const shown = cols.filter(c => store.state.ghost || !view.hiddenColumns.includes(c.colId));
+  return h('div', { class: 'formmock' }, shown.map(c => h('div', { class: `formfield ${view.hiddenColumns.includes(c.colId) ? 'is-hidden' : ''} ${view.colState[c.colId] && view.colState[c.colId].update === 'deny' ? 'is-locked' : ''}` },
+    h('span', {}, c.label), h('span', { class: 'fakeinput' }))),
+  h('span', { class: `btn primary ${view.table.create === 'deny' ? 'is-locked' : ''}` }, 'Envoyer'));
+}
+
+// Le contenu d'un widget de page, selon son genre et le niveau de détail demandé (`level` : 'tables' | 'columns' | 'data').
+export function widgetBody(store, sim, widget, table, view, level) {
+  if (level === 'tables') return null;
+  const cols = columnsOf(widget, table);
+  const showData = level === 'data';
+  switch (widget.kind) {
+    case 'single': case 'detail': return fiche(store, table, view, cols, showData);
+    case 'form': return formMock(store, view, cols);
+    case 'chart': return placeholder('table', `Graphique sur « ${table.tableId} »`, 'Les données qu\'il résume suivent les droits de la personne.');
+    case 'record': return renderGrid(store, sim, table, view, { columns: cols, showData });
+    default: return placeholder('page', kindLabel(widget.kind), widget.custom ? 'Un widget voit ce que son niveau d\'accès lui donne ; les règles s\'appliquent à la personne qui l\'ouvre.' : null);
+  }
 }

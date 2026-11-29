@@ -37,8 +37,9 @@ function draftTab(store, actions) {
     ? h('p', {}, `À l'application : ${pend.summary.added} règle${pend.summary.added > 1 ? 's' : ''} ajoutée${pend.summary.added > 1 ? 's' : ''}, ${pend.summary.changed} modifiée${pend.summary.changed > 1 ? 's' : ''}, ${pend.summary.removed} retirée${pend.summary.removed > 1 ? 's' : ''}.`) : null;
   const check = store.isDirty() ? checkBeforeApply(store) : { errors: [], warnings: [] };
   return [
-    items.length ? h('ul', { class: 'list' }, items) : h('p', { class: 'empty' }, 'Le brouillon est vide. Cliquez sur une table, une colonne ou une cellule de l\'aperçu pour choisir ce que vous voulez cacher, et à qui.'),
+    items.length ? h('ul', { class: 'list' }, items) : h('p', { class: 'empty' }, 'Le brouillon est vide. Choisissez en haut qui vous voulez regarder, puis cliquez sur une icône d\'une table, d\'une colonne ou d\'une ligne : la règle se pose pour cette personne et l\'aperçu change aussitôt.'),
     summary,
+    store.isDirty() ? h('p', { class: 'hint' }, 'Brouillon enregistré automatiquement dans ce navigateur : vous pouvez fermer et revenir. Rien ne change dans le document avant « Valider et appliquer ».') : null,
     ...check.errors.map(e => h('p', { class: 'banner warn', role: 'alert' }, e)),
     state.problems.length ? h('p', {}, button('Réparer les règles cassées', () => actions.repair(), 'btn')) : null,
     h('div', { class: 'actions' },
