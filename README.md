@@ -29,11 +29,10 @@ Le widget lit et pose les **règles d'accès**, qui sont dans des tables systèm
 
 La table `PermissionsPlus` est réservée aux propriétaires par une règle d'accès, mais cette règle ne tient que si la **structure du document est fermée** : tant qu'un éditeur peut changer la structure, il peut supprimer cette table ou lire ses lignes par une colonne à formule. Elle contient la carte de ce qui est protégé : à garder en tête.
 
-## Ce que le widget garde dans le navigateur (`localStorage`)
+## Ce que le widget garde dans le navigateur (`sessionStorage`, `localStorage`)
 
-- **`localStorage`**, clés `pp.<nom du document>.draft` et `pp.<nom du document>.view` : le **brouillon** (choix de règles, avec les adresses e-mail et les valeurs de cellules qu'une condition cite) et les réglages de l'aperçu (type d'utilisateur regardé, y compris une adresse saisie ; jamais la case « Données »). Cela permet de fermer l'onglet et de reprendre. C'est le `localStorage` de **tout le domaine** qui sert le widget (`lombre33.github.io`) : un autre widget servi par ce domaine pourrait le lire. L'emplacement du brouillon est donc une décision à prendre (voir `GFS-ETAT.md`) ; pour un usage sensible, hébergez le widget sur votre propre domaine.
-- **`localStorage`** aussi, par le kit commun : le thème (`pp_theme`) et la langue (`pp_lang`).
-- **`sessionStorage`** (clé `pp.verify`, dix minutes) : la vérification en attente après le rechargement que Grist impose.
+- **`sessionStorage`** (propre à l'onglet, effacé à sa fermeture), clés `pp.<nom du document>.draft` et `pp.<nom du document>.view` : le **brouillon** (choix de règles, avec les adresses e-mail et les valeurs de cellules qu'une condition cite) et les réglages de l'aperçu (type d'utilisateur regardé, y compris une adresse saisie ; jamais la case « Données »). Il survit au rechargement que Grist impose après un changement de règles, mais pas à la fermeture de l'onglet : validez ou notez vos règles avant de fermer. Rien de personnel ne reste dans le navigateur ni n'est lisible par un autre widget du même domaine. La clé `pp.verify` (dix minutes) garde la vérification en attente après l'application.
+- **`localStorage`**, par le kit commun, le thème (`pp_theme`) et la langue (`pp_lang`) seulement : des choix d'affichage.
 - Chaque accès est sous `try/catch` : si le stockage est refusé, le widget marche sans (le brouillon ne survit alors pas au rechargement).
 
 ## Limites connues

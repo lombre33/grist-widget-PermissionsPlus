@@ -52,6 +52,8 @@ test('le code du widget s\'interdit : HTML inséré, écoute de messages, envoi,
 
 test('le stockage du navigateur n\'est touché que par persist.js, et le widget marche s\'il est refusé', async () => {
   for (const { file, code } of widget) if (file !== 'js/app/persist.js') assert.equal(/\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/.test(code), false, `${file} touche le stockage hors de persist.js`);
+  const persistCode = widget.find(w => w.file === 'js/app/persist.js').code;
+  assert.equal(/\blocalStorage\b/.test(persistCode), false, 'le brouillon (e-mails, valeurs de cellules) n\'est jamais dans localStorage, lisible par tout le domaine');
   const refused = { get localStorage() { throw new Error('refusé'); }, get sessionStorage() { throw new Error('refusé'); } };
   const before = globalThis.window;
   globalThis.window = refused;

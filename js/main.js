@@ -161,7 +161,7 @@ async function resume() {
     const { keep: usable, skipped } = usableChoices(store.state, saved.choices || []);
     Object.assign(store.state.draft, { choices: usable, removed: saved.removed || [], edits: saved.edits || {}, link: saved.link || null });
     await store.setLink(store.state.draft.link);
-    store.state.notice = { kind: skipped.length ? 'warn' : 'good', text: `Brouillon retrouvé (enregistré automatiquement dans ce navigateur) : ${usable.length} choix${skipped.length ? `, ${skipped.length} écarté(s) car leur table ou colonne n'existe plus` : ''}.` };
+    store.state.notice = { kind: skipped.length ? 'warn' : 'good', text: `Brouillon retrouvé (gardé dans cet onglet) : ${usable.length} choix${skipped.length ? `, ${skipped.length} écarté(s) car leur table ou colonne n'existe plus` : ''}.` };
   }
   if (view && view.persona && view.persona.kind) {
     const { persona, detail, selected, types, groupRole } = view;

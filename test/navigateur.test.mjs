@@ -127,9 +127,11 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await (await hover('section[data-table="Projets"] tr[data-row="1"] td.rn', 'noupdate')).click();
     await eventually(() => $('section[data-table="Projets"] .hc', { hasText: 'Ligne n° 1' }).count(), 0, 'le deuxième clic annule');
 
-    // 6. Le brouillon s'enregistre tout seul : on recharge la page, il revient (et « Données » repart décochée).
-    const stored = await frame().locator('body').evaluate(() => Object.keys(window.localStorage).filter(k => k.startsWith('pp.') && k.endsWith('.draft')).length);
-    assert.equal(stored, 1, 'le brouillon est enregistré dans le navigateur');
+    // 6. Le brouillon est gardé tout seul dans l'onglet : on recharge la page, il revient (et « Données » repart décochée).
+    const stored = await frame().locator('body').evaluate(() => Object.keys(window.sessionStorage).filter(k => k.startsWith('pp.') && k.endsWith('.draft')).length);
+    const durable = await frame().locator('body').evaluate(() => Object.keys(window.localStorage).filter(k => k.startsWith('pp.')).length);
+    assert.equal(durable, 0, 'le brouillon (e-mails, valeurs de cellules) ne reste pas dans localStorage');
+    assert.equal(stored, 1, 'le brouillon est gardé dans l\'onglet (sessionStorage)');
     await page.reload();
     await $('section.wg').first().waitFor({ timeout: 30000 });
     await $('.status', { hasText: 'Brouillon retrouvé' }).waitFor();
