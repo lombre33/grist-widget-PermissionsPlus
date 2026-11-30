@@ -49,7 +49,7 @@ function section(store, sim, table, { title, subtitle, body }) {
     h('span', focusable({ class: 'wt' }, key, `Régler la table ${table.tableId}`), icon('table', { size: 15 }), title, subtitle && subtitle.length ? h('small', {}, subtitle) : null),
     tablePills(store, sim, table),
     store.state.detail === 'tables' ? null : h('button', { type: 'button', class: 'btn link', title: 'Viser des lignes avec une ou plusieurs conditions', on: { click: ev => { ev.stopPropagation(); askChoice(store, { scope: 'rows', tableId: table.tableId }); } } }, 'Condition…'),
-    h('span', { class: 'ghost' }, 'Droits de la table'));
+    h('button', { type: 'button', class: 'rightsbtn', title: 'Règle ce que ce type d\'utilisateur peut faire de cette table : la voir, y ajouter, modifier, supprimer', on: { click: ev => { ev.stopPropagation(); store.togglePin(key); } } }, icon('sliders', { size: 13 }), 'Droits de la table'));
   return h('section', { class: 'wg', dataset: { table: table.tableId } }, head, body || summaryLine(store, table, view, table.columns), renderStrip(store, sim, table));
 }
 

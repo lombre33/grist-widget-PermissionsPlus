@@ -38,6 +38,9 @@ export function createFloat(store, root) {
   let sim = null;
   let frame = 0;
   let menu = null; // le clic droit : { key, x, y } ; la barre s'ouvre alors à la souris, et reste jusqu'à un clic ailleurs ou Échap
+  let pointer = null; // la dernière position de la souris : la barre ne se pose pas dessous
+  let intoBar = false; // la barre a été ouverte au clavier : le focus y entre dès qu'elle est dessinée
+  let origin = null; // la clé de l'élément d'où l'on est parti au clavier : Échap y ramène le focus
 
   const find = key => [...root.querySelectorAll('[data-fk]')].find(el => el.dataset.fk === key) || null;
   const current = () => (menu ? menu.key : hover || (store.state.cell ? keyOf.cell(store.state.cell) : store.state.pin));
@@ -56,14 +59,20 @@ export function createFloat(store, root) {
     const rect = el.getBoundingClientRect();
     const box = area ? area.getBoundingClientRect() : { top: 0, bottom: innerHeight };
     if (rect.bottom < box.top + 4 || rect.top > box.bottom - 4) return hide();
+    const buttons = () => [...toolbar.querySelectorAll('button:not(:disabled)')];
+    const had = toolbar.contains(document.activeElement) ? buttons().indexOf(document.activeElement) : -1;
     toolbar.replaceChildren(...built.nodes);
     toolbar.hidden = false;
     markTarget(root, key, el, built);
     const atMouse = menu && menu.key === key ? menu : null;
     const w = toolbar.offsetWidth;
-    const { x, y } = floatPosition({ kind: key[0], atMouse, side: inNav && !atMouse, rect, box, w, hgt: toolbar.offsetHeight });
+    const { x, y } = floatPosition({ kind: key[0], atMouse, side: inNav && !atMouse, rect, box, w, hgt: toolbar.offsetHeight, pointer });
     toolbar.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
     toolbar.style.top = `${Math.max(4, y)}px`;
+    // Au clavier, le focus entre dans la barre dès qu'elle s'ouvre ; et si l'on vient d'y agir (elle se redessine), il reste sur le même bouton.
+    const focusAt = intoBar ? 0 : had;
+    intoBar = false;
+    if (focusAt >= 0 && buttons()[focusAt]) buttons()[focusAt].focus({ preventScroll: true });
   }
   const later = () => { if (!frame) frame = requestAnimationFrame(paint); };
 
@@ -75,6 +84,7 @@ export function createFloat(store, root) {
     if (target) setHover(target.dataset.fk); else if (hover) leave();
   });
   root.addEventListener('mouseleave', leave);
+  root.addEventListener('mousemove', e => { pointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
   root.addEventListener('contextmenu', e => {
     const key = contextKey(e.target);
     if (!key) return;
@@ -101,9 +111,31 @@ export function createFloat(store, root) {
   });
   root.addEventListener('keydown', e => {
     const target = keyTarget(e);
-    if (target && (e.key === 'Enter' || e.key === ' ') && e.target === target) { e.preventDefault(); store.togglePin(target.dataset.fk); }
+    if (target && (e.key === 'Enter' || e.key === ' ') && e.target === target) {
+      e.preventDefault();
+      const key = target.dataset.fk;
+      intoBar = store.state.pin !== key; // elle s'ouvre : le focus y entre ; elle se referme : il reste là
+      origin = intoBar ? key : null;
+      store.togglePin(key);
+    }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (menu || hover || store.state.pin || store.state.cell)) { menu = null; hover = null; store.closeFloat(); later(); } });
+  // Dans la barre, les flèches passent d'un bouton à l'autre (barre d'outils : un seul arrêt de tabulation à la fois n'est pas nécessaire, mais les flèches vont plus vite).
+  toolbar.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const list = [...toolbar.querySelectorAll('button:not(:disabled)')];
+    const at = list.indexOf(document.activeElement);
+    if (at < 0 || !list.length) return;
+    e.preventDefault();
+    list[(at + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length].focus();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !(menu || hover || store.state.pin || store.state.cell)) return;
+    const back = origin;
+    origin = null;
+    menu = null; hover = null; store.closeFloat(); later();
+    // Le focus revient là d'où l'on est parti (l'interface se redessine d'abord).
+    if (back) requestAnimationFrame(() => requestAnimationFrame(() => { const el = find(back); if (el) el.focus({ preventScroll: true }); }));
+  });
   addEventListener('scroll', later, true);
   addEventListener('resize', later);
 

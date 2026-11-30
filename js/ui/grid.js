@@ -35,14 +35,15 @@ function bodyRow(store, table, view, cols, row, index) {
   const readOnlyRow = view.table.update === 'deny' || access.update === 'deny';
   return h('tr', { class: 'row', dataset: { row: row.id } },
     h('td', focusable({ class: 'rn' }, keyOf.row(table.tableId, row.id), `Régler la ligne ${index + 1}`), String(index + 1), marks(view, access)),
-    cols.map(c => {
+    cols.map((c, at) => {
       const censored = (view.censored[row.id] || []).includes(c.colId);
       const selected = sel && sel.tableId === table.tableId && sel.colId === c.colId && sel.rowId === row.id;
       const locked = readOnlyRow || (view.colState[c.colId] && view.colState[c.colId].update === 'deny');
       return h('td', {
         class: ['cell', `al-${alignOf(c.type)}`, censored ? 'censored' : '', selected ? 'is-selected' : '', locked ? 'ro' : ''].filter(Boolean).join(' '),
-        dataset: selected ? { cc: `${table.tableId}|${c.colId}`, fk: keyOf.cell(sel) } : { cc: `${table.tableId}|${c.colId}` },
-        title: 'Cliquez pour viser les lignes comme celle-ci',
+        dataset: { cc: `${table.tableId}|${c.colId}`, cell: `${table.tableId}|${c.colId}|${row.id}`, ...(selected ? { fk: keyOf.cell(sel) } : {}) },
+        tabindex: index === 0 && at === 0 ? 0 : -1, // une seule case dans l'ordre de tabulation ; les flèches font le reste (grid-keys.js)
+        title: 'Cliquez (ou Entrée) pour viser les lignes comme celle-ci',
         on: { click: () => store.selectCell(cellTarget(table, c, row)) },
       }, censored ? h('em', {}, 'masqué') : cellContent(cellView(c, row)));
     }));
