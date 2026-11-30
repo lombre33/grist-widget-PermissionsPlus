@@ -21,7 +21,8 @@
       "essais": [
         "test/engine.test.mjs",
         "test/reel/regles.test.mjs",
-        "test/reel/differentiel.test.mjs"
+        "test/reel/differentiel.test.mjs",
+        "test/reel/ecarts.test.mjs"
       ]
     },
     "brouillon": {
@@ -123,7 +124,8 @@
         "test/pages.test.mjs",
         "test/reel/formulaires.test.mjs",
         "test/reel/widgets.test.mjs",
-        "test/navigateur.test.mjs"
+        "test/navigateur.test.mjs",
+        "test/reel/ecarts.test.mjs"
       ]
     },
     "icones": {

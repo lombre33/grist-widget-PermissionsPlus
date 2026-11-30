@@ -26,6 +26,25 @@ test('règles par défaut de Grist', () => {
   assert.equal(r.tableAccess('T', { user: user({ Access: null }) }).read, 'deny');
 });
 
+test('un lecteur n\'écrit jamais, quoi que disent les règles (mesuré dans Grist)', () => {
+  const rulesFor = (formula, text) => readModel([{ id: 1, tableId: 'T', colIds: '*' }], [{ id: 1, resource: 1, aclFormula: formula, permissionsText: text, rulePos: 1 }]);
+  const viewer = user({ Access: 'viewers' });
+  const editor = user({ Access: 'editors' });
+  for (const [formula, text] of [['user.Access == VIEWER', '+U'], ['', '+CUD'], ['user.Access == VIEWER', '+CRUD'], ['', '+CRUDS']]) {
+    const r = new Ruler(rulesFor(formula, text));
+    const t = r.tableAccess('T', { user: viewer });
+    assert.deepEqual([t.create, t.update, t.delete], ['deny', 'deny', 'deny'], `lecteur, ${formula || 'sans condition'} → ${text}`);
+    assert.equal(r.columnAccess('T', 'A', { user: viewer }).update, 'deny', 'colonne : pareil');
+    assert.equal(r.schemaAccess({ user: viewer }), 'deny', 'structure : jamais pour un lecteur');
+  }
+  const open = new Ruler(rulesFor('', '+CRUD'));
+  assert.equal(open.tableAccess('T', { user: viewer }).read, 'allow', 'la lecture reste celle des règles');
+  assert.equal(open.tableAccess('T', { user: editor }).update, 'allow', 'un éditeur garde ce que la règle lui donne');
+  const rows = [{ id: 1, view: new RowView({ A: 1 }) }];
+  const v = viewOfTable(new Ruler(rulesFor('user.Access == VIEWER', '+U')), 'T', ['A'], rows, viewer);
+  assert.equal(v.rowAccess[1].update, 'deny', 'ligne par ligne : un lecteur ne modifie pas');
+});
+
 test('masquer une colonne à un groupe, puis le diff', () => {
   const people = { attrName: 'Personne', lookupColId: 'Email', groupsColId: 'Groupes', groupsType: 'ChoiceList' };
   const model = readModel([], []);

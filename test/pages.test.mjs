@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { widgetState } from '../js/ui/pages-view.js';
 import { buildSchema } from '../js/grist/schema.js';
-import { pageRows, pageGlyph } from '../js/ui/nav.js';
+import { pageRows, pageGlyph, isPageHidden } from '../js/ui/nav.js';
 import { formNotes, defaultLayout, references } from '../js/ui/form-view.js';
 import { widgetNotes, hostOf } from '../js/ui/widget-frame.js';
 
@@ -106,7 +106,24 @@ test('pages : l\'arbre du volet de gauche, pages imbriquées et repliées', () =
   assert.deepEqual(pageRows(store(), visible).map(r => [r.page.name, r.depth, r.hasChildren]), [['Parent', 0, true], ['Enfant', 1, true], ['Petit-enfant', 2, false], ['Vide', 0, false], ['Autre', 0, false]]);
   assert.deepEqual(pageRows(store([5]), visible).map(r => r.page.name), ['Parent', 'Vide', 'Autre'], 'une page repliée cache ses pages imbriquées');
   assert.deepEqual(pageRows(store([6]), visible).map(r => r.page.name), ['Parent', 'Enfant', 'Vide', 'Autre']);
-  assert.deepEqual(pageRows(store(), hiddenU).map(r => r.page.name), ['Parent', 'Vide', 'Autre'], 'les pages dont toutes les tables sont cachées n\'existent pas pour ce type d\'utilisateur');
+  assert.deepEqual(pageRows(store(), hiddenU).map(r => r.page.name), ['Parent', 'Vide', 'Autre'], 'les pages dont une table est cachée n\'existent pas pour ce type d\'utilisateur');
+});
+
+test('pages : une page disparaît dès qu\'une de ses tables est cachée (mesuré dans Grist)', () => {
+  const s = buildSchema({
+    tables: [{ id: 1, tableId: 'T' }, { id: 2, tableId: 'U' }], columns: [{ id: 1, parentId: 1, colId: 'A' }, { id: 2, parentId: 2, colId: 'B' }],
+    views: [{ id: 5, name: 'Double' }, { id: 6, name: 'Simple' }, { id: 7, name: 'Vide' }],
+    sections: [{ id: 15, parentId: 5, tableRef: 1, parentKey: 'record' }, { id: 16, parentId: 5, tableRef: 2, parentKey: 'record' }, { id: 17, parentId: 6, tableRef: 1, parentKey: 'record' }],
+    pages: [{ viewRef: 5, pagePos: 1, indentation: 0 }, { viewRef: 6, pagePos: 2, indentation: 0 }, { viewRef: 7, pagePos: 3, indentation: 0 }],
+    fields: [],
+  });
+  const store = { state: { schema: s, collapsed: new Set() } };
+  const sim = hiddenTables => ({ tables: new Map([['T', { hidden: hiddenTables.includes('T') }], ['U', { hidden: hiddenTables.includes('U') }]]) });
+  assert.deepEqual(pageRows(store, sim([])).map(r => r.page.name), ['Double', 'Simple', 'Vide']);
+  assert.deepEqual(pageRows(store, sim(['U'])).map(r => r.page.name), ['Simple', 'Vide'], 'une seule table cachée suffit à retirer la page à deux vues');
+  assert.deepEqual(pageRows(store, sim(['T'])).map(r => r.page.name), ['Vide'], 'T cachée retire la page à deux vues et la page de T');
+  assert.equal(isPageHidden(s.pages[2], sim(['T', 'U'])), false, 'une page vide reste');
+  assert.equal(isPageHidden({ widgets: [{ tableId: 'Inconnue' }] }, sim([])), false, 'une table inconnue ne cache pas la page');
 });
 
 test('pages : l\'icône dit le genre de la vue, comme dans Grist', () => {
