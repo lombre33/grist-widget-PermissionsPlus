@@ -30,28 +30,31 @@ const asNumber = cond => {
   return (cond.kindOf === 'number' || cond.kindOf === 'ref') && text !== '' && Number.isFinite(num) ? num : null;
 };
 
-// Formule d'une condition sur la ligne. `mine` : la colonne contient l'adresse de la personne connectée ;
-// `mineRef` : la colonne pointe vers la fiche de la personne dans la table des personnes (attrName).
+// Formule d'une condition sur la ligne, une façon de l'écrire par opérateur. `mine` : la colonne contient l'adresse de la personne
+// connectée ; `mineRef` : la colonne pointe vers la fiche de la personne dans la table des personnes (attrName).
+const mineRefFormula = ({ cond, col, attrName }) => {
+  if (!attrName) return null;
+  return cond.kindOf === 'reflist' ? `user.${attrName}.id in ${col}` : `${col} == user.${attrName}.id`;
+};
+const FORMULA_OF = {
+  eq: ({ col, lit }) => `${col} == ${lit}`,
+  ne: ({ col, lit }) => `${col} != ${lit}`,
+  contains: ({ col, value }) => `${pyLiteral(value)} in ${col}`,
+  notcontains: ({ col, value }) => `${pyLiteral(value)} not in ${col}`,
+  gt: ({ col, value }) => `${col} > ${Number(value)}`,
+  lt: ({ col, value }) => `${col} < ${Number(value)}`,
+  empty: ({ col }) => `not ${col}`,
+  false: ({ col }) => `not ${col}`,
+  filled: ({ col }) => col,
+  true: ({ col }) => col,
+  mine: ({ col }) => `${col}.lower() == user.Email.lower()`,
+  mineRef: mineRefFormula,
+};
+
 export function conditionFormula(cond, attrName) {
-  const col = `$${cond.colId}`;
-  const value = cond.value;
   const num = asNumber(cond);
-  const lit = num === null ? pyLiteral(value) : String(num);
-  switch (cond.op) {
-    case 'eq': return `${col} == ${lit}`;
-    case 'ne': return `${col} != ${lit}`;
-    case 'contains': return `${pyLiteral(value)} in ${col}`;
-    case 'notcontains': return `${pyLiteral(value)} not in ${col}`;
-    case 'gt': return `${col} > ${Number(value)}`;
-    case 'lt': return `${col} < ${Number(value)}`;
-    case 'empty': case 'false': return `not ${col}`;
-    case 'filled': case 'true': return col;
-    case 'mine': return `${col}.lower() == user.Email.lower()`;
-    case 'mineRef':
-      if (!attrName) return null;
-      return cond.kindOf === 'reflist' ? `user.${attrName}.id in ${col}` : `${col} == user.${attrName}.id`;
-    default: return null;
-  }
+  const parts = { cond, attrName, col: `$${cond.colId}`, value: cond.value, lit: num === null ? pyLiteral(cond.value) : String(num) };
+  return Object.hasOwn(FORMULA_OF, cond.op) ? FORMULA_OF[cond.op](parts) : null;
 }
 
 // Combine plusieurs conditions : { join: 'and' | 'or', items: [condition…] } -> une formule.
@@ -79,20 +82,29 @@ export function conditionSentence(cond, colLabel) {
 // `column` : { colId, type, label } ; `value` : la valeur de la cellule décodée ; `shownValue` : ce que la cellule affiche (pour une référence, la valeur de
 // la fiche désignée : la formule garde le numéro, seul Grist sait évaluer ainsi une règle, mais la phrase dit la vraie valeur).
 // Rend { cond, text } (la condition et sa phrase).
-export function cellCondition(column, value, shownValue) {
-  const kindOf = columnKind(column.type);
-  const label = column.label || column.colId;
-  const isEmpty = value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length);
-  if (kindOf === 'bool') {
-    const op = value === true ? 'true' : 'false';
-    return { cond: { colId: column.colId, op, kindOf }, text: `${label} ${operatorLabel(op)}` };
-  }
-  if (isEmpty) return { cond: { colId: column.colId, op: 'empty', kindOf }, text: `${label} ${operatorLabel('empty')}` };
+const isBlank = value => value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length);
+const hasText = value => value !== undefined && value !== null && value !== '';
+
+// Une condition sans valeur : coché, décoché, vide.
+function plainCondition(column, kindOf, op) {
+  return { cond: { colId: column.colId, op, kindOf }, text: `${column.label || column.colId} ${operatorLabel(op)}` };
+}
+
+// Une condition « vaut comme cette cellule » : égal à la valeur, ou contient la valeur pour une liste.
+function valueCondition(column, kindOf, value, shownValue) {
   const one = Array.isArray(value) ? value[0] : value;
+  const isRef = kindOf === 'ref' || kindOf === 'reflist';
   const op = kindOf === 'list' || kindOf === 'reflist' ? 'contains' : 'eq';
-  const shown = kindOf === 'number' || kindOf === 'ref' || kindOf === 'reflist' ? one : String(one);
-  const said = (kindOf === 'ref' || kindOf === 'reflist') && shownValue !== undefined && shownValue !== null && shownValue !== '' ? String(shownValue) : one;
+  const shown = kindOf === 'number' || isRef ? one : String(one);
+  const said = isRef && hasText(shownValue) ? String(shownValue) : one;
   const cond = { colId: column.colId, op, value: shown, kindOf };
   if (said !== one) cond.valueLabel = said;
-  return { cond, text: `${label} ${operatorLabel(op)} « ${said} »` };
+  return { cond, text: `${column.label || column.colId} ${operatorLabel(op)} « ${said} »` };
+}
+
+export function cellCondition(column, value, shownValue) {
+  const kindOf = columnKind(column.type);
+  if (kindOf === 'bool') return plainCondition(column, kindOf, value === true ? 'true' : 'false');
+  if (isBlank(value)) return plainCondition(column, kindOf, 'empty');
+  return valueCondition(column, kindOf, value, shownValue);
 }
