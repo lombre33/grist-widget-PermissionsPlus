@@ -21,7 +21,8 @@
       "essais": [
         "test/engine.test.mjs",
         "test/reel/regles.test.mjs",
-        "test/reel/differentiel.test.mjs"
+        "test/reel/differentiel.test.mjs",
+        "test/reel/ecarts.test.mjs"
       ]
     },
     "brouillon": {
@@ -129,7 +130,8 @@
         "test/pages.test.mjs",
         "test/reel/formulaires.test.mjs",
         "test/reel/widgets.test.mjs",
-        "test/navigateur.test.mjs"
+        "test/navigateur.test.mjs",
+        "test/reel/ecarts.test.mjs"
       ]
     },
     "icones": {
@@ -235,6 +237,19 @@
         "test/reel/partage-public.test.mjs",
         "test/reel/widgets-faux.test.mjs",
         "test/navigateur.test.mjs"
+      ]
+    },
+    "relecture": {
+      "titre": "Relecture de sécurité des règles : table des personnes et sauvegardes ouvertes, propriétaires cachés, valeurs vides égales, noms inconnus, « in » sur du texte, document public, données des personnes ; pastille « Points à vérifier », volet et correctifs au brouillon",
+      "code": [
+        "js/acl/lint.js",
+        "js/ui/lint-panel.js",
+        "js/app/store-lint.js"
+      ],
+      "essais": [
+        "test/lint.test.mjs",
+        "test/reel/relecture.test.mjs",
+        "test/reel/relecture-ui.test.mjs"
       ]
     },
     "non-proprietaire": {

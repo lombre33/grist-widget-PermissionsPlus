@@ -9,8 +9,9 @@ import { icon } from './icons.js';
 import { pagesOf } from './pages-view.js';
 import { STORAGE_TABLE } from '../app/storage.js';
 
-// Une page n'existe pas pour ce type d'utilisateur quand toutes les tables qu'elle montre lui sont cachées (une page vide reste).
-export const isPageHidden = (page, sim) => page.widgets.length > 0 && page.widgets.every(w => sim.tables.get(w.tableId) && sim.tables.get(w.tableId).hidden);
+// Une page n'existe pas pour ce type d'utilisateur dès qu'une des tables qu'elle montre lui est cachée (mesuré dans Grist 1.7.22 : une page à deux vues, dont une
+// sur une table fermée, disparaît du volet de gauche ; une page vide reste).
+export const isPageHidden = (page, sim) => page.widgets.some(w => sim.tables.get(w.tableId) && sim.tables.get(w.tableId).hidden);
 const FLAG_ICON = { nocreate: ['plus', 'Pas d\'ajout'], noupdate: ['pencil', 'Pas de modification'], nodelete: ['trash', 'Pas de suppression'] };
 const MAX_DEPTH = 4;
 const PAGE_GLYPH = { record: 'table', single: 'card', detail: 'cardlist', chart: 'chart', form: 'form', custom: 'custom', calendar: 'calendar', 'custom.calendar': 'calendar' };
