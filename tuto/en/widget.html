@@ -178,13 +178,14 @@
     <summary>Reading the draft's rules</summary>
     <div class="body">
       <figure>
-        <div class="frame"><img src="img/w-regles.webp" alt="The « Règles d'accès du document » (document access rules) panel, to the right of the fake Grist: the user attribute « Personne », then the rules of the Projets table, each told in one sentence with its permissions as icons. The Budget column rule denies reading and editing, the all-columns rule denies every permission on confidential rows. Each rule carries the state « Nouveau » (new)." width="2418" height="2746"></div>
+        <div class="frame"><img src="img/w-regles.webp" alt="The « Règles d'accès du document » (document access rules) panel, to the right of the fake Grist, modelled on Grist's own page: the user attribute « Personne », then the rules of the Projets table. The Budget column rule denies R and U, the all-columns rule denies R, U, C and D on confidential rows. Each rule shows its condition as code, a grey sentence below, its R U C D permissions and the state « Nouveau » (new)." width="2418" height="2746"></div>
         <figcaption>The two rules set, each with its sentence.</figcaption>
       </figure>
       <ul>
-        <li>Each rule is a sentence. Its permissions are icons: eye (see), pencil (edit), + (add), bin (delete). Green: allowed. Struck through in red: denied. Dotted: not defined, the next rule decides.</li>
-        <li>« voir la formule » (see the formula) shows the condition, for example <code>user.Access != OWNER and "Stagiaires" in user.Personne.Groupes</code>: « the person is not an owner <em>and</em> is in the Stagiaires group ». Formulas are explained in <a href="permissions.html#anatomie">the Grist tutorial</a>.</li>
-        <li>States: <strong>Nouveau</strong> (New), <strong>Existant</strong> (Existing), <strong>Modifié</strong> (Modified), <strong>Supprimé</strong> (Deleted). The rules you wrote by hand are kept until you remove them.</li>
+        <li>It is the table of Grist's rules page: columns, condition, permissions, state. The condition is code, with a button to copy it; a grey sentence below says it in words.</li>
+        <li>Permissions: <strong>R</strong> read, <strong>U</strong> update, <strong>C</strong> create, <strong>D</strong> delete. Green: allowed. Struck through in red: denied. Dotted: not defined, the next rule decides.</li>
+        <li>The condition <code>user.Access != OWNER and "Stagiaires" in user.Personne.Groupes</code> reads: « the person is not an owner <em>and</em> is in the Stagiaires group ». Formulas are explained in <a href="permissions.html#anatomie">the Grist tutorial</a>.</li>
+        <li>States: <strong>Nouveau</strong> (New), <strong>Existant</strong> (Existing), <strong>Modifié</strong> (Modified), <strong>Supprimé</strong> (Deleted). The count at the top (« 2 nouvelles », 2 new) is clickable: it keeps only the rules in that state, « Tout afficher » (Show all) brings the rest back. « Seulement le groupe Stagiaires » (Only the Stagiaires group) limits the list to the person being looked at. The rules you wrote by hand are kept until you remove them.</li>
       </ul>
     </div>
   </details>
@@ -231,9 +232,9 @@
   <section class="step" aria-labelledby="retour">
   <h2 id="retour"><span class="n">5</span>Go back</h2>
   <p class="do">Open <strong>Règles d'accès</strong>, tab <strong>Sauvegardes et modèles</strong> (Backups and templates), click <strong>Revenir à celle-ci</strong> (Go back to this one), then <strong>Valider</strong> and <strong>Appliquer</strong>: Marc sees everything again. Right after applying, the « Revenir en arrière » link in the bottom banner opens these backups.</p>
-  <figure class="anim" data-gif="img/w-retour.gif" data-size="3.8 MB">
+  <figure class="anim" data-gif="img/w-retour.gif" data-size="3.4 MB">
     <div class="frame"><img src="img/w-retour-fixe.webp" alt="The widget after going back: the bottom banner says « Appliqué (3 changements) » (Applied, 3 changes), the Budget column is back and so are all six projects." width="1209" height="879"></div>
-    <div class="anim-bar"><a href="img/w-retour.gif">Open the animation on its own (3.8 MB)</a></div>
+    <div class="anim-bar"><a href="img/w-retour.gif">Open the animation on its own (3.4 MB)</a></div>
     <figcaption>Animation: open the backups, go back to the one before, apply.</figcaption>
   </figure>
   <details class="more">
