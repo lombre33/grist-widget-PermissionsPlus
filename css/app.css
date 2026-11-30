@@ -154,6 +154,7 @@ button.step { font: inherit; cursor: pointer; }
 .work > .gwin { flex: 1 1 auto; min-width: 0; }
 .drawer { flex: none; width: clamp(380px, 44%, 640px); min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; container: drawer / inline-size; }
 .drawer > * { flex: 1; min-height: 0; overflow: auto; }
+.drawer.rules { width: clamp(440px, 56%, 820px); }
 @media (max-width: 899px) { .drawer { position: absolute; inset: 0; width: auto; z-index: var(--z-floating-toolbar); box-shadow: var(--shadow-card); } }
 
 /* Les détails d'une info-bulle, montrés au toucher ou à Entrée (js/ui/tips.js) */
@@ -370,6 +371,10 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .rph { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 3; }
 .rph h3 { margin: 0; font-size: 14px; }
 .sum { display: flex; flex-wrap: wrap; gap: 6px; }
+button.bub { min-height: 24px; font-family: inherit; cursor: pointer; }
+button.bub:hover { filter: brightness(.96); }
+button.bub[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent-solid); }
+.rpn.only { padding: 6px 14px 0; color: var(--text); }
 .bub { display: inline-flex; align-items: center; justify-content: center; padding: 1px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
 .b-new { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-soft-border); }
 .b-keep { background: var(--surface-sunken); color: var(--text-muted); border-color: var(--border-strong); }
@@ -411,9 +416,8 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .cond { min-width: 0; padding-right: 10px; }
 .cond-line { display: flex; align-items: flex-start; gap: 8px; }
 .cond-line code { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.sent { font-size: 13.5px; line-height: 1.4; } .sent.unk { color: var(--danger-ink); }
+.sent { margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--text-muted); } .sent.unk { font-style: italic; }
 .rr.st-del .sent { text-decoration: line-through; }
-.fx { margin-top: 3px; } .fx-toggle { font-size: 12px; } .fx .cond-line { margin-top: 3px; }
 .legend .ico { vertical-align: -2px; }
 code { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
 code.others { color: var(--text-muted); }
@@ -436,12 +440,31 @@ code.others { color: var(--text-muted); }
 .rr.attr, .rh.attrs-h { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 170px; align-items: center; padding-left: 0; }
 .rr.attr > *, .rh.attrs-h > span { padding: 0 12px; min-width: 0; overflow-wrap: anywhere; }
 .was-attr { display: block; color: var(--text-muted); font-size: 12px; }
-@container drawer (max-width: 760px) {
+/* Dans un volet moins large (le panneau est à droite du faux Grist) : le tableau de Grist reste, les droits et l'état se rangent l'un sous l'autre dans la dernière colonne. */
+@container drawer (max-width: 759px) {
+  .rh { grid-template-columns: 84px minmax(0, 1fr) 112px; }
+  .rh:not(.attrs-h) > span:nth-child(4) { display: none; }
+  .rh > span { padding: 0 8px; }
+  .rh > span:nth-child(2) { padding-left: 30px; }
+  .rbody { grid-template-columns: 84px minmax(0, 1fr); }
+  .cols { padding: 8px 6px; font-size: 12.5px; }
+  .rr { grid-template-columns: 20px minmax(0, 1fr) 112px; padding-left: 8px; }
+  .rr .cond { grid-row: 1 / span 2; grid-column: 2; }
+  .rr .rights { grid-column: 3; grid-row: 1; justify-self: end; padding-right: 8px; }
+  .rr .state { grid-column: 3; grid-row: 2; align-items: flex-end; padding: 6px 8px 0 0; }
+  .rr.attr, .rh.attrs-h { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); padding-left: 0; }
+  .rr.attr > *, .rh.attrs-h > span { padding: 0 8px; }
+  .rh.attrs-h > span:nth-child(5) { display: none; }
+  .rr.attr > .state { grid-column: 1 / -1; grid-row: auto; flex-direction: row; justify-content: flex-end; align-items: center; gap: 10px; padding: 6px 8px 0; }
+}
+/* Très étroit (téléphone) : la condition d'abord, puis les droits et l'état dessous. */
+@container drawer (max-width: 459px) {
   .rh { display: none; }
   .rbody { grid-template-columns: minmax(0, 1fr); }
   .cols { justify-content: flex-start; border-right: 0; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
   .rr { grid-template-columns: 22px minmax(0, 1fr); gap: 6px 0; }
-  .rr .rights, .rr .state { grid-column: 2; justify-content: flex-start; align-items: flex-start; padding: 0; }
+  .rr .cond { grid-row: auto; }
+  .rr .rights, .rr .state { grid-column: 2; grid-row: auto; justify-self: start; justify-content: flex-start; align-items: flex-start; padding: 0; }
   .rr.attr { grid-template-columns: minmax(0, 1fr); }
 }
 

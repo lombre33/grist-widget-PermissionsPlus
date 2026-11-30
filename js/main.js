@@ -136,7 +136,7 @@ function render() {
     // Le faux Grist garde toute la hauteur ; le panneau ouvert se glisse à sa droite (un seul à la fois), ou le recouvre sur une fenêtre étroite.
     h('div', { class: `work${drawer ? ' has-drawer' : ''}` },
       renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona)),
-      drawer ? h('aside', { class: `drawer${state.matrixOpen ? ' wide' : ''}`, id: 'pp-drawer' }, drawer) : null),
+      drawer ? h('aside', { class: `drawer${state.matrixOpen ? ' wide' : drawer.id === 'pp-rules' ? ' rules' : ''}`, id: 'pp-drawer' }, drawer) : null),
     renderBottomBar(store, actions, check, changes, points)));
   fitTopbar();
   restore(scrolls, focus);

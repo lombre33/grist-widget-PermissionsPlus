@@ -144,12 +144,13 @@ test('volet de gauche : le même arbre que Grist, mesuré dans un vrai Grist (tu
     assert.ok(mine.filter(m => m.name !== 'Salles et lieux de réunion avec un nom très long pour la direction').every(m => !m.truncated), 'aucun nom court n\'est coupé');
 
     // Replier et déplier à la souris, comme dans Grist : la flèche de « Programmes » ouvre « Actions Innovations ».
-    const names = () => $('.gnav li.pg .gp[data-page] .nm').allTextContents();
+    // Le widget se redessine après le clic : on attend la sous-page (ou son départ) au lieu de lire le volet aussitôt.
+    const child = $('.gnav li.pg .gp[data-page] .nm', { hasText: /^Actions Innovations$/ });
     const programmes = $('.gnav li.pg', { has: $('.gp .nm', { hasText: /^Programmes$/ }) }).first();
     await programmes.locator('.pchev').click();
-    assert.ok((await names()).includes('Actions Innovations'), 'la flèche déplie les sous-pages');
+    await child.waitFor({ timeout: 5000 }); // la flèche déplie les sous-pages
     await programmes.locator('.pchev').click();
-    assert.ok(!(await names()).includes('Actions Innovations'), 'et les replie');
+    await child.waitFor({ state: 'detached', timeout: 5000 }); // et les replie
     await ctx.close();
   } finally {
     await browser.close();

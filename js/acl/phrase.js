@@ -56,7 +56,26 @@ function whoPart(node, people) {
   if (WHO_COMPARISONS.has(op)) return accessPart(node) || emailPart(node) || groupPart(node, people) || outsiderPart(node);
   if (op === 'Is') return outsiderPart(node);
   if (op === 'Not') return loginPart(node) || notGroupPart(node[1], people);
+  if (op === 'Or') return anyPart(node, people);
   return loginPart(node);
+}
+
+// `A or B` (rien qui lise la ligne) : { any: [morceaux] } quand chaque côté se dit seul, sinon null.
+function anyPart(node, people) {
+  const sides = node.slice(1).map(side => whoPart(side, people));
+  return sides.every(side => side && !side.any) ? { any: sides } : null;
+}
+
+// Les morceaux « qui » d'une formule ; null si l'un ne se dit pas, ou si un « ou » se mêle à d'autres conditions (« connectée et (A ou B) » ne se dit pas simplement).
+function whoParts(nodes, people) {
+  const parts = nodes.map(node => whoPart(node, people));
+  return parts.every(Boolean) && (parts.length === 1 || !parts.some(part => part.any)) ? parts : null;
+}
+
+// « A ou B » : les groupes se rejoignent (« les personnes du groupe « A » ou du groupe « B » »), le reste se dit côté par côté.
+function anyText(sides) {
+  if (sides.every(side => side.group !== undefined)) return `les personnes ${sides.map(side => `du groupe ${q(side.group)}`).join(' ou ')}`;
+  return sides.map(side => whoText([side]).text).join(' ou ');
 }
 
 function accessPart(node) {
@@ -90,6 +109,7 @@ const outsiderPart = node => (Array.isArray(node) && node[0] === 'Is' && personF
 // La partie « qui » : { text, plural } ; `parts` : les morceaux reconnus. « Tout le monde » et « toute personne qui… » s'accordent au singulier.
 function whoText(parts) {
   const has = key => parts.find(p => p[key] !== undefined);
+  if (has('any')) return { text: anyText(has('any').any), plural: true };
   const mods = [];
   if (has('outsider')) mods.push('connectées mais absentes de la table des personnes');
   else if (has('loggedIn')) mods.push('connectées');
@@ -278,10 +298,10 @@ export function ruleSentence(rule, res, { people = null, words = null } = {}) {
   const parts = tree ? conjuncts(tree) : [];
   const userParts = parts.filter(p => !touchesRow(p));
   const rowParts = parts.filter(touchesRow);
-  const who = userParts.map(p => whoPart(p, people));
+  const who = whoParts(userParts, people);
   const condition = rowParts.length ? rowCondition(rowParts.length === 1 ? rowParts[0] : ['And', ...rowParts], wordsOf(res, words)) : '';
   const target = objectOf(res, condition);
-  if (who.some(w => !w) || (rowParts.length && !condition)) {
+  if (!who || (rowParts.length && !condition)) {
     const clause = impersonal(set, objectOf(res, ''));
     return { text: `Règle que je ne sais pas expliquer${clause ? ` : elle ${clause}` : ''} (voir la formule).`, understood: false };
   }
@@ -309,10 +329,10 @@ export function formulaSentence(formula, res, { people = null, words = null } = 
   try { tree = parseFormula(formula); } catch (e) { return null; }
   if (!tree) return 'toujours';
   const parts = conjuncts(tree);
-  const who = parts.filter(p => !touchesRow(p)).map(p => whoPart(p, people));
+  const who = whoParts(parts.filter(p => !touchesRow(p)), people);
   const rowParts = parts.filter(touchesRow);
   const when = rowParts.length ? rowCondition(rowParts.length === 1 ? rowParts[0] : ['And', ...rowParts], wordsOf(res, words)) : '';
-  if (who.some(w => !w) || (rowParts.length && !when)) return null;
+  if (!who || (rowParts.length && !when)) return null;
   return [who.length ? whoText(who).text : '', when].filter(Boolean).join(' quand ');
 }
 
@@ -338,8 +358,8 @@ export function whoSentence(formula, people = null) {
   let tree;
   try { tree = parseFormula(formula); } catch (e) { return null; }
   if (!tree) return 'tout le monde';
-  const parts = conjuncts(tree).filter(p => !touchesRow(p)).map(p => whoPart(p, people));
-  return parts.every(Boolean) ? whoText(parts).text : null;
+  const parts = whoParts(conjuncts(tree).filter(p => !touchesRow(p)), people);
+  return parts ? whoText(parts).text : null;
 }
 
 export { emptySet };
