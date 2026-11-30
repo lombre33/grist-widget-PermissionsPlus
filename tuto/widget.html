@@ -175,13 +175,14 @@
     <summary>Lire les règles du brouillon</summary>
     <div class="body">
       <figure>
-        <div class="frame"><img src="img/w-regles.webp" alt="Le panneau « Règles d'accès du document » à droite du faux Grist : la propriété d'utilisateur « Personne », puis les règles de la table Projets, chacune dite en une phrase avec ses droits en icônes. La règle de la colonne Budget refuse la lecture et la modification, celle de toutes les colonnes refuse tous les droits aux lignes confidentielles. Chaque règle porte l'état « Nouveau »." width="2418" height="2746"></div>
+        <div class="frame"><img src="img/w-regles.webp" alt="Le panneau « Règles d'accès du document » à droite du faux Grist, sur le modèle de la page de Grist : la propriété d'utilisateur « Personne », puis les règles de la table Projets. La règle de la colonne Budget refuse R et U, celle de toutes les colonnes refuse R, U, C et D aux lignes confidentielles. Chaque règle montre sa condition en code, une phrase grise dessous, ses droits R U C D et l'état « Nouveau »." width="2418" height="2746"></div>
         <figcaption>Les deux règles posées, avec leur phrase.</figcaption>
       </figure>
       <ul>
-        <li>Chaque règle est une phrase. Ses droits sont des icônes : œil (voir), crayon (modifier), + (ajouter), corbeille (supprimer). Vert : autorisé. Barré rouge : refusé. Pointillé : non défini, la règle suivante décide.</li>
-        <li>« voir la formule » montre la condition, par exemple <code>user.Access != OWNER and "Stagiaires" in user.Personne.Groupes</code> : « la personne n'est pas propriétaire <em>et</em> elle est dans le groupe Stagiaires ». Les formules sont expliquées dans <a href="permissions.html#anatomie">le tutoriel de Grist</a>.</li>
-        <li>États : <strong>Nouveau</strong>, <strong>Existant</strong>, <strong>Modifié</strong>, <strong>Supprimé</strong>. Vos règles écrites à la main sont gardées tant que vous ne les retirez pas.</li>
+        <li>C'est le tableau de la page des règles de Grist : colonnes, condition, droits, état. La condition est en code, avec un bouton pour la copier ; une phrase grise dessous la dit en mots.</li>
+        <li>Droits : <strong>R</strong> lire, <strong>U</strong> modifier, <strong>C</strong> créer, <strong>D</strong> supprimer. Vert : autorisé. Barré rouge : refusé. Pointillé : non défini, la règle suivante décide.</li>
+        <li>La condition <code>user.Access != OWNER and "Stagiaires" in user.Personne.Groupes</code> se lit : « la personne n'est pas propriétaire <em>et</em> elle est dans le groupe Stagiaires ». Les formules sont expliquées dans <a href="permissions.html#anatomie">le tutoriel de Grist</a>.</li>
+        <li>États : <strong>Nouveau</strong>, <strong>Existant</strong>, <strong>Modifié</strong>, <strong>Supprimé</strong>. Le décompte en haut (« 2 nouvelles ») est cliquable : il ne garde que les règles de cet état, « Tout afficher » les remet. « Seulement le groupe Stagiaires » limite la liste à la personne regardée. Vos règles écrites à la main sont gardées tant que vous ne les retirez pas.</li>
       </ul>
     </div>
   </details>
@@ -228,9 +229,9 @@
   <section class="step" aria-labelledby="retour">
   <h2 id="retour"><span class="n">5</span>Revenir en arrière</h2>
   <p class="do">Ouvrez <strong>Règles d'accès</strong>, onglet <strong>Sauvegardes et modèles</strong>, cliquez sur <strong>Revenir à celle-ci</strong>, puis <strong>Valider</strong> et <strong>Appliquer</strong> : Marc revoit tout. Juste après une application, le lien « Revenir en arrière » du bandeau du bas ouvre ces sauvegardes.</p>
-  <figure class="anim" data-gif="img/w-retour.gif" data-size="2,5 Mo">
+  <figure class="anim" data-gif="img/w-retour.gif" data-size="3,7 Mo">
     <div class="frame"><img src="img/w-retour-fixe.webp" alt="Le widget après le retour en arrière : le bandeau du bas dit « Appliqué (3 changements) », la colonne Budget est de nouveau là et les six projets aussi." width="1209" height="879"></div>
-    <div class="anim-bar"><a href="img/w-retour.gif">Ouvrir l'animation seule (2,5 Mo)</a></div>
+    <div class="anim-bar"><a href="img/w-retour.gif">Ouvrir l'animation seule (3,7 Mo)</a></div>
     <figcaption>Animation : ouvrir les sauvegardes, revenir à celle d'avant, valider.</figcaption>
   </figure>
   <details class="more">
