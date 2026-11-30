@@ -22,20 +22,32 @@ export function alignOf(type) {
 // `column` : { colId, type, display? } ; `row` : { id, … } ; rend { kind: 'empty' | 'text' | 'bool' | 'chips', text?, checked?, chips? }.
 export function cellView(column, row) {
   const type = String(column.type || 'Text');
-  const raw = row[column.colId];
-  const value = decodeCell(raw);
+  const value = decodeCell(row[column.colId]);
   if (type === 'Bool') return { kind: 'bool', checked: value === true };
-  if (value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length)) return { kind: 'empty', text: '' };
+  if (!hasValue(value)) return { kind: 'empty', text: '' };
+  const typed = typedView(type, value);
+  if (typed) return typed;
+  if (type.startsWith('Ref:') || type.startsWith('RefList:')) return refView(column, row, type, value);
+  return { kind: 'text', text: typeof value === 'object' ? JSON.stringify(value) : String(value) };
+}
+
+// Une cellule porte une valeur quand elle n'est ni absente, ni vide, ni une liste vide.
+const isSet = value => value !== null && value !== undefined && value !== '';
+const hasValue = value => isSet(value) && !(Array.isArray(value) && !value.length);
+
+// Les types qu'on dit d'un mot : pastilles de choix, dates, nombre de pièces jointes. Rien (null) pour les autres.
+function typedView(type, value) {
   if (type === 'Choice') return { kind: 'chips', chips: [String(value)] };
   if (type === 'ChoiceList') return { kind: 'chips', chips: [].concat(value).map(String) };
   if (type === 'Date' && typeof value === 'number') return { kind: 'text', text: isoDate(value) };
   if (type.startsWith('DateTime') && typeof value === 'number') return { kind: 'text', text: isoDateTime(value) };
   if (type === 'Attachments') return { kind: 'text', text: `${[].concat(value).length} fichier(s)` };
-  if (type.startsWith('Ref:') || type.startsWith('RefList:')) {
-    const shown = column.display ? decodeCell(row[column.display]) : null;
-    if (shown !== null && shown !== undefined && shown !== '') return { kind: type.startsWith('RefList') ? 'chips' : 'text', text: String(shown), chips: [].concat(shown).map(String) };
-    return { kind: 'text', text: [].concat(value).map(v => `#${v}`).join(', ') };
-  }
-  if (typeof value === 'object') return { kind: 'text', text: JSON.stringify(value) };
-  return { kind: 'text', text: String(value) };
+  return null;
+}
+
+// Une référence : la valeur affichée de la fiche désignée, à défaut son numéro.
+function refView(column, row, type, value) {
+  const shown = column.display ? decodeCell(row[column.display]) : null;
+  if (isSet(shown)) return { kind: type.startsWith('RefList') ? 'chips' : 'text', text: String(shown), chips: [].concat(shown).map(String) };
+  return { kind: 'text', text: [].concat(value).map(v => `#${v}`).join(', ') };
 }

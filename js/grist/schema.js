@@ -10,64 +10,101 @@ const parse = (text, fallback) => {
 
 // `meta` : { tables, columns, views, sections, fields, pages, shares? } = lignes de chaque table interne.
 export function buildSchema(meta) {
+  const { tables, byRef } = readTables(meta);
+  addColumns(meta, byRef);
+  const context = {
+    byRef, fields: readFields(meta),
+    viewById: new Map(meta.views.map(v => [v.id, v])),
+    pageOfView: new Map(meta.pages.map(p => [p.viewRef, p])),
+    shares: new Map((meta.shares || []).map(x => [x.id, parse(x.options, {})])),
+  };
+  const widgets = meta.sections.filter(s => s.tableRef && byRef.get(s.tableRef)).map(s => widgetOf(s, context)).filter(w => !w.raw);
+  for (const w of widgets) {
+    const table = tables.get(w.tableId);
+    table.widgets.push(w);
+    if (w.onPage && !table.pages.includes(w.pageName)) table.pages.push(w.pageName);
+  }
+  const pages = readPages(meta, context.viewById, widgets); // avant le tri : les widgets d'une page gardent l'ordre des sections
+  return { tables, widgets: widgets.sort((a, b) => a.pagePos - b.pagePos), pages };
+}
+
+const byParentPos = (a, b) => (a.parentPos || 0) - (b.parentPos || 0);
+
+// Les tables, par nom et par numéro de ligne interne.
+function readTables(meta) {
   const tables = new Map();
   const byRef = new Map();
   for (const t of meta.tables) {
-    const info = {
-      id: t.id, tableId: t.tableId, summary: Boolean(t.summarySourceTable), columns: [], pages: [], widgets: [],
-    };
+    const info = { id: t.id, tableId: t.tableId, summary: Boolean(t.summarySourceTable), columns: [], pages: [], widgets: [] };
     tables.set(t.tableId, info);
     byRef.set(t.id, info);
   }
+  return { tables, byRef };
+}
+
+// Le nom de la colonne désignée par un numéro de colonne, ou null.
+const colIdOf = (ref, colRef) => (ref && colRef.get(ref) ? colRef.get(ref).colId : null);
+
+function columnInfo(column, colRef) {
+  return {
+    id: column.id, colId: column.colId, label: column.label || column.colId, type: column.type || 'Text', isFormula: Boolean(column.isFormula && column.formula),
+    choices: choicesOf(column.widgetOptions), widgetOptions: column.widgetOptions || '',
+    display: colIdOf(column.displayCol, colRef), // la colonne cachée qui porte la valeur affichée d'une référence
+    visible: colIdOf(column.visibleCol, colRef), // la colonne de la table visée que la référence montre
+  };
+}
+
+// Les colonnes visibles de chaque table, dans l'ordre de Grist.
+function addColumns(meta, byRef) {
   const colRef = new Map(meta.columns.map(c => [c.id, c]));
-  for (const column of [...meta.columns].sort((a, b) => (a.parentPos || 0) - (b.parentPos || 0))) {
+  for (const column of [...meta.columns].sort(byParentPos)) {
     const table = byRef.get(column.parentId);
-    if (!table || HIDDEN_COLUMN.test(column.colId)) continue;
-    table.columns.push({
-      id: column.id, colId: column.colId, label: column.label || column.colId, type: column.type || 'Text', isFormula: Boolean(column.isFormula && column.formula),
-      choices: choicesOf(column.widgetOptions), widgetOptions: column.widgetOptions || '',
-      display: column.displayCol && colRef.get(column.displayCol) ? colRef.get(column.displayCol).colId : null, // la colonne cachée qui porte la valeur affichée d'une référence
-      visible: column.visibleCol && colRef.get(column.visibleCol) ? colRef.get(column.visibleCol).colId : null, // la colonne de la table visée que la référence montre
-    });
+    if (table && !HIDDEN_COLUMN.test(column.colId)) table.columns.push(columnInfo(column, colRef));
   }
-  const viewById = new Map(meta.views.map(v => [v.id, v]));
-  const pageOfView = new Map(meta.pages.map(p => [p.viewRef, p]));
-  const sections = meta.sections.filter(s => s.tableRef && byRef.get(s.tableRef));
+}
+
+// Les champs de chaque vue : les noms des colonnes, et les champs avec leur numéro (la mise en page d'un formulaire les cite par numéro) et leurs options.
+function readFields(meta) {
   const colById = new Map(meta.columns.map(c => [c.id, c]));
   const fieldsOf = new Map();
-  const fieldDefsOf = new Map(); // les champs d'une vue avec leur numéro (la mise en page d'un formulaire les cite par numéro) et leurs options
-  for (const field of [...(meta.fields || [])].sort((a, b) => (a.parentPos || 0) - (b.parentPos || 0))) {
+  const fieldDefsOf = new Map();
+  for (const field of [...(meta.fields || [])].sort(byParentPos)) {
     const col = colById.get(field.colRef);
     if (!col || HIDDEN_COLUMN.test(col.colId)) continue;
     if (!fieldsOf.has(field.parentId)) { fieldsOf.set(field.parentId, []); fieldDefsOf.set(field.parentId, []); }
     fieldsOf.get(field.parentId).push(col.colId);
     fieldDefsOf.get(field.parentId).push({ id: field.id, colId: col.colId, options: parse(field.widgetOptions, {}) });
   }
-  const shares = new Map((meta.shares || []).map(x => [x.id, parse(x.options, {})]));
-  const widgets = sections.map(s => {
-    const view = viewById.get(s.parentId);
-    const options = parse(s.options, {});
-    const shareOptions = parse(s.shareOptions, {});
-    const customView = s.parentKey === 'custom' ? parse(options.customView, {}) : null;
-    const page = pageOfView.get(s.parentId);
-    return {
-      fields: fieldsOf.get(s.id) || [], fieldDefs: fieldDefsOf.get(s.id) || [],
-      description: s.description || '', layoutSpec: s.parentKey === 'form' ? parse(s.layoutSpec, null) : null,
-      // Un formulaire publié a un lien public : Grist y applique ses propres règles, pas celles du document.
-      published: s.parentKey === 'form' && Boolean(shareOptions.form && shareOptions.publish && page && page.shareRef && (shares.get(page.shareRef) || {}).publish),
-      customView: customView && { mode: customView.mode || 'url', url: customView.url || '', access: customView.access || 'none', widgetId: customView.widgetId || '', mapping: customView.columnsMapping || null },
-      id: s.id, tableId: byRef.get(s.tableRef).tableId, viewId: s.parentId, title: s.title || '', kind: s.parentKey,
-      pageName: view ? view.name : '', onPage: pageOfView.has(s.parentId), pagePos: pageOfView.get(s.parentId)?.pagePos || 0,
-      custom: s.parentKey === 'custom', raw: s.rawViewSectionRef === s.id,
-    };
-  }).filter(w => !w.raw);
-  for (const w of widgets) {
-    const table = tables.get(w.tableId);
-    table.widgets.push(w);
-    if (w.onPage && !table.pages.includes(w.pageName)) table.pages.push(w.pageName);
-  }
-  // Les pages comme le volet de gauche de Grist les range : dans l'ordre, avec leur retrait (une page « imbriquée » est sous la précédente moins
-  // retirée). Une vue peut figurer deux fois dans les pages : on garde la première.
+  return { fieldsOf, fieldDefsOf };
+}
+
+// Un formulaire publié a un lien public : Grist y applique ses propres règles, pas celles du document.
+function isPublished(section, page, shares) {
+  const shareOptions = parse(section.shareOptions, {});
+  return section.parentKey === 'form' && Boolean(shareOptions.form && shareOptions.publish && page && page.shareRef && (shares.get(page.shareRef) || {}).publish);
+}
+
+const customViewOf = view => ({ mode: view.mode || 'url', url: view.url || '', access: view.access || 'none', widgetId: view.widgetId || '', mapping: view.columnsMapping || null });
+
+// Un widget (une section de vue de Grist) avec ce qu'il montre : ses champs, sa page, son lien public, son widget personnalisé.
+function widgetOf(s, { byRef, viewById, pageOfView, fields, shares }) {
+  const view = viewById.get(s.parentId);
+  const page = pageOfView.get(s.parentId);
+  const customView = s.parentKey === 'custom' ? parse(parse(s.options, {}).customView, {}) : null;
+  return {
+    fields: fields.fieldsOf.get(s.id) || [], fieldDefs: fields.fieldDefsOf.get(s.id) || [],
+    description: s.description || '', layoutSpec: s.parentKey === 'form' ? parse(s.layoutSpec, null) : null,
+    published: isPublished(s, page, shares),
+    customView: customView && customViewOf(customView),
+    id: s.id, tableId: byRef.get(s.tableRef).tableId, viewId: s.parentId, title: s.title || '', kind: s.parentKey,
+    pageName: view ? view.name : '', onPage: pageOfView.has(s.parentId), pagePos: page?.pagePos || 0,
+    custom: s.parentKey === 'custom', raw: s.rawViewSectionRef === s.id,
+  };
+}
+
+// Les pages comme le volet de gauche de Grist les range : dans l'ordre, avec leur retrait (une page « imbriquée » est sous la précédente moins
+// retirée). Une vue peut figurer deux fois dans les pages : on garde la première.
+function readPages(meta, viewById, widgets) {
   const pages = [];
   const seen = new Set();
   for (const p of [...meta.pages].sort((a, b) => (a.pagePos || 0) - (b.pagePos || 0))) {
@@ -76,7 +113,7 @@ export function buildSchema(meta) {
     seen.add(p.viewRef);
     pages.push({ viewId: p.viewRef, name: view.name || '', indentation: Math.max(0, p.indentation || 0), pagePos: p.pagePos || 0, widgets: widgets.filter(w => w.viewId === p.viewRef) });
   }
-  return { tables, widgets: widgets.sort((a, b) => a.pagePos - b.pagePos), pages };
+  return pages;
 }
 
 function choicesOf(widgetOptions) {
