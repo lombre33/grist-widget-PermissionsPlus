@@ -10,6 +10,16 @@ export function start(onReady) {
   if (onReady) onReady();
 }
 
+// Le thème de Grist (clair ou sombre, ses couleurs), à chaque fois qu'il change : le faux Grist en prend les couleurs (js/ui/grist-theme.js). Grist l'envoie dans un message { theme } ;
+// les versions récentes du script d'API l'exposent en `onThemeChange`, les autres seulement par `on('message')`. Sans Grist, rien ne se passe.
+export function onTheme(callback) {
+  try {
+    if (!api()) return;
+    if (api().onThemeChange) api().onThemeChange(callback);
+    else if (api().on) api().on('message', msg => { if (msg && msg.theme) callback(msg.theme); });
+  } catch (e) { console.warn(e); }
+}
+
 // Lignes d'une table : [{ id, ...colonnes }] (Grist rend des colonnes ; on les remet en lignes).
 export async function fetchRows(tableId) {
   const cols = await api().docApi.fetchTable(tableId);

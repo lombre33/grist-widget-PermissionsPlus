@@ -4,7 +4,7 @@
 // retire aussi), un lecteur le voit grisé, et une note dit ce que ses droits changent à l'envoi. Les contrôles sont dessinés, pas de vrais champs : rien ne
 // s'envoie d'ici. Les textes sont écrits en Markdown léger (titres, gras, italique), dessiné en texte, jamais comme du HTML.
 import { h } from '../../kit/js/dom.js';
-import { decodeCell } from '../acl/formula-eval.js';
+import { refRowLabel } from '../acl/ref-labels.js';
 import { icon } from './icons.js';
 
 const TITLE = '# **Titre du formulaire**';
@@ -49,10 +49,7 @@ export function references(store, sim, column) {
   const view = target && sim.tables.get(target);
   if (!view || view.hidden || !store.state.rows.has(target)) return [];
   const removed = new Set(view.removedRows || []);
-  return store.rowsOf(target).filter(r => !removed.has(r.id)).map(r => {
-    const shown = column.visible && r[column.visible] !== undefined ? decodeCell(r[column.visible]) : null;
-    return shown !== null && shown !== undefined && shown !== '' ? [].concat(shown).join(', ') : `#${r.id}`;
-  }).slice(0, 50);
+  return store.rowsOf(target).filter(r => !removed.has(r.id)).map(r => refRowLabel(column, r)).slice(0, 50);
 }
 
 const fake = (cls, ...kids) => h('div', { class: `fc ${cls}`, 'aria-hidden': 'true' }, ...kids);

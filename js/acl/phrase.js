@@ -97,53 +97,56 @@ function whoText(parts) {
 const COMPARE = { Eq: 'est égal à', NotEq: 'est différent de', Lt: 'est inférieur à', LtE: 'est au plus', Gt: 'est supérieur à', GtE: 'est au moins' };
 const NEGATE = { In: 'NotIn', NotIn: 'In', Eq: 'NotEq', NotEq: 'Eq', Is: 'IsNot', IsNot: 'Is' };
 const SWAP = { Lt: 'Gt', LtE: 'GtE', Gt: 'Lt', GtE: 'LtE', Eq: 'Eq', NotEq: 'NotEq' };
-const colName = (node, colLabels) => { const id = node[2]; return id === 'id' ? 'le numéro de ligne' : ((colLabels && colLabels[id]) || id); };
+// `cx` : { colLabels?, ref? } : les libellés des colonnes de la table visée et, pour une colonne Référence, `ref(colId, numéro)` qui dit la valeur de la fiche (voir ref-labels.js).
+const colName = (node, cx) => { const id = node[2]; return id === 'id' ? 'le numéro de ligne' : ((cx && cx.colLabels && cx.colLabels[id]) || id); };
 const constText = node => (node[1] === null ? 'vide' : typeof node[1] === 'string' ? q(node[1]) : String(node[1]));
+// La valeur comparée à une colonne : pour une référence, la valeur de la fiche désignée plutôt que son numéro.
+const valueText = (colNode, node, cx) => { const said = cx && cx.ref && colNode[2] !== 'id' ? cx.ref(colNode[2], node[1]) : null; return said ?? constText(node); };
 const isMeEmail = node => { const n = lowered(node); return isUserAttr(n) && n[2] === 'Email'; };
 const isMeId = node => { const f = personField(node); return Boolean(f) && f.col === 'id'; };
 
 // Une comparaison ou un test sur la ligne, dit avec des mots ; null si on ne sait pas.
-function rowTest(node, colLabels) {
+function rowTest(node, cx) {
   if (!Array.isArray(node)) return null;
   const [op, a, b] = node;
-  if (isRec(node)) return `${colName(node, colLabels)} est rempli`;
-  if (op === 'Not' && isRec(a)) return `${colName(a, colLabels)} est vide`;
-  if (op === 'Not' && Array.isArray(a) && NEGATE[a[0]]) return rowTest([NEGATE[a[0]], a[1], a[2]], colLabels);
-  if ((op === 'Is' || op === 'IsNot') && isRec(a) && Array.isArray(b) && b[0] === 'Const' && b[1] === null) return `${colName(a, colLabels)} ${op === 'Is' ? 'est vide' : 'est rempli'}`;
-  if (COMPARE[op]) return compareText(op, a, b, colLabels);
-  if (op === 'In' || op === 'NotIn') return membershipText(op, a, b, colLabels);
+  if (isRec(node)) return `${colName(node, cx)} est rempli`;
+  if (op === 'Not' && isRec(a)) return `${colName(a, cx)} est vide`;
+  if (op === 'Not' && Array.isArray(a) && NEGATE[a[0]]) return rowTest([NEGATE[a[0]], a[1], a[2]], cx);
+  if ((op === 'Is' || op === 'IsNot') && isRec(a) && Array.isArray(b) && b[0] === 'Const' && b[1] === null) return `${colName(a, cx)} ${op === 'Is' ? 'est vide' : 'est rempli'}`;
+  if (COMPARE[op]) return compareText(op, a, b, cx);
+  if (op === 'In' || op === 'NotIn') return membershipText(op, a, b, cx);
   return null;
 }
 
-function compareText(op, a, b, colLabels) {
-  if (isRec(a) && isMeEmail(b)) return `${colName(a, colLabels)} ${op === 'Eq' ? 'est l\'adresse de la personne connectée' : 'n\'est pas l\'adresse de la personne connectée'}`;
-  if (isRec(lowered(a)) && isMeEmail(b)) return compareText(op, lowered(a), b, colLabels);
-  if (isRec(a) && isMeId(b)) return `${colName(a, colLabels)} ${op === 'Eq' ? 'désigne la personne connectée' : 'ne désigne pas la personne connectée'}`;
-  if (isRec(a) && Array.isArray(b) && b[0] === 'Const') return `${colName(a, colLabels)} ${COMPARE[op]} ${constText(b)}`;
-  if (isRec(b) && Array.isArray(a) && a[0] === 'Const') return compareText(SWAP[op], b, a, colLabels);
-  if (isRec(a) && isRec(b)) return `${colName(a, colLabels)} ${COMPARE[op]} ${colName(b, colLabels)}`;
+function compareText(op, a, b, cx) {
+  if (isRec(a) && isMeEmail(b)) return `${colName(a, cx)} ${op === 'Eq' ? 'est l\'adresse de la personne connectée' : 'n\'est pas l\'adresse de la personne connectée'}`;
+  if (isRec(lowered(a)) && isMeEmail(b)) return compareText(op, lowered(a), b, cx);
+  if (isRec(a) && isMeId(b)) return `${colName(a, cx)} ${op === 'Eq' ? 'désigne la personne connectée' : 'ne désigne pas la personne connectée'}`;
+  if (isRec(a) && Array.isArray(b) && b[0] === 'Const') return `${colName(a, cx)} ${COMPARE[op]} ${valueText(a, b, cx)}`;
+  if (isRec(b) && Array.isArray(a) && a[0] === 'Const') return compareText(SWAP[op], b, a, cx);
+  if (isRec(a) && isRec(b)) return `${colName(a, cx)} ${COMPARE[op]} ${colName(b, cx)}`;
   return null;
 }
 
-function membershipText(op, a, b, colLabels) {
+function membershipText(op, a, b, cx) {
   const negative = op === 'NotIn';
-  if (Array.isArray(a) && a[0] === 'Const' && isRec(b)) return `${colName(b, colLabels)} ${negative ? 'ne contient pas' : 'contient'} ${constText(a)}`;
-  if (isMeId(a) && isRec(b)) return `${colName(b, colLabels)} ${negative ? 'ne contient pas' : 'contient'} la personne connectée`;
-  if (isRec(a) && Array.isArray(b) && b[0] === 'List' && b.slice(1).every(n => n[0] === 'Const')) return `${colName(a, colLabels)} ${negative ? 'n\'est aucune de ces valeurs' : 'est l\'une de ces valeurs'} : ${b.slice(1).map(constText).join(', ')}`;
+  if (Array.isArray(a) && a[0] === 'Const' && isRec(b)) return `${colName(b, cx)} ${negative ? 'ne contient pas' : 'contient'} ${valueText(b, a, cx)}`;
+  if (isMeId(a) && isRec(b)) return `${colName(b, cx)} ${negative ? 'ne contient pas' : 'contient'} la personne connectée`;
+  if (isRec(a) && Array.isArray(b) && b[0] === 'List' && b.slice(1).every(n => n[0] === 'Const')) return `${colName(a, cx)} ${negative ? 'n\'est aucune de ces valeurs' : 'est l\'une de ces valeurs'} : ${b.slice(1).map(n => valueText(a, n, cx)).join(', ')}`;
   return null;
 }
 
 // Un « ou » de conditions : « A ou B » ; null si l'un des termes est inconnu.
-function rowCondition(node, colLabels) {
+function rowCondition(node, cx) {
   if (Array.isArray(node) && node[0] === 'Or') {
-    const parts = node.slice(1).map(n => rowCondition(n, colLabels));
+    const parts = node.slice(1).map(n => rowCondition(n, cx));
     return parts.every(Boolean) ? parts.map(p => (p.includes(' ou ') || p.includes(' et ') ? `(${p})` : p)).join(' ou ') : null;
   }
   if (Array.isArray(node) && node[0] === 'And') {
-    const parts = node.slice(1).map(n => rowCondition(n, colLabels));
+    const parts = node.slice(1).map(n => rowCondition(n, cx));
     return parts.every(Boolean) ? parts.map(p => (p.includes(' ou ') ? `(${p})` : p)).join(' et ') : null;
   }
-  return rowTest(node, colLabels);
+  return rowTest(node, cx);
 }
 
 // ---- Les droits ----------------------------------------------------------------------------------------------------------------------------------------------------
@@ -202,9 +205,9 @@ const impersonal = (set, target) => {
 
 // ---- La phrase -----------------------------------------------------------------------------------------------------------------------------------------------------
 
-// `rule` : { aclFormula, permissionsText } ; `res` : { tableId, colIds } ; `ctx` : { people, colLabels }.
+// `rule` : { aclFormula, permissionsText } ; `res` : { tableId, colIds } ; `ctx` : { people, words } (`words` : createWords de ref-labels.js, pour dire les colonnes par leur libellé et les références par leur valeur).
 // Rend { text, understood } : `understood` est faux quand on n'a pas su dire la règle en entier (le texte le dit alors).
-export function ruleSentence(rule, res, { people = null, colLabels = null } = {}) {
+export function ruleSentence(rule, res, { people = null, words = null } = {}) {
   let set;
   try { set = parsePermissions(rule.permissionsText); } catch (e) { return { text: 'Règle que je ne sais pas expliquer : ses droits sont illisibles.', understood: false }; }
   if (res.tableId === '*SPECIAL') return specialSentence(res, set);
@@ -214,7 +217,7 @@ export function ruleSentence(rule, res, { people = null, colLabels = null } = {}
   const userParts = parts.filter(p => !touchesRow(p));
   const rowParts = parts.filter(touchesRow);
   const who = userParts.map(p => whoPart(p, people));
-  const condition = rowParts.length ? rowCondition(rowParts.length === 1 ? rowParts[0] : ['And', ...rowParts], colLabels) : '';
+  const condition = rowParts.length ? rowCondition(rowParts.length === 1 ? rowParts[0] : ['And', ...rowParts], wordsOf(res, words)) : '';
   const target = objectOf(res, condition);
   if (who.some(w => !w) || (rowParts.length && !condition)) {
     const clause = impersonal(set, objectOf(res, ''));
@@ -224,6 +227,31 @@ export function ruleSentence(rule, res, { people = null, colLabels = null } = {}
   const predicate = rightsPhrase(set, target, subject.plural);
   if (!predicate) return { text: 'Règle sans effet : aucun droit n\'est précisé.', understood: true };
   return { text: `${cap(subject.text)} ${predicate}.`, understood: true };
+}
+
+// Les mots de la table `res` : libellés des colonnes, valeur des références.
+const wordsOf = (res, words) => (words ? { colLabels: words.colLabels(res.tableId), ref: (colId, value) => words.refText(res.tableId, colId, value) } : null);
+
+// La condition sur les lignes d'une formule seule, dite avec des mots (« Statut est égal à « Secret » »), pour les pastilles : null si on ne sait pas la dire.
+export function rowConditionSentence(formula, res, words = null) {
+  let tree;
+  try { tree = parseFormula(formula); } catch (e) { return null; }
+  const rowParts = tree ? conjuncts(tree).filter(touchesRow) : [];
+  if (!rowParts.length) return null;
+  return rowCondition(rowParts.length === 1 ? rowParts[0] : ['And', ...rowParts], wordsOf(res, words));
+}
+
+// La condition entière d'une formule dite avec des mots (« tout le monde sauf les propriétaires quand Statut est égal à « Secret » »), ou null si on ne sait pas la dire en entier.
+export function formulaSentence(formula, res, { people = null, words = null } = {}) {
+  let tree;
+  try { tree = parseFormula(formula); } catch (e) { return null; }
+  if (!tree) return 'toujours';
+  const parts = conjuncts(tree);
+  const who = parts.filter(p => !touchesRow(p)).map(p => whoPart(p, people));
+  const rowParts = parts.filter(touchesRow);
+  const when = rowParts.length ? rowCondition(rowParts.length === 1 ? rowParts[0] : ['And', ...rowParts], wordsOf(res, words)) : '';
+  if (who.some(w => !w) || (rowParts.length && !when)) return null;
+  return [who.length ? whoText(who).text : '', when].filter(Boolean).join(' quand ');
 }
 
 function specialSentence(res, set) {

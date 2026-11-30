@@ -1,6 +1,7 @@
 // L'accessibilité mesurée dans un vrai Grist, écran par écran : aucun texte sous 12 px, aucun contraste sous 4,5:1 (3:1 pour un grand texte), aucune cible sous 24 px (WCAG 2.2, 2.5.8),
 // aucun bouton sans nom ; et au clavier, la barre d'icônes s'atteint d'un geste depuis un en-tête de colonne, les cellules se focalisent.
-// Sont exemptés, comme le veut WCAG : les contrôles éteints, les cases dont la ligne entière se clique, les liens au fil d'une phrase.
+// Sont exemptés, comme le veut WCAG : les contrôles éteints, les cases dont la ligne entière se clique, les liens au fil d'une phrase, et la lettre d'initiale d'une page (la tuile de Grist :
+// purement décorative, le nom de la page est écrit à côté ; elle prend le gris du thème de Grist, qui n'atteint pas 4,5:1).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
@@ -32,7 +33,7 @@ const MEASURE = () => {
     const large = size >= 24 || (size >= 18.66 && parseInt(cs.fontWeight) >= 700);
     const r = ratio(eff, bg);
     const key = `${e.className}|${size}|${r.toFixed(2)}`;
-    if (r < (large ? 3 : 4.5) && !seen.has(key)) { seen.add(key); out.lowContrast.push(`${label(e)} ${r.toFixed(2)}:1 à ${size}px`); }
+    if (r < (large ? 3 : 4.5) && !e.closest('.ptile') && !seen.has(key)) { seen.add(key); out.lowContrast.push(`${label(e)} ${r.toFixed(2)}:1 à ${size}px`); }
     if (size < 12 && !seen.has(`t|${e.className}|${size}`)) { seen.add(`t|${e.className}|${size}`); out.tiny.push(`${label(e)} ${size}px`); }
   }
   const inline = e => [...(e.parentElement ? e.parentElement.childNodes : [])].some(n => n.nodeType === 3 && n.textContent.trim().length > 1);

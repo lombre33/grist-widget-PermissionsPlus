@@ -59,6 +59,16 @@ async function hoverBar(s, selector, effect) {
   return b;
 }
 const colonne = (s, nom) => s.$(`section[data-table="Projets"] th[data-col="${nom}"]`).first();
+// Survole un en-tête de colonne en y arrivant par le côté, dans la marge à gauche du tableau puis le long de la ligne d'en-têtes : de haut en bas, la souris passerait sur le titre du tableau,
+// dont la barre d'icônes s'ouvre sous le titre et recouvre alors les en-têtes (on survolerait la barre de la table au lieu de la colonne).
+async function survolerEnTete(s, nom) {
+  const tableau = await s.$('section[data-table="Projets"]').first().boundingBox();
+  const cible = await colonne(s, nom).boundingBox();
+  const y = cible.y + cible.height / 2;
+  await C.glisser(s.page, tableau.x - 8, tableau.y - 40, { pause: 100 });
+  await C.glisser(s.page, tableau.x - 8, y, { pause: 100 });
+  await C.survoler(s.page, colonne(s, nom), { pause: 1100 });
+}
 
 // Prépare un brouillon : le groupe Stagiaires regardé avec ses lignes, puis (au choix) la colonne Budget cachée, les lignes confidentielles cachées, la structure réservée.
 async function preparer(s, { colonneBudget = false, lignes = false, structure = false, lire = true } = {}) {
@@ -85,7 +95,7 @@ async function preparer(s, { colonneBudget = false, lignes = false, structure = 
 
 async function valider(s) {
   await s.$('#pp-validate').click();
-  await s.frame.locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }).click();
+  await s.frame.locator('#pp-dialog-modal button', { hasText: /^Appliquer$/  }).click();
   await s.$('.status.good').waitFor({ timeout: 40000 });
 }
 
@@ -174,11 +184,13 @@ prise('w-tour', 'Le widget en un coup d\'œil (numéroté)', async ({ browser })
   await C.pastille(page, 1, s.$('header, .top').first().getByText('Voir en tant que').or(s.$('text=Voir en tant que').first()).first(), { dx: 22, dy: 8, droite: true });
   await C.pastille(page, 2, s.$('#pp-users'), { dx: 20, dy: 8, droite: true });
   await C.pastille(page, 3, s.$('#pp-cols'), { dx: -108, dy: 9 });
-  await C.pastille(page, 4, s.$('.gnav').first(), { dx: 20, dy: 14 });
+  await C.pastille(page, 4, s.$('.gnav').first(), { dx: 9, dy: 16 });
   await C.pastille(page, 5, s.$('section[data-table="Projets"]').first(), { dx: 0, dy: 0 });
   await C.pastille(page, 6, s.frame.locator('#pp-float'), { dx: 6, dy: -2, droite: true });
-  await C.pastille(page, 7, s.$('#pp-open-rules'), { dx: -4, dy: -20 });
-  await C.pastille(page, 8, s.$('#pp-validate'), { dx: -4, dy: -20 });
+  await C.pastille(page, 7, s.$('#pp-open-lint'), { dx: -4, dy: -20 });
+  await C.pastille(page, 8, s.$('#pp-open-rules'), { dx: -4, dy: -20 });
+  await C.pastille(page, 9, s.$('#pp-undo'), { dx: -4, dy: -20 });
+  await C.pastille(page, 10, s.$('#pp-validate'), { dx: -4, dy: -20 });
   const z = await C.zoneWidget(page);
   await C.image(page, join(TMP, 'w-tour.png'), { x: z.x, y: z.y + 46, width: z.width, height: z.height - 46 });
   if (s.problems.length) throw new Error(s.problems.join(' ; '));
@@ -191,8 +203,8 @@ prise('w-choisir-qui', 'Choisir qui regarder, relier la table des personnes', ({
     const { page } = s;
     await C.legende(page, t('1. Choisissez qui vous voulez regarder', '1. Pick who you want to look at'));
     await C.attendre(page, 900);
-    await C.cliquer(page, s.$('button.pc', { hasText: 'Viewer' }), { pause: 1300 });
-    await C.cliquer(page, s.$('button.pc', { hasText: 'Editor' }), { pause: 900 });
+    await C.cliquer(page, s.$('button.pc', { hasText: 'Lecture seule' }), { pause: 1300 });
+    await C.cliquer(page, s.$('button.pc', { hasText: 'Éditeur' }), { pause: 900 });
     await C.legende(page, t('Vos groupes : reliez votre table de personnes', 'Your groups: link your table of people'));
     await C.cliquer(page, s.$('#pp-users'), { pause: 900 });
     await s.$('#pp-existing-table').selectOption('Personnes');
@@ -214,7 +226,7 @@ prise('w-cacher-colonne', 'Cacher une colonne en un clic', ({ browser }) => gif(
     const { page } = s;
     await C.legende(page, t('2. Survolez l\'en-tête de la colonne Budget', '2. Hover the header of the Budget column'));
     await C.attendre(page, 800);
-    await C.survoler(page, colonne(s, 'Budget'), { pause: 1100 });
+    await survolerEnTete(s, 'Budget');
     await s.frame.locator('#pp-float .fb[data-effect="hide"]').waitFor();
     await C.legende(page, t('Un clic sur l\'œil : la colonne disparaît pour ce groupe', 'One click on the eye: the column disappears for this group'));
     await C.cliquer(page, s.frame.locator('#pp-float .fb[data-effect="hide"]'), { pause: 400 });
@@ -259,6 +271,20 @@ prise('w-regles', 'Le panneau « Règles d\'accès »', async ({ browser }) => {
   return ['w-regles.png'];
 });
 
+prise('w-relecture', 'La relecture de sécurité des règles', async ({ browser }) => {
+  const w = await monde.creer({ widgetUrl: `${C.PAGES}/` });
+  const s = await C.ouvrir(browser, { doc: w.doc, viewRef: w.pages.widget.viewRef, email: claire, racine, scale: 2 });
+  await preparer(s, { colonneBudget: true, lignes: true });
+  await s.$('#pp-open-lint').click();
+  await s.$('#pp-lint .lintpt').first().waitFor();
+  await C.attendre(s.page, 700);
+  const z = await C.zoneWidget(s.page);
+  await C.image(s.page, join(TMP, 'w-relecture.png'), { x: z.x, y: z.y + 46, width: z.width, height: z.height - 46 });
+  if (s.problems.length) throw new Error(s.problems.join(' ; '));
+  await s.ctx.close();
+  return ['w-relecture.png'];
+});
+
 prise('w-valider', 'Valider : sauvegarde, application, relecture', ({ browser }) => gif(browser, 'w-valider', {
   fps: 6, largeur: 920,
   preparer: s => preparer(s, { colonneBudget: true, lignes: true }),
@@ -276,7 +302,7 @@ prise('w-valider', 'Valider : sauvegarde, application, relecture', ({ browser })
     await C.legende(page, t('Les règles actuelles sont sauvegardées avant d\'appliquer', 'The current rules are backed up before applying'));
     await s.frame.locator('#pp-dialog-modal').waitFor();
     await C.attendre(page, 1300);
-    await C.cliquer(page, s.frame.locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }), { pause: 500 });
+    await C.cliquer(page, s.frame.locator('#pp-dialog-modal button', { hasText: /^Appliquer$/  }), { pause: 500 });
     await s.$('.status.good').waitFor({ timeout: 40000 });
     await C.legende(page, t('Fait : Grist applique les règles, le widget relit ce que Grist a rangé', 'Done: Grist applies the rules, the widget reads back what Grist stored'));
     await C.glisser(page, zone.x + 150, zone.y + 660, { pause: 1200 });
@@ -323,7 +349,7 @@ prise('w-retour', 'Revenir en arrière avec la sauvegarde', ({ browser }) => gif
     await C.legende(page, t('Les règles posées sont marquées « Supprimé » : validez', 'The rules you set are marked « Supprimé » (Deleted): validate'));
     await C.cliquer(page, s.$('#pp-validate'), { pause: 1100 });
     await s.frame.locator('#pp-dialog-modal').waitFor();
-    await C.cliquer(page, s.frame.locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }), { pause: 500 });
+    await C.cliquer(page, s.frame.locator('#pp-dialog-modal button', { hasText: /^Appliquer$/  }), { pause: 500 });
     await s.$('.status.good').waitFor({ timeout: 40000 });
     await C.legende(page, t('Retour fait : Marc voit de nouveau tout', 'Back to before: Marc sees everything again'));
     await C.glisser(page, zone.x + 150, zone.y + 660, { pause: 1200 });
