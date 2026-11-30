@@ -1,7 +1,7 @@
-// Le panneau « Règles d'accès du document » qui se déplie sous le faux Grist, sur le modèle de la page des règles d'accès de Grist (et de la
-// maquette d'Antoine) : les propriétés de l'utilisateur, puis un bloc par table (colonnes, condition en code avec un bouton pour la copier, droits
-// R U C D, état), les règles par défaut à la fin. Chaque règle dit par son état si elle est nouvelle (posée par le brouillon), existante (déjà dans
-// le document), modifiée (droits changés) ou supprimée (retirée par le brouillon).
+// Le panneau « Règles d'accès du document », sur le modèle de la page des règles d'accès de Grist (et de la maquette d'Antoine) : les propriétés de
+// l'utilisateur, puis un bloc par table (colonnes, condition en code avec un bouton pour la copier, droits R U C D comme dans Grist, état), les règles par
+// défaut à la fin. Sous la condition, une phrase la dit en mots. Chaque règle dit par son état si elle est nouvelle (posée par le brouillon), existante (déjà
+// dans le document), modifiée (droits changés) ou supprimée (retirée par le brouillon) ; un clic sur le décompte de l'en-tête (« 1 nouvelle ») ne garde que celles-là.
 import { h } from '../../kit/js/dom.js';
 import { RIGHTS } from '../acl/rules-view.js';
 import { emptySet, permissionsToText } from '../acl/permissions.js';
@@ -30,6 +30,15 @@ export function summaryText(counts) {
 }
 
 const pill = status => h('span', { class: `bub b-${status}` }, STATUS[status]);
+
+// Le décompte de l'en-tête (« 1 nouvelle ») est aussi un filtre : un clic ne garde que les règles de cet état, un second clic les montre toutes.
+function statusBubble(store, status, text) {
+  const on = store.state.rulesStatus === status;
+  return h('button', { type: 'button', class: `bub b-${status}`, 'aria-pressed': String(on), dataset: { status }, title: on ? 'Cliquez pour voir toutes les règles' : `Cliquez pour ne voir que : ${text}`,
+    on: { click: () => store.set({ rulesStatus: on ? null : status }) } }, text);
+}
+// L'état gardé par le filtre : aucun si plus aucune règle n'a cet état (la dernière nouvelle vient d'être retirée).
+const statusFilter = (state, counts) => (state.rulesStatus && counts[state.rulesStatus] ? state.rulesStatus : null);
 const sameAudience = (a, b) => Boolean(a && b) && JSON.stringify(a) === JSON.stringify(b);
 
 // Une condition en code, colorée comme dans Grist : mots-clés en gras, propriétés en bleu penché, textes en vert.
@@ -64,17 +73,15 @@ async function copyText(store, text) {
   store.set({ notice: ok ? { kind: 'good', text: 'Condition copiée.' } : { kind: 'warn', text: 'Grist n\'a pas permis de copier : sélectionnez la condition et copiez-la à la main.' } });
 }
 
-// Les quatre droits en icônes, les mêmes que dans le faux Grist (œil : voir, crayon : modifier, plus : ajouter, corbeille : supprimer) : vert = autorisé, barré rouge =
-// refusé, pointillé = non défini ; la lettre de Grist (R, U, C, D) est dans l'infobulle. Sur une règle du document, un clic fait tourner « non défini, refusé, autorisé »
-// (c'est ce qui la rend « Modifié »).
-const RIGHT_ICON = { read: 'eye', update: 'pencil', create: 'plus', delete: 'trash' };
+// Les quatre droits avec les lettres de Grist (R lire, U modifier, C créer, D supprimer) : vert = autorisé, barré rouge = refusé, pointillé = non défini ; le mot entier est
+// dans l'infobulle. Sur une règle du document, un clic fait tourner « non défini, refusé, autorisé » (c'est ce qui la rend « Modifié »).
 function rightChips(store, row) {
   const editable = ['keep', 'mod'].includes(row.status) && row.ruleId;
   return h('span', { class: 'rights', role: 'group', 'aria-label': 'Droits' }, RIGHTS.map(([key, label, letter]) => {
     const value = row.rights[key] || '';
     const say = `${label} (${letter}) : ${RIGHT_SAYS[value]}`;
     const cls = `rt-chip ${value === 'allow' ? 'yes' : value === 'deny' ? 'no' : 'undef'}`;
-    const glyph = icon(RIGHT_ICON[key], { size: 14, slash: value === 'deny' });
+    const glyph = letter;
     if (!editable) return h('span', { class: cls, title: say, 'aria-label': say, role: 'img' }, glyph);
     return h('button', {
       type: 'button', class: `${cls} pmb`, title: `${say}. Cliquez pour changer.`, 'aria-label': `${say}. Cliquez pour changer.`, dataset: { right: key },
@@ -94,18 +101,16 @@ function rowAction(store, row) {
   return null;
 }
 
-// Le texte d'une règle : la phrase d'abord, puis (repliée derrière « voir la formule », avec son bouton « copier ») la formule telle que Grist la lit. Une règle qu'on ne sait
-// pas dire garde sa formule dépliée : c'est tout ce qu'on a. `note` : ce que l'auteur de la règle y a écrit.
-function ruleText(store, { key, sentence, understood = true, formula = '', note = '', was = '' }) {
-  const open = !understood || store.state.formulaOpen.has(key);
+// Le texte d'une règle : la condition telle que Grist la lit (en code, avec son bouton « copier »), puis une phrase qui la dit en mots. Une règle qu'on ne sait pas dire en phrase
+// n'a que sa condition : le texte entier est dans l'infobulle. `note` : ce que l'auteur de la règle y a écrit.
+const NO_SENTENCE = 'Pas de phrase pour cette règle : la condition fait foi.';
+function ruleText(store, { sentence, understood = true, formula = '', note = '', was = '' }) {
   return h('div', { class: 'cond' },
-    h('div', { class: `sent ${understood ? '' : 'unk'}` }, sentence),
+    h('div', { class: 'cond-line' }, formula ? h('code', { class: 'fx' }, highlight(formula)) : h('code', { class: 'others' }, 'Tous les autres'),
+      formula ? h('button', { type: 'button', class: 'copy', title: 'Copier la condition', 'aria-label': 'Copier la condition', on: { click: () => copyText(store, formula) } }, icon('copy', { size: 13 })) : null),
+    h('div', { class: `sent ${understood ? '' : 'unk'}`, title: understood ? null : sentence }, understood ? sentence : NO_SENTENCE),
     note ? h('div', { class: 'why' }, icon('note', { size: 13 }), note) : null,
-    was ? h('div', { class: 'why was' }, icon('note', { size: 13 }), was) : null,
-    formula ? h('div', { class: 'fx' },
-      understood ? h('button', { type: 'button', class: 'lk fx-toggle', 'aria-expanded': String(open), dataset: { formula: key }, on: { click: () => store.toggleFormula(key) } }, open ? 'masquer la formule' : 'voir la formule') : null,
-      open ? h('div', { class: 'cond-line' }, h('code', {}, highlight(formula)),
-        h('button', { type: 'button', class: 'copy', title: 'Copier la condition', 'aria-label': 'Copier la condition', on: { click: () => copyText(store, formula) } }, icon('copy', { size: 13 }))) : null) : null);
+    was ? h('div', { class: 'why was' }, icon('note', { size: 13 }), was) : null);
 }
 
 // La note de l'auteur d'une règle : son commentaire dans Grist, sauf ceux que le widget écrit lui-même (la phrase les dit déjà).
@@ -115,13 +120,13 @@ const noteOf = row => (row.memo && !row.memo.startsWith('Permissions+') ? row.me
 function ruleLine(store, row, mine) {
   return h('div', { class: `rr st-${row.status} ${mine ? 'me' : ''}`, role: 'row', dataset: { status: row.status, rule: row.ruleId || row.choiceId || '' } },
     h('span', { class: 'mk', 'aria-hidden': 'true' }, MARK[row.status]),
-    ruleText(store, { key: row.key, sentence: row.sentence, understood: row.understood, formula: row.formula, note: noteOf(row), was: row.was }),
+    ruleText(store, { sentence: row.sentence, understood: row.understood, formula: row.formula, note: noteOf(row), was: row.was }),
     rightChips(store, row),
     h('div', { class: 'state' }, pill(row.status), rowAction(store, row)));
 }
 
 // « Propriétés de l'utilisateur » : la ligne qui relie la personne connectée à la table des personnes.
-function attributesBlock(store) {
+function attributesBlock(store, status) {
   const { state } = store;
   const link = state.draft.link;
   // Une propriété du document dont le brouillon change la table des personnes : « Modifié », avec l'ancienne table en dessous.
@@ -131,11 +136,12 @@ function attributesBlock(store) {
     return changed ? { ...u, tableId: link.tableId, lookupColId: link.lookupColId, status: 'mod', was: `${u.tableId} · ${u.lookupColId}` } : { ...u, status: del ? 'del' : 'keep' };
   });
   if (link && !list.some(u => u.name === link.attrName)) list.push({ ...link, name: link.attrName, status: 'new' });
-  if (!list.length) return null;
+  const shown = status ? list.filter(u => u.status === status) : list;
+  if (!shown.length) return null;
   return h('div', { class: 'rsec' }, h('h4', { title: 'Sert à reconnaître les personnes de la table des personnes : les groupes en dépendent.' }, 'Propriétés de l\'utilisateur'),
     h('div', { class: 'rblock attrs' },
       h('div', { class: 'rh attrs-h', role: 'row' }, ['Nom', 'Propriété d\'appariement', 'Table d\'appariement', 'Colonne cible', 'Statut'].map(t => h('span', {}, t))),
-      ...list.map(u => h('div', { class: `rr st-${u.status} attr`, role: 'row', dataset: { status: u.status } },
+      ...shown.map(u => h('div', { class: `rr st-${u.status} attr`, role: 'row', dataset: { status: u.status } },
         h('b', {}, u.name), h('code', {}, highlight(`user.${u.charId || 'Email'}`)), h('span', {}, u.tableId, u.was ? h('small', { class: 'was-attr' }, ` (avant : ${u.was})`) : null), h('span', {}, u.lookupColId),
         h('div', { class: 'state' }, pill(u.status), u.status === 'mod' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.setLink(null) } }, 'Remettre')
           : u.id && u.status === 'keep' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.removeExisting(u.id) } }, 'Supprimer') : u.id ? h('button', { type: 'button', class: 'lk', on: { click: () => store.keepExisting(u.id) } }, 'Remettre') : null)))));
@@ -148,7 +154,7 @@ function tableBlocks(store, view, mineOf, keep) {
     if (!blocks.length) continue;
     out.push(h('div', { class: 'rsec', dataset: { section: section.tableId } }, h('h4', {}, section.tableId === '*' || section.tableId === '*SPECIAL' ? section.title : `Règles pour la table ${section.tableId}`),
       ...blocks.map(block => h('div', { class: 'rblock' },
-        h('div', { class: 'rh', role: 'row' }, h('span', {}, 'Colonnes'), h('span', {}, 'Règle'), h('span', { class: 'ctr' }, 'Droits'), h('span', { class: 'ctr' }, 'Statut')),
+        h('div', { class: 'rh', role: 'row' }, h('span', {}, 'Colonnes'), h('span', {}, 'Condition'), h('span', { class: 'ctr' }, 'Droits'), h('span', { class: 'ctr' }, 'Statut')),
         h('div', { class: 'rbody' }, h('div', { class: 'cols' }, block.wide ? 'Toutes' : block.rows[0].colIds.join(', ')),
           h('div', { class: 'rows' }, block.rows.map(row => ruleLine(store, row, mineOf(row)))))))));
   }
@@ -161,10 +167,10 @@ function defaultsBlock(store) {
     h('div', { class: 'rblock' }, h('div', { class: 'rbody' }, h('div', { class: 'cols' }, 'Toutes'),
       h('div', { class: 'rows' }, DEFAULTS.map(([formula, text, rights], i) => h('div', { class: 'rr st-keep', role: 'row' },
         h('span', { class: 'mk', 'aria-hidden': 'true' }, '+'),
-        ruleText(store, { key: `default${i}`, sentence: text, formula }),
+        ruleText(store, { sentence: text, formula }),
         h('span', { class: 'rights', role: 'group', 'aria-label': 'Droits' }, RIGHTS.map(([key, label, letter]) => {
           const say = `${label} (${letter}) : ${RIGHT_SAYS[rights[key]]}`;
-          return h('span', { class: `rt-chip ${rights[key] === 'allow' ? 'yes' : 'no'}`, role: 'img', 'aria-label': say, title: say }, icon(RIGHT_ICON[key], { size: 14, slash: rights[key] !== 'allow' }));
+          return h('span', { class: `rt-chip ${rights[key] === 'allow' ? 'yes' : 'no'}`, role: 'img', 'aria-label': say, title: say }, letter);
         })),
         h('div', { class: 'state' }, pill('keep'))))))));
 }
@@ -175,19 +181,21 @@ function rulesBody(store, view, check) {
   const me = audienceOf(state.persona, people);
   const filter = state.rulesFilter === 'me' && me ? 'me' : 'all';
   const mineOf = row => sameAudience(row.audience, me);
-  const blocks = tableBlocks(store, view, mineOf, row => filter === 'all' || mineOf(row));
+  const status = statusFilter(state, view.counts);
+  const blocks = tableBlocks(store, view, mineOf, row => (filter === 'all' || mineOf(row)) && (!status || row.status === status));
   return [
     state.draft.restore ? h('p', { class: 'banner' }, `Retour à la sauvegarde « ${state.draft.restore.name} » en attente. `, h('button', { type: 'button', class: 'btn link', on: { click: () => store.discard() } }, 'Abandonner le retour')) : null,
     ...check.errors.map(e => h('p', { class: 'banner warn', role: 'alert' }, e)),
     state.problems.length ? h('p', { class: 'banner warn' }, 'Des règles du document visent une table ou une colonne qui n\'existe plus. ', h('button', { type: 'button', class: 'btn', on: { click: () => state.problems.forEach(p => p.resource.rules.forEach(r => r.id && store.removeExisting(r.id))) } }, 'Réparer les règles cassées')) : null,
+    status ? h('p', { class: 'rpn only', id: 'pp-only-status' }, `Seulement : ${summaryText({ [status]: view.counts[status] })}. `, h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ rulesStatus: null }) } }, 'Tout afficher')) : null,
     h('div', { class: 'rpb' },
       store.rulesReadable() ? null : h('p', { class: 'banner warn', id: 'pp-unreadable' }, 'Grist ne montre pas les règles d\'accès à un éditeur : celles qui existent dans le document ne sont pas listées ici (il peut y en avoir). Seul ce que vous préparez l\'est.'),
-      attributesBlock(store),
+      attributesBlock(store, status),
       blocks.length ? blocks : h('p', { class: 'rpn pad', id: 'pp-no-rules' }, !store.rulesReadable()
         ? 'Rien de préparé pour l\'instant.'
         : filter === 'me' ? `Aucune règle pour ${viewFor(state.persona, people)}.` : 'Aucune règle d\'accès dans ce document : Grist applique ses règles par défaut.'),
       store.storage.exists && store.storage.isProtected ? h('p', { class: 'rpn tech', id: 'pp-tech-note' }, icon('lock', { size: 12 }), ' La table « PermissionsPlus » (sauvegardes et modèles) est réservée aux propriétaires : règle posée et gardée par Permissions+.') : null,
-      defaultsBlock(store)),
+      status ? null : defaultsBlock(store)),
   ];
 }
 
@@ -200,9 +208,10 @@ export function renderRulesPanel(store, actions, check) {
   const tab = ([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(state.panelTab === id), dataset: { tab: id }, on: { click: () => store.set({ panelTab: id }) } }, label);
   return h('section', { class: 'rp', id: 'pp-rules', 'aria-label': 'Règles d\'accès du document' },
     h('header', { class: 'rph' }, h('h3', {}, 'Règles d\'accès du document'),
-      h('span', { class: 'sum' }, tally.new ? h('span', { class: 'bub b-new' }, plural(tally.new, 'nouvelle', 'nouvelles')) : null, tally.mod ? h('span', { class: 'bub b-mod' }, plural(tally.mod, 'modifiée', 'modifiées')) : null,
-        store.rulesReadable() ? (tally.keep || !(tally.new || tally.mod || tally.del) ? h('span', { class: 'bub b-keep' }, tally.keep ? plural(tally.keep, 'existante', 'existantes') : 'aucune règle') : null) : h('span', { class: 'bub b-keep', title: 'Grist ne montre pas les règles d\'accès à un éditeur' }, 'règles existantes non lisibles'),
-        tally.del ? h('span', { class: 'bub b-del' }, plural(tally.del, 'supprimée', 'supprimées')) : null),
+      h('span', { class: 'sum', role: 'group', 'aria-label': 'Ne voir que les règles…' },
+        tally.new ? statusBubble(store, 'new', plural(tally.new, 'nouvelle', 'nouvelles')) : null, tally.mod ? statusBubble(store, 'mod', plural(tally.mod, 'modifiée', 'modifiées')) : null,
+        store.rulesReadable() ? (tally.keep || !(tally.new || tally.mod || tally.del) ? (tally.keep ? statusBubble(store, 'keep', plural(tally.keep, 'existante', 'existantes')) : h('span', { class: 'bub b-keep' }, 'aucune règle')) : null) : h('span', { class: 'bub b-keep', title: 'Grist ne montre pas les règles d\'accès à un éditeur' }, 'règles existantes non lisibles'),
+        tally.del ? statusBubble(store, 'del', plural(tally.del, 'supprimée', 'supprimées')) : null),
       h('div', { class: 'tabs', role: 'tablist' }, [['rules', 'Règles'], ['saves', 'Sauvegardes et modèles']].map(tab)),
       state.panelTab === 'rules' ? h('div', { class: 'flt', role: 'group', 'aria-label': 'Types affichés' },
         h('button', { type: 'button', 'aria-pressed': String(filter === 'all'), on: { click: () => store.set({ rulesFilter: 'all' }) } }, 'Tous les types'),
@@ -210,6 +219,6 @@ export function renderRulesPanel(store, actions, check) {
       h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ rulesOpen: false }) }, 'aria-label': 'Replier le panneau des règles' }, icon('chevron', { size: 14 }), 'Replier')),
     state.panelTab === 'rules'
       ? [h('p', { class: 'rpn legend', title: 'Dans chaque bloc, l\'ordre compte : Grist lit les règles de haut en bas. Vert = autorisé, barré rouge = refusé, pointillé = non défini. Les lettres de Grist : R lire, U modifier, C créer, D supprimer. Les règles « Nouveau », « Modifié » et « Supprimé » ne s\'appliquent qu\'au clic sur « Valider », après une sauvegarde.' },
-        'Lues de haut en bas. ', icon('eye', { size: 13 }), ' voir · ', icon('pencil', { size: 13 }), ' modifier · ', icon('plus', { size: 13 }), ' ajouter · ', icon('trash', { size: 13 }), ' supprimer (barré : refusé). Rien ne s\'applique avant « Valider ». ', helpLink('Tutoriel', 'widget.html#valider')), ...rulesBody(store, view, check)]
+        'Lues de haut en bas. ', h('b', {}, 'R'), ' lire · ', h('b', {}, 'U'), ' modifier · ', h('b', {}, 'C'), ' créer · ', h('b', {}, 'D'), ' supprimer (barré : refusé). Rien ne s\'applique avant « Valider ». ', helpLink('Tutoriel', 'widget.html#valider')), ...rulesBody(store, view, check)]
       : [h('div', { class: 'rpb pad' }, h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', disabled: !state.draft.choices.length, on: { click: () => actions.saveModel() } }, 'Enregistrer le brouillon comme modèle')), ...renderStorage(store, actions))]);
 }

@@ -1,4 +1,5 @@
 // La mesure d'accessibilité de la page du widget (voir accessibilite.test.mjs) : lue dans la page, elle rend { lowContrast, tiny, smallTargets, noName }, chaque liste d'éléments distincts.
+// `.sr` (texte pour lecteurs d'écran) et `.ptile` (la lettre d'initiale d'une page, décorative : le nom est écrit à côté) ne sont pas mesurés.
 export const MEASURE = () => {
   const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map(x => parseFloat(x)); return { r: p[0], g: p[1], b: p[2], a: p[3] ?? 1 }; };
   const over = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 });
@@ -12,7 +13,7 @@ export const MEASURE = () => {
   const label = e => `${e.tagName.toLowerCase()}.${e.className || ''} « ${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30)} »`;
   const hidden = e => !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden';
   for (const e of document.querySelectorAll('body *')) {
-    if (hidden(e) || off(e) || e.closest('.sr') || !([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))) continue; // `.sr` : du texte pour les lecteurs d'écran, qu'on ne voit pas
+    if (hidden(e) || off(e) || e.closest('.sr, .ptile') || !([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))) continue; // `.sr` : du texte pour les lecteurs d'écran, qu'on ne voit pas
     const cs = getComputedStyle(e);
     const fg = parse(cs.color); if (!fg) continue;
     const bg = bgOf(e);

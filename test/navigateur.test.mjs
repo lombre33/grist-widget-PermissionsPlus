@@ -156,11 +156,13 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('.gnav .gp', { hasText: 'Projets' }).first().click();
     await $('.pagetitle', { hasText: 'Projets' }).waitFor();
     await eventually(() => $('section[data-table="Projets"] th[data-col="Salaire"]').count(), 0, 'la page ne montre pas Salaire non plus');
-    // Le volet se lit comme celui de Grist : le nom de chaque page est lisible en entier ; les infos de table sont à droite, petites, et passent à la ligne plutôt que de couper un nom.
+    // Le volet se lit comme celui de Grist : une ligne de 30 px par page, le nom lisible en entier ; les infos de table sont à droite de la même ligne, petites et sans cadre.
     assert.deepEqual(await $('.gnav .gp[data-page] .nm').evaluateAll(els => els.filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent)), [], 'aucun nom de page n\'est tronqué par les mentions de table');
     const heights = await $('.gnav .prow').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().height)));
-    assert.ok(heights.length > 2 && Math.max(...heights) <= 64, `chaque page tient sur une ou deux lignes : ${heights}`);
+    assert.ok(heights.length > 2 && heights.every(x => x === 30), `chaque page tient sur une ligne de 30 px, comme dans Grist : ${heights}`);
+    assert.ok(await $('.gnav .gp[data-page] .ptile').count() > 2, 'chaque page a sa tuile (initiale ou emoji), comme dans Grist');
     const sizes = await $('.gnav .gp[data-page] .nm').first().evaluate(e => parseFloat(getComputedStyle(e).fontSize));
+    assert.equal(sizes, 13, 'le nom d\'une page est en 13 px, comme dans Grist');
     const chip = await $('.gnav .tchip').first().evaluate(e => ({ size: parseFloat(getComputedStyle(e).fontSize), border: getComputedStyle(e).borderTopWidth, shadow: getComputedStyle(e).boxShadow }));
     assert.ok(chip.size < sizes, 'la mention de table est plus petite que le nom de la page');
     assert.equal(chip.border, '0px', 'sans cadre');

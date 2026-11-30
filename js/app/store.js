@@ -21,11 +21,11 @@ import { canApplyRules, canReadRules } from './role.js';
 function initialState() {
   return {
     loaded: false, schema: null, rules: { resources: [], rules: [] }, model: null, link: null, groupsColId: null,
-    rows: new Map(), meta: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), widgetHelp: new Set(), cell: null,
+    rows: new Map(), meta: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), foldsRead: false, widgetRuns: new Map(), widgetHelp: new Set(), cell: null,
     problems: [], notice: null, busy: false, lastAudience: null, role: null, // role : le rôle de la personne dans le document (js/app/role.js), lu une fois à l'ouverture
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
     docSettings: {}, rowsShown: new Map(), rowFilters: new Map(), // la langue et la devise du document ; par table : combien de lignes on montre, le filtre
-    pin: null, formulaOpen: new Set(), usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, impactAck: null, impactText: null, matrixOpen: false, matrixPeople: false, matrixCell: null, rulesOpen: false, showOpen: false, panelTab: 'rules', ruleFocus: null, types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
+    pin: null, rulesStatus: null, usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, impactAck: null, impactText: null, matrixOpen: false, matrixPeople: false, matrixCell: null, rulesOpen: false, showOpen: false, panelTab: 'rules', ruleFocus: null, types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
   };
 }
 

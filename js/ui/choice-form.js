@@ -3,7 +3,7 @@
 import { h } from '../../kit/js/dom.js';
 import { OPERATORS, columnKind, combineConditions, conditionSentence, needsValue, operatorLabel } from '../acl/condition.js';
 import { matchingRows } from '../acl/rules-view.js';
-import { decodeCell } from '../acl/formula-eval.js';
+import { refRowLabel, refTarget } from '../acl/ref-labels.js';
 import { audienceField, suggestAudience } from './audience.js';
 import { openWindow } from './window.js';
 
@@ -25,14 +25,9 @@ function effectField(scope) {
 // Les fiches qu'une colonne référence, pour les proposer par leur vraie valeur (celle que la référence montre) et non par leur numéro :
 // [{ value: numéro, label }] ; rien si la table visée n'est pas chargée.
 export function refOptions(store, column) {
-  const type = String(column.type || '');
-  const target = type.startsWith('Ref:') || type.startsWith('RefList:') ? type.split(':')[1] : null;
+  const target = refTarget(column);
   if (!target || !store.state.rows.has(target)) return null;
-  const labelCol = column.visible;
-  return store.rowsOf(target).map(r => {
-    const shown = labelCol && r[labelCol] !== undefined ? decodeCell(r[labelCol]) : null;
-    return { value: String(r.id), label: shown !== null && shown !== '' && shown !== undefined ? String([].concat(shown).join(', ')) : `#${r.id}` };
-  });
+  return store.rowsOf(target).map(r => ({ value: String(r.id), label: refRowLabel(column, r) }));
 }
 
 // Les valeurs qu'une colonne peut prendre quand la liste est connue : les choix d'une colonne à choix, les fiches d'une référence (par leur vraie valeur). null sinon (saisie libre).

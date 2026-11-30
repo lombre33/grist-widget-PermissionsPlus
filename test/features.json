@@ -94,13 +94,14 @@
       ]
     },
     "interface": {
-      "titre": "Interface : barre des types d'utilisateurs, faux Grist cadré (volet Tables, tableaux), barre d'icônes flottante, pastilles des éléments cachés, barre du bas, brouillon enregistré tout seul",
+      "titre": "Interface : barre des types d'utilisateurs, faux Grist cadré (volet des pages comme celui de Grist, aux couleurs de son thème ; tableaux), barre d'icônes flottante, pastilles des éléments cachés, barre du bas, brouillon enregistré tout seul",
       "code": [
         "js/main.js",
         "js/app/persist.js",
         "js/ui/topbar.js",
         "js/ui/stage.js",
         "js/ui/nav.js",
+        "js/ui/grist-theme.js",
         "js/ui/grid.js",
         "js/ui/float.js",
         "js/ui/float-content.js",
@@ -122,8 +123,10 @@
         "test/reel/portable.test.mjs",
         "test/reel/accessibilite.test.mjs",
         "test/reel/fidelite.test.mjs",
+        "test/reel/volet-gauche.test.mjs",
         "test/reel/condition-ui.test.mjs",
-        "test/store.test.mjs"
+        "test/store.test.mjs",
+        "test/grist-theme.test.mjs"
       ]
     },
     "pages": {
@@ -138,7 +141,8 @@
         "test/reel/formulaires.test.mjs",
         "test/reel/widgets.test.mjs",
         "test/navigateur.test.mjs",
-        "test/reel/ecarts.test.mjs"
+        "test/reel/ecarts.test.mjs",
+        "test/reel/pages-cachees.test.mjs"
       ]
     },
     "icones": {
@@ -156,16 +160,20 @@
       ]
     },
     "regles-vue": {
-      "titre": "Panneau « Règles d'accès » façon Grist : une phrase pour chaque règle (écrites à la main comprises, la formule repliée derrière), nouvelles, existantes, modifiées, supprimées ; éléments cachés ou limités ; annuler et refaire ; droits d'une règle existante en icônes",
+      "titre": "Panneau « Règles d'accès » façon Grist (tableau colonnes / condition en code / droits R U C D / état, dans un volet large) : une phrase sous la condition de chaque règle (écrites à la main comprises, « groupe A ou groupe B » compris, les références dites par leur valeur et non par leur numéro) ; le décompte de l'en-tête (« 1 nouvelle ») ne garde que les règles de cet état ; éléments cachés ou limités ; annuler et refaire ; droits d'une règle existante cliquables",
       "code": [
         "js/acl/rules-view.js",
         "js/ui/rules-panel.js",
-        "js/acl/phrase.js"
+        "js/acl/phrase.js",
+        "js/acl/ref-labels.js"
       ],
       "essais": [
         "test/regles-vue.test.mjs",
         "test/navigateur.test.mjs",
-        "test/phrase.test.mjs"
+        "test/phrase.test.mjs",
+        "test/references-libelles.test.mjs",
+        "test/reel/references-libelles.test.mjs",
+        "test/reel/regles-panneau.test.mjs"
       ]
     },
     "securite": {

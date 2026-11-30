@@ -25,7 +25,7 @@ export function createLint({ state, link, people, effectiveModel, addChoice, set
   // Le correctif d'un point : son choix s'ajoute au brouillon (rien n'est appliqué avant « Valider »).
   const fixPoint = point => { if (point.fix) addChoice(point.fix.choice); };
   // « Voir la règle » : le panneau des règles s'ouvre sur la règle en cause (ou sur les règles de sa table), tous les types affichés.
-  const showRule = ref => set({ rulesOpen: true, panelTab: 'rules', rulesFilter: 'all', ruleFocus: { ...ref } });
+  const showRule = ref => set({ rulesOpen: true, panelTab: 'rules', rulesFilter: 'all', rulesStatus: null, ruleFocus: { ...ref } });
   // Les lignes d'une table, chargées pour dire combien de lignes un point cache (la relecture se recalcule à la fin).
   async function countLintRows(tableId) {
     state.loading = true;

@@ -14,6 +14,12 @@ button { cursor: pointer; }
 small { font-size: 12px; }
 p { margin: 0 0 8px; }
 svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+/* Les couleurs du volet de gauche : celles du Grist qui héberge le widget (js/ui/grist-theme.js les pose en variables --grist-theme-*, d'après son thème : clair, sombre ou celui de l'instance) ;
+   à défaut, celles de Grist 1.7 (GristLight.ts et GristDark.ts), pour qu'on y retrouve ses repères. Seuls ces jetons portent une couleur en dur ; le reste de la feuille prend un jeton.
+   Les deux blocs sombres sont identiques (une règle de média ne se mutualise pas avec un sélecteur) ; le thème se choisit comme dans le kit. */
+:root { --gt-panel: var(--grist-theme-page-panels-left-panel-bg, #f7f7f7); --gt-text: var(--grist-theme-text, #262633); --gt-hover: var(--grist-theme-left-panel-page-hover-bg, rgba(217, 217, 217, .6)); --gt-active-bg: var(--grist-theme-left-panel-active-page-bg, #262633); --gt-active-fg: var(--grist-theme-left-panel-active-page-fg, #ffffff); --gt-tile-bg: var(--grist-theme-left-panel-page-initials-bg, #929299); --gt-tile-fg: var(--grist-theme-left-panel-page-initials-fg, #ffffff); --gt-emoji-bg: var(--grist-theme-left-panel-page-emoji-fg, #ffffff); --gt-emoji-line: var(--grist-theme-left-panel-page-emoji-outline, #bdbdbd); --gt-arrow: var(--grist-theme-control-secondary-fg, #929299); }
+:root[data-theme="dark"], :root[data-grist-appearance="dark"]:not([data-theme="light"]) { --gt-panel: var(--grist-theme-page-panels-left-panel-bg, #262633); --gt-text: var(--grist-theme-text, #efefef); --gt-hover: var(--grist-theme-left-panel-page-hover-bg, rgba(111, 111, 117, .25)); --gt-active-bg: var(--grist-theme-left-panel-active-page-bg, #646473); --gt-active-fg: var(--grist-theme-left-panel-active-page-fg, #efefef); --gt-tile-bg: var(--grist-theme-left-panel-page-initials-bg, #8e8ea0); --gt-tile-fg: var(--grist-theme-left-panel-page-initials-fg, #ffffff); --gt-emoji-bg: var(--grist-theme-left-panel-page-emoji-fg, #000000); --gt-emoji-line: var(--grist-theme-left-panel-page-emoji-outline, #70707d); --gt-arrow: var(--grist-theme-control-secondary-fg, #a4a4b1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]):not([data-grist-appearance]) { --gt-panel: var(--grist-theme-page-panels-left-panel-bg, #262633); --gt-text: var(--grist-theme-text, #efefef); --gt-hover: var(--grist-theme-left-panel-page-hover-bg, rgba(111, 111, 117, .25)); --gt-active-bg: var(--grist-theme-left-panel-active-page-bg, #646473); --gt-active-fg: var(--grist-theme-left-panel-active-page-fg, #efefef); --gt-tile-bg: var(--grist-theme-left-panel-page-initials-bg, #8e8ea0); --gt-tile-fg: var(--grist-theme-left-panel-page-initials-fg, #ffffff); --gt-emoji-bg: var(--grist-theme-left-panel-page-emoji-fg, #000000); --gt-emoji-line: var(--grist-theme-left-panel-page-emoji-outline, #70707d); --gt-arrow: var(--grist-theme-control-secondary-fg, #a4a4b1); } }
 h3, h4 { margin: 14px 0 6px; font-size: 12.5px; }
 h3:first-child, h4:first-child { margin-top: 0; }
 
@@ -148,6 +154,7 @@ button.step { font: inherit; cursor: pointer; }
 .work > .gwin { flex: 1 1 auto; min-width: 0; }
 .drawer { flex: none; width: clamp(380px, 44%, 640px); min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; container: drawer / inline-size; }
 .drawer > * { flex: 1; min-height: 0; overflow: auto; }
+.drawer.rules { width: clamp(440px, 56%, 820px); }
 @media (max-width: 899px) { .drawer { position: absolute; inset: 0; width: auto; z-index: var(--z-floating-toolbar); box-shadow: var(--shadow-card); } }
 
 /* Les détails d'une info-bulle, montrés au toucher ou à Entrée (js/ui/tips.js) */
@@ -155,54 +162,58 @@ button.step { font: inherit; cursor: pointer; }
 .tipbubble { position: fixed; z-index: var(--z-tip); max-width: min(420px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 8px; background: var(--text); color: var(--surface); font-size: 12.5px; line-height: 1.45; box-shadow: var(--shadow-float); }
 
 /* Le faux Grist */
-.gwin { min-height: 300px; display: flex; flex-direction: column; border: 2px solid var(--p); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.gwin { container: gwin / inline-size; min-height: 300px; display: flex; flex-direction: column; border: 2px solid var(--p); border-radius: 10px; overflow: hidden; background: var(--surface); }
 .gtag { display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--p); color: var(--p-ink); font-size: 12px; font-weight: 600; }
 .gtag span { opacity: .9; font-weight: 500; }
 .gbody { flex: 1; min-height: 0; display: flex; }
-.gnav { width: 272px; flex: none; background: var(--surface-sunken); border-right: 1px solid var(--border); padding: 10px 8px; overflow: auto; }
-.gh { margin: 12px 8px 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.gnav { width: clamp(240px, 38cqw, 340px); flex: none; background: var(--gt-panel); color: var(--gt-text); border-right: 1px solid var(--border); padding: 10px 0; overflow: auto; font-size: 13px; }
+.gh { margin: 14px 12px 4px 25px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: flex; align-items: center; gap: 6px; }
 .gh:first-child { margin-top: 0; }
 .gh.our { color: var(--danger-ink); }
-.navlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.navlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .pg { min-width: 0; }
 .cnt { display: inline-flex; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--danger-soft); color: var(--danger-ink); font-size: 12px; align-items: center; justify-content: center; border: 1px solid var(--danger); }
-.gp { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; border-radius: 6px; background: none; text-align: left; width: 100%; color: var(--text); }
-.gp:hover { background: var(--accent-soft); }
-.gp > .ico, .hid > .ico { flex: none; color: var(--text-muted); }
-.gp.is-current > .ico { color: var(--accent-ink); }
-.gp.is-current { background: var(--surface); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent-solid); }
-.prow.is-current { background: var(--surface); border-radius: 6px; box-shadow: inset 3px 0 0 var(--accent-solid); }
-.prow .gp, .prow .gp.is-current { background: none; box-shadow: none; flex: 1 1 auto; width: auto; min-width: 84px; }
-.selftag { flex: none; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 10px; color: var(--text-muted); font-weight: 500; }
+.selftag { flex: none; margin-left: 6px; padding: 0 6px; border: 1px solid currentColor; border-radius: 10px; color: inherit; opacity: .75; font-weight: 500; font-size: 12px; }
 .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* L'arbre des pages : retrait des pages imbriquées, flèche qui replie, et sous chaque page la pastille de ses tables */
-.tree { gap: 2px; }
-.prow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; min-width: 0; }
-.pchev { flex: none; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; }
-.pchev.ph { pointer-events: none; }
-button.pchev:hover { background: var(--accent-soft); color: var(--text); }
+/* L'arbre des pages : celui de Grist, au pixel près (mesuré sur Grist 1.7.22). Une ligne de 30 px : retrait de 10 px par niveau, flèche de 24 px, tuile de 20 px, nom de 13 px.
+   Les tables de la page tiennent à droite de la même ligne, sans rien déplacer : c'est tout ce que le widget ajoute au volet de Grist. */
+.prow { display: flex; min-width: 0; }
+.poff { flex: none; width: calc(var(--lvl, 0) * 10px); }
+.phead { flex: 1 1 auto; display: flex; align-items: center; min-width: 0; border: 1px solid transparent; border-radius: 0 2px 2px 0; }
+.prow:hover .phead { background: var(--gt-hover); }
+.prow.is-current .phead { background: var(--gt-active-bg); color: var(--gt-active-fg); }
+.pchev { flex: none; width: 24px; height: 28px; padding: 0; border: 0; background: none; color: var(--gt-arrow); display: inline-flex; align-items: center; justify-content: center; }
+.pchev.ph { visibility: hidden; pointer-events: none; }
+.prow.is-current .pchev { color: var(--gt-active-fg); }
 .pchev .ico { transition: transform .12s; }
 .pchev[aria-expanded="true"] .ico { transform: rotate(180deg); }
 .pchev[aria-expanded="false"] .ico { transform: rotate(90deg); }
-.pg.d1 .prow { padding-left: 14px; } .pg.d2 .prow { padding-left: 28px; } .pg.d3 .prow { padding-left: 42px; } .pg.d4 .prow { padding-left: 56px; }
-.pt { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 2px; flex: 0 1 auto; max-width: 100%; min-width: 0; margin-left: auto; padding: 0 4px 0 0; }
-/* Les infos de table sont à droite de la même ligne, discrètes : du texte petit et pâle, sans cadre, pour que le volet se lise d'abord comme celui de Grist. */
+.gp { flex: 1 1 auto; display: flex; align-items: center; min-width: 0; height: 28px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.ptile { flex: none; width: 20px; height: 20px; margin-right: 8px; border-radius: 3px; background: var(--gt-tile-bg); color: var(--gt-tile-fg); display: flex; align-items: center; justify-content: center; line-height: 1; }
+.ptile.is-emoji { background: var(--gt-emoji-bg); color: var(--gt-text); box-shadow: 0 0 0 1px var(--gt-emoji-line); font-size: 15px; overflow: hidden; }
+.prow.is-current .ptile.is-emoji { box-shadow: none; }
+.ptile.is-icon { background: none; color: inherit; }
+.pt { display: flex; flex: 0 3 auto; align-items: center; justify-content: flex-end; min-width: 0; max-width: 50%; margin: 0 4px 0 6px; }
+/* Les infos de table, à droite de la même ligne : du texte petit et pâle, sans cadre, pour que le volet se lise d'abord comme celui de Grist. */
 .tchip { display: inline-flex; align-items: center; gap: 3px; flex: 0 1 auto; min-width: 0; min-height: 24px; padding: 1px 6px; border: 0; border-radius: 4px; background: none; color: var(--text-muted); font-size: 12px; line-height: 1.4; }
 .tchip .ico { flex: none; width: 12px; height: 12px; }
-.tchip .nm { flex: 0 1 auto; }
+.tchip .nm { flex: 0 1 auto; min-width: 3.2em; }
 .tchip:hover, .tchip.is-cur, .tchip.cur-t { background: var(--accent-soft); color: var(--text); }
+.prow.is-current .tchip { color: inherit; opacity: .85; }
+.prow.is-current .tchip:hover, .prow.is-current .tchip.is-cur, .prow.is-current .tchip.cur-t { background: color-mix(in srgb, currentColor 18%, transparent); color: inherit; opacity: 1; }
 .tchip .cnt { min-width: 18px; height: 18px; padding: 0 4px; border: 0; font-size: 12px; font-weight: 600; }
 .tchip .mk { gap: 1px; }
 .tchip .mk .ico { width: 12px; height: 12px; }
 .plink { padding: 0; border: 0; background: none; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; font: inherit; }
 .plink:hover { color: var(--text); }
 .mk { display: inline-flex; color: var(--danger-ink); gap: 2px; }
-.hid { display: flex; align-items: center; gap: 8px; padding: 5px 8px; }
+.hid { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 25px; }
 .hid > .ico { color: var(--danger-ink); }
-.hid s { flex: 1; color: var(--danger-ink); }
+.hid s { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--danger-ink); }
+.hid .soft { flex: none; }
 .back { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--danger); background: var(--surface); color: var(--danger-ink); font-size: 12px; font-weight: 600; }
 .back:hover { background: var(--danger-soft); }
-.none { padding: 2px 8px; color: var(--text-muted); font-size: 12px; }
+.none { padding: 2px 12px 2px 25px; color: var(--text-muted); font-size: 12px; }
 .stage { flex: 1; min-width: 0; overflow: auto; padding: 14px 18px 22px; display: flex; flex-direction: column; gap: 16px; }
 .stage > * { flex: none; }
 .pagetitle { margin: 0; font-size: 18px; font-weight: 700; }
@@ -360,6 +371,10 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .rph { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 3; }
 .rph h3 { margin: 0; font-size: 14px; }
 .sum { display: flex; flex-wrap: wrap; gap: 6px; }
+button.bub { min-height: 24px; font-family: inherit; cursor: pointer; }
+button.bub:hover { filter: brightness(.96); }
+button.bub[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent-solid); }
+.rpn.only { padding: 6px 14px 0; color: var(--text); }
 .bub { display: inline-flex; align-items: center; justify-content: center; padding: 1px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
 .b-new { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-soft-border); }
 .b-keep { background: var(--surface-sunken); color: var(--text-muted); border-color: var(--border-strong); }
@@ -401,9 +416,8 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .cond { min-width: 0; padding-right: 10px; }
 .cond-line { display: flex; align-items: flex-start; gap: 8px; }
 .cond-line code { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.sent { font-size: 13.5px; line-height: 1.4; } .sent.unk { color: var(--danger-ink); }
+.sent { margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--text-muted); } .sent.unk { font-style: italic; }
 .rr.st-del .sent { text-decoration: line-through; }
-.fx { margin-top: 3px; } .fx-toggle { font-size: 12px; } .fx .cond-line { margin-top: 3px; }
 .legend .ico { vertical-align: -2px; }
 code { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
 code.others { color: var(--text-muted); }
@@ -426,12 +440,31 @@ code.others { color: var(--text-muted); }
 .rr.attr, .rh.attrs-h { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 170px; align-items: center; padding-left: 0; }
 .rr.attr > *, .rh.attrs-h > span { padding: 0 12px; min-width: 0; overflow-wrap: anywhere; }
 .was-attr { display: block; color: var(--text-muted); font-size: 12px; }
-@container drawer (max-width: 760px) {
+/* Dans un volet moins large (le panneau est à droite du faux Grist) : le tableau de Grist reste, les droits et l'état se rangent l'un sous l'autre dans la dernière colonne. */
+@container drawer (max-width: 759px) {
+  .rh { grid-template-columns: 84px minmax(0, 1fr) 112px; }
+  .rh:not(.attrs-h) > span:nth-child(4) { display: none; }
+  .rh > span { padding: 0 8px; }
+  .rh > span:nth-child(2) { padding-left: 30px; }
+  .rbody { grid-template-columns: 84px minmax(0, 1fr); }
+  .cols { padding: 8px 6px; font-size: 12.5px; }
+  .rr { grid-template-columns: 20px minmax(0, 1fr) 112px; padding-left: 8px; }
+  .rr .cond { grid-row: 1 / span 2; grid-column: 2; }
+  .rr .rights { grid-column: 3; grid-row: 1; justify-self: end; padding-right: 8px; }
+  .rr .state { grid-column: 3; grid-row: 2; align-items: flex-end; padding: 6px 8px 0 0; }
+  .rr.attr, .rh.attrs-h { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); padding-left: 0; }
+  .rr.attr > *, .rh.attrs-h > span { padding: 0 8px; }
+  .rh.attrs-h > span:nth-child(5) { display: none; }
+  .rr.attr > .state { grid-column: 1 / -1; grid-row: auto; flex-direction: row; justify-content: flex-end; align-items: center; gap: 10px; padding: 6px 8px 0; }
+}
+/* Très étroit (téléphone) : la condition d'abord, puis les droits et l'état dessous. */
+@container drawer (max-width: 459px) {
   .rh { display: none; }
   .rbody { grid-template-columns: minmax(0, 1fr); }
   .cols { justify-content: flex-start; border-right: 0; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
   .rr { grid-template-columns: 22px minmax(0, 1fr); gap: 6px 0; }
-  .rr .rights, .rr .state { grid-column: 2; justify-content: flex-start; align-items: flex-start; padding: 0; }
+  .rr .cond { grid-row: auto; }
+  .rr .rights, .rr .state { grid-column: 2; grid-row: auto; justify-self: start; justify-content: flex-start; align-items: flex-start; padding: 0; }
   .rr.attr { grid-template-columns: minmax(0, 1fr); }
 }
 

@@ -3,6 +3,7 @@
 // `level` : 'danger' (des données exposées ou une protection absente), 'warn' (à vérifier), 'info' (un conseil). `fix` : { label, choice } : un choix du brouillon qui règle le point.
 // Chaque contrôle s'appuie sur un fait mesuré dans un vrai Grist 1.7.22 (test/reel/relecture.test.mjs).
 import { ownersContext, ruleContext, tableContext } from './lint-context.js';
+import { createWords } from './ref-labels.js';
 import { Ruler } from './ruler.js';
 import { emptySet, parsePermissions } from './permissions.js';
 
@@ -106,11 +107,11 @@ const where = res => (res.tableId === '*' ? 'le document' : `« ${res.tableId} �
 const short = text => (text.length > 60 ? `${text.slice(0, 57)}…` : text);
 
 // Les contrôles qui lisent la formule d'une règle.
-function checkRule({ res, rule }, { attrs, columnsOf, schema, people }) {
+function checkRule({ res, rule }, { attrs, columnsOf, schema, people, words }) {
   const formula = short(rule.aclFormula);
   const target = `${res.tableId}:${rule.id || rule.aclFormula}`;
-  const base = { tableId: res.tableId, context: ruleContext({ res, rule }, { people, schema }) };
-  const typeOf = colId => { const t = schema.tables.get(res.tableId); const c = t && t.columns.find(x => x.colId === colId); return c ? c.type : ''; };
+  const base = { tableId: res.tableId, context: ruleContext({ res, rule }, { people, words }) };
+  const typeOf = colId => { const table = schema.tables.get(res.tableId); const column = table && table.columns.find(col => col.colId === colId); return column ? column.type : ''; };
   const out = emptyComparisons(rule.tree, attrs).map(hit => point('empty-equal', 'warn', `${target}:${hit.rec}`, `Une ligne vide s'ouvre à une personne vide (${hit.rec})`,
     `« ${formula} » compare « ${hit.rec} » à une valeur de la personne : une personne sans valeur voit les lignes sans valeur (mesuré dans Grist). Forme sûre : rec.${hit.rec} and ${dotted(hit.person)} and (la comparaison).`, base));
   const unknown = unknownNames(rule.tree, attrs, columnsOf);
@@ -122,20 +123,20 @@ function checkRule({ res, rule }, { attrs, columnsOf, schema, people }) {
   return out;
 }
 
-function ruleChecks(model, schema, people) {
+function ruleChecks(model, schema, people, words) {
   const attrs = new Set(model.userAttributes.filter(u => !u.broken).map(u => u.name));
   const columnsOf = name => { const attr = model.userAttributes.find(u => u.name === name); const t = attr && schema.tables.get(attr.tableId); return t ? t.columns.map(c => c.colId) : null; };
-  return rulesOf(model).flatMap(entry => checkRule(entry, { attrs, columnsOf, schema, people }));
+  return rulesOf(model).flatMap(entry => checkRule(entry, { attrs, columnsOf, schema, people, words }));
 }
 
-function ownersCheck(ruler, schema, userOf, { people, rowsOf, rowsComplete }) {
+function ownersCheck(ruler, schema, userOf, { people, words, rowsOf, rowsComplete }) {
   const owner = userOf({ kind: 'owner' });
   const out = [];
   for (const table of schema.tables.values()) {
     if (table.summary) continue;
     const read = ruler.tableAccess(table.tableId, { user: owner }).read;
     if (read === 'allow') continue;
-    const context = ownersContext({ ruler, table, user: owner, schema, people, rows: rowsOf(table.tableId), complete: rowsComplete(table.tableId) });
+    const context = ownersContext({ ruler, table, user: owner, words, people, rows: rowsOf(table.tableId), complete: rowsComplete(table.tableId) });
     // Seules des cases sont vides (une règle de colonne qui lit la ligne) : aucune ligne n'est retirée.
     const cellsOnly = read === 'mixed' && context.hides.length > 0 && context.hides.every(h => h.kind === 'cells');
     const what = read === 'deny' ? 'ne lisent pas la table' : read === 'mixedColumns' ? 'ne voient pas toutes les colonnes de' : cellsOnly ? 'ne voient pas toutes les cases de' : 'ne voient pas toutes les lignes de';
@@ -216,9 +217,10 @@ function dataCheck(people) {
 export function lintRules(ctx) {
   const { model, schema, people, userOf, publicAccess, storageTable, rowsOf = () => null, rowsComplete = () => true } = ctx;
   const ruler = new Ruler(model);
+  const words = createWords({ schema: () => schema, rowsOf: tableId => rowsOf(tableId) || [] });
   const points = [
-    ...censoredCheck(schema), ...peopleCheck(ruler, model, people, userOf), ...storageCheck(ruler, schema, userOf, storageTable), ...ownersCheck(ruler, schema, userOf, { people, rowsOf, rowsComplete }),
-    ...publicCheck(ruler, model, schema, userOf, { publicAccess, storage: storageTable }), ...ruleChecks(model, schema, people), ...dataCheck(people),
+    ...censoredCheck(schema), ...peopleCheck(ruler, model, people, userOf), ...storageCheck(ruler, schema, userOf, storageTable), ...ownersCheck(ruler, schema, userOf, { people, words, rowsOf, rowsComplete }),
+    ...publicCheck(ruler, model, schema, userOf, { publicAccess, storage: storageTable }), ...ruleChecks(model, schema, people, words), ...dataCheck(people),
   ];
   return points.sort((a, b) => LEVELS[a.level] - LEVELS[b.level]);
 }
