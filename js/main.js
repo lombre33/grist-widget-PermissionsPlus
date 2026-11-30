@@ -36,7 +36,7 @@ let scheduled = false;
 let resumed = false; // tant que ce que la personne avait gardé n'est pas relu, on n'écrit rien par-dessus
 
 // Ce qui garde la place de la personne quand tout est redessiné (à chaque clic) : les défilements et l'élément qui avait le focus.
-const SCROLLERS = ['.gnav', '.stage', '.rp', '.up'];
+const SCROLLERS = ['.gnav', '.stage', '.rp', '.up', '.spanel'];
 function focusOf() {
   const el = document.activeElement;
   if (!el || el === document.body || !el.dataset) return null;
@@ -54,6 +54,29 @@ function restore({ spots, grids }, focus) {
   const el = focus && root.querySelector(focus.sel);
   if (el) el.focus({ preventScroll: true });
 }
+
+// Le panneau ouvert à droite du faux Grist (un seul : voir onePanelAtATime dans store.js), ou null.
+function openPanel(state, store, actions, check, points) {
+  if (state.usersOpen) return renderUsersPanel(store, actions);
+  if (state.structureOpen) return renderStructurePanel(store);
+  if (state.lintOpen && store.lintAvailable()) return renderLintPanel(store, points);
+  return state.rulesOpen ? renderRulesPanel(store, actions, check) : null;
+}
+
+// La barre du haut est compacte (une rangée : liste déroulante « Voir en tant que », menu « Afficher ») quand la place manque : fenêtre basse (portable : la hauteur est ce qui
+// compte), étroite (téléphone), ou pastilles des types d'utilisateurs sur plus de deux lignes. Sinon, des pastilles à un clic. Mesuré à chaque dessin et à chaque changement de
+// taille, pastilles montrées pour le mesurer (rien n'est peint entre les deux). Le css lit `data-compact`.
+const LOW_WINDOW = 700;
+const NARROW_WINDOW = 640;
+const TWO_ROWS = 80;
+function fitTopbar() {
+  const top = root.querySelector('header.top');
+  const who = top && top.querySelector('.who');
+  if (!who) return;
+  delete top.dataset.compact;
+  if (who.getBoundingClientRect().height > TWO_ROWS || window.innerHeight < LOW_WINDOW || window.innerWidth < NARROW_WINDOW) top.dataset.compact = 'true';
+}
+window.addEventListener('resize', fitTopbar);
 
 function render() {
   scheduled = false;
@@ -78,16 +101,17 @@ function render() {
   const changes = changeList(store, view);
   const stage = renderStage(store, sim);
   stage.prepend(...notes);
+  const drawer = openPanel(state, store, actions, check, points);
   const scrolls = remember();
   root.replaceChildren(h('div', { class: 'app' },
     renderTopbar(store),
-    state.usersOpen ? renderUsersPanel(store, actions) : null,
     renderGuide(store, actions, { structureRisk }),
-    state.structureOpen ? renderStructurePanel(store) : null,
-    renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona)),
-    state.lintOpen && store.lintAvailable() ? renderLintPanel(store, points) : null,
-    state.rulesOpen ? renderRulesPanel(store, actions, check) : null,
+    // Le faux Grist garde toute la hauteur ; le panneau ouvert se glisse à sa droite (un seul à la fois), ou le recouvre sur une fenêtre étroite.
+    h('div', { class: `work${drawer ? ' has-drawer' : ''}` },
+      renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona)),
+      drawer ? h('aside', { class: 'drawer', id: 'pp-drawer' }, drawer) : null),
     renderBottomBar(store, actions, check, changes, points)));
+  fitTopbar();
   restore(scrolls, focus);
   float.refresh(sim);
   widgetHost.sync();
@@ -99,6 +123,15 @@ function render() {
     keep('view', { persona: state.persona, selected: state.selected, types: state.types, groupRole: state.groupRole, publicAccess: state.publicAccess });
   }
 }
+
+// Échap referme le panneau de droite ou le menu « Afficher » (sauf si la barre flottante, qui a son propre Échap, est ouverte) ; un clic ailleurs referme « Afficher ».
+root.addEventListener('keydown', e => {
+  const { state } = store;
+  if (e.key !== 'Escape' || e.defaultPrevented || state.pin || state.cell) return;
+  if (state.showOpen) store.set({ showOpen: false });
+  else if (state.usersOpen || state.structureOpen || state.lintOpen || state.rulesOpen) store.set({ usersOpen: false, structureOpen: false, lintOpen: false, rulesOpen: false });
+});
+document.addEventListener('click', e => { if (store.state.showOpen && !e.target.closest('.show')) store.set({ showOpen: false }); });
 
 store.subscribe(() => { if (!scheduled) { scheduled = true; requestAnimationFrame(render); } });
 

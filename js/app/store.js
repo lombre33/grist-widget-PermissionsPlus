@@ -23,15 +23,24 @@ function initialState() {
     rows: new Map(), meta: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), widgetHelp: new Set(), cell: null,
     problems: [], notice: null, busy: false, lastAudience: null, role: null, // role : le rôle de la personne dans le document (js/app/role.js), lu une fois à l'ouverture
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
-    pin: null, formulaOpen: new Set(), usersOpen: false, structureOpen: false, lintOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
+    pin: null, formulaOpen: new Set(), usersOpen: false, structureOpen: false, lintOpen: false, rulesOpen: false, showOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
   };
+}
+
+// Les panneaux qui se glissent à droite du faux Grist (types d'utilisateurs, structure, relecture de sécurité, règles d'accès) : un seul à la fois, celui qu'on vient d'ouvrir.
+const PANELS = ['usersOpen', 'structureOpen', 'lintOpen', 'rulesOpen'];
+export function onePanelAtATime(patch) {
+  const opened = PANELS.filter(key => patch[key] === true);
+  if (!opened.length) return patch;
+  const keep = opened[opened.length - 1];
+  return { ...Object.fromEntries(PANELS.map(key => [key, key === keep])), ...patch, ...Object.fromEntries(opened.filter(key => key !== keep).map(key => [key, false])) };
 }
 
 export function createStore(port) {
   const state = initialState();
   const listeners = new Set();
   const emit = () => listeners.forEach(fn => fn(state));
-  const set = patch => { Object.assign(state, patch); emit(); };
+  const set = patch => { Object.assign(state, onePanelAtATime(patch)); emit(); };
   const history = createHistory(state, emit);
   const { loadRows, loadAllRows, wantRows, rowsOf } = createRowLoader(state, port, emit);
   const storage = createStorage(port, state);

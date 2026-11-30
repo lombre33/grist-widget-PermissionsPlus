@@ -23,6 +23,30 @@ function chip(store, c) {
 
 const check = (id, label, checked, onChange, title, extra) => h('label', { class: 'check', title }, h('input', { type: 'checkbox', id, checked, on: { change: e => onChange(e.target.checked) } }), label, extra || null);
 
+// Le même choix, en liste déroulante groupée : quand les pastilles ne tiennent plus sur la rangée (fenêtre étroite, beaucoup de groupes), la barre garde une seule rangée
+// (fitTopbar, dans main.js, choisit).
+const GROUP_OF = { owner: 'Rôles', role: 'Rôles', anon: 'Rôles', all: 'Rôles', outsider: 'Connectés', group: 'Groupes' };
+function whoSelect(store, chips) {
+  const current = chips.find(c => samePersona(c.persona, store.state.persona));
+  const labels = [...new Set(chips.map(c => GROUP_OF[c.kind] || 'Personnes'))];
+  const option = c => h('option', { value: c.value, title: c.desc, selected: c === current }, c.sub ? `${c.name} · ${c.sub}` : c.name);
+  return h('span', { class: 'who-pick' },
+    current ? h('i', { class: `pc-cur tone-${toneOf(current.persona)}`, 'aria-hidden': 'true' }, current.ini) : null,
+    h('select', { id: 'pp-who-select', 'aria-labelledby': 'pp-who', on: { change: e => { const c = chips.find(x => x.value === e.target.value); if (c) store.set({ persona: { ...c.persona }, cell: null, pin: null }); } } },
+      labels.map(label => h('optgroup', { label }, chips.filter(c => (GROUP_OF[c.kind] || 'Personnes') === label).map(option)))));
+}
+
+// « Afficher » : « Colonnes » et « Données ». Quand la barre est compacte c'est un petit menu, ouvert par le bouton.
+function showMenu(store) {
+  const { state } = store;
+  return h('div', { class: `show${state.showOpen ? ' is-open' : ''}`, role: 'group', 'aria-label': 'Ce que le faux Grist montre' },
+    h('button', { type: 'button', class: 'show-btn', id: 'pp-show', 'aria-expanded': String(Boolean(state.showOpen)), 'aria-controls': 'pp-show-pop', on: { click: () => store.set({ showOpen: !state.showOpen }) } }, 'Afficher', h('span', { class: state.showOpen ? 'chev open' : 'chev' }, icon('chevron', { size: 14 }))),
+    h('div', { class: 'show-pop', id: 'pp-show-pop' }, h('span', { class: 'lbl' }, 'Afficher'),
+      check('pp-cols', 'Colonnes', state.detail !== 'tables', on => store.setDetail(on ? 'columns' : 'tables'), 'Montrer les colonnes de chaque table'),
+      check('pp-data', 'Données', state.detail === 'data', on => store.setDetail(on ? 'data' : 'columns'),
+        'Charge les lignes du document : peut ralentir un gros document. Décochée par défaut, et jamais retenue.', h('small', { class: 'lbl' }, '(peut ralentir)'))));
+}
+
 export function renderTopbar(store) {
   const { state } = store;
   const chips = personaChips(store.people(), state.types, state.persona, state.groupRole, state.publicAccess);
@@ -38,15 +62,13 @@ export function renderTopbar(store) {
   return h('header', { class: 'top' },
     h('h1', { class: 'brand' }, 'Permissions', h('b', {}, '+')),
     h('span', { class: 'lbl', id: 'pp-who' }, 'Voir en tant que'),
-    h('div', { class: 'who', role: 'radiogroup', 'aria-labelledby': 'pp-who' }, ...nodes,
-      h('button', { type: 'button', class: `pubpill ${open ? 'is-open' : ''}`, id: 'pp-public', dataset: { source: state.publicSource || 'dit' },
-        title: `Indication seulement : cela ne règle rien dans Grist et ne change pas le document. Permissions+ considère qu'il ${open ? 'est public, donc que des visiteurs sans compte peuvent l\'ouvrir' : 'n\'est pas public : aucun visiteur sans compte'}${state.publicSource === 'lu' ? ' (lu dans Grist)' : ''}. Cliquez pour la voir ou la corriger.`,
-        on: { click: () => store.set({ usersOpen: true }) } }, icon(open ? 'eye' : 'lock', { size: 13 }), publicShort(state.publicAccess)),
-      h('button', { type: 'button', class: 'mg', id: 'pp-users', 'aria-expanded': String(state.usersOpen), on: { click: () => store.set({ usersOpen: !state.usersOpen }) } }, icon('sliders', { size: 14 }), 'Types d\'utilisateurs')),
-    h('div', { class: 'show', role: 'group', 'aria-label': 'Ce que le faux Grist montre' }, h('span', { class: 'lbl' }, 'Afficher'),
-      check('pp-cols', 'Colonnes', state.detail !== 'tables', on => store.setDetail(on ? 'columns' : 'tables'), 'Montrer les colonnes de chaque table'),
-      check('pp-data', 'Données', state.detail === 'data', on => store.setDetail(on ? 'data' : 'columns'),
-        'Charge les lignes du document : peut ralentir un gros document. Décochée par défaut, et jamais retenue.', h('small', { class: 'lbl' }, '(peut ralentir)'))));
+    h('div', { class: 'who', role: 'radiogroup', 'aria-labelledby': 'pp-who' }, ...nodes),
+    whoSelect(store, chips),
+    h('button', { type: 'button', class: `pubpill ${open ? 'is-open' : ''}`, id: 'pp-public', dataset: { source: state.publicSource || 'dit' },
+      title: `Indication seulement : cela ne règle rien dans Grist et ne change pas le document. Permissions+ considère qu'il ${open ? 'est public, donc que des visiteurs sans compte peuvent l\'ouvrir' : 'n\'est pas public : aucun visiteur sans compte'}${state.publicSource === 'lu' ? ' (lu dans Grist)' : ''}. Cliquez pour la voir ou la corriger.`,
+      on: { click: () => store.set({ usersOpen: true }) } }, icon(open ? 'eye' : 'lock', { size: 13 }), publicShort(state.publicAccess)),
+    h('button', { type: 'button', class: 'mg', id: 'pp-users', 'aria-expanded': String(state.usersOpen), on: { click: () => store.set({ usersOpen: !state.usersOpen }) } }, icon('sliders', { size: 14 }), 'Types d\'utilisateurs'),
+    showMenu(store));
 }
 
 // La ligne sous la barre : le conseil du moment, l'état de la structure (avec, quand elle rend les règles contournables, le geste pour la réserver), l'aide, et

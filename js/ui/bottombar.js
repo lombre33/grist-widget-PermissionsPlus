@@ -26,8 +26,8 @@ export function renderBottomBar(store, actions, check, changes, points = []) {
   return h('footer', { class: 'bot' }, status, store.lintAvailable() ? lintButton(store, points) : null,
     h('button', { type: 'button', class: 'rules', id: 'pp-open-rules', 'aria-expanded': String(state.rulesOpen), 'aria-controls': 'pp-rules', on: { click: () => store.set({ rulesOpen: !state.rulesOpen }) } },
       'Règles d\'accès', h('span', { class: state.rulesOpen ? 'chev open' : 'chev' }, icon('chevron', { size: 14 }))),
-    h('button', { type: 'button', id: 'pp-undo', disabled: !store.canUndo(), title: 'Défait le dernier changement du brouillon', on: { click: () => store.undo() } }, icon('undo', { size: 14 }), 'Annuler le dernier'),
-    h('button', { type: 'button', id: 'pp-redo', disabled: !store.canRedo(), title: 'Refait le changement qu\'on vient d\'annuler', on: { click: () => store.redo() } }, icon('redo', { size: 14 }), 'Refaire'),
+    h('button', { type: 'button', id: 'pp-undo', disabled: !store.canUndo(), title: 'Défait le dernier changement du brouillon', 'aria-label': 'Annuler le dernier', on: { click: () => store.undo() } }, icon('undo', { size: 14 }), h('span', { class: 't' }, 'Annuler le dernier')),
+    h('button', { type: 'button', id: 'pp-redo', disabled: !store.canRedo(), title: 'Refait le changement qu\'on vient d\'annuler', 'aria-label': 'Refaire', on: { click: () => store.redo() } }, icon('redo', { size: 14 }), h('span', { class: 't' }, 'Refaire')),
     h('button', { type: 'button', class: 'primary', id: 'pp-validate', disabled: !dirty || check.errors.length > 0 || state.busy || !canApply,
       title: canApply ? null : 'Seul un propriétaire peut appliquer des règles.', on: { click: () => actions.validate() } }, n ? `Valider (${n})` : 'Valider'));
 }
