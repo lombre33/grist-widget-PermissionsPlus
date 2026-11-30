@@ -131,7 +131,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('#pp-undo').click();
     await $('#pp-structure', { hasText: 'ouverte aux éditeurs' }).waitFor();
     await $('#pp-open-rules').click();
-    await eventually(() => $('.rr.st-new', { hasText: 'Masquer la colonne « Salaire »' }).count(), 1, 'la règle est dans le panneau, « Nouveau »');
+    await eventually(() => $('.rr.st-new', { hasText: 'ne voient pas la colonne « Salaire »' }).count(), 1, 'la règle est dans le panneau, « Nouveau »');
     await shot('regles');
     assert.match(await $('.bot .status').innerText(), /2 changements en attente/, 'un seul compteur : la barre du bas dit le nombre de changements');
     assert.match(await $('#pp-validate').innerText(), /Valider \(2\)/, '… le même que « Valider »');
@@ -225,7 +225,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     assert.equal(await $('#pp-data').isChecked(), false, '« Données » n\'est jamais retenue');
     assert.equal(await $('#pp-cols').isChecked(), true, '« Colonnes » est cochée à chaque ouverture, même avec un ancien réglage « tables seules » dans l\'onglet');
     await $('#pp-open-rules').click();
-    await eventually(() => $('.rr.st-new', { hasText: 'Masquer la colonne « Salaire »' }).count(), 1, 'le brouillon est revenu après rechargement');
+    await eventually(() => $('.rr.st-new', { hasText: 'ne voient pas la colonne « Salaire »' }).count(), 1, 'le brouillon est revenu après rechargement');
     await $('#pp-open-rules').click();
 
     // 7. Valider : avec sauvegarde.
@@ -260,7 +260,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
 
     // 8. Les règles posées sont maintenant « Existant » ; revenir à la sauvegarde les montre « Supprimé ».
     await $('#pp-open-rules').click();
-    await eventually(() => $('.rr.st-keep', { hasText: 'Masquer la colonne « Salaire »' }).count(), 1, 'la règle posée est devenue « Existant »');
+    await eventually(() => $('.rr.st-keep', { hasText: 'ne voient pas la colonne « Salaire »' }).count(), 1, 'la règle posée est devenue « Existant »');
     await $('[data-tab="saves"]').click();
     await $('button', { hasText: 'Revenir à celle-ci' }).first().click();
     await eventually(async () => ((await $('.rr.st-del').count()) > 0 ? 1 : 0), 1, 'le retour à la sauvegarde montre les règles « Supprimé »');

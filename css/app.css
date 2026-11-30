@@ -295,7 +295,7 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .wfr .fnote { padding: 0 2px; border: 0; background: none; font-size: 12px; }
 .wfr .fnote.warn { color: var(--danger-ink); } .wfr .fnote.bad { color: var(--danger-ink); } .wfr .fnote.good { color: var(--good); } .wfr .fnote.muted { color: var(--text-muted); }
 .placeholder { display: flex; align-items: center; gap: 12px; margin: 10px 12px; padding: 18px; border: 1px dashed var(--border-strong); border-radius: 4px; color: var(--text-muted); }
-.placeholder .ico, .pill .ico, .back .ico, .lk .ico, .copy .ico, .why .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.placeholder .ico, .pill .ico, .back .ico, .lk .ico, .copy .ico, .why .ico, .rt-chip .ico, .legend .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .placeholder small { display: block; font-weight: 400; }
 
 /* Sous la table : ce qui est caché ou limité */
@@ -364,13 +364,16 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .rr.st-new .mk { color: var(--accent-ink); }
 .rr.st-del { background: var(--danger-soft); }
 .rr.st-del .mk { color: var(--danger-ink); }
-.rr.st-del code, .rr.st-del .why { text-decoration: line-through; }
-.rr.st-mod { outline: 1px dashed var(--accent); outline-offset: -1px; }
+.rr.st-del code, .rr.st-del .why, .rr.st-mod { outline: 1px dashed var(--accent); outline-offset: -1px; }
 .rr.st-mod .mk { color: var(--accent-ink); }
 .rr.me { box-shadow: inset 3px 0 0 var(--accent-solid); }
 .cond { min-width: 0; padding-right: 10px; }
 .cond-line { display: flex; align-items: flex-start; gap: 8px; }
 .cond-line code { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sent { font-size: 13.5px; line-height: 1.4; } .sent.unk { color: var(--danger-ink); }
+.rr.st-del .sent { text-decoration: line-through; }
+.fx { margin-top: 3px; } .fx-toggle { font-size: 12px; } .fx .cond-line { margin-top: 3px; }
+.legend .ico { vertical-align: -2px; }
 code { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
 code.others { color: var(--text-muted); }
 .tk-kw { color: var(--text); font-weight: 700; }

@@ -6,6 +6,7 @@ import { RowView, compileFormula } from './formula-eval.js';
 import { parseFormula } from './formula-parse.js';
 import { treeOf } from './model.js';
 import { emptySet, parsePermissions } from './permissions.js';
+import { ruleSentence } from './phrase.js';
 
 // Dans l'ordre de la page des règles de Grist : Lire, Modifier, Créer, Supprimer.
 export const RIGHTS = [['read', 'Lire', 'R'], ['update', 'Modifier', 'U'], ['create', 'Créer', 'C'], ['delete', 'Supprimer', 'D']];
@@ -142,6 +143,10 @@ function ruleRow(res, rule, status, { prev, people, wordsOf, index }) {
     who: split.label, audience: split.audience, cond: split.cond, condText: wordsOf.get(rule.choiceId) || '', rights: permsOf(rule.permissionsText), ruleId: rule.id || null,
     choiceId: rule.choiceId || null, origin: rule.origin, why: String(rule.memo || '').replace(/^Permissions\+ : /, ''), formula: rule.aclFormula, permissionsText: rule.permissionsText, memo: rule.memo || '',
   };
+  // La règle dite avec des mots, toutes les règles comprises (celles écrites à la main aussi) ; `understood` est faux quand on n'a pas su la dire en entier.
+  const said = ruleSentence(rule, res, { people });
+  row.sentence = said.text;
+  row.understood = said.understood;
   if (status === 'mod' && prev) row.was = wasText(prev, rule, res);
   return row;
 }
