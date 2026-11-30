@@ -22,7 +22,7 @@ h3:first-child, h4:first-child { margin-top: 0; }
 .app > * { flex: none; }
 .app > .work { flex: 1 1 auto; }
 
-select, input[type="text"], input[type="email"], input[type="number"] { height: 28px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
+select, input[type="text"], input[type="email"], input[type="number"], input[type="search"] { height: 28px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
 .btn { height: 28px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); font-weight: 600; white-space: nowrap; }
 .btn:hover { background: var(--surface-sunken); }
 .btn.primary, .btn.cta { background: var(--accent-solid); border-color: var(--accent-solid); color: var(--on-accent); }
@@ -97,6 +97,7 @@ a.lk { cursor: pointer; }
 .rc span, .rd span { display: grid; gap: 1px; min-width: 0; }
 .rc em { font-style: normal; color: var(--text-muted); font-size: 12px; margin-left: 6px; font-weight: 500; }
 .rc small, .rd small { color: var(--text-muted); font-size: 12px; }
+.pubblock { padding-top: 6px; border-top: 1px solid var(--border); }
 .srcs { border: 0; margin: 0; padding: 0; min-width: 0; }
 .srcs legend { position: absolute; width: 1px; height: 1px; overflow: hidden; }
 .sel, .sel3 label { display: grid; gap: 2px; font-size: 12px; color: var(--text-muted); margin: 6px 0; }
@@ -261,8 +262,10 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .box { display: inline-block; width: 14px; height: 14px; vertical-align: middle; border: 1px solid var(--border-strong); border-radius: 3px; background: var(--surface); }
 .box.checked { background: var(--good); border-color: var(--good); box-shadow: inset 0 0 0 2px var(--surface); }
 .chips { display: inline-flex; gap: 4px; }
-.cellchip { padding: 0 8px; border-radius: 10px; background: var(--accent-soft); border: 1px solid var(--accent-soft-border); color: var(--accent-ink); font-size: 12px; }
-.more { margin: 0; padding: 6px 12px; color: var(--text-muted); font-size: 12px; border-top: 1px solid var(--border); }
+/* Les choix prennent les couleurs du document (--chip-bg, --chip-fg), à défaut le gris de Grist */
+.cellchip { padding: 0 8px; border-radius: 4px; background: var(--chip-bg, var(--surface-sunken)); border: 1px solid var(--chip-bg, var(--border-strong)); color: var(--chip-fg, var(--text)); font-size: 12px; }
+.more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 4px 12px; color: var(--text-muted); font-size: 12px; border-top: 1px solid var(--border); }
+.more .rowfilter { margin-left: auto; width: 180px; }
 .fiche { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 10px 12px; }
 .fiche dt { color: var(--text-muted); } .fiche dd { margin: 0; min-height: 1.4em; border-bottom: 1px solid var(--border); }
 /* Un formulaire tel que Grist l'affiche : une carte centrée, des champs dessinés (rien ne s'envoie d'ici) */
@@ -473,6 +476,8 @@ code.others { color: var(--text-muted); }
 .pp-form .inline { display: flex; gap: 6px; align-items: center; }
 .pp-form .inline > * { flex: 1; min-width: 0; }
 .pp-form .err { color: var(--danger-ink); font-size: 12px; }
+.pp-form .preview { margin: 0; font-weight: 600; color: var(--accent-ink); }
+.pp-form .preview.is-empty { color: var(--danger-ink); }
 .label { color: var(--text-muted); font-size: 12px; }
 .steps { counter-reset: s; list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 6px; }
 .steps li { counter-increment: s; display: flex; gap: 8px; align-items: baseline; }

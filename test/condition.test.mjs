@@ -78,7 +78,7 @@ test('une valeur de cellule ne sort jamais de sa constante dans la formule', () 
 
 test('une cellule telle que Grist l\'écrit', () => {
   const row = { id: 1, A: ['L', 'x', 'y'], B: true, D: 86400, E: 5, F: ['L', 2, 3], G: 'Dupont', H: ['L', 'Dupont', 'Martin'], P: 0 };
-  assert.deepEqual(cellView({ colId: 'A', type: 'ChoiceList' }, row), { kind: 'chips', chips: ['x', 'y'] });
+  assert.deepEqual(cellView({ colId: 'A', type: 'ChoiceList' }, row), { kind: 'chips', chips: ['x', 'y'], colors: [null, null] });
   assert.deepEqual(cellView({ colId: 'B', type: 'Bool' }, row), { kind: 'bool', checked: true });
   assert.equal(cellView({ colId: 'D', type: 'Date' }, row).text, '1970-01-02');
   assert.equal(cellView({ colId: 'E', type: 'Int' }, row).text, '5');
@@ -87,4 +87,24 @@ test('une cellule telle que Grist l\'écrit', () => {
   assert.equal(cellView({ colId: 'P', type: 'Ref:G', display: 'G' }, row).text, 'Dupont');
   assert.equal(cellView({ colId: 'Z', type: 'Text' }, row).kind, 'empty');
   assert.equal(alignOf('Numeric'), 'right');
+});
+
+test('des nombres et des choix comme Grist les écrit : devise, séparateur, pourcentage, couleurs du document', () => {
+  const plain = text => text.replace(/[\s  ]/g, ' ');
+  const fr = { locale: 'fr-FR', currency: 'EUR' };
+  const col = (type, options) => ({ colId: 'N', type, widgetOptions: JSON.stringify(options) });
+  const text = (type, options, value, settings) => plain(cellView(col(type, options), { id: 1, N: value }, settings).text);
+  assert.equal(text('Numeric', {}, 42000), '42000', 'sans format : le nombre brut, comme Grist');
+  assert.equal(text('Numeric', { numMode: 'currency' }, 42000, fr), '42 000,00 €', 'devise du document, langue du document');
+  assert.equal(text('Numeric', { numMode: 'currency', currency: 'USD', decimals: 0 }, 42000, { locale: 'en-US' }), '$42,000', 'la devise de la colonne passe avant celle du document');
+  assert.equal(text('Numeric', { numMode: 'decimal' }, 1234567.5, fr), '1 234 567,5', 'séparateur de milliers');
+  assert.equal(text('Numeric', { numMode: 'percent' }, 0.25, fr), '25 %');
+  assert.equal(text('Numeric', { decimals: 2 }, 3, { locale: 'en-US' }), '3.00', 'décimales minimales');
+  assert.equal(text('Numeric', { numMode: 'currency', decimals: 5, maxDecimals: 2 }, 3, { locale: 'en-US' }), '$3.00000', 'un minimum plus grand que le maximum ne casse pas');
+  assert.equal(text('Numeric', { numMode: 'inconnu' }, 7, fr), '7', 'un mode inconnu : le nombre brut');
+  assert.equal(cellView(col('Numeric', {}), { id: 1, N: 'x' }).text, 'x', 'ce qui n\'est pas un nombre reste tel quel');
+  const choices = cellView(col('Choice', { choiceOptions: { Ouvert: { fillColor: '#FF0000', textColor: '#ffffff' }, Clos: { fillColor: 'url(javascript:1)', textColor: 'red' } } }), { id: 1, N: 'Ouvert' });
+  assert.deepEqual(choices.colors, [{ fill: '#FF0000', text: '#ffffff' }]);
+  const bad = cellView(col('Choice', { choiceOptions: { Clos: { fillColor: 'url(javascript:1)', textColor: 'red' } } }), { id: 1, N: 'Clos' });
+  assert.deepEqual(bad.colors, [{ fill: null, text: null }], 'une couleur qui n\'est pas #rrggbb est écartée : elle vient du document');
 });

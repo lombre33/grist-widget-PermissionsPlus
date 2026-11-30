@@ -96,7 +96,7 @@ test('les éléments cachés ou limités pour une personne', () => {
 
 test('types d\'utilisateurs : pastilles, teintes, droits verrouillés, titres', () => {
   const none = personaChips(null, undefined, { kind: 'role', value: 'editors', role: 'editors' }).map(c => c.id);
-  assert.deepEqual(none, ['owner', 'editors', 'viewers'], 'Owner, Editor, Viewer ; ni visiteurs (document privé), ni connectés (aucune table de personnes reliée)');
+  assert.deepEqual(none, ['owner', 'editors', 'viewers'], 'Propriétaire, Éditeur, Lecture seule ; ni visiteurs (document privé), ni connectés (aucune table de personnes reliée)');
   const open = personaChips(null, undefined, { kind: 'role', value: 'editors', role: 'editors' }, 'editors', 'viewers').find(c => c.id === 'anon');
   assert.deepEqual([open.persona, open.sub], [{ kind: 'anon', role: 'viewers' }, 'public · lecteurs'], 'document public en lecture : les visiteurs apparaissent, lecteurs');
   const openEditors = personaChips(null, undefined, { kind: 'role', value: 'editors', role: 'editors' }, 'editors', 'editors').find(c => c.id === 'anon');
@@ -113,7 +113,7 @@ test('types d\'utilisateurs : pastilles, teintes, droits verrouillés, titres', 
   assert.deepEqual(lockedEffects({ kind: 'group', value: 'RH', role: 'editors' }).effects, []);
   assert.equal(toneOf({ kind: 'owner' }), 'good');
   assert.equal(viewTitle({ kind: 'group', value: 'RH' }, people), 'Vue du groupe RH');
-  assert.equal(viewTitle({ kind: 'role', value: 'viewers' }, people), 'Vue du rôle Viewer');
+  assert.equal(viewTitle({ kind: 'role', value: 'viewers' }, people), 'Vue du rôle Lecture seule');
 });
 
 // Un faux Grist en mémoire, pour essayer l'historique et les pastilles du store.

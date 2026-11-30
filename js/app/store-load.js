@@ -5,6 +5,11 @@ import { buildSchema, findPeopleLink, groupColumnCandidates } from '../grist/sch
 const META = { tables: '_grist_Tables', columns: '_grist_Tables_column', views: '_grist_Views', sections: '_grist_Views_section', pages: '_grist_Pages', fields: '_grist_Views_section_field' };
 const RULE_TABLES = ['_grist_ACLResources', '_grist_ACLRules'];
 
+// La langue et la devise du document (`documentSettings` de _grist_DocInfo, du JSON) : { locale?, currency? }, {} si elles manquent.
+export function documentSettings(docInfo) {
+  try { const settings = JSON.parse((docInfo && docInfo[0] && docInfo[0].documentSettings) || '{}'); return settings && typeof settings === 'object' ? settings : {}; } catch (e) { return {}; }
+}
+
 export function createLoader({ state, port, emit, storage, loadRows, link }) {
   // Les lignes de la table des personnes et des tables de groupes qu'elle désigne.
   async function loadLinked() {
@@ -17,13 +22,15 @@ export function createLoader({ state, port, emit, storage, loadRows, link }) {
   }
 
   async function load() {
-    const [tables, columns, views, sections, pages, fields, resources, rules, shares] = await Promise.all([
+    const [tables, columns, views, sections, pages, fields, resources, rules, shares, docInfo] = await Promise.all([
       ...Object.values(META).map(t => port.fetchRows(t)), ...RULE_TABLES.map(t => port.fetchRows(t)),
       port.fetchRows('_grist_Shares').catch(() => []), // les liens publics (formulaires publiés) : absents des Grist anciens
+      port.fetchRows('_grist_DocInfo').catch(() => []), // la langue et la devise du document : les nombres s'écrivent comme Grist les écrit
     ]);
     // Le rôle ne change pas pendant la session : une seule vérification (une écriture que Grist refuse toujours, rien n'est écrit).
     if (!state.role) state.role = port.probeRole ? await port.probeRole() : 'owner';
     state.schema = buildSchema({ tables, columns, views, sections, pages, fields, shares });
+    state.docSettings = documentSettings(docInfo);
     // Les tables système telles que Grist les a rendues : un widget à accès complet lancé dans l'aperçu les lit (voir js/ui/widget-data.js, systemTable).
     state.meta = new Map([...Object.values(META), ...RULE_TABLES, '_grist_Shares'].map((id, i) => [id, [tables, columns, views, sections, pages, fields, resources, rules, shares][i]]));
     state.rules = { resources, rules };

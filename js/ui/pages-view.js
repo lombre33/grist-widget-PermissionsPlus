@@ -59,7 +59,7 @@ function fiche(store, table, view, cols, showData) {
   const row = showData ? store.rowsOf(table.tableId).find(r => !view.removedRows.includes(r.id)) : null;
   return h('dl', { class: 'fiche' }, cols.filter(c => !view.hiddenColumns.includes(c.colId)).map(c => [
     h('dt', {}, c.label),
-    h('dd', {}, row ? cellView(c, row).text || '' : ''),
+    h('dd', {}, row ? cellView(c, row, store.state.docSettings).text || '' : ''),
   ]));
 }
 
