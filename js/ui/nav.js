@@ -7,6 +7,7 @@ import { h } from '../../kit/js/dom.js';
 import { keyOf } from './float.js';
 import { icon } from './icons.js';
 import { pagesOf } from './pages-view.js';
+import { STORAGE_TABLE } from '../app/storage.js';
 
 // Une page n'existe pas pour ce type d'utilisateur quand toutes les tables qu'elle montre lui sont cachées (une page vide reste).
 export const isPageHidden = (page, sim) => page.widgets.length > 0 && page.widgets.every(w => sim.tables.get(w.tableId) && sim.tables.get(w.tableId).hidden);
@@ -42,7 +43,8 @@ export function pageRows(store, sim) {
 // Les tables réelles du document (pas les tables de synthèse, qu'on retrouve sous « Données source »), cachées ou non pour ce type d'utilisateur.
 export function tablesOf(store, sim) {
   const all = [...store.state.schema.tables.values()].filter(t => !t.summary);
-  return { shown: all.filter(t => !sim.tables.get(t.tableId).hidden), hidden: all.filter(t => sim.tables.get(t.tableId).hidden) };
+  // La table des sauvegardes de Permissions+ est cachée aux non-propriétaires par une règle du widget : ce n'est pas un choix de la personne, on ne la liste pas parmi les tables cachées.
+  return { shown: all.filter(t => !sim.tables.get(t.tableId).hidden), hidden: all.filter(t => sim.tables.get(t.tableId).hidden && t.tableId !== STORAGE_TABLE) };
 }
 
 // La pastille d'une table sous le nom d'une page : sa poignée des droits (cachée, pas d'ajout… et le nombre de règles sur colonnes ou lignes).

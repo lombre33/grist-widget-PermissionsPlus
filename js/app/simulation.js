@@ -7,6 +7,10 @@ import { applyDraft } from '../acl/draft.js';
 import { diffActions, summarize } from '../acl/diff.js';
 import { choiceLabel } from '../acl/describe.js';
 import { appliedByTable, ruleRows } from '../acl/rules-view.js';
+import { STORAGE_MEMO } from './storage.js';
+
+// Les règles que le widget pose pour lui-même (la table des sauvegardes réservée aux propriétaires) : jamais montrées comme des règles de la personne, ni comptées.
+const TECHNICAL_MEMOS = [STORAGE_MEMO];
 
 export function createSimulation({ state, people, userOf, rowsOf }) {
   const memoOf = choice => choiceLabel(choice, people());
@@ -26,7 +30,7 @@ export function createSimulation({ state, people, userOf, rowsOf }) {
       const rows = rowsOf(table.tableId).map(r => ({ id: r.id, view: new RowView(r) }));
       tables.set(table.tableId, viewOfTable(ruler, table.tableId, cols, rows, user));
     }
-    return { next, ruler, user, tables, structure: ruler.schemaAccess({ user }), errors: ruler.errors, applied: appliedByTable({ next, user, people: people(), choices: state.draft.choices }) };
+    return { next, ruler, user, tables, structure: ruler.schemaAccess({ user }), errors: ruler.errors, applied: appliedByTable({ next, user, people: people(), choices: state.draft.choices, ignoreMemos: TECHNICAL_MEMOS }) };
   }
 
   const pending = () => {
@@ -37,6 +41,6 @@ export function createSimulation({ state, people, userOf, rowsOf }) {
 
   // Les règles que la personne regardée subit, table par table (pastilles, tables cachées) et la comparaison avec le document (panneau).
   const applied = () => simulate().applied;
-  const rulesView = () => ruleRows({ base: state.model, next: effectiveModel(), choices: state.draft.choices, people: people(), tableOrder: [...state.schema.tables.keys()] });
+  const rulesView = () => ruleRows({ base: state.model, next: effectiveModel(), choices: state.draft.choices, people: people(), tableOrder: [...state.schema.tables.keys()], ignoreMemos: TECHNICAL_MEMOS });
   return { effectiveModel, simulate, pending, applied, rulesView };
 }

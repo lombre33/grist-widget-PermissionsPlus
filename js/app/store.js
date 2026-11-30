@@ -14,12 +14,13 @@ import { createPeopleView } from './people-view.js';
 import { createSimulation } from './simulation.js';
 import { createLoader } from './store-load.js';
 import { createDraftActions } from './draft-actions.js';
+import { canApplyRules, canReadRules } from './role.js';
 
 function initialState() {
   return {
     loaded: false, schema: null, rules: { resources: [], rules: [] }, model: null, link: null, groupsColId: null,
     rows: new Map(), meta: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), widgetHelp: new Set(), cell: null,
-    problems: [], notice: null, busy: false, lastAudience: null,
+    problems: [], notice: null, busy: false, lastAudience: null, role: null, // role : le rôle de la personne dans le document (js/app/role.js), lu une fois à l'ouverture
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
     pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
   };
@@ -40,6 +41,9 @@ export function createStore(port) {
   return {
     state, storage, load, loadRows, loadAllRows, rowsOf, people, userOf, wantRows, set, emit, MEMO_PREFIX,
     audience: () => audienceOf(state.persona, people()),
+    // Seul un propriétaire applique des règles ; un éditeur ne les lit même pas (Grist les lui rend absentes).
+    canApply: () => canApplyRules(state.role),
+    rulesReadable: () => canReadRules(state.role),
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     ...simulation,
     ...drafting,

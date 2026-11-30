@@ -88,9 +88,10 @@
     <li><strong>Le centre</strong> : le document vu par la personne choisie.</li>
     <li><strong>La barre d'icônes</strong> qui s'ouvre au survol : cacher (œil), empêcher de modifier (crayon), et pour une table ou une ligne empêcher d'ajouter ou de supprimer.</li>
     <li><strong>Règles d'accès</strong> : ouvre la liste des règles (nouvelles, existantes, modifiées).</li>
-    <li><strong>Valider</strong> : applique au document, avec sauvegarde. Le nombre entre parenthèses est celui des changements en attente.</li>
+    <li><strong>Annuler le dernier</strong> et <strong>Refaire</strong> : défont ou refont un changement du brouillon, un par un.</li>
+    <li><strong>Valider</strong> : applique au document, avec sauvegarde. Le nombre entre parenthèses est celui des changements en attente, le même que dans la phrase d'état à gauche.</li>
   </ol>
-  <p>Sous les boutons du haut, une <strong>ligne de conseil</strong> dit quoi survoler (son infobulle donne la phrase entière). À droite, « Tutoriels » ramène à ces pages et « Annuler mes changements » vide le brouillon. La pastille « Structure » dit si les éditeurs peuvent changer la structure du document (voir « Relire les règles et valider »). Les explications longues du widget sont dans des infobulles : posez la souris dessus.</p>
+  <p>Sous les boutons du haut, une <strong>ligne de conseil</strong> dit quoi survoler (son infobulle donne la phrase entière). À droite, « Tutoriels » ramène à ces pages et « Abandonner le brouillon » le vide d'un coup. La pastille « Structure » dit si les éditeurs peuvent changer la structure du document (voir « Relire les règles et valider »). Les explications longues du widget sont dans des infobulles : posez la souris dessus.</p>
 
   <h2 id="qui"><span class="n">1</span>Choisir qui regarder</h2>
   <p>Le bandeau du haut propose, selon votre document :</p>
@@ -143,7 +144,7 @@
     <li>Les états : <strong>Nouveau</strong>, <strong>Existant</strong>, <strong>Modifié</strong>, <strong>Supprimé</strong>. Les règles que vous aviez posées à la main sont gardées tant que vous ne les retirez pas.</li>
   </ul>
   <p>Avant de valider, regardez le bouton <strong>Structure</strong> : « ouverte aux éditeurs » veut dire que les éditeurs peuvent ajouter une colonne de formule, et lire ainsi ce que vos règles leur cachent. Un clic dessus propose de <strong>réserver la structure aux propriétaires</strong>.</p>
-  <p>Puis cliquez sur <strong>Valider</strong>. Le widget contrôle d'abord les règles (formules valides, aucune règle cassée, propriétaires jamais exclus), vous demande si vous voulez <strong>sauvegarder les règles actuelles</strong> d'abord (« Appliquer avec sauvegarde » est le choix mis en avant ; gardez-le), applique tout en un seul lot, recharge le document, puis relit ce que Grist a rangé pour s'assurer que c'est bien ce que vous avez demandé.</p>
+  <p>Puis cliquez sur <strong>Valider</strong>. Le widget contrôle d'abord les règles (formules valides, aucune règle cassée, propriétaires jamais exclus), vous montre <strong>en phrases ce qui va changer</strong> (« Masquer la colonne « Budget » de « Projets » pour le groupe « Stagiaires » »), puis propose <strong>Appliquer</strong> : les règles actuelles sont sauvegardées avant, ce qui permet de revenir en arrière (« Autres options… » permet d'appliquer sans sauvegarde, à éviter). Il applique tout en un seul lot, recharge le document, puis relit ce que Grist a rangé pour s'assurer que c'est bien ce que vous avez demandé.</p>
   <figure class="anim" data-gif="img/w-valider.gif" data-size="2,4 Mo">
     <div class="frame"><img src="img/w-valider-fixe.webp" alt="Le widget juste après l'application : le bandeau du bas dit « Règles appliquées (3 nouvelles). Une sauvegarde est dans « Règles d'accès », onglet « Sauvegardes et modèles » ». La colonne Budget et les lignes confidentielles sont signalées comme cachées pour le groupe Stagiaires, et la structure est réservée aux propriétaires." width="1209" height="879"></div>
     <div class="anim-bar"><a href="img/w-valider.gif">Ouvrir l'animation seule (2,4 Mo)</a></div>
@@ -171,7 +172,7 @@
   <p>La table <code>PermissionsPlus</code>, créée avec votre accord, garde les sauvegardes et les modèles. Une règle la réserve aux propriétaires.</p>
 
   <h2 id="retour"><span class="n">5</span>Revenir en arrière</h2>
-  <p>Un doute ? Ouvrez <strong>Règles d'accès</strong>, puis l'onglet <strong>Sauvegardes et modèles</strong>. Chaque application a laissé une sauvegarde. Cliquez sur <strong>Revenir à celle-ci</strong> : les règles posées sont marquées « Supprimé » dans le brouillon. Cliquez sur <strong>Valider</strong> puis sur <strong>Appliquer avec sauvegarde</strong>. Marc revoit tout.</p>
+  <p>Un doute ? Ouvrez <strong>Règles d'accès</strong>, puis l'onglet <strong>Sauvegardes et modèles</strong>. Chaque application a laissé une sauvegarde. Cliquez sur <strong>Revenir à celle-ci</strong> : les règles posées sont marquées « Supprimé » dans le brouillon. Cliquez sur <strong>Valider</strong> puis sur <strong>Appliquer</strong>. Marc revoit tout.</p>
   <figure class="anim" data-gif="img/w-retour.gif" data-size="2,0 Mo">
     <div class="frame"><img src="img/w-retour-fixe.webp" alt="Le widget après le retour en arrière : le bandeau du bas dit « Règles appliquées (3 supprimées) », la colonne Budget est de nouveau là et le compteur indique 0 règle existante." width="1209" height="879"></div>
     <div class="anim-bar"><a href="img/w-retour.gif">Ouvrir l'animation seule (2,0 Mo)</a></div>

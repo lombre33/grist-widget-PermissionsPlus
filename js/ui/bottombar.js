@@ -1,26 +1,31 @@
-// La barre du bas : une phrase d'état, le bouton qui déplie le panneau « Règles d'accès », Annuler, Rétablir et Valider.
+// La barre du bas : une phrase d'état, le bouton qui déplie le panneau « Règles d'accès », « Annuler le dernier », « Refaire » et « Valider ».
+// Un seul compteur partout : le nombre de changements (js/app/changes.js), le même que dans « Valider (n) » et dans la fenêtre de validation.
 import { h } from '../../kit/js/dom.js';
 import { icon } from './icons.js';
-import { summaryText } from './rules-panel.js';
+import { changesText } from '../app/changes.js';
 
 const DEFAULT_STATUS = 'Aucun changement.';
 const DEFAULT_WHY = 'Survolez un élément du faux Grist et cliquez sur une icône pour poser une règle.';
 
-export function renderBottomBar(store, actions, check, counts) {
+// `changes` : la liste des changements (changeList). Un message (`state.notice`) peut porter des gestes : { label, run }.
+export function renderBottomBar(store, actions, check, changes) {
   const { state } = store;
   const dirty = store.isDirty();
-  const changes = counts.new + counts.mod + counts.del;
-  const n = changes + (state.draft.link ? 1 : 0);
-  const status = state.notice
-    ? h('p', { class: `status ${state.notice.kind || ''}`, role: 'status', 'aria-live': 'polite' }, state.notice.text, h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ notice: null }) } }, 'Fermer'))
+  const n = changes.length;
+  const canApply = store.canApply();
+  const notice = state.notice;
+  const status = notice
+    ? h('p', { class: `status ${notice.kind || ''}`, role: 'status', 'aria-live': 'polite' }, notice.text,
+      ...(notice.actions || []).map(a => h('button', { type: 'button', class: 'lk', on: { click: a.run } }, a.label)),
+      h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ notice: null }) } }, 'Fermer'))
     : h('p', { class: 'status', role: 'status', 'aria-live': 'polite', title: dirty ? 'Ouvrez « Règles d\'accès » pour les relire, puis « Valider ».' : DEFAULT_WHY }, dirty
-      ? (changes ? `${summaryText({ ...counts, keep: 0 })} en attente.` : 'Changements en attente.')
+      ? (n ? `${changesText(n)} en attente.` : 'Changements en attente.')
       : DEFAULT_STATUS);
-  const label = changes ? `Règles d'accès : ${summaryText(counts)}` : `Règles d'accès : ${counts.keep} existante${counts.keep > 1 ? 's' : ''}`;
   return h('footer', { class: 'bot' }, status,
     h('button', { type: 'button', class: 'rules', id: 'pp-open-rules', 'aria-expanded': String(state.rulesOpen), 'aria-controls': 'pp-rules', on: { click: () => store.set({ rulesOpen: !state.rulesOpen }) } },
-      label, h('span', { class: state.rulesOpen ? 'chev open' : 'chev' }, icon('chevron', { size: 14 }))),
-    h('button', { type: 'button', id: 'pp-undo', disabled: !store.canUndo(), 'aria-label': 'Annuler le dernier changement', on: { click: () => store.undo() } }, icon('undo', { size: 14 }), 'Annuler'),
-    h('button', { type: 'button', id: 'pp-redo', disabled: !store.canRedo(), 'aria-label': 'Rétablir le changement annulé', on: { click: () => store.redo() } }, icon('redo', { size: 14 }), 'Rétablir'),
-    h('button', { type: 'button', class: 'primary', id: 'pp-validate', disabled: !dirty || check.errors.length > 0 || state.busy, on: { click: () => actions.validate() } }, n ? `Valider (${n})` : 'Valider'));
+      'Règles d\'accès', h('span', { class: state.rulesOpen ? 'chev open' : 'chev' }, icon('chevron', { size: 14 }))),
+    h('button', { type: 'button', id: 'pp-undo', disabled: !store.canUndo(), title: 'Défait le dernier changement du brouillon', on: { click: () => store.undo() } }, icon('undo', { size: 14 }), 'Annuler le dernier'),
+    h('button', { type: 'button', id: 'pp-redo', disabled: !store.canRedo(), title: 'Refait le changement qu\'on vient d\'annuler', on: { click: () => store.redo() } }, icon('redo', { size: 14 }), 'Refaire'),
+    h('button', { type: 'button', class: 'primary', id: 'pp-validate', disabled: !dirty || check.errors.length > 0 || state.busy || !canApply,
+      title: canApply ? null : 'Seul un propriétaire peut appliquer des règles.', on: { click: () => actions.validate() } }, n ? `Valider (${n})` : 'Valider'));
 }

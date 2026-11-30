@@ -5,6 +5,7 @@ import { diffActions, summarize } from '../acl/diff.js';
 import { readModel } from '../acl/model.js';
 import { Ruler, viewOfTable } from '../acl/ruler.js';
 import { STORAGE_TABLE } from './storage.js';
+import { friendlyGristError } from './role.js';
 
 // Une règle du brouillon, en une ligne comparable à ce que Grist rendra.
 const fingerprint = (res, rule) => `${res.tableId}|${res.colIds === '*' ? '*' : res.colIds.join(',')}|${rule.aclFormula}|${rule.permissionsText}`;
@@ -93,10 +94,11 @@ export function restoreActions(state, content) {
   return diffActions(state.rules, readModel(content.resources, content.rules));
 }
 
+// Ce que Grist a répondu, dit en français avec le geste à faire (js/app/role.js).
 function friendlyError(e) {
   const text = String((e && e.message) || e || '');
   const found = /"error":"([^"]+)"/.exec(text);
-  return (found ? found[1] : text).replace(/\s+/g, ' ').slice(0, 400);
+  return friendlyGristError(found ? found[1] : text);
 }
 
 // Enregistre un modèle (ou une sauvegarde) dans la table du widget, qu'il faut parfois créer et protéger : le tout en un lot.

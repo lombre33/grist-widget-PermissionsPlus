@@ -124,7 +124,7 @@ test('tutoriel : le français et l\'anglais disent la même chose (mêmes ancres
     assert.deepEqual(tags(en, 'a').filter(a => /^https?:/.test(a.href)).map(a => a.href), tags(fr, 'a').filter(a => /^https?:/.test(a.href)).map(a => a.href), `${name} : les mêmes liens qui sortent`);
   }
   // Les libellés du widget (en français : il n'a pas encore d'interface anglaise) sont cités tels quels dans la page anglaise du widget.
-  for (const label of ['Relier cette table', 'Types d\'utilisateurs', 'Revenir à celle-ci', 'Appliquer avec sauvegarde', 'Réserver la structure aux propriétaires', 'Sauvegardes et modèles', 'Ajouter au brouillon', 'Valider', 'Tout rétablir', 'Règles d\'accès']) {
+  for (const label of ['Relier cette table', 'Types d\'utilisateurs', 'Revenir à celle-ci', 'Appliquer', 'Autres options…', 'Annuler le dernier', 'Refaire', 'Abandonner le brouillon', 'Réserver la structure aux propriétaires', 'Sauvegardes et modèles', 'Ajouter au brouillon', 'Valider', 'Tout rétablir', 'Règles d\'accès']) {
     assert.ok(pages['en/widget.html'].includes(label), `en/widget.html cite le libellé du widget « ${label} »`);
   }
 });
@@ -184,7 +184,7 @@ test('tutoriel : une personne qui suit le tutoriel peut le faire avec les libell
   // Les mots que le texte met entre « » ou en gras pour désigner un bouton du widget doivent exister dans son code : si l'interface change, le tutoriel le dit.
   const listJs = dir => readdirSync(join(root, dir)).flatMap(n => (statSync(join(root, dir, n)).isDirectory() ? listJs(`${dir}/${n}`) : n.endsWith('.js') ? [`${dir}/${n}`] : []));
   const widget = listJs('js').map(read).join('\n');
-  for (const label of ['Relier cette table', 'Types d\'utilisateurs', 'Revenir à celle-ci', 'Appliquer avec sauvegarde', 'Réserver la structure aux propriétaires', 'Sauvegardes et modèles', 'Ajouter au brouillon', 'Valider', 'Tout rétablir']) {
+  for (const label of ['Relier cette table', 'Types d\'utilisateurs', 'Revenir à celle-ci', 'Appliquer', 'Autres options…', 'Annuler le dernier', 'Refaire', 'Abandonner le brouillon', 'Réserver la structure aux propriétaires', 'Sauvegardes et modèles', 'Ajouter au brouillon', 'Valider', 'Tout rétablir']) {
     assert.ok(widget.includes(label), `le widget a toujours le libellé « ${label} »`);
   }
 });

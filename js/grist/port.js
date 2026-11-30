@@ -2,6 +2,7 @@
 // table, appliquer des actions, garder un choix de la vue. Tout le reste du widget travaille sur des
 // données simples, ce qui le rend essayable sans Grist. Accès complet requis : le widget lit les règles
 // d'accès (tables _grist_ACL*) et les pose, ce que Grist n'accepte que pour un propriétaire.
+import { PROBE_ACTION, roleFromError } from '../app/role.js';
 const api = () => window.grist;
 
 export function start(onReady) {
@@ -47,12 +48,13 @@ export async function docBase() {
   } catch (e) { return null; }
 }
 
-// L'accès réel de la personne : un propriétaire seulement peut poser des règles.
-export async function accessLevel() {
+// Le rôle de la personne dans le document ('owner', 'editor', 'viewer', 'none', 'unknown') : une écriture que Grist refuse toujours, et dont la réponse dit qui demande
+// (voir js/app/role.js). Rien n'est écrit.
+export async function probeRole() {
   try {
-    const level = await api().getAccessToken({ readOnly: true });
-    return level ? 'ok' : 'unknown';
-  } catch (e) {
+    await api().docApi.applyUserActions([PROBE_ACTION], { desc: 'Permissions+ (vérification du rôle, rien n\'est écrit)' });
     return 'unknown';
+  } catch (e) {
+    return roleFromError(e);
   }
 }
