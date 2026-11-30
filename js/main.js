@@ -5,7 +5,8 @@ import { h } from '../kit/js/dom.js';
 import { Dialogs } from '../kit/js/dialogs.js';
 import { I18n } from '../kit/js/i18n.js';
 import { Theme } from '../kit/js/theme.js';
-import * as port from './grist/port.js';
+import * as gristPort from './grist/port.js';
+import { withTidyPages } from './app/page-tidy.js';
 import { createStore } from './app/store.js';
 import { checkBeforeApply, saveItem, usableChoices, validate, verifyApplied } from './app/apply.js';
 import { newChoiceId } from './acl/draft.js';
@@ -29,6 +30,9 @@ import { installTips, withTip } from './ui/tips.js';
 import { renderGuide, renderTopbar } from './ui/topbar.js';
 import { renderUsersPanel } from './ui/users-panel.js';
 import { keep, recall, setScope } from './app/persist.js';
+
+// Les tables que le widget crée (personnes, groupes, sauvegardes) se rangent en sous-pages de la page du widget (js/app/page-tidy.js).
+const port = withTidyPages(gristPort);
 
 Theme.init({ storageKey: 'pp_theme' });
 I18n.init({ storageKey: 'pp_lang' });

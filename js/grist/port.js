@@ -35,6 +35,14 @@ export async function setOption(key, value) {
   try { await api().setOption(key, value); } catch (e) { console.warn(e); }
 }
 
+// Où tourne le widget : son adresse (sans paramètres) et la table à laquelle sa section est liée. Grist ne donne pas le numéro de la section au widget : la page se retrouve par
+// cette adresse (voir js/app/page-tidy.js).
+export async function ownSpot() {
+  let tableId = null;
+  try { tableId = await api().getTable().getTableId(); } catch (e) { tableId = null; }
+  return { url: `${window.location.origin}${window.location.pathname}`, tableId };
+}
+
 // Le nom du document (sert à ranger le brouillon par document dans le navigateur).
 export async function docName() {
   try { return await api().docApi.getDocName(); } catch (e) { return ''; }
