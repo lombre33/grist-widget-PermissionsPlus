@@ -79,13 +79,16 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     // Le partage public est une simple indication : le panneau le dit en toutes lettres (il ne règle rien dans Grist).
     assert.match(await $('#pp-public-warn').innerText(), /Ne règle rien dans Grist et ne change pas votre document/);
     assert.match(await $('#pp-public').getAttribute('title'), /ne règle rien dans Grist/);
+    // La table qui a une colonne d'adresses e-mail est proposée d'abord, avec sa colonne : il n'y a rien à choisir.
+    assert.equal(await $('#pp-existing-table').inputValue(), 'Personnes', 'la table qui a une colonne e-mail est présélectionnée');
+    assert.equal(await $('#pp-existing-col').inputValue(), 'Email', 'et sa colonne d\'adresses');
     await $('#pp-existing-table').selectOption('Personnes');
     await $('#pp-existing-col').selectOption('Email');
     await $('button', { hasText: 'Relier cette table' }).click();
     await $('button.pc[data-persona="group:Stagiaires"]').waitFor();
     await $('button.pc[data-persona="outsider"]').waitFor();
-    assert.match(await $('.who .cap', { hasText: 'Connectés' }).first().innerText(), /Connectés/, 'avec la table reliée : les connectés absents, puis présents dans la table');
-    assert.ok(await $('.who .cap', { hasText: 'présents dans la table' }).count() > 0);
+    assert.match(await $('button.pc[data-persona="outsider"]').innerText(), /Autres connectés\s*pas dans « Personnes »/, 'avec la table reliée : « Autres connectés », ceux qui ne sont pas dans la table');
+    assert.match(await $('.who .cap').first().innerText(), /Dans « Personnes »/, 'puis les groupes de la table reliée');
     // Se tromper de table : on la change (c'est au brouillon, rien n'est écrit avant la validation), on annule, ou on ne relie pas.
     assert.match(await $('#pp-link-note').innerText(), /posé à « Valider »/);
     await $('#pp-change-table').click();

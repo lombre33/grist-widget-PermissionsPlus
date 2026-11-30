@@ -52,11 +52,12 @@ export function renderTopbar(store) {
   const { state } = store;
   const chips = personaChips(store.people(), state.types, state.persona, state.groupRole, state.publicAccess);
   const nodes = [];
-  // Les connectés se disent en deux familles, seulement si une table des personnes est reliée : absents de la table, puis présents (un groupe, une personne).
+  // Une table des personnes reliée ajoute « Autres connectés » (pas dans la table), puis les groupes de la table.
+  const people = store.people();
   chips.forEach((c, i) => {
     const before = i ? chips[i - 1].kind : null;
-    if (c.kind === 'outsider') nodes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }), h('span', { class: 'cap' }, 'Connectés :'));
-    if (c.kind === 'group' && before !== 'group') nodes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }), h('span', { class: 'cap' }, before === 'outsider' ? 'présents dans la table :' : 'Connectés, présents dans la table :'));
+    if (c.kind === 'outsider') nodes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }));
+    if (c.kind === 'group' && before !== 'group') nodes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }), h('span', { class: 'cap' }, `Dans « ${people ? people.tableId : 'Personnes'} » :`));
     nodes.push(chip(store, c));
   });
   const open = state.publicAccess !== 'none';

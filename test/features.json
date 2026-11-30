@@ -121,6 +121,8 @@
         "test/reel/icones.test.mjs",
         "test/reel/portable.test.mjs",
         "test/reel/accessibilite.test.mjs",
+        "test/reel/fidelite.test.mjs",
+        "test/reel/condition-ui.test.mjs",
         "test/store.test.mjs"
       ]
     },

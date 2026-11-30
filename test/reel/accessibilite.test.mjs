@@ -80,8 +80,13 @@ test('accessibilité : texte, contraste, cibles et noms mesurés écran par écr
     const problems = [];
     const measure = async step => {
       await page.mouse.move(5, 5);
-      await page.waitForTimeout(400);
-      const found = await frame.locator('body').evaluate(MEASURE);
+      // Une mesure prise pendant une transition de couleur ou un dessin en cours peut être fausse : on la reprend une fois avant de la compter.
+      let found;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await page.waitForTimeout(400);
+        found = await frame.locator('body').evaluate(MEASURE);
+        if (!Object.values(found).some(list => list.length)) break;
+      }
       for (const [kind, list] of Object.entries(found)) for (const item of list) problems.push(`${step} · ${kind} : ${item}`);
     };
     await measure('démarrage');
