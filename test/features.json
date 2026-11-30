@@ -279,16 +279,18 @@
       ]
     },
     "relecture": {
-      "titre": "Relecture de sécurité des règles : table des personnes et sauvegardes ouvertes, propriétaires cachés, valeurs vides égales, noms inconnus, « in » sur du texte, document public, données des personnes ; pastille « Points à vérifier », volet et correctifs au brouillon",
+      "titre": "Relecture de sécurité des règles : table des personnes et sauvegardes ouvertes, propriétaires cachés, valeurs vides égales, noms inconnus, « in » sur du texte, document public, données des personnes ; pastille « Points à vérifier », volet et correctifs au brouillon ; pour chaque point, la règle en cause (une phrase, la formule en info-bulle), ce qu'elle cache (colonnes, type de lignes, nombre et exemples quand le widget peut les lire) et un clic vers la règle",
       "code": [
         "js/acl/lint.js",
+        "js/acl/lint-context.js",
         "js/ui/lint-panel.js",
         "js/app/store-lint.js"
       ],
       "essais": [
         "test/lint.test.mjs",
         "test/reel/relecture.test.mjs",
-        "test/reel/relecture-ui.test.mjs"
+        "test/reel/relecture-ui.test.mjs",
+        "test/reel/relecture-contexte.test.mjs"
       ]
     },
     "non-proprietaire": {

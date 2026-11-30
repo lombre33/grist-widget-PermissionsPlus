@@ -461,6 +461,16 @@ code.others { color: var(--text-muted); }
 .lintpt .ttl { flex: 1; min-width: 200px; }
 .lintpt .fix { display: inline-flex; align-items: center; gap: 6px; }
 .lintpt .fix svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lintpt .cxs { flex: 1 0 100%; display: grid; gap: 2px; font-size: 12.5px; }
+.cx { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: baseline; gap: 0 8px; }
+.cx-k { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.cx-v { min-width: 0; overflow-wrap: anywhere; }
+.cx-v code { display: block; margin-top: 2px; font-size: 12px; overflow-wrap: anywhere; }
+.cx-n { font-weight: 700; }
+.cx-note { font-size: 12px; color: var(--text-muted); }
+.cx-more { margin: 0; font-size: 12px; color: var(--text-muted); }
+/* « Voir la règle » : la règle (ou la table) où l'on arrive se détache un instant. */
+.is-shown { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
 .bot .t { display: inline; }
 @media (max-width: 760px) { .bot { padding: 6px 8px; } .bot .t { display: none; } }
 .chev { display: inline-flex; transform: rotate(180deg); }

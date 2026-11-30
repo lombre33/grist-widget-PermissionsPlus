@@ -2,6 +2,7 @@
 // Tout est lu sans rien changer : des arbres de formules (analyse) et la simulation (ce que voit chaque type d'utilisateur). Un point : { id, code, level, title, detail, fix? }.
 // `level` : 'danger' (des données exposées ou une protection absente), 'warn' (à vérifier), 'info' (un conseil). `fix` : { label, choice } : un choix du brouillon qui règle le point.
 // Chaque contrôle s'appuie sur un fait mesuré dans un vrai Grist 1.7.22 (test/reel/relecture.test.mjs).
+import { ownersContext, ruleContext, tableContext } from './lint-context.js';
 import { Ruler } from './ruler.js';
 import { emptySet, parsePermissions } from './permissions.js';
 
@@ -105,10 +106,10 @@ const where = res => (res.tableId === '*' ? 'le document' : `« ${res.tableId} �
 const short = text => (text.length > 60 ? `${text.slice(0, 57)}…` : text);
 
 // Les contrôles qui lisent la formule d'une règle.
-function checkRule({ res, rule }, { attrs, columnsOf, schema }) {
+function checkRule({ res, rule }, { attrs, columnsOf, schema, people }) {
   const formula = short(rule.aclFormula);
   const target = `${res.tableId}:${rule.id || rule.aclFormula}`;
-  const base = { tableId: res.tableId };
+  const base = { tableId: res.tableId, context: ruleContext({ res, rule }, { people, schema }) };
   const typeOf = colId => { const t = schema.tables.get(res.tableId); const c = t && t.columns.find(x => x.colId === colId); return c ? c.type : ''; };
   const out = emptyComparisons(rule.tree, attrs).map(hit => point('empty-equal', 'warn', `${target}:${hit.rec}`, `Une ligne vide s'ouvre à une personne vide (${hit.rec})`,
     `« ${formula} » compare « ${hit.rec} » à une valeur de la personne : une personne sans valeur voit les lignes sans valeur (mesuré dans Grist). Forme sûre : rec.${hit.rec} and ${dotted(hit.person)} and (la comparaison).`, base));
@@ -121,22 +122,26 @@ function checkRule({ res, rule }, { attrs, columnsOf, schema }) {
   return out;
 }
 
-function ruleChecks(model, schema) {
+function ruleChecks(model, schema, people) {
   const attrs = new Set(model.userAttributes.filter(u => !u.broken).map(u => u.name));
   const columnsOf = name => { const attr = model.userAttributes.find(u => u.name === name); const t = attr && schema.tables.get(attr.tableId); return t ? t.columns.map(c => c.colId) : null; };
-  return rulesOf(model).flatMap(entry => checkRule(entry, { attrs, columnsOf, schema }));
+  return rulesOf(model).flatMap(entry => checkRule(entry, { attrs, columnsOf, schema, people }));
 }
 
-function ownersCheck(ruler, schema, userOf) {
+function ownersCheck(ruler, schema, userOf, { people, rowsOf, rowsComplete }) {
   const owner = userOf({ kind: 'owner' });
   const out = [];
   for (const table of schema.tables.values()) {
     if (table.summary) continue;
     const read = ruler.tableAccess(table.tableId, { user: owner }).read;
     if (read === 'allow') continue;
-    const what = read === 'deny' ? 'ne lisent pas la table' : read === 'mixedColumns' ? 'ne voient pas toutes les colonnes de' : 'ne voient pas toutes les lignes de';
+    const context = ownersContext({ ruler, table, user: owner, schema, people, rows: rowsOf(table.tableId), complete: rowsComplete(table.tableId) });
+    // Seules des cases sont vides (une règle de colonne qui lit la ligne) : aucune ligne n'est retirée.
+    const cellsOnly = read === 'mixed' && context.hides.length > 0 && context.hides.every(h => h.kind === 'cells');
+    const what = read === 'deny' ? 'ne lisent pas la table' : read === 'mixedColumns' ? 'ne voient pas toutes les colonnes de' : cellsOnly ? 'ne voient pas toutes les cases de' : 'ne voient pas toutes les lignes de';
     out.push(point('owners-limited', read === 'deny' ? 'danger' : 'warn', table.tableId, `Les propriétaires ${what} « ${table.tableId} »`,
-      'Grist ne met pas les propriétaires à part : une règle de lecture sans « user.Access != OWNER » les cache aussi. Ajoutez cette condition si ce n\'est pas voulu.', { tableId: table.tableId }));
+      'Grist ne met pas les propriétaires à part : une règle de lecture sans « user.Access != OWNER » les cache aussi. Ajoutez cette condition si ce n\'est pas voulu.',
+      { tableId: table.tableId, context }));
   }
   return out;
 }
@@ -162,7 +167,7 @@ function peopleCheck(ruler, model, people, userOf) {
   const cols = [people.groupsColId, people.lookupColId].filter(Boolean).map(c => ruler.columnAccess(people.tableId, c, { user: editor }).update);
   if (!writable(table) && cols.every(v => v === 'deny')) return [];
   return [point('people-open', 'danger', people.tableId, `Les éditeurs peuvent s'ajouter à un groupe (« ${people.tableId} »)`,
-    `Les groupes viennent de la table « ${people.tableId} » : un éditeur qui peut la modifier choisit ses propres droits. Réservez-la aux propriétaires (les règles par groupe continuent de marcher : mesuré).`, { tableId: people.tableId, fix: hideTable(people.tableId) })];
+    `Les groupes viennent de la table « ${people.tableId} » : un éditeur qui peut la modifier choisit ses propres droits. Réservez-la aux propriétaires (les règles par groupe continuent de marcher : mesuré).`, { tableId: people.tableId, fix: hideTable(people.tableId), context: tableContext(people.tableId) })];
 }
 
 function storageCheck(ruler, schema, userOf, storage) {
@@ -172,7 +177,7 @@ function storageCheck(ruler, schema, userOf, storage) {
     return access.read !== 'deny' || writable(access);
   });
   return open ? [point('backup-open', 'danger', storage, `Les sauvegardes de règles sont ouvertes (« ${storage} »)`,
-    'Cette table garde les règles, les modèles et les sauvegardes : elle ne doit être lisible et modifiable que par les propriétaires.', { tableId: storage, fix: hideTable(storage) })] : [];
+    'Cette table garde les règles, les modèles et les sauvegardes : elle ne doit être lisible et modifiable que par les propriétaires.', { tableId: storage, fix: hideTable(storage), context: tableContext(storage) })] : [];
 }
 
 // Un document public : un visiteur lit en entier une table que des règles limitent pour d'autres.
@@ -183,7 +188,7 @@ function publicCheck(ruler, model, schema, userOf, { publicAccess, storage }) {
   const limited = new Set(model.resources.filter(r => r.tableId !== '*' && r.tableId !== '*SPECIAL' && hides(r)).map(r => r.tableId));
   return [...limited].filter(t => schema.tables.has(t) && t !== storage && ruler.tableAccess(t, { user: visitor }).read === 'allow')
     .map(t => point('open-public', 'warn', t, `Le document est public : les visiteurs lisent « ${t} » en entier`,
-      `Des règles limitent « ${t} » pour d'autres personnes, mais aucune ne vise les visiteurs sans compte : ils la lisent entièrement. Cachez-la ou limitez-la pour « une personne non connectée ».`, { tableId: t }));
+      `Des règles limitent « ${t} » pour d'autres personnes, mais aucune ne vise les visiteurs sans compte : ils la lisent entièrement. Cachez-la ou limitez-la pour « une personne non connectée ».`, { tableId: t, context: tableContext(t) }));
 }
 
 // Les données de la table des personnes : une adresse deux fois (seule la première ligne compte), une adresse avec une espace (jamais reconnue). Mesuré dans Grist.
@@ -205,13 +210,15 @@ function dataCheck(people) {
   return out;
 }
 
-// Les points à vérifier, du plus grave au moins grave. `ctx` : { model, schema, people, userOf(persona), publicAccess, storageTable } (`storageTable` : la table des sauvegardes du widget).
+// Les points à vérifier, du plus grave au moins grave. `ctx` : { model, schema, people, userOf(persona), publicAccess, storageTable, rowsOf(tableId) } (`storageTable` : la table des
+// sauvegardes du widget ; `rowsOf` : les lignes déjà chargées d'une table, ou null si on ne les a pas : les points disent alors les lignes sans les compter ; `rowsComplete(tableId)` :
+// faux quand les règles du document cachent déjà des lignes aux propriétaires, donc à ce widget : les lignes lues ne sont qu'une partie de la table).
 export function lintRules(ctx) {
-  const { model, schema, people, userOf, publicAccess, storageTable } = ctx;
+  const { model, schema, people, userOf, publicAccess, storageTable, rowsOf = () => null, rowsComplete = () => true } = ctx;
   const ruler = new Ruler(model);
   const points = [
-    ...censoredCheck(schema), ...peopleCheck(ruler, model, people, userOf), ...storageCheck(ruler, schema, userOf, storageTable), ...ownersCheck(ruler, schema, userOf),
-    ...publicCheck(ruler, model, schema, userOf, { publicAccess, storage: storageTable }), ...ruleChecks(model, schema), ...dataCheck(people),
+    ...censoredCheck(schema), ...peopleCheck(ruler, model, people, userOf), ...storageCheck(ruler, schema, userOf, storageTable), ...ownersCheck(ruler, schema, userOf, { people, rowsOf, rowsComplete }),
+    ...publicCheck(ruler, model, schema, userOf, { publicAccess, storage: storageTable }), ...ruleChecks(model, schema, people), ...dataCheck(people),
   ];
   return points.sort((a, b) => LEVELS[a.level] - LEVELS[b.level]);
 }

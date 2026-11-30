@@ -87,6 +87,19 @@ function fitTopbar() {
 }
 window.addEventListener('resize', fitTopbar);
 
+// « Voir la règle » (relecture de sécurité) : le panneau des règles défile jusqu'à la règle en cause et la met en évidence un instant ; sans elle, jusqu'aux règles de sa table, puis aux
+// règles par défaut de Grist (celles qui s'appliquent quand aucune règle ne dit le droit). Le focus y entre : un lecteur d'écran lit la règle.
+function showFocusedRule(target) {
+  const found = (target.rule && root.querySelector(`[data-rule="${CSS.escape(target.rule)}"]`)) || (target.tableId && root.querySelector(`[data-section="${CSS.escape(target.tableId)}"]`))
+    || root.querySelector('[data-defaults]');
+  if (!found) return;
+  found.setAttribute('tabindex', '-1');
+  found.scrollIntoView({ block: 'center', inline: 'nearest' });
+  found.focus({ preventScroll: true });
+  found.classList.add('is-shown');
+  setTimeout(() => found.classList.remove('is-shown'), 2500);
+}
+
 function render() {
   scheduled = false;
   const { state } = store;
@@ -125,6 +138,7 @@ function render() {
     renderBottomBar(store, actions, check, changes, points)));
   fitTopbar();
   restore(scrolls, focus);
+  if (state.ruleFocus) { const target = state.ruleFocus; state.ruleFocus = null; if (state.rulesOpen) showFocusedRule(target); }
   float.refresh(sim);
   widgetHost.sync();
   // Les lignes ne se chargent que si « Données » est coché, et seulement pour les tables que le centre montre.
