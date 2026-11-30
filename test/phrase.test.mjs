@@ -1,7 +1,7 @@
 // Une phrase pour chaque règle d'accès, écrite à la main ou posée par le widget : lue comme Grist lit la formule, dite avec des mots, et franche sur ce qu'on ne sait pas dire.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ruleSentence, whoSentence } from '../js/acl/phrase.js';
+import { formulaSentence, ruleSentence, whoSentence } from '../js/acl/phrase.js';
 import { applyDraft, emptyDraft } from '../js/acl/draft.js';
 import { readModel } from '../js/acl/model.js';
 import { ruleRows } from '../js/acl/rules-view.js';
@@ -45,6 +45,19 @@ test('les droits : voir, modifier, ajouter, supprimer, tout, rien, la structure 
   assert.equal(say('user.Access == EDITOR', '+S', '*', '*').text, 'Les éditeurs peuvent changer la structure du document (tables, colonnes, pages).');
   assert.equal(say('user.Access == EDITOR', '+R', '*SPECIAL', ['SeeAccessRules']).text, 'Règle spéciale : autorise à voir les règles d\'accès.');
   assert.equal(say('user.Access != OWNER and not user.IsLoggedIn', '-R', 'Projets', ['Salaire', 'Note']).text, 'Les visiteurs sans compte ne voient pas les colonnes « Salaire » et « Note » de « Projets ».');
+});
+
+test('qui : « A ou B » se dit côté par côté, les groupes se rejoignent', () => {
+  assert.equal(say('user.acl.Groupe=="programmes innovationS" or user.acl.Groupe=="carnot"', '+RUC-D').text,
+    'Les personnes du groupe « programmes innovationS » ou du groupe « carnot » ne peuvent pas supprimer des lignes de « Projets » ; mais peuvent modifier la table « Projets » et ajouter des lignes à « Projets ».');
+  assert.equal(say('user.Access == OWNER or user.Access == EDITOR', '-D').text, 'Les propriétaires ou les éditeurs ne peuvent pas supprimer des lignes de « Projets ».');
+  assert.equal(say('user.Access == OWNER or user.acl.Groupe == "RH"', '+R').text, 'Les propriétaires ou les personnes du groupe « RH » peuvent voir la table « Projets ».');
+  assert.equal(whoSentence('user.acl.Groupe == "a" or user.acl.Groupe == "b"', people), 'les personnes du groupe « a » ou du groupe « b »');
+  assert.equal(formulaSentence('user.acl.Groupe == "a" or user.acl.Groupe == "b"', { tableId: 'Projets', colIds: '*' }), 'les personnes du groupe « a » ou du groupe « b »');
+  // Un « ou » mêlé à d'autres conditions ne se dit pas simplement : la règle garde sa formule, rien n'est inventé.
+  assert.equal(say('user.IsLoggedIn and (user.acl.Groupe == "a" or user.acl.Groupe == "b")', '-R').understood, false);
+  assert.equal(say('user.acl.Groupe == "a" or rec.Statut == "x"', '-R').understood, false);
+  assert.equal(say('user.acl.Groupe == "a" or user.Name == "bob"', '-R').understood, false, 'un côté qu\'on ne sait pas dire rend toute la règle illisible');
 });
 
 test('ce qu\'on ne sait pas dire n\'est pas inventé', () => {

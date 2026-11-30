@@ -160,7 +160,7 @@
       ]
     },
     "regles-vue": {
-      "titre": "Panneau « Règles d'accès » façon Grist : une phrase pour chaque règle (écrites à la main comprises, la formule repliée derrière, les références dites par leur valeur et non par leur numéro), nouvelles, existantes, modifiées, supprimées ; éléments cachés ou limités ; annuler et refaire ; droits d'une règle existante en icônes",
+      "titre": "Panneau « Règles d'accès » façon Grist (tableau colonnes / condition en code / droits R U C D / état, dans un volet large) : une phrase sous la condition de chaque règle (écrites à la main comprises, « groupe A ou groupe B » compris, les références dites par leur valeur et non par leur numéro) ; le décompte de l'en-tête (« 1 nouvelle ») ne garde que les règles de cet état ; éléments cachés ou limités ; annuler et refaire ; droits d'une règle existante cliquables",
       "code": [
         "js/acl/rules-view.js",
         "js/ui/rules-panel.js",
@@ -172,7 +172,8 @@
         "test/navigateur.test.mjs",
         "test/phrase.test.mjs",
         "test/references-libelles.test.mjs",
-        "test/reel/references-libelles.test.mjs"
+        "test/reel/references-libelles.test.mjs",
+        "test/reel/regles-panneau.test.mjs"
       ]
     },
     "securite": {

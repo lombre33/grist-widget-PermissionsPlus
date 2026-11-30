@@ -17,8 +17,7 @@ export function createUiActions(state, emit) {
       }
       if (changed) { state.widgetRuns.set(key, next); emit(); }
     },
-    // Les formules des règles sont repliées derrière la phrase : on garde lesquelles la personne a dépliées.
-    toggleFormula(key) { if (state.formulaOpen.has(key)) state.formulaOpen.delete(key); else state.formulaOpen.add(key); emit(); },
+    // Les pages repliées du volet de gauche (comme dans Grist, le pli se garde le temps de la session).
     toggleFold(viewId) { if (state.collapsed.has(viewId)) state.collapsed.delete(viewId); else state.collapsed.add(viewId); emit(); },
     select(selected) { state.selected = selected; state.cell = null; state.pin = null; emit(); },
     selectCell(cell) { const current = state.cell; state.cell = current && current.tableId === cell.tableId && current.colId === cell.colId && current.rowId === cell.rowId ? null : cell; state.pin = null; emit(); },
