@@ -156,7 +156,7 @@ function tableBlocks(store, view, mineOf, keep) {
 }
 
 function defaultsBlock(store) {
-  return h('div', { class: 'rsec' }, h('h4', {}, 'Règles par défaut de Grist'),
+  return h('div', { class: 'rsec', dataset: { defaults: 'true' } }, h('h4', {}, 'Règles par défaut de Grist'),
     h('p', { class: 'rpn' }, 'Appliquées en dernier, si aucune règle ci-dessus ne dit le droit.'),
     h('div', { class: 'rblock' }, h('div', { class: 'rbody' }, h('div', { class: 'cols' }, 'Toutes'),
       h('div', { class: 'rows' }, DEFAULTS.map(([formula, text, rights], i) => h('div', { class: 'rr st-keep', role: 'row' },

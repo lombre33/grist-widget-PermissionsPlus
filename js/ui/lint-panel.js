@@ -2,6 +2,7 @@
 // et dit aux lecteurs d'écran), avec « Corriger » quand le correctif est sûr. Un correctif n'est qu'un choix du brouillon : rien ne change avant « Valider ».
 import { h } from '../../kit/js/dom.js';
 import { icon } from './icons.js';
+import { withTip } from './tips.js';
 
 const LEVEL_WORD = { danger: 'Danger', warn: 'À vérifier', info: 'Conseil' };
 
@@ -22,12 +23,44 @@ export function lintButton(store, points) {
   }, icon('shield', { size: 14 }), lintLabel(points));
 }
 
+// Le contexte d'un point (voir js/acl/lint-context.js) : la règle en cause en une phrase (sa formule dans l'info-bulle, dépliée quand on n'a pas su la dire), ce qu'elle cache à ces
+// personnes (colonnes, lignes, cases, et combien quand les lignes sont chargées), et un clic pour aller à la règle dans le panneau des règles.
+function causeLine(store, cause, tableId) {
+  const formula = cause.formula || 'aucune condition (toujours vraie)';
+  return h('div', { class: 'cx', dataset: { cause: cause.ref.rule || '' } },
+    h('span', { class: 'cx-k' }, cause.status === 'new' ? 'Règle (brouillon)' : 'Règle en cause'),
+    h('span', withTip({ class: 'cx-v' }, `Formule : ${formula}`), cause.sentence, cause.understood ? null : h('code', {}, formula)),
+    h('button', { type: 'button', class: 'lk', dataset: { act: 'show-rule' }, title: 'Ouvre les règles d\'accès sur cette règle',
+      on: { click: () => store.showRule({ rule: cause.ref.rule, tableId: cause.ref.tableId || tableId }) } }, 'Voir la règle'));
+}
+
+function hideLine(store, hide, tableId) {
+  const loading = Boolean(store.state.loading);
+  return h('div', { class: 'cx', dataset: { hides: hide.kind } },
+    h('span', { class: 'cx-k' }, hide.label),
+    h('span', { class: 'cx-v' }, hide.text, hide.stat ? h('b', { class: 'cx-n' }, ` · ${hide.stat}`) : null, hide.note ? h('small', { class: 'cx-note' }, ` ${hide.note}`) : null),
+    hide.needsRows ? h('button', { type: 'button', class: 'lk', disabled: loading, dataset: { act: 'count-rows' }, title: `Lit les lignes de « ${tableId} » pour dire combien sont concernées`,
+      on: { click: () => store.countLintRows(tableId) } }, loading ? 'Lecture…' : 'Compter les lignes') : null);
+}
+
+function contextBlock(store, p) {
+  const c = p.context;
+  if (!c || (!c.causes.length && !c.hides.length && !c.tableId)) return null;
+  const lines = [...c.causes.map(cause => causeLine(store, cause, c.tableId)), ...c.hides.map(hide => hideLine(store, hide, c.tableId))];
+  if (c.more) lines.push(h('p', { class: 'cx-more' }, `et ${c.more} autre${c.more > 1 ? 's' : ''} règle${c.more > 1 ? 's' : ''} : voir les règles de la table`));
+  if (!c.causes.length) lines.push(h('div', { class: 'cx' }, h('span', { class: 'cx-k' }, 'Règles'),
+    h('span', { class: 'cx-v' }, 'Aucune règle ne la ferme : ce sont celles de Grist par défaut.'),
+    h('button', { type: 'button', class: 'lk', dataset: { act: 'show-rule' }, title: 'Ouvre les règles d\'accès sur cette table', on: { click: () => store.showRule({ rule: null, tableId: c.tableId }) } }, 'Voir les règles')));
+  return h('div', { class: 'cxs' }, ...lines);
+}
+
 function pointRow(store, p) {
   return h('li', { class: `lintpt lv-${p.level}`, dataset: { code: p.code }, title: p.detail },
     h('span', { class: 'lvl' }, LEVEL_WORD[p.level]),
     h('span', { class: 'ttl' }, p.title),
     h('span', { class: 'sr' }, p.detail),
-    p.fix ? h('button', { type: 'button', class: 'btn fix', title: 'Ajoute ce changement au brouillon ; rien n\'est appliqué avant « Valider ».', on: { click: () => store.fixPoint(p) } }, icon('lock', { size: 13 }), p.fix.label) : null);
+    p.fix ? h('button', { type: 'button', class: 'btn fix', title: 'Ajoute ce changement au brouillon ; rien n\'est appliqué avant « Valider ».', on: { click: () => store.fixPoint(p) } }, icon('lock', { size: 13 }), p.fix.label) : null,
+    contextBlock(store, p));
 }
 
 export function renderLintPanel(store, points) {

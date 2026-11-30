@@ -226,6 +226,15 @@ export function ruleSentence(rule, res, { people = null, colLabels = null } = {}
   return { text: `${cap(subject.text)} ${predicate}.`, understood: true };
 }
 
+// Les lignes que vise une règle, dites avec des mots (« Statut est « Secret » ») : '' si la règle ne lit pas la ligne, null si on ne sait pas la dire.
+export function rowConditionText(rule, colLabels = null) {
+  let tree;
+  try { tree = parseFormula(rule.aclFormula); } catch (e) { return null; }
+  const rowParts = tree ? conjuncts(tree).filter(touchesRow) : [];
+  if (!rowParts.length) return '';
+  return rowCondition(rowParts.length === 1 ? rowParts[0] : ['And', ...rowParts], colLabels);
+}
+
 function specialSentence(res, set) {
   const names = (res.colIds === '*' ? [] : res.colIds).map(c => SPECIAL[c] || c);
   const what = names.length ? names.join(', ') : 'une fonction spéciale';

@@ -12,7 +12,7 @@ export const MEASURE = () => {
   const label = e => `${e.tagName.toLowerCase()}.${e.className || ''} « ${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30)} »`;
   const hidden = e => !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden';
   for (const e of document.querySelectorAll('body *')) {
-    if (hidden(e) || off(e) || !([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))) continue;
+    if (hidden(e) || off(e) || e.closest('.sr') || !([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))) continue; // `.sr` : du texte pour les lecteurs d'écran, qu'on ne voit pas
     const cs = getComputedStyle(e);
     const fg = parse(cs.color); if (!fg) continue;
     const bg = bgOf(e);

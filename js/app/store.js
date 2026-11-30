@@ -25,7 +25,7 @@ function initialState() {
     problems: [], notice: null, busy: false, lastAudience: null, role: null, // role : le rôle de la personne dans le document (js/app/role.js), lu une fois à l'ouverture
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
     docSettings: {}, rowsShown: new Map(), rowFilters: new Map(), // la langue et la devise du document ; par table : combien de lignes on montre, le filtre
-    pin: null, formulaOpen: new Set(), usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, impactAck: null, impactText: null, matrixOpen: false, matrixPeople: false, matrixCell: null, rulesOpen: false, showOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
+    pin: null, formulaOpen: new Set(), usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, impactAck: null, impactText: null, matrixOpen: false, matrixPeople: false, matrixCell: null, rulesOpen: false, showOpen: false, panelTab: 'rules', ruleFocus: null, types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
   };
 }
 
@@ -50,7 +50,7 @@ export function createStore(port) {
   const simulation = createSimulation({ state, people, userOf, rowsOf });
   const { load, loadLinked } = createLoader({ state, port, emit, storage, loadRows, link });
   const drafting = createDraftActions({ state, emit, set, record: history.record, people, simulate: simulation.simulate, effectiveModel: simulation.effectiveModel, loadLinked });
-  const reading = createLint({ state, link, people, effectiveModel: simulation.effectiveModel, addChoice: drafting.addChoice });
+  const reading = createLint({ state, link, people, effectiveModel: simulation.effectiveModel, addChoice: drafting.addChoice, set, emit, loadRows });
   const impacting = createImpact({ state, people, userOf, effectiveModel: simulation.effectiveModel, rowsOf, loadAllRows, emit });
   return {
     state, storage, load, loadRows, loadAllRows, rowsOf, people, userOf, wantRows, set, emit, MEMO_PREFIX,
