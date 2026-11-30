@@ -17,6 +17,7 @@ import { renderBottomBar } from './ui/bottombar.js';
 import { createFloat } from './ui/float.js';
 import { createWidgetHost } from './ui/widget-host.js';
 import { renderNav } from './ui/nav.js';
+import { applyGristTheme } from './ui/grist-theme.js';
 import { renderRulesPanel } from './ui/rules-panel.js';
 import { renderStructurePanel } from './ui/structure-panel.js';
 import { renderLintPanel } from './ui/lint-panel.js';
@@ -31,6 +32,7 @@ import { renderUsersPanel } from './ui/users-panel.js';
 import { keep, recall, setScope } from './app/persist.js';
 
 Theme.init({ storageKey: 'pp_theme' });
+port.onTheme(applyGristTheme); // les couleurs du volet des pages sont celles du Grist qui héberge le widget
 I18n.init({ storageKey: 'pp_lang' });
 
 const store = createStore(port);
@@ -143,6 +145,9 @@ function render() {
   widgetHost.sync();
   // Les lignes ne se chargent que si « Données » est coché, et seulement pour les tables que le centre montre.
   if (state.detail === 'data') { const view = stageView(store, sim); store.wantRows([...view.tables, ...(view.also || [])]).catch(fail); }
+  // Les références que des règles lisent se disent par leur valeur, pas par leur numéro : on lit les lignes des tables qu'elles désignent, même sans « Données ».
+  const refTables = store.refTables();
+  if (refTables.length) store.wantRows(refTables).catch(fail);
   if (resumed) {
     keep('draft', { choices: state.draft.choices, removed: state.draft.removed, edits: state.draft.edits, link: state.draft.link, structure: state.draft.structure });
     // « Données » n'est jamais retenue : à chaque ouverture, on repart sans charger les lignes (un gros document ralentirait).

@@ -30,92 +30,61 @@ function contextKey(target) {
   return section ? keyOf.table(section.dataset.table) : null;
 }
 
-export function createFloat(store, root) {
-  const toolbar = h('div', { id: 'pp-float', class: 'float', role: 'toolbar', 'aria-label': 'Droits de l\'élément', hidden: true });
-  document.body.append(toolbar);
-  let hover = null;
-  let timer = 0;
-  let sim = null;
-  let frame = 0;
-  let menu = null; // le clic droit : { key, x, y } ; la barre s'ouvre alors à la souris, et reste jusqu'à un clic ailleurs ou Échap
-  let pointer = null; // la dernière position de la souris : la barre ne se pose pas dessous
-  let intoBar = false; // la barre a été ouverte au clavier : le focus y entre dès qu'elle est dessinée
-  let origin = null; // la clé de l'élément d'où l'on est parti au clavier : Échap y ramène le focus
+// La zone où la barre peut se poser : le volet de gauche quand elle vise une table du volet, sinon la scène.
+const areaBox = (root, inNav) => {
+  const area = root.querySelector(inNav ? '.gnav' : '.stage');
+  return area ? area.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+};
 
-  const find = key => [...root.querySelectorAll('[data-fk]')].find(el => el.dataset.fk === key) || null;
-  const current = () => (menu ? menu.key : hover || (store.state.cell ? keyOf.cell(store.state.cell) : store.state.pin));
+// L'état de la barre : ce qui est survolé, le clic droit en cours, et ce qu'il faut retenir d'un dessin au suivant.
+//   hover : la clé de l'élément survolé ; menu : le clic droit { key, x, y } (la barre s'ouvre alors à la souris, et reste jusqu'à un clic ailleurs ou Échap) ;
+//   pointer : la dernière position de la souris (la barre ne se pose pas dessous) ; intoBar : ouverte au clavier, le focus y entre dès qu'elle est dessinée ;
+//   origin : la clé de l'élément d'où l'on est parti au clavier (Échap y ramène le focus) ; sim : la simulation à montrer ; timer, frame : les délais en cours.
+const initialState = () => ({ hover: null, timer: 0, sim: null, frame: 0, menu: null, pointer: null, intoBar: false, origin: null });
 
-  function hide() { toolbar.hidden = true; toolbar.replaceChildren(); root.querySelectorAll('.is-cur,.cur-col,.cur-row,.cur-t').forEach(el => el.classList.remove(...MARKS)); }
-
-  function paint() {
-    frame = 0;
-    const key = current();
-    if (!key || !sim) return hide();
-    const el = find(key);
-    const built = floatContent(store, sim, key);
-    if (!el || !built) return hide();
-    const inNav = key.split('|')[2] === 'nav';
-    const area = root.querySelector(inNav ? '.gnav' : '.stage');
-    const rect = el.getBoundingClientRect();
-    const box = area ? area.getBoundingClientRect() : { top: 0, bottom: innerHeight };
-    if (rect.bottom < box.top + 4 || rect.top > box.bottom - 4) return hide();
-    const buttons = () => [...toolbar.querySelectorAll('button:not(:disabled)')];
-    const had = toolbar.contains(document.activeElement) ? buttons().indexOf(document.activeElement) : -1;
-    toolbar.replaceChildren(...built.nodes);
-    toolbar.hidden = false;
-    markTarget(root, key, el, built);
-    const atMouse = menu && menu.key === key ? menu : null;
-    const w = toolbar.offsetWidth;
-    const { x, y } = floatPosition({ kind: key[0], atMouse, side: inNav && !atMouse, rect, box, w, hgt: toolbar.offsetHeight, pointer });
-    toolbar.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
-    toolbar.style.top = `${Math.max(4, y)}px`;
-    // Au clavier, le focus entre dans la barre dès qu'elle s'ouvre ; et si l'on vient d'y agir (elle se redessine), il reste sur le même bouton.
-    const focusAt = intoBar ? 0 : had;
-    intoBar = false;
-    if (focusAt >= 0 && buttons()[focusAt]) buttons()[focusAt].focus({ preventScroll: true });
-  }
-  const later = () => { if (!frame) frame = requestAnimationFrame(paint); };
-
-  function setHover(key) { clearTimeout(timer); if (hover !== key) { hover = key; later(); } }
-  function leave() { clearTimeout(timer); timer = setTimeout(() => { hover = null; later(); }, HIDE_DELAY); }
-
+// La souris et le toucher : survol, clic droit, clic (qui garde la barre ouverte), focus.
+function bindPointer({ store, root, toolbar, s, setHover, leave, later }) {
   root.addEventListener('mouseover', e => {
     const target = keyTarget(e);
-    if (target) setHover(target.dataset.fk); else if (hover) leave();
+    if (target) setHover(target.dataset.fk); else if (s.hover) leave();
   });
   root.addEventListener('mouseleave', leave);
-  root.addEventListener('mousemove', e => { pointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
+  root.addEventListener('mousemove', e => { s.pointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
   root.addEventListener('contextmenu', e => {
     const key = contextKey(e.target);
     if (!key) return;
     e.preventDefault();
-    clearTimeout(timer);
-    hover = null;
+    clearTimeout(s.timer);
+    s.hover = null;
     if (key.startsWith('q|') && !(store.state.cell && keyOf.cell(store.state.cell) === key)) keyTarget(e).click(); // la case devient « la cellule choisie »
-    menu = { key, x: e.clientX, y: e.clientY };
+    s.menu = { key, x: e.clientX, y: e.clientY };
     later();
   });
   document.addEventListener('pointerdown', e => {
-    if (!menu || toolbar.contains(e.target)) return;
-    menu = null;
+    if (!s.menu || toolbar.contains(e.target)) return;
+    s.menu = null;
     store.closeFloat();
     later();
   });
-  toolbar.addEventListener('mouseover', () => clearTimeout(timer));
+  toolbar.addEventListener('mouseover', () => clearTimeout(s.timer));
   toolbar.addEventListener('mouseleave', leave);
-  root.addEventListener('focusin', e => { const t = keyTarget(e); if (t) setHover(t.dataset.fk); });
+  root.addEventListener('focusin', e => { const target = keyTarget(e); if (target) setHover(target.dataset.fk); });
   root.addEventListener('click', e => {
     const target = keyTarget(e);
     if (!target || target.dataset.fk.startsWith('q|') || e.target.closest('button, a, input, select')) return;
     store.togglePin(target.dataset.fk);
   });
+}
+
+// Le clavier : Entrée ou Espace garde la barre ouverte, les flèches passent d'un bouton à l'autre, Échap referme et ramène le focus.
+function bindKeyboard({ store, root, toolbar, s, find, later }) {
   root.addEventListener('keydown', e => {
     const target = keyTarget(e);
     if (target && (e.key === 'Enter' || e.key === ' ') && e.target === target) {
       e.preventDefault();
       const key = target.dataset.fk;
-      intoBar = store.state.pin !== key; // elle s'ouvre : le focus y entre ; elle se referme : il reste là
-      origin = intoBar ? key : null;
+      s.intoBar = store.state.pin !== key; // elle s'ouvre : le focus y entre ; elle se referme : il reste là
+      s.origin = s.intoBar ? key : null;
       store.togglePin(key);
     }
   });
@@ -129,17 +98,70 @@ export function createFloat(store, root) {
     list[(at + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length].focus();
   });
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || !(menu || hover || store.state.pin || store.state.cell)) return;
-    const back = origin;
-    origin = null;
-    menu = null; hover = null; store.closeFloat(); later();
+    if (e.key !== 'Escape' || !(s.menu || s.hover || store.state.pin || store.state.cell)) return;
+    const back = s.origin;
+    s.origin = null;
+    s.menu = null; s.hover = null; store.closeFloat(); later();
     // Le focus revient là d'où l'on est parti (l'interface se redessine d'abord).
     if (back) requestAnimationFrame(() => requestAnimationFrame(() => { const el = find(back); if (el) el.focus({ preventScroll: true }); }));
   });
+}
+
+export function createFloat(store, root) {
+  const toolbar = h('div', { id: 'pp-float', class: 'float', role: 'toolbar', 'aria-label': 'Droits de l\'élément', hidden: true });
+  document.body.append(toolbar);
+  const s = initialState();
+  const find = key => [...root.querySelectorAll('[data-fk]')].find(el => el.dataset.fk === key) || null;
+  const current = () => (s.menu ? s.menu.key : s.hover || (store.state.cell ? keyOf.cell(store.state.cell) : store.state.pin));
+  const buttons = () => [...toolbar.querySelectorAll('button:not(:disabled)')];
+
+  function hide() { toolbar.hidden = true; toolbar.replaceChildren(); root.querySelectorAll('.is-cur,.cur-col,.cur-row,.cur-t').forEach(el => el.classList.remove(...MARKS)); }
+
+  // La barre se pose près de l'élément (à la souris pour un clic droit), sans sortir de la fenêtre.
+  function place(key, rect, box, inNav) {
+    const atMouse = s.menu && s.menu.key === key ? s.menu : null;
+    const w = toolbar.offsetWidth;
+    const { x, y } = floatPosition({ kind: key[0], atMouse, side: inNav && !atMouse, rect, box, w, hgt: toolbar.offsetHeight, pointer: s.pointer });
+    toolbar.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
+    toolbar.style.top = `${Math.max(4, y)}px`;
+  }
+
+  // Au clavier, le focus entre dans la barre dès qu'elle s'ouvre ; et si l'on vient d'y agir (elle se redessine), il reste sur le même bouton.
+  function restoreFocus(had) {
+    const focusAt = s.intoBar ? 0 : had;
+    s.intoBar = false;
+    if (focusAt >= 0 && buttons()[focusAt]) buttons()[focusAt].focus({ preventScroll: true });
+  }
+
+  function paint() {
+    s.frame = 0;
+    const key = current();
+    if (!key || !s.sim) return hide();
+    const el = find(key);
+    const built = floatContent(store, s.sim, key);
+    if (!el || !built) return hide();
+    const inNav = key.split('|')[2] === 'nav';
+    const rect = el.getBoundingClientRect();
+    const box = areaBox(root, inNav);
+    if (rect.bottom < box.top + 4 || rect.top > box.bottom - 4) return hide();
+    const had = toolbar.contains(document.activeElement) ? buttons().indexOf(document.activeElement) : -1;
+    toolbar.replaceChildren(...built.nodes);
+    toolbar.hidden = false;
+    markTarget(root, key, el, built);
+    place(key, rect, box, inNav);
+    restoreFocus(had);
+  }
+  const later = () => { if (!s.frame) s.frame = requestAnimationFrame(paint); };
+  function setHover(key) { clearTimeout(s.timer); if (s.hover !== key) { s.hover = key; later(); } }
+  function leave() { clearTimeout(s.timer); s.timer = setTimeout(() => { s.hover = null; later(); }, HIDE_DELAY); }
+
+  const wiring = { store, root, toolbar, s, find, later, setHover, leave };
+  bindPointer(wiring);
+  bindKeyboard(wiring);
   addEventListener('scroll', later, true);
   addEventListener('resize', later);
 
-  return { refresh(next) { sim = next; later(); }, hide, paintNow: () => { sim = sim || null; paint(); } };
+  return { refresh(next) { s.sim = next; later(); }, hide, paintNow: paint };
 }
 
 // Une cellule telle qu'on la trouve en cliquant dessus : de quoi dire « toutes les lignes où cette colonne vaut ceci ».

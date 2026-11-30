@@ -103,7 +103,10 @@ function widgetOf(s, { byRef, viewById, pageOfView, fields, shares }) {
 }
 
 // Les pages comme le volet de gauche de Grist les range : dans l'ordre, avec leur retrait (une page « imbriquée » est sous la précédente moins
-// retirée). Une vue peut figurer deux fois dans les pages : on garde la première.
+// retirée). Une vue peut figurer deux fois dans les pages : on garde la première. `collapsed` : la page est repliée par défaut (`options.collapsed` de
+// _grist_Pages, posé par « Replier par défaut » dans le menu de la page) ; `special` : les pages de visite guidée et de tutoriel, que Grist ne liste pas.
+const SPECIAL_PAGES = ['GristDocTour', 'GristDocTutorial'];
+const collapsedByDefault = options => { try { return Boolean((JSON.parse(options || '{}') || {}).collapsed); } catch (e) { return false; } };
 function readPages(meta, viewById, widgets) {
   const pages = [];
   const seen = new Set();
@@ -111,7 +114,7 @@ function readPages(meta, viewById, widgets) {
     const view = viewById.get(p.viewRef);
     if (!view || seen.has(p.viewRef)) continue;
     seen.add(p.viewRef);
-    pages.push({ viewId: p.viewRef, name: view.name || '', indentation: Math.max(0, p.indentation || 0), pagePos: p.pagePos || 0, widgets: widgets.filter(w => w.viewId === p.viewRef) });
+    pages.push({ viewId: p.viewRef, name: view.name || '', indentation: Math.max(0, p.indentation || 0), pagePos: p.pagePos || 0, collapsed: collapsedByDefault(p.options), special: SPECIAL_PAGES.includes(view.name), widgets: widgets.filter(w => w.viewId === p.viewRef) });
   }
   return pages;
 }

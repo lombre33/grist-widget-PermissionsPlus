@@ -30,6 +30,8 @@ export function createLoader({ state, port, emit, storage, loadRows, link }) {
     // Le rôle ne change pas pendant la session : une seule vérification (une écriture que Grist refuse toujours, rien n'est écrit).
     if (!state.role) state.role = port.probeRole ? await port.probeRole() : 'owner';
     state.schema = buildSchema({ tables, columns, views, sections, pages, fields, shares });
+    // Les pages repliées par défaut dans le document le sont aussi dans le volet de gauche, au premier chargement seulement (ensuite, ce qu'on plie ou déplie reste).
+    if (!state.foldsRead) { state.foldsRead = true; for (const p of state.schema.pages) if (p.collapsed) state.collapsed.add(p.viewId); }
     state.docSettings = documentSettings(docInfo);
     // Les tables système telles que Grist les a rendues : un widget à accès complet lancé dans l'aperçu les lit (voir js/ui/widget-data.js, systemTable).
     state.meta = new Map([...Object.values(META), ...RULE_TABLES, '_grist_Shares'].map((id, i) => [id, [tables, columns, views, sections, pages, fields, resources, rules, shares][i]]));

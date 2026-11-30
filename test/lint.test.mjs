@@ -257,3 +257,20 @@ test('relecture et rôle : un éditeur ne lit pas les règles, la relecture n\'e
   createLint({ ...base('owner'), addChoice: c => added.push(c) }).fixPoint({ fix: { choice: { effect: 'hide' } } });
   assert.deepEqual(added, [{ effect: 'hide' }]);
 });
+
+// Une colonne Référence est comparée à un numéro de fiche : la relecture dit la valeur de la fiche, jamais son numéro.
+test('propriétaires : une règle sur une colonne Référence est dite avec la valeur de la fiche, pas son numéro', () => {
+  const tables = [
+    { tableId: 'Projets', columns: [{ colId: 'Nom', type: 'Text' }, { colId: 'Structure', label: 'Structure', type: 'Ref:Structures', visible: 'Nom' }] },
+    { tableId: 'Structures', columns: [{ colId: 'Nom', type: 'Text' }] },
+    { tableId: 'PermissionsPlus', columns: [{ colId: 'Contenu', type: 'Text' }] },
+  ];
+  const run = structures => lintRules({ ...context({ rules: [['Projets', '*', 'rec.Structure == 2', '-R']], link: false, tables }), rowsOf: t => (t === 'Structures' ? structures : null) })
+    .find(p => p.code === 'owners-limited').context;
+  const read = run([{ id: 1, Nom: 'Pôle' }, { id: 2, Nom: 'Direction' }]);
+  assert.equal(read.causes[0].sentence, 'Tout le monde ne voit pas les lignes de « Projets » où Structure est égal à « Direction ».');
+  assert.equal(read.hides[0].text, 'celles où Structure est égal à « Direction »');
+  assert.equal(read.causes[0].formula, 'rec.Structure == 2', 'la formule garde le numéro : c\'est ce que Grist lit');
+  const notRead = run(null);
+  assert.equal(notRead.hides[0].text, 'celles où Structure est égal à la fiche n° 2', 'la fiche n\'est pas lue : on le dit sans inventer de valeur');
+});

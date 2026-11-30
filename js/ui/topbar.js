@@ -14,12 +14,12 @@ const HINT = {
   data: ['Survolez une table, une colonne, une ligne ou une cellule.', 'Survolez ou touchez un nom de table (à gauche ou au centre), un en-tête de colonne, un numéro de ligne ou une case.'],
 };
 
-function chip(store, c) {
-  const checked = samePersona(c.persona, store.state.persona);
+function chip(store, person) {
+  const checked = samePersona(person.persona, store.state.persona);
   return h('button', {
-    type: 'button', class: `pc tone-${toneOf(c.persona)}`, role: 'radio', 'aria-checked': String(checked), title: c.desc, dataset: { persona: c.value },
-    on: { click: () => store.set({ persona: { ...c.persona }, cell: null, pin: null }) },
-  }, h('i', {}, c.ini), c.name, c.sub ? h('small', {}, c.sub) : null);
+    type: 'button', class: `pc tone-${toneOf(person.persona)}`, role: 'radio', 'aria-checked': String(checked), title: person.desc, dataset: { persona: person.value },
+    on: { click: () => store.set({ persona: { ...person.persona }, cell: null, pin: null }) },
+  }, h('i', {}, person.ini), person.name, person.sub ? h('small', {}, person.sub) : null);
 }
 
 const check = (id, label, checked, onChange, title, extra) => h('label', { class: 'check', title }, h('input', { type: 'checkbox', id, checked, on: { change: e => onChange(e.target.checked) } }), label, extra || null);
@@ -28,13 +28,13 @@ const check = (id, label, checked, onChange, title, extra) => h('label', { class
 // (fitTopbar, dans main.js, choisit).
 const GROUP_OF = { owner: 'Rôles', role: 'Rôles', anon: 'Rôles', all: 'Rôles', outsider: 'Connectés', group: 'Groupes' };
 function whoSelect(store, chips) {
-  const current = chips.find(c => samePersona(c.persona, store.state.persona));
-  const labels = [...new Set(chips.map(c => GROUP_OF[c.kind] || 'Personnes'))];
-  const option = c => h('option', { value: c.value, title: c.desc, selected: c === current }, c.sub ? `${c.name} · ${c.sub}` : c.name);
+  const current = chips.find(person => samePersona(person.persona, store.state.persona));
+  const labels = [...new Set(chips.map(person => GROUP_OF[person.kind] || 'Personnes'))];
+  const option = person => h('option', { value: person.value, title: person.desc, selected: person === current }, person.sub ? `${person.name} · ${person.sub}` : person.name);
   return h('span', { class: 'who-pick' },
     current ? h('i', { class: `pc-cur tone-${toneOf(current.persona)}`, 'aria-hidden': 'true' }, current.ini) : null,
-    h('select', { id: 'pp-who-select', 'aria-labelledby': 'pp-who', on: { change: e => { const c = chips.find(x => x.value === e.target.value); if (c) store.set({ persona: { ...c.persona }, cell: null, pin: null }); } } },
-      labels.map(label => h('optgroup', { label }, chips.filter(c => (GROUP_OF[c.kind] || 'Personnes') === label).map(option)))));
+    h('select', { id: 'pp-who-select', 'aria-labelledby': 'pp-who', on: { change: e => { const person = chips.find(item => item.value === e.target.value); if (person) store.set({ persona: { ...person.persona }, cell: null, pin: null }); } } },
+      labels.map(label => h('optgroup', { label }, chips.filter(person => (GROUP_OF[person.kind] || 'Personnes') === label).map(option)))));
 }
 
 // « Afficher » : « Colonnes » et « Données ». Quand la barre est compacte c'est un petit menu, ouvert par le bouton.
@@ -54,11 +54,11 @@ export function renderTopbar(store) {
   const nodes = [];
   // Une table des personnes reliée ajoute « Autres connectés » (pas dans la table), puis les groupes de la table.
   const people = store.people();
-  chips.forEach((c, i) => {
+  chips.forEach((person, i) => {
     const before = i ? chips[i - 1].kind : null;
-    if (c.kind === 'outsider') nodes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }));
-    if (c.kind === 'group' && before !== 'group') nodes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }), h('span', { class: 'cap' }, `Dans « ${people ? people.tableId : 'Personnes'} » :`));
-    nodes.push(chip(store, c));
+    if (person.kind === 'outsider') nodes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }));
+    if (person.kind === 'group' && before !== 'group') nodes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }), h('span', { class: 'cap' }, `Dans « ${people ? people.tableId : 'Personnes'} » :`));
+    nodes.push(chip(store, person));
   });
   const open = state.publicAccess !== 'none';
   return h('header', { class: 'top' },
