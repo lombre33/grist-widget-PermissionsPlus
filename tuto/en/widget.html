@@ -45,118 +45,165 @@
 
 <main id="contenu">
   <h1>Using the Permissions+ widget</h1>
-  <p class="lead">Goal: Marc, an intern, must see neither the Budget column nor the confidential projects of the « Suivi des projets » (project tracker) document. You will do it without writing a single formula, then check the result.</p>
-  <p class="meta">Version described: 29 November 2026. The demo document is presented on the <a href="index.html#fil-rouge">home page</a>.</p>
+  <p class="lead">Hide a column and rows from a group, check, apply, without writing a formula. Example: Marc, an intern, must see neither the Budget nor the confidential projects.</p>
   <div class="note">
-    <p><strong>The widget is in French for now.</strong> Every widget button below is written as it appears on screen, followed by its English meaning, for example <strong>Valider</strong> (Validate). The demo document's tables and groups are French too: Projets (Projects), Personnes (People), Stagiaires (interns), Statut (status), Confidentiel (confidential).</p>
+    <p><strong>The widget is in French for now.</strong> Each widget button is written as it appears on screen, followed by its English meaning, for example <strong>Valider</strong> (Validate). The demo document's tables and groups are French too: Projets (Projects), Personnes (People), Stagiaires (interns), Statut (status), Confidentiel (confidential).</p>
   </div>
 
   <h2 id="avant">Before you start</h2>
-  <ul>
-    <li>You must be an <strong>owner</strong> of the document. Grist only lets owners read and change access rules.</li>
-    <li>The widget asks for <strong>full document access</strong>: it is the only level that gives access to the tables where Grist stores the rules.</li>
-    <li><strong>Nothing changes in your document until you click « Valider » (Validate)</strong>. At that moment, the current rules are backed up before the new ones are applied.</li>
-    <li>Nothing leaves the document: the widget calls no outside service (only a custom widget that you choose to run in the preview loads its own address).</li>
+  <ul class="brief">
+    <li><b>Owner</b>You must be one: Grist only lets owners set rules.</li>
+    <li><b>Full access</b>The widget reads the tables where Grist stores the rules.</li>
+    <li><b>Safe</b>Nothing is written before « Valider » (Validate), and a backup is made first.</li>
   </ul>
+  <p class="meta">The demo document is presented on the <a href="index.html#fil-rouge">home page</a>.</p>
 
-  <h2 id="ajouter">Add the widget to your document</h2>
+  <section class="step" aria-labelledby="ajouter">
+  <h2 id="ajouter">Add the widget</h2>
   <ol>
-    <li>In Grist, click <strong>Add new</strong> at the top of the left panel, then <strong>Add page</strong>.</li>
-    <li>In « Select widget », pick <strong>Custom</strong>. In « Select data », pick a table (here <em>Projets</em>), then click <strong>Add page</strong>.</li>
-    <li>In the right panel, on the « Widget » line, choose <strong>Custom URL</strong> and paste the widget's address: <code>https://lombre33.github.io/grist-widget-PermissionsPlus/</code></li>
-    <li>Under « Access level », choose <strong>Full document access</strong>.</li>
+    <li><strong>Add new</strong> then <strong>Add page</strong>: widget <strong>Custom</strong>, data source <em>Projets</em>.</li>
+    <li>Right panel, « Widget » line: <strong>Custom URL</strong>, then paste <code>https://lombre33.github.io/grist-widget-PermissionsPlus/</code></li>
+    <li>« Access level »: <strong>Full document access</strong>.</li>
   </ol>
   <div class="pair">
     <figure>
-      <div class="frame"><img src="img/w-ajouter-page.webp" alt="Grist's « Add page » window: on the left the list of widgets with « Custom » selected, on the right the data sources with « Projets » selected, and the green « Add page » button." width="940" height="890"></div>
-      <figcaption>Steps 1 and 2: a « Custom » page on the Projets table.</figcaption>
+      <div class="frame"><img src="img/w-ajouter-page.webp" alt="Grist's « Add page » window: the « Custom » widget and the « Projets » table are selected, with the green « Add page » button." width="940" height="890"></div>
+      <figcaption>Step 1: a « Custom » page on Projets.</figcaption>
     </figure>
     <figure class="narrow">
-      <div class="frame"><img src="img/w-ajouter.webp" alt="Grist's right panel for the custom page: the widget's address in the « Custom URL » field and the access level « Full document access »." width="582" height="1280"></div>
-      <figcaption>Steps 3 and 4: the widget's address and full access.</figcaption>
+      <div class="frame"><img src="img/w-ajouter.webp" alt="Grist's right panel for the custom page: the widget's address in « Custom URL » and the access level « Full document access »." width="582" height="880"></div>
+      <figcaption>Steps 2 and 3: the address, then full access.</figcaption>
     </figure>
   </div>
+  </section>
 
+  <section class="step" aria-labelledby="tour">
   <h2 id="tour">The widget at a glance</h2>
-  <p>The widget draws a <strong>fake Grist</strong>: the document as the chosen person sees it. You set rules by hovering over what you want to hide or protect.</p>
+  <p class="do">A <strong>fake Grist</strong> shows the document as the chosen person sees it. You set rules by hovering.</p>
   <figure>
-    <div class="frame"><img src="img/w-tour.webp" alt="The Permissions+ widget open on the Stagiaires group. At the top the people and groups to look at, in the centre the Projets table with the icon bar « Cacher » (hide) and « Pas de modification » (no editing) above the Budget column, at the bottom the « Règles d'accès » (access rules) and « Valider » (validate) buttons. Eight numbered badges refer to the legend under the image." width="2418" height="1666"></div>
+    <div class="frame"><img src="img/w-tour.webp" alt="The Permissions+ widget on the Stagiaires group: the choice of person at the top, the Projets table in the centre with the icon bar above the Budget column, the « Règles d'accès » and « Valider » buttons at the bottom. Numbered badges refer to the legend." width="2418" height="1666"></div>
     <figcaption>The widget on the Stagiaires group, hovering over the Budget column.</figcaption>
   </figure>
   <ol class="legend">
-    <li><strong>Voir en tant que</strong> (View as): choose whose point of view you take.</li>
-    <li><strong>Types d'utilisateurs</strong> (User types): link your table of people (to get your groups) and add groups or people. On the left, the chip « Document privé » (or « Document public · lecture », « Document public · modification ») says how Permissions+ sees the document's sharing.</li>
-    <li><strong>Colonnes</strong> (columns) and <strong>Données</strong> (data): show the columns only, or the rows too (slower on a big document).</li>
-    <li><strong>The left panel</strong>, like Grist's: the pages, then « Données source » (raw data) under « Outils » (tools).</li>
-    <li><strong>The centre</strong>: the document as seen by the chosen person.</li>
-    <li><strong>The icon bar</strong> that opens on hover: hide (eye), prevent editing (pencil), and for a table or a row prevent adding or deleting.</li>
-    <li><strong>Qui voit quoi</strong> (Who sees what): a grid of every type of user at a glance (one row per table and page, one column per type, and per person if you ask for it). Tap a cell to read the detail, then « Voir comme ce type » (View as this type) to go and look at it in the fake Grist.</li>
-    <li><strong>Règles d'accès</strong> (Access rules): opens the list of rules (new, existing, modified).</li>
-    <li><strong>Annuler le dernier</strong> (Undo last) and <strong>Refaire</strong> (Redo): undo or redo one change of the draft at a time.</li>
-    <li><strong>Valider</strong> (Validate): opens « what changes for whom », from where you apply to the document, with a backup. The number in brackets is the number of pending changes, the same as in the status sentence on the left.</li>
+    <li><strong>Voir en tant que</strong> (View as): a role, a group, a person.</li>
+    <li><strong>Types d'utilisateurs</strong> (User types): link the table of people, add groups.</li>
+    <li><strong>Afficher</strong> (Show): the columns only, or the data (rows) too.</li>
+    <li><strong>Left panel</strong>: the pages, like in Grist, and those hidden from this user type.</li>
+    <li><strong>Centre</strong>: the document as the chosen person sees it.</li>
+    <li><strong>Icon bar</strong>, on hover: hide, prevent editing.</li>
+    <li><strong>Qui voit quoi</strong> (Who sees what): every user type at a glance.</li>
+    <li><strong>Règles d'accès</strong> (Access rules): the draft's list of rules.</li>
+    <li><strong>Annuler le dernier</strong> (Undo last) / <strong>Refaire</strong> (Redo): one change at a time.</li>
+    <li><strong>Valider</strong> (Validate): « what changes for whom », then apply.</li>
   </ol>
-  <p>Under the top buttons, a <strong>one-line hint</strong> says what to hover over (its tooltip gives the full sentence). On the right, « Tutoriels » (Tutorials) takes you back to these pages and « Abandonner le brouillon » (Drop the draft) empties it in one go. The « Structure » chip says whether editors can change the document's structure (see « Review the rules and apply »). The widget's longer explanations are in tooltips: rest the mouse on them.</p>
+  <details class="more">
+    <summary>In the top and bottom bars</summary>
+    <div class="body">
+      <p>A <strong>one-line hint</strong> says what to hover over (its tooltip gives the full sentence), « Tutoriels » (Tutorials) brings you back to these pages and « Abandonner le brouillon » (Drop the draft) empties it in one go. The « Structure » chip says whether editors can change the document's structure. « Relecture » (or « Points à vérifier », Points to check) in the bottom bar flags what exposes data. Longer explanations are in tooltips.</p>
+    </div>
+  </details>
+  </section>
 
+  <section class="step" aria-labelledby="qui">
   <h2 id="qui"><span class="n">1</span>Pick who to look at</h2>
-  <p>The top strip offers, depending on your document:</p>
-  <ul>
-    <li>the <strong>Grist roles</strong>: Owner, Editor and Viewer (read-only);</li>
-    <li>your <strong>groups</strong>, read from your table of people, under « présents dans la table » (present in the table), and « Connectés : Absents de la table » (signed in: absent from the table) for someone who has an account but is not in that table;</li>
-    <li><strong>visitors without an account</strong>, only when the document is public: the chip on the left of « Types d'utilisateurs » says « Document public · lecture » (public, read) or « Document public · modification » (public, edit), and its tooltip says whether Permissions+ read it in Grist or you told it so;</li>
-    <li>a <strong>specific person</strong>, by e-mail address, from « Types d'utilisateurs » (user types).</li>
-  </ul>
-  <p>To get your groups, click <strong>Types d'utilisateurs</strong>, choose the table of people (here <em>Personnes</em>) and its e-mail column, then click <strong>Relier cette table</strong> (Link this table). The groups of the « Groupes » column appear in the strip. Then choose <strong>Stagiaires</strong>.</p>
+  <p class="do">Click <strong>Types d'utilisateurs</strong>, choose your table of people (here <em>Personnes</em>) and its e-mail column, then <strong>Relier cette table</strong> (Link this table): your groups appear. Pick <strong>Stagiaires</strong>.</p>
   <figure class="anim" data-gif="img/w-choisir-qui.gif" data-size="2.4 MB">
-    <div class="frame"><img src="img/w-choisir-qui-fixe.webp" alt="The widget on the Stagiaires group: at the top, the groups read from the table of people (RH, Chefs de projet, Stagiaires) with Stagiaires chosen; the blue banner « Vue du groupe Stagiaires » (view of the Stagiaires group) reminds you who is being looked at." width="1209" height="879"></div>
+    <div class="frame"><img src="img/w-choisir-qui-fixe.webp" alt="The widget on the Stagiaires group: the groups read from the table of people (RH, Chefs de projet, Stagiaires) at the top, Stagiaires chosen, and the blue banner « Vue du groupe Stagiaires » (view of the Stagiaires group)." width="1209" height="879"></div>
     <div class="anim-bar"><a href="img/w-choisir-qui.gif">Open the animation on its own (2.4 MB)</a></div>
-    <figcaption>Animation: look at a role, then link the table of people and look at the Stagiaires group.</figcaption>
+    <figcaption>Animation: look at a role, link the table of people, look at Stagiaires.</figcaption>
   </figure>
-  <p>The blue banner above the document reminds you who you are looking at. The <em>Owner</em> and <em>Viewer</em> roles have their icons locked: an owner is never blocked and a viewer is already read-only.</p>
+  <p>The blue banner reminds you who you are looking at.</p>
+  <details class="more">
+    <summary>Roles, visitors without an account, a specific person</summary>
+    <div class="body">
+      <ul>
+        <li><strong>Propriétaire, Éditeur, Lecture seule</strong> (Owner, Editor, Read-only): Grist's roles. The icons of Propriétaire and Lecture seule are locked: an owner is never blocked, a viewer is already read-only.</li>
+        <li><strong>Visitors without an account</strong>: only when the document is public (the « Document privé » chip becomes « Document public · lecture » or « · modification »).</li>
+        <li><strong>A specific person</strong>: by e-mail address, from « Types d'utilisateurs ». « Autres connectés » (Other signed-in users) gathers the accounts that are not in your table.</li>
+      </ul>
+    </div>
+  </details>
+  </section>
 
+  <section class="step" aria-labelledby="colonne">
   <h2 id="colonne"><span class="n">2</span>Hide a column</h2>
-  <p>Hover over the header of the <strong>Budget</strong> column: an icon bar opens. Click the <strong>Cacher</strong> (Hide) eye: the column disappears for the Stagiaires group. A right-click on the header opens the same bar with the mouse.</p>
-  <figure class="anim" data-gif="img/w-cacher-colonne.gif" data-size="2.3 MB">
+  <p class="do">Hover over the <strong>Budget</strong> header, then click the <strong>Cacher</strong> (Hide) eye.</p>
+  <figure class="anim" data-gif="img/w-cacher-colonne.gif" data-size="1.9 MB">
     <div class="frame"><img src="img/w-cacher-colonne-fixe.webp" alt="The Projets table without the Budget column for the Stagiaires group. Under the table, a dotted strip names the hidden column, with a chip to restore it." width="1209" height="879"></div>
-    <div class="anim-bar"><a href="img/w-cacher-colonne.gif">Open the animation on its own (2.3 MB)</a></div>
-    <figcaption>Animation: hover over Budget, click the eye, then restore the column with its chip.</figcaption>
+    <div class="anim-bar"><a href="img/w-cacher-colonne.gif">Open the animation on its own (1.9 MB)</a></div>
+    <figcaption>Animation: hover over Budget, click the eye, then restore the column.</figcaption>
   </figure>
-  <p>What is hidden <strong>stays visible to you</strong>: a dotted strip under the table names the columns and rows limited for this group. Click a chip to reset the rule, or « Tout rétablir » (Restore all). A second click on the icon also undoes it.</p>
-  <p>Nothing is written in Grist yet: it is a draft.</p>
+  <p>Nothing is written in Grist yet: it is a draft. The column stays visible to you, flagged under the table; its chip (or « Tout rétablir », Restore all) resets the rule.</p>
+  <details class="more">
+    <summary>Other gestures</summary>
+    <div class="body">
+      <p>A right-click on the header opens the same bar. A second click on the icon also undoes it.</p>
+    </div>
+  </details>
+  </section>
 
+  <section class="step" aria-labelledby="lignes">
   <h2 id="lignes"><span class="n">3</span>Hide rows</h2>
-  <p>First tick <strong>Données</strong> (Data), at the top right: without it, the fake Grist only shows the columns (faster on a big document). Then click a <strong>cell</strong>, for example « Confidentiel » in the Statut column. The bar then targets every row that looks like it, and says how many there are: « les lignes où Statut est égal à Confidentiel » (the rows where Statut equals Confidentiel). Click the eye: the two confidential projects disappear for the Stagiaires.</p>
-  <figure class="anim" data-gif="img/w-cacher-lignes.gif" data-size="1.8 MB">
+  <p class="do">In « Afficher » (Show), tick <strong>Données</strong> (Data); click a « Confidentiel » cell in the Statut column, then the eye: the two confidential projects disappear.</p>
+  <figure class="anim" data-gif="img/w-cacher-lignes.gif" data-size="1.7 MB">
     <div class="frame"><img src="img/w-cacher-lignes-fixe.webp" alt="The Projets table for the Stagiaires group: four rows out of six, the two confidential projects are hidden. A dotted strip under the table says so." width="1209" height="879"></div>
-    <div class="anim-bar"><a href="img/w-cacher-lignes.gif">Open the animation on its own (1.8 MB)</a></div>
+    <div class="anim-bar"><a href="img/w-cacher-lignes.gif">Open the animation on its own (1.7 MB)</a></div>
     <figcaption>Animation: click « Confidentiel », read the number of targeted rows, click the eye.</figcaption>
   </figure>
-  <p>For a more precise condition, click <strong>Condition…</strong> next to the table name: a small form asks what to do (hide the rows, prevent editing them, prevent deleting them, or leave them visible but read-only), for which rows (a column, an operator, a value, with « Ajouter une condition » (Add a condition) to combine several) and for whom.</p>
-  <figure>
-    <div class="frame"><img src="img/w-condition.webp" alt="The « Lignes de Projets » (Rows of Projets) form: four choices (hide, prevent editing, prevent deleting, leave visible but read-only), then « Lignes concernées : celles où » (Rows concerned: those where) with a column, an operator and a value, « Ajouter une condition », and « Pour qui ? » (For whom?) with the Stagiaires group. Buttons « Annuler » (Cancel) and « Ajouter au brouillon » (Add to draft)." width="2418" height="1666"></div>
-    <figcaption>The « Condition… » form: every condition is said with lists and words.</figcaption>
-  </figure>
+  <p>The bar says how many rows it targets: « les lignes où Statut est égal à Confidentiel » (the rows where Statut equals Confidentiel).</p>
+  <details class="more">
+    <summary>A more precise condition: « Condition… »</summary>
+    <div class="body">
+      <p>Next to the table name, click <strong>Condition…</strong>: choose the effect (hide, forbid editing, forbid deleting, or both), the targeted rows (column, operator, value; « Ajouter une condition », Add a condition, to combine several) and for whom, then <strong>Ajouter au brouillon</strong> (Add to draft).</p>
+      <figure>
+        <div class="frame"><img src="img/w-condition.webp" alt="The « Lignes de Projets » (Rows of Projets) form: four effects to choose from, then « Lignes concernées : celles où Statut est égal à Confidentiel » (Rows concerned: those where Statut equals Confidentiel), « Pour qui ? » (For whom?) with the Stagiaires group, and the « Annuler » and « Ajouter au brouillon » buttons." width="2418" height="1666"></div>
+        <figcaption>The « Condition… » form: lists and words, no formula.</figcaption>
+      </figure>
+    </div>
+  </details>
+  </section>
 
-  <h2 id="valider"><span class="n">4</span>Review the rules and apply</h2>
-  <p>Click <strong>Règles d'accès</strong> (Access rules) in the bottom bar. The panel has the same layout as Grist's rules page: one block per table, the <strong>condition</strong> in colours, a <strong>sentence</strong> that explains it, the permissions and the state of the rule.</p>
-  <figure>
-    <div class="frame"><img src="img/w-regles.webp" alt="The « Règles d'accès du document » (document access rules) panel: the user attribute « Personne », then the rules of the Projets table. The rule of the Budget column denies reading and editing, the rule of all columns denies every permission on confidential rows. Each rule carries the state « Nouveau » (new)." width="2418" height="2746"></div>
-    <figcaption>The two rules set, with their sentence: « Masquer la colonne Budget… » (Hide the Budget column…) and « Masquer des lignes de Projets… » (Hide rows of Projets…).</figcaption>
+  <section class="step" aria-labelledby="valider">
+  <h2 id="valider"><span class="n">4</span>Review and apply</h2>
+  <p class="do">Review the draft in <strong>Règles d'accès</strong> (Access rules), then click <strong>Valider</strong>: the widget shows <strong>what changes for whom</strong>. <strong>Appliquer</strong> (Apply) writes the rules, after a backup.</p>
+  <div class="note">
+    <p><strong>Before validating</strong>, look at the <strong>Structure</strong> button: « ouverte aux éditeurs » (open to editors) lets an editor get around your rules with a formula column. A click offers to <strong>Réserver la structure aux propriétaires</strong> (reserve the structure for owners).</p>
+  </div>
+  <figure class="anim" data-gif="img/w-valider.gif" data-size="2.9 MB">
+    <div class="frame"><img src="img/w-valider-fixe.webp" alt="The widget just after applying: the bottom banner says « Appliqué (4 changements) » (Applied, 4 changes) with the link « Revenir en arrière » (Go back). The Budget column and the confidential rows are hidden for the Stagiaires group, the structure is reserved for owners." width="1209" height="879"></div>
+    <div class="anim-bar"><a href="img/w-valider.gif">Open the animation on its own (2.9 MB)</a></div>
+    <figcaption>Animation: lock the structure, « Valider », what changes for whom, apply and read back.</figcaption>
   </figure>
-  <ul>
-    <li>The permissions are <span class="perm ok">R</span> read, <span class="perm ok">U</span> update, <span class="perm ok">C</span> create and <span class="perm ok">D</span> delete. Green: allowed. <span class="perm no">R</span> Struck through in red: denied. <span class="perm na">C</span> Dotted: not defined, the next rule decides.</li>
-    <li>The condition <code>user.Access != OWNER and "Stagiaires" in user.Personne.Groupes</code> reads: « the person is not an owner <em>and</em> is in the Stagiaires group ». The <code>!= OWNER</code> guarantees that owners are never locked out. Formulas are explained in <a href="permissions.html#anatomie">the Grist tutorial</a>.</li>
-    <li>The states: <strong>Nouveau</strong> (New), <strong>Existant</strong> (Existing), <strong>Modifié</strong> (Modified), <strong>Supprimé</strong> (Deleted). The rules you had set by hand are kept until you remove them.</li>
-  </ul>
-  <p>Before applying, look at the <strong>Structure</strong> button: « ouverte aux éditeurs » (open to editors) means editors can add a formula column, and so read what your rules hide from them. A click on it offers to <strong>reserve the structure for owners</strong> (« Réserver la structure aux propriétaires »).</p>
-  <p>Then click <strong>Valider</strong> (Validate). The widget first checks the rules (valid formulas, no broken rule, owners never locked out), opens on the right <strong>« Avant de valider : ce qui change pour qui »</strong> (Before validating: what changes for whom): the changes <strong>in sentences</strong> (« Masquer la colonne « Budget » de « Projets » pour le groupe « Stagiaires » », Hide the Budget column of Projets for the Stagiaires group), then, user type by user type, <strong>what closes</strong> (« Ce qui se ferme ») and <strong>what opens</strong> (« Ce qui s'ouvre »), before → after (« Rien » nothing, « Lit » reads, « Modifie » edits). An access that widens has to be re-read: tick <strong>« J'ai relu l'accès élargi »</strong> (I have re-read the widened access) before you can apply. <strong>Exporter</strong> (Export) copies this report for a spreadsheet or as Markdown. Finally <strong>Appliquer</strong> (Apply): the current rules are backed up first, so you can go back (« Autres options… », More options, lets you apply without a backup; best avoided). It applies everything in one batch, reloads the document, then reads back what Grist stored to make sure it is what you asked for.</p>
-  <figure class="anim" data-gif="img/w-valider.gif" data-size="3.0 MB">
-    <div class="frame"><img src="img/w-valider-fixe.webp" alt="The widget just after applying: the bottom banner says « Règles appliquées (3 nouvelles) » (Rules applied, 3 new) and that a backup is in « Règles d'accès », tab « Sauvegardes et modèles » (Backups and templates). The Budget column and the confidential rows are flagged as hidden for the Stagiaires group, and the structure is reserved for owners." width="1209" height="879"></div>
-    <div class="anim-bar"><a href="img/w-valider.gif">Open the animation on its own (3.0 MB)</a></div>
-    <figcaption>Animation: lock the structure, click « Valider », backup, apply and read back.</figcaption>
-  </figure>
+  <details class="more">
+    <summary>Reading the draft's rules</summary>
+    <div class="body">
+      <figure>
+        <div class="frame"><img src="img/w-regles.webp" alt="The « Règles d'accès du document » (document access rules) panel, to the right of the fake Grist: the user attribute « Personne », then the rules of the Projets table, each told in one sentence with its permissions as icons. The Budget column rule denies reading and editing, the all-columns rule denies every permission on confidential rows. Each rule carries the state « Nouveau » (new)." width="2418" height="2746"></div>
+        <figcaption>The two rules set, each with its sentence.</figcaption>
+      </figure>
+      <ul>
+        <li>Each rule is a sentence. Its permissions are icons: eye (see), pencil (edit), + (add), bin (delete). Green: allowed. Struck through in red: denied. Dotted: not defined, the next rule decides.</li>
+        <li>« voir la formule » (see the formula) shows the condition, for example <code>user.Access != OWNER and "Stagiaires" in user.Personne.Groupes</code>: « the person is not an owner <em>and</em> is in the Stagiaires group ». Formulas are explained in <a href="permissions.html#anatomie">the Grist tutorial</a>.</li>
+        <li>States: <strong>Nouveau</strong> (New), <strong>Existant</strong> (Existing), <strong>Modifié</strong> (Modified), <strong>Supprimé</strong> (Deleted). The rules you wrote by hand are kept until you remove them.</li>
+      </ul>
+    </div>
+  </details>
+  <details class="more">
+    <summary>What « Valider » does</summary>
+    <div class="body">
+      <ul>
+        <li>The widget first checks the rules: valid formulas, no broken rule, owners never locked out.</li>
+        <li>It opens « Avant de valider : ce qui change pour qui » (Before validating: what changes for whom): the changes in sentences, then, user type by user type, what closes and what opens (before → after).</li>
+        <li>A widened access has to be re-read: tick « J'ai relu l'accès élargi » (I have re-read the widened access) before you can apply. « Exporter » (Export) copies the report for a spreadsheet or as Markdown.</li>
+        <li><strong>Appliquer</strong> backs up the current rules, applies everything in one batch, reloads the document, then reads back what Grist stored to make sure it is what you asked for. « Autres options… » (More options) lets you apply without a backup: best avoided.</li>
+      </ul>
+    </div>
+  </details>
+  </section>
 
+  <section class="step" aria-labelledby="verifier">
   <h2 id="verifier">Check what people really see</h2>
-  <p>The fake Grist is a simulation. To be sure, look at the <strong>real</strong> document with each person's account (or ask them). Here is Grist's « Projets » page after applying:</p>
+  <p class="do">The fake Grist is a simulation: look at the <strong>real</strong> document with each person's account.</p>
   <div class="pair">
     <figure>
       <div class="frame"><img src="img/w-vu-par-claire.webp" alt="The Projets table seen by Claire, the owner: six projects and the Budget column in euros." width="2518" height="600"></div>
@@ -164,39 +211,66 @@
     </figure>
     <figure>
       <div class="frame"><img src="img/w-vu-par-marc.webp" alt="The Projets table seen by Marc, editor in the Stagiaires group: four projects, without the Budget column." width="2518" height="600"></div>
-      <figcaption>Marc (intern): four rows, without the Budget column.</figcaption>
+      <figcaption>Marc (intern): four rows, without the budget.</figcaption>
     </figure>
   </div>
-  <p>You can also use Grist's built-in « View as » feature, without switching accounts: see <a href="permissions.html#voir">the Grist tutorial</a>. It is reserved for owners.</p>
-  <p>The widget writes <strong>real Grist rules</strong>. You will find them in Grist's « Access Rules » page, each with the widget's sentence as a comment:</p>
-  <figure>
-    <div class="frame"><img src="img/p-regles-du-widget.webp" alt="Grist's access rules page after applying: the user attribute Personne, a rule on the PermissionsPlus table reserved for owners, the rule of the Budget column denying reading and editing to the Stagiaires group, and the rule of the confidential rows. Each rule carries a comment written by the widget." width="2518" height="1200"></div>
-    <figcaption>The rules set by the widget, seen in Grist. You can edit them by hand: the widget will read them back.</figcaption>
-  </figure>
-  <p>The <code>PermissionsPlus</code> table, created with your agreement, keeps the backups and the templates. A rule reserves it for owners.</p>
+  <p>Without switching accounts: Grist's « View as » feature, <a href="permissions.html#voir">explained in the Grist tutorial</a>.</p>
+  <details class="more">
+    <summary>The rules set, seen in Grist</summary>
+    <div class="body">
+      <p>The widget writes <strong>real Grist rules</strong>, each with its sentence as a comment. You can edit them by hand: it will read them back.</p>
+      <figure>
+        <div class="frame"><img src="img/p-regles-du-widget.webp" alt="Grist's access rules page after applying: the user attribute Personne, a rule on the PermissionsPlus table reserved for owners, the Budget column rule and the confidential rows rule, each with a comment from the widget." width="2518" height="1200"></div>
+        <figcaption>The widget's rules, in Grist's « Access Rules » page.</figcaption>
+      </figure>
+      <p>The <code>PermissionsPlus</code> table, created with your agreement, keeps the backups and the templates; a rule reserves it for owners.</p>
+    </div>
+  </details>
+  </section>
 
+  <section class="step" aria-labelledby="retour">
   <h2 id="retour"><span class="n">5</span>Go back</h2>
-  <p>Second thoughts? Open <strong>Règles d'accès</strong> (Access rules), then the <strong>Sauvegardes et modèles</strong> (Backups and templates) tab. Each application left a backup. Click <strong>Revenir à celle-ci</strong> (Go back to this one): the rules you set are marked « Supprimé » (Deleted) in the draft. Click <strong>Valider</strong> then <strong>Appliquer</strong> (Apply). Marc sees everything again.</p>
-  <figure class="anim" data-gif="img/w-retour.gif" data-size="2.4 MB">
-    <div class="frame"><img src="img/w-retour-fixe.webp" alt="The widget after going back: the bottom banner says « Règles appliquées (3 supprimées) » (Rules applied, 3 deleted), the Budget column is back and the counter shows 0 existing rules." width="1209" height="879"></div>
-    <div class="anim-bar"><a href="img/w-retour.gif">Open the animation on its own (2.4 MB)</a></div>
+  <p class="do">Open <strong>Règles d'accès</strong>, tab <strong>Sauvegardes et modèles</strong> (Backups and templates), click <strong>Revenir à celle-ci</strong> (Go back to this one), then <strong>Valider</strong> and <strong>Appliquer</strong>: Marc sees everything again. Right after applying, the « Revenir en arrière » link in the bottom banner opens these backups.</p>
+  <figure class="anim" data-gif="img/w-retour.gif" data-size="3.8 MB">
+    <div class="frame"><img src="img/w-retour-fixe.webp" alt="The widget after going back: the bottom banner says « Appliqué (3 changements) » (Applied, 3 changes), the Budget column is back and so are all six projects." width="1209" height="879"></div>
+    <div class="anim-bar"><a href="img/w-retour.gif">Open the animation on its own (3.8 MB)</a></div>
     <figcaption>Animation: open the backups, go back to the one before, apply.</figcaption>
   </figure>
-  <p>You can also save a draft as a <strong>template</strong> in the same tab, to apply it again later (in this document, or in another one that has the same tables).</p>
+  <details class="more">
+    <summary>Keep a draft as a template</summary>
+    <div class="body">
+      <p>In the same tab, save a draft as a <strong>template</strong> to apply it again later, in this document or in another one that has the same tables.</p>
+    </div>
+  </details>
+  </section>
 
+  <section class="step" aria-labelledby="faq">
   <h2 id="faq">Questions and limits</h2>
-  <h3>Who can use it?</h3>
-  <p>Document owners only: Grist only lets them read and set rules.</p>
-  <h3>Can the widget lock me out?</h3>
-  <p>No: before applying, it checks that owners can still read every table, and refuses otherwise. The rules of this tutorial also contain <code>user.Access != OWNER</code>, which excludes owners from the rule.</p>
-  <h3>What about published forms?</h3>
-  <p>A <strong>published</strong> form receives rows through its public link <strong>without regard to the document's rules</strong> (we measured it in a real Grist). The widget flags it. Unpublish the form if you want the rules to apply.</p>
-  <h3>Do my custom widgets show in the preview?</h3>
-  <p>Their frame shows, with what Grist hands them: the columns and rows the viewed person can read, not one more. A « Exécuter ce widget » (Run this widget) button runs it for real, on a click only, in an isolated frame and for https addresses: it then receives the chosen person's data, which lets you test a widget with each group's rules. Its writes are judged against the rules but never written to the document. Only run widgets you trust: as in Grist, a widget can send the data it receives wherever its code decides.</p>
-  <h3>What does the widget keep in my browser?</h3>
-  <p>The draft and the preview settings, in the tab only (they disappear when it closes: apply before closing), and the theme choice. Nothing else.</p>
-  <h3>The images no longer look like my screen</h3>
-  <p>The screenshots date from 29 November 2026. The interface evolves: the team redoes them by script when it changes.</p>
+  <details class="more">
+    <summary>Who can use it?</summary>
+    <div class="body"><p>Document owners only: Grist only lets them read and set rules.</p></div>
+  </details>
+  <details class="more">
+    <summary>Can the widget lock me out?</summary>
+    <div class="body"><p>No: before applying, it checks that owners can still read every table, and refuses otherwise. The rules of this tutorial also contain <code>user.Access != OWNER</code>, which excludes owners from the rule.</p></div>
+  </details>
+  <details class="more">
+    <summary>What about published forms?</summary>
+    <div class="body"><p>A <strong>published</strong> form receives rows through its public link <strong>without regard to the document's rules</strong> (measured in a real Grist). The widget flags it; unpublish the form if you want the rules to apply.</p></div>
+  </details>
+  <details class="more">
+    <summary>Do my custom widgets show in the preview?</summary>
+    <div class="body"><p>Their frame shows, with what Grist hands them for the viewed person, not one column more. « Exécuter ce widget » (Run this widget) runs it for real, on a click only, in an isolated frame and for https addresses: its writes are judged against the rules but never written to the document. Only run widgets you trust: as in Grist, a widget can send the data it receives wherever its code decides.</p></div>
+  </details>
+  <details class="more">
+    <summary>What does the widget keep in my browser?</summary>
+    <div class="body"><p>The draft and the preview settings, in the tab only (they disappear when it closes: apply before closing), and the theme choice. Nothing else: the widget calls no outside service.</p></div>
+  </details>
+  <details class="more">
+    <summary>The images no longer look like my screen</summary>
+    <div class="body"><p>The screenshots date from 30 November 2026. A script in the repository redoes them when the interface changes.</p></div>
+  </details>
+  </section>
 
   <nav class="prev-next" aria-label="Next page">
     <a href="index.html">← Tutorials home</a>
@@ -207,7 +281,7 @@
 
 <footer class="foot">
   <div class="in">
-    <p>Permissions+ is a Grist widget by Grist Factory. Tutorial written for the version of 29 November 2026.</p>
+    <p>Permissions+ is a Grist widget by Grist Factory. Tutorial written for the version of 30 November 2026.</p>
   </div>
 </footer>
 </body>
