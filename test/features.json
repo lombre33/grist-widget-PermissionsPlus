@@ -116,7 +116,9 @@
       ],
       "essais": [
         "test/navigateur.test.mjs",
-        "test/reel/icones.test.mjs"
+        "test/reel/icones.test.mjs",
+        "test/reel/portable.test.mjs",
+        "test/store.test.mjs"
       ]
     },
     "pages": {

@@ -19,7 +19,7 @@ h3:first-child, h4:first-child { margin-top: 0; }
 #app { height: 100%; }
 .app { height: 100%; min-height: 560px; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 10px; max-width: 1500px; margin: 0 auto; }
 .app > * { flex: none; }
-.app > .gwin { flex: 1 1 auto; }
+.app > .work { flex: 1 1 auto; }
 
 select, input[type="text"], input[type="email"], input[type="number"] { height: 28px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
 .btn { height: 28px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); font-weight: 600; white-space: nowrap; }
@@ -50,7 +50,7 @@ a.lk { cursor: pointer; }
 .tone-muted { --p: var(--text-muted); --p-ink: var(--surface); }
 
 /* La barre du haut */
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.top { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 .brand { margin: 0; font-weight: 700; font-size: 15px; }
 .brand b { color: var(--accent-ink); }
 .lbl { color: var(--text-muted); font-size: 12px; font-weight: 500; }
@@ -68,14 +68,28 @@ a.lk { cursor: pointer; }
 .pubpill.is-open { color: var(--accent-ink); border-color: var(--accent); }
 .mg { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border: 1px dashed var(--accent); border-radius: 20px; background: var(--surface); color: var(--accent-ink); font-weight: 600; }
 .mg[aria-expanded="true"] { background: var(--accent-soft); border-style: solid; }
-.show { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+/* Le choix de « qui » : des pastilles tant qu'elles tiennent sur la rangée ; sinon (js/main.js, fitTopbar) la même chose en liste déroulante groupée, et « Afficher » devient un petit menu */
+.who-pick { display: none; flex: 0 1 280px; align-items: center; gap: 8px; min-width: 0; }
+.pc-cur { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--p); color: var(--p-ink); display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 10.5px; font-weight: 700; }
+.who-pick select { height: 32px; flex: 1; width: 100%; min-width: 0; font-weight: 600; }
+.show { margin-left: auto; position: relative; display: flex; align-items: center; }
+.show-pop { display: flex; align-items: center; gap: 14px; }
+.show-btn { display: none; align-items: center; gap: 6px; padding: 3px 12px; border: 1px solid var(--border-strong); border-radius: 20px; background: var(--surface); font-weight: 600; }
+.show-btn .chev { transform: none; } .show-btn .chev.open { transform: rotate(180deg); }
+.top[data-compact] .who { display: none; }
+.top[data-compact] .who-pick { display: inline-flex; }
+.top[data-compact] .show-btn { display: inline-flex; }
+.top[data-compact] .show-pop { display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-menu); flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: var(--shadow-card); white-space: nowrap; }
+.top[data-compact] .show-pop > .lbl { display: none; }
+.top[data-compact] .show.is-open .show-pop { display: flex; }
+@media (max-width: 560px) { .who-pick { flex: 1 1 160px; } .status { flex-basis: 100%; } }
 
 /* Le panneau « Types d'utilisateurs » */
-.up { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px 14px; max-height: 44vh; overflow: auto; }
+.up { background: var(--surface); padding: 12px 16px 14px; }
 .uph { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .uph h3 { margin: 0; font-size: 14px; }
 .uph .lk { margin-left: auto; }
-.ucols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 22px; }
+.ucols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 22px; }
 .ucols h4 { margin: 0 0 8px; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink); }
 .rc, .rd { display: flex; gap: 9px; align-items: flex-start; padding: 5px 0; cursor: pointer; }
 .rc input, .rd input { margin: 3px 0 0; width: 16px; height: 16px; accent-color: var(--accent-solid); flex: none; }
@@ -102,7 +116,7 @@ a.lk { cursor: pointer; }
 .item .row > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .item small { display: block; color: var(--text-muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-@media (max-width: 900px) { .ucols { grid-template-columns: minmax(0, 1fr); } .show { margin-left: 0; } }
+@media (max-width: 900px) { .ucols { grid-template-columns: minmax(0, 1fr); } }
 
 /* Le guide en trois étapes */
 .guide { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 0 4px; }
@@ -120,12 +134,19 @@ button.step { font: inherit; cursor: pointer; }
 .step.struct.is-risk { border-color: var(--danger); } .step.struct.is-risk b { background: var(--danger-soft); color: var(--danger-ink); }
 .guide .btn#pp-structure-lock { display: inline-flex; align-items: center; gap: 6px; }
 .step.struct.is-locked { border-color: var(--good-soft-border); } .step.struct.is-locked b { background: var(--good); color: var(--surface); }
-.spanel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px 14px; display: grid; gap: 10px; }
+.spanel { background: var(--surface); padding: 12px 16px 14px; display: grid; gap: 10px; align-content: start; }
 .spanel h3 { margin: 0; font-size: 14px; } .sstate { margin: 0; }
 .snotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .swhy summary { cursor: pointer; color: var(--text-muted); font-size: 12px; } .swhy[open] summary { margin-bottom: 6px; }
 .sact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .sact small { color: var(--text-muted); }
 .sact .btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* L'espace de travail : le faux Grist, et à sa droite le panneau ouvert (types d'utilisateurs, structure ou règles d'accès). Sur une fenêtre étroite le panneau le recouvre. */
+.work { position: relative; min-height: 0; display: flex; gap: 8px; }
+.work > .gwin { flex: 1 1 auto; min-width: 0; }
+.drawer { flex: none; width: clamp(380px, 44%, 640px); min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; container: drawer / inline-size; }
+.drawer > * { flex: 1; min-height: 0; overflow: auto; }
+@media (max-width: 899px) { .drawer { position: absolute; inset: 0; width: auto; z-index: var(--z-floating-toolbar); box-shadow: var(--shadow-card); } }
 
 /* Le faux Grist */
 .gwin { min-height: 300px; display: flex; flex-direction: column; border: 2px solid var(--p); border-radius: 10px; overflow: hidden; background: var(--surface); }
@@ -325,7 +346,7 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .fb:not(.is-on):not(.is-locked) .slash { opacity: .35; }
 
 /* Le panneau « Règles d'accès » qui se déplie */
-.rp { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; max-height: min(48vh, 460px); overflow: auto; }
+.rp { background: var(--surface); }
 .rph { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 3; }
 .rph h3 { margin: 0; font-size: 14px; }
 .sum { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -395,7 +416,7 @@ code.others { color: var(--text-muted); }
 .rr.attr, .rh.attrs-h { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 170px; align-items: center; padding-left: 0; }
 .rr.attr > *, .rh.attrs-h > span { padding: 0 12px; min-width: 0; overflow-wrap: anywhere; }
 .was-attr { display: block; color: var(--text-muted); font-size: 11px; }
-@media (max-width: 760px) {
+@container drawer (max-width: 760px) {
   .rh { display: none; }
   .rbody { grid-template-columns: minmax(0, 1fr); }
   .cols { justify-content: flex-start; border-right: 0; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
@@ -405,7 +426,7 @@ code.others { color: var(--text-muted); }
 }
 
 /* La barre du bas */
-.bot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 7px 8px 7px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.bot { position: sticky; bottom: 0; z-index: var(--z-floating-toolbar); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 7px 8px 7px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 .status { flex: 1; min-width: 200px; margin: 0; }
 .status.warn { color: var(--danger-ink); }
 .status.good { color: var(--good); }
@@ -430,6 +451,8 @@ code.others { color: var(--text-muted); }
 .lintpt .ttl { flex: 1; min-width: 200px; }
 .lintpt .fix { display: inline-flex; align-items: center; gap: 6px; }
 .lintpt .fix svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bot .t { display: inline; }
+@media (max-width: 760px) { .bot { padding: 6px 8px; } .bot .t { display: none; } }
 .chev { display: inline-flex; transform: rotate(180deg); }
 .chev.open { transform: none; }
 .chev svg, .bot svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
