@@ -17,6 +17,7 @@ import { createWidgetHost } from './ui/widget-host.js';
 import { renderNav } from './ui/nav.js';
 import { renderRulesPanel, summaryText } from './ui/rules-panel.js';
 import { renderStructurePanel } from './ui/structure-panel.js';
+import { renderLintPanel } from './ui/lint-panel.js';
 import { renderStage, renderWindow, stageView } from './ui/stage.js';
 import { renderGuide, renderTopbar } from './ui/topbar.js';
 import { renderUsersPanel } from './ui/users-panel.js';
@@ -60,6 +61,7 @@ function render() {
   const sim = store.simulate();
   const check = store.isDirty() ? checkBeforeApply(store) : { errors: [], warnings: [] };
   const view = store.rulesView();
+  const points = store.lint();
   const notes = [];
   if (sim.errors.length) notes.push(h('div', { class: 'banner warn' }, `Une règle ne se lit pas comme prévu : ${sim.errors[0].message}`));
   if (!store.people()) notes.push(h('div', { class: 'banner' }, 'Pas de table de personnes reliée : ni groupes ni personne précise. ',
@@ -77,8 +79,9 @@ function render() {
     renderGuide(store, actions),
     state.structureOpen ? renderStructurePanel(store) : null,
     renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona)),
+    state.lintOpen ? renderLintPanel(store, points) : null,
     state.rulesOpen ? renderRulesPanel(store, actions, check) : null,
-    renderBottomBar(store, actions, check, view.counts)));
+    renderBottomBar(store, actions, check, view.counts, points)));
   restore(scrolls, focus);
   float.refresh(sim);
   widgetHost.sync();
@@ -119,9 +122,10 @@ const actions = {
   async validate() {
     const view = store.rulesView();
     const tally = counts(view.counts);
+    const toCheck = store.lint().filter(p => p.level !== 'info').length;
     const choice = await Dialogs.choose({
       title: 'Appliquer ces règles ?',
-      message: `${summaryText({ ...view.counts, keep: 0 }) || 'Aucun changement de règle'}.\nGrist rechargera le document. Les règles actuelles sont sauvegardées avant (table « PermissionsPlus », réservée aux propriétaires), pour pouvoir revenir en arrière.`,
+      message: `${summaryText({ ...view.counts, keep: 0 }) || 'Aucun changement de règle'}.${toCheck ? `\n${toCheck} point${toCheck > 1 ? 's' : ''} à vérifier (pastille « Points à vérifier »).` : ''}\nGrist rechargera le document. Les règles actuelles sont sauvegardées avant (table « PermissionsPlus », réservée aux propriétaires), pour pouvoir revenir en arrière.`,
       choices: [{ value: 'no-backup', label: 'Sans sauvegarde' }, { value: 'backup', label: 'Appliquer avec sauvegarde', primary: true }],
     });
     if (!choice) return;

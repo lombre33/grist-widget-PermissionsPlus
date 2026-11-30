@@ -410,6 +410,20 @@ code.others { color: var(--text-muted); }
 .bot button.primary { background: var(--accent-solid); border-color: var(--accent-solid); color: var(--on-accent); }
 .bot button.primary:hover:not(:disabled) { background: var(--accent-solid-hover); border-color: var(--accent-solid-hover); }
 .bot .rules { border-radius: 16px; }
+.bot .lintbtn { border-radius: 16px; }
+.bot .lintbtn.lv-danger { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-ink); }
+.bot .lintbtn.lv-warn { border-style: dashed; border-color: var(--danger); color: var(--danger-ink); }
+.bot .lintbtn.lv-none { color: var(--text-muted); }
+.lintlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lintpt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-sunken); }
+.lintpt .lvl { flex: none; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); }
+.lintpt.lv-danger { background: var(--danger-soft); border-color: var(--danger); }
+.lintpt.lv-danger .lvl { color: var(--danger-ink); border-color: var(--danger); }
+.lintpt.lv-warn { border-style: dashed; border-color: var(--danger); }
+.lintpt.lv-warn .lvl { color: var(--danger-ink); }
+.lintpt .ttl { flex: 1; min-width: 200px; }
+.lintpt .fix { display: inline-flex; align-items: center; gap: 6px; }
+.lintpt .fix svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .chev { display: inline-flex; transform: rotate(180deg); }
 .chev.open { transform: none; }
 .chev svg, .bot svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

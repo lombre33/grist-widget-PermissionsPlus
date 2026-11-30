@@ -12,11 +12,12 @@ import { choiceLabel } from '../acl/describe.js';
 import { appliedByTable, ruleRows } from '../acl/rules-view.js';
 import { DEFAULT_PERSONA, DEFAULT_TYPES, audienceOf } from './persona.js';
 import { effectState, findChoice } from './effects.js';
-import { createStorage } from './storage.js';
+import { STORAGE_TABLE, createStorage } from './storage.js';
 import { createHistory } from './history.js';
 import { createRowLoader } from './row-loader.js';
 import { createUiActions } from './ui-actions.js';
 import { userForPersona } from './simulated-user.js';
+import { lintRules } from '../acl/lint.js';
 
 const META = { tables: '_grist_Tables', columns: '_grist_Tables_column', views: '_grist_Views', sections: '_grist_Views_section', pages: '_grist_Pages', fields: '_grist_Views_section_field' };
 
@@ -26,7 +27,7 @@ export function createStore(port) {
     rows: new Map(), meta: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), widgetHelp: new Set(), cell: null,
     problems: [], notice: null, busy: false, lastAudience: null,
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
-    pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
+    pin: null, usersOpen: false, structureOpen: false, lintOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
   };
   const listeners = new Set();
   const emit = () => listeners.forEach(fn => fn(state));
@@ -104,6 +105,17 @@ export function createStore(port) {
     return { next, ruler, user, tables, structure: ruler.schemaAccess({ user }), errors: ruler.errors, applied: appliedByTable({ next, user, people: people(), choices: state.draft.choices }) };
   }
 
+  // La relecture de sécurité des règles (document + brouillon) : voir js/acl/lint.js.
+  function lint() {
+    try { return lintPoints(); } catch (e) {
+      return [{ id: 'lint-failed', code: 'lint-failed', level: 'info', title: 'La relecture n\'a pas pu se faire', detail: `Une règle du document n'a pas pu être lue : ${String((e && e.message) || e).slice(0, 200)}` }];
+    }
+  }
+  function lintPoints() {
+    const ppl = people();
+    return lintRules({ model: effectiveModel(), schema: state.schema, people: ppl, userOf: persona => userForPersona(persona, link(), ppl), publicAccess: state.publicAccess, storageTable: STORAGE_TABLE });
+  }
+
   const pending = () => {
     const next = effectiveModel();
     const actions = diffActions(state.rules, next);
@@ -141,12 +153,14 @@ export function createStore(port) {
   const rulesView = () => ruleRows({ base: state.model, next: effectiveModel(), choices: state.draft.choices, people: people(), tableOrder: [...state.schema.tables.keys()] });
 
   const api = {
-    state, storage, load, toggle, audience: () => audienceOf(state.persona, people()), loadRows, loadAllRows, rowsOf, people, userOf, simulate, pending, effectiveModel,
+    state, storage, load, toggle, lint, audience: () => audienceOf(state.persona, people()), loadRows, loadAllRows, rowsOf, people, userOf, simulate, pending, effectiveModel,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emit,
     set,
     ...createUiActions(state, emit),
     addChoice(choice) { record(); state.draft.choices.push({ ...choice, id: choice.id || newChoiceId() }); emit(); },
+    // Le correctif d'un point de la relecture : son choix s'ajoute au brouillon (rien n'est appliqué avant « Valider »).
+    fixPoint(point) { if (point.fix) api.addChoice(point.fix.choice); },
     removeChoice(id) { record(); state.draft.choices = state.draft.choices.filter(c => c.id !== id); emit(); },
     removeExisting(ruleId) { if (!state.draft.removed.includes(ruleId)) { record(); state.draft.removed.push(ruleId); } emit(); },
     keepExisting(ruleId) { record(); state.draft.removed = state.draft.removed.filter(id => id !== ruleId); emit(); },
