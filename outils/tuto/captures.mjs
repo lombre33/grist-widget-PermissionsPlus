@@ -83,9 +83,12 @@ async function preparer(s, { colonneBudget = false, lignes = false, structure = 
   await sleep(400);
 }
 
+// « Valider » ouvre le volet « ce qui change pour qui » ; son bouton « Appliquer » écrit les règles (après la sauvegarde). Un accès qui s'élargit demande d'abord « J'ai relu ».
 async function valider(s) {
   await s.$('#pp-validate').click();
-  await s.frame.locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }).click();
+  await s.$('#pp-impact').waitFor();
+  if (await s.$('#pp-impact-ack').count()) await s.$('#pp-impact-ack').check();
+  await s.$('#pp-impact-apply').click();
   await s.$('.status.good').waitFor({ timeout: 40000 });
 }
 
@@ -124,7 +127,7 @@ prise('w-ajouter', 'Les réglages du widget personnalisé dans Grist', async ({ 
   await s.page.waitForTimeout(600);
   await s.page.evaluate(() => document.querySelectorAll('[class*="test-notifier-toast"]').forEach(e => e.remove()));
   const panel = await s.page.locator('.test-right-panel').boundingBox();
-  await C.image(s.page, join(TMP, 'w-ajouter.png'), { x: panel.x, y: 0, width: panel.width, height: 640 });
+  await C.image(s.page, join(TMP, 'w-ajouter.png'), { x: panel.x, y: 0, width: panel.width, height: 440 });
   if (s.problems.length) throw new Error(s.problems.join(' ; '));
   await s.ctx.close();
   return ['w-ajouter.png'];
@@ -157,6 +160,8 @@ prise('w-condition', 'Le formulaire « Condition… » pour des lignes', async (
   await preparer(s);
   await s.$('section[data-table="Projets"] a, section[data-table="Projets"] button', { hasText: 'Condition' }).first().click();
   await s.frame.locator('.pp-form').first().waitFor();
+  await s.$('.pp-form select[aria-label="Colonne"]').selectOption('Statut');
+  await s.$('.pp-form select[aria-label="Valeur"]').selectOption('Confidentiel');
   await C.attendre(s.page, 700);
   const z = await C.zoneWidget(s.page);
   await C.image(s.page, join(TMP, 'w-condition.png'), { x: z.x, y: z.y + 46, width: z.width, height: z.height - 46 });
@@ -173,12 +178,14 @@ prise('w-tour', 'Le widget en un coup d\'œil (numéroté)', async ({ browser })
   const { page } = s;
   await C.pastille(page, 1, s.$('header, .top').first().getByText('Voir en tant que').or(s.$('text=Voir en tant que').first()).first(), { dx: 22, dy: 8, droite: true });
   await C.pastille(page, 2, s.$('#pp-users'), { dx: 20, dy: 8, droite: true });
-  await C.pastille(page, 3, s.$('#pp-cols'), { dx: -108, dy: 9 });
+  await C.pastille(page, 3, s.$('#pp-cols'), { dx: -80, dy: 9 });
   await C.pastille(page, 4, s.$('.gnav').first(), { dx: 20, dy: 14 });
   await C.pastille(page, 5, s.$('section[data-table="Projets"]').first(), { dx: 0, dy: 0 });
   await C.pastille(page, 6, s.frame.locator('#pp-float'), { dx: 6, dy: -2, droite: true });
-  await C.pastille(page, 7, s.$('#pp-open-rules'), { dx: -4, dy: -20 });
-  await C.pastille(page, 8, s.$('#pp-validate'), { dx: -4, dy: -20 });
+  await C.pastille(page, 7, s.$('#pp-open-matrix'), { dx: -4, dy: -20 });
+  await C.pastille(page, 8, s.$('#pp-open-rules'), { dx: -4, dy: -20 });
+  await C.pastille(page, 9, s.$('#pp-undo'), { dx: -4, dy: -20 });
+  await C.pastille(page, 10, s.$('#pp-validate'), { dx: -4, dy: -20 });
   const z = await C.zoneWidget(page);
   await C.image(page, join(TMP, 'w-tour.png'), { x: z.x, y: z.y + 46, width: z.width, height: z.height - 46 });
   if (s.problems.length) throw new Error(s.problems.join(' ; '));
@@ -191,8 +198,8 @@ prise('w-choisir-qui', 'Choisir qui regarder, relier la table des personnes', ({
     const { page } = s;
     await C.legende(page, t('1. Choisissez qui vous voulez regarder', '1. Pick who you want to look at'));
     await C.attendre(page, 900);
-    await C.cliquer(page, s.$('button.pc', { hasText: 'Viewer' }), { pause: 1300 });
-    await C.cliquer(page, s.$('button.pc', { hasText: 'Editor' }), { pause: 900 });
+    await C.cliquer(page, s.$('button.pc', { hasText: 'Lecture seule' }), { pause: 1300 });
+    await C.cliquer(page, s.$('button.pc', { hasText: 'Éditeur' }), { pause: 900 });
     await C.legende(page, t('Vos groupes : reliez votre table de personnes', 'Your groups: link your table of people'));
     await C.cliquer(page, s.$('#pp-users'), { pause: 900 });
     await s.$('#pp-existing-table').selectOption('Personnes');
@@ -273,10 +280,11 @@ prise('w-valider', 'Valider : sauvegarde, application, relecture', ({ browser })
     await C.cliquer(page, s.$('#pp-structure'), { pause: 600 });
     await C.legende(page, t('Cliquez sur Valider', 'Click « Valider » (Validate)'));
     await C.cliquer(page, s.$('#pp-validate'), { pause: 1400 });
-    await C.legende(page, t('Les règles actuelles sont sauvegardées avant d\'appliquer', 'The current rules are backed up before applying'));
-    await s.frame.locator('#pp-dialog-modal').waitFor();
-    await C.attendre(page, 1300);
-    await C.cliquer(page, s.frame.locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }), { pause: 500 });
+    await C.legende(page, t('Voici ce qui change pour qui ; les règles actuelles sont sauvegardées avant d\'appliquer', 'Here is what changes for whom; the current rules are backed up before applying'));
+    await s.$('#pp-impact').waitFor();
+    await C.attendre(page, 1800);
+    if (await s.$('#pp-impact-ack').count()) await C.cliquer(page, s.$('#pp-impact-ack'), { pause: 600 });
+    await C.cliquer(page, s.$('#pp-impact-apply'), { pause: 500 });
     await s.$('.status.good').waitFor({ timeout: 40000 });
     await C.legende(page, t('Fait : Grist applique les règles, le widget relit ce que Grist a rangé', 'Done: Grist applies the rules, the widget reads back what Grist stored'));
     await C.glisser(page, zone.x + 150, zone.y + 660, { pause: 1200 });
@@ -322,8 +330,10 @@ prise('w-retour', 'Revenir en arrière avec la sauvegarde', ({ browser }) => gif
     await C.cliquer(page, s.$('button', { hasText: 'Revenir à celle-ci' }).first(), { pause: 1500 });
     await C.legende(page, t('Les règles posées sont marquées « Supprimé » : validez', 'The rules you set are marked « Supprimé » (Deleted): validate'));
     await C.cliquer(page, s.$('#pp-validate'), { pause: 1100 });
-    await s.frame.locator('#pp-dialog-modal').waitFor();
-    await C.cliquer(page, s.frame.locator('#pp-dialog-modal button', { hasText: 'Appliquer avec sauvegarde' }), { pause: 500 });
+    await s.$('#pp-impact').waitFor();
+    await C.attendre(page, 900);
+    if (await s.$('#pp-impact-ack').count()) await C.cliquer(page, s.$('#pp-impact-ack'), { pause: 600 });
+    await C.cliquer(page, s.$('#pp-impact-apply'), { pause: 500 });
     await s.$('.status.good').waitFor({ timeout: 40000 });
     await C.legende(page, t('Retour fait : Marc voit de nouveau tout', 'Back to before: Marc sees everything again'));
     await C.glisser(page, zone.x + 150, zone.y + 660, { pause: 1200 });
