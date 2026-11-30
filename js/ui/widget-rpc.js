@@ -110,8 +110,6 @@ export function createRpc({ send, backend }) {
         timer = setTimeout(sendData, DATA_DELAY);
       } else if (msg.mtype === MSG.call) call(msg);
     },
-    // Les règles, la personne regardée ou les lignes ont changé : le widget relit.
-    changed() { return sendData(); },
     stop() { clearTimeout(timer); ready = false; },
     state: () => ({ ready, blocked, declared }),
   };

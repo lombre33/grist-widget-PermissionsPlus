@@ -33,8 +33,8 @@ test('historique du brouillon : annuler, rétablir, un nouveau changement efface
   assert.deepEqual(state.draft.choices, [], 'un brouillon restauré a toutes ses listes');
 });
 
-test('lignes à la demande : une lecture par table, deux mille lignes au plus, un seul chargement à la fois', async () => {
-  const state = { rows: new Map(), schema: { tables: new Map([['A', {}], ['B', {}]]) }, loading: false };
+test('lignes à la demande : une lecture par table, deux mille lignes au plus, et une demande faite pendant une autre lecture reçoit quand même ses lignes', async () => {
+  const state = { rows: new Map(), schema: { tables: new Map([['A', {}], ['B', {}], ['C', {}], ['D', {}]]) }, loading: false };
   const reads = [];
   let emitted = 0;
   const port = { fetchRows: async id => { reads.push(id); await new Promise(r => setTimeout(r, 5)); return Array.from({ length: id === 'A' ? 2500 : 3 }, (_, i) => ({ id: i + 1 })); } };
@@ -44,12 +44,35 @@ test('lignes à la demande : une lecture par table, deux mille lignes au plus, u
   await loader.loadRows('A');
   assert.deepEqual(reads, ['A'], 'une table déjà lue n\'est pas relue');
   const first = loader.wantRows(['A', 'B', 'Inconnue']);
-  assert.equal(await loader.wantRows(['B']), false, 'un chargement est déjà en cours : on n\'en lance pas un second');
+  // Une demande faite pendant la lecture de B ne repart pas « sans rien » : elle attend B, qui n\'est lue qu\'une fois.
+  assert.equal(await loader.wantRows(['B']), true, 'la table demandée pendant sa lecture est attendue, pas ignorée');
+  assert.equal(loader.rowsOf('B').length, 3, 'et ses lignes sont là quand la demande rend la main');
   assert.equal(await first, true);
   assert.deepEqual([state.loading, loader.rowsOf('B').length, emitted >= 2], [false, 3, true]);
   assert.equal(await loader.wantRows(['A', 'B']), false, 'tout est déjà là');
+  assert.deepEqual(reads, ['A', 'B'], 'chaque table n\'a été lue qu\'une fois');
+  // Un widget lancé dans l\'aperçu demande toutes ses tables d\'un coup : chacune arrive avec ses lignes, lue une seule fois.
+  const burst = await Promise.all(['C', 'D', 'C', 'D'].map(async t => [await loader.wantRows([t]), loader.rowsOf(t).length]));
+  assert.deepEqual(burst, [[true, 3], [true, 3], [true, 3], [true, 3]], 'chaque demande rend la main avec les lignes de sa table');
+  assert.deepEqual(reads, ['A', 'B', 'C', 'D']);
+  assert.equal(state.loading, false, 'plus rien à attendre : l\'interface n\'est plus en « Lecture… »');
   await loader.loadAllRows();
-  assert.deepEqual(reads, ['A', 'B']);
+  assert.deepEqual(reads, ['A', 'B', 'C', 'D'], 'tout lire ne relit rien');
+});
+
+test('lignes à la demande : une lecture qui échoue le dit à qui l\'attendait, ne laisse pas l\'interface en « Lecture… », et pourra être refaite', async () => {
+  const state = { rows: new Map(), schema: { tables: new Map([['A', {}], ['B', {}]]) }, loading: false };
+  let broken = true;
+  const reads = [];
+  const port = { fetchRows: async id => { reads.push(id); await new Promise(r => setTimeout(r, 5)); if (id === 'A' && broken) throw new Error('refusée'); return [{ id: 1 }]; } };
+  const loader = createRowLoader(state, port, () => {});
+  const both = await Promise.allSettled([loader.wantRows(['A']), loader.wantRows(['A', 'B'])]);
+  assert.deepEqual(both.map(r => r.status), ['rejected', 'rejected'], 'les deux qui attendaient A le savent');
+  assert.equal(state.loading, false);
+  assert.equal(state.rows.has('A'), false, 'rien n\'est gardé pour une table non lue');
+  broken = false;
+  assert.equal(await loader.wantRows(['A']), true, 'la table sera relue à la prochaine demande');
+  assert.equal(loader.rowsOf('A').length, 1);
 });
 
 test('gestes de l\'interface : la barre épinglée, la cellule, le partage dit, les widgets exécutés', () => {
@@ -87,6 +110,12 @@ test('gestes de l\'interface : la barre épinglée, la cellule, le partage dit, 
   ui.noteWidget('w', { status: 'ready', writes: [{ ok: true }] });
   ui.noteWidget('absent', { status: 'x' });
   assert.deepEqual([state.widgetRuns.get('w').status, state.widgetRuns.get('w').writes.length, state.widgetRuns.has('absent')], ['ready', 1, false]);
+  const beforeReset = emitted;
+  ui.resetWidget('w');
+  assert.deepEqual([state.widgetRuns.get('w').running, state.widgetRuns.get('w').status, state.widgetRuns.get('w').writes], [true, 'starting', []], 'le widget repart de zéro : ses écritures jugées pour la personne précédente sont oubliées');
+  assert.equal(emitted, beforeReset, 'sans redessiner : l\'hôte recrée le cadre aussitôt');
+  ui.resetWidget('absent');
+  assert.equal(state.widgetRuns.has('absent'), false);
   ui.stopWidget('w');
   assert.deepEqual([state.widgetRuns.get('w').running, state.widgetRuns.get('w').status], [false, 'stopped']);
 });

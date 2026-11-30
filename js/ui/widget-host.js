@@ -45,13 +45,16 @@ export function createWidgetHost({ store, root }) {
   const widgetOf = key => store.state.schema.widgets.find(w => widgetKey(w) === key);
   const note = (key, patch) => { store.noteWidget(key, patch); };
 
-  // Ce que le widget lit change quand la personne regardée, les règles ou les lignes changent : même signature, rien à dire au widget.
-  const signature = sim => JSON.stringify([store.state.persona, [...sim.tables.entries()].map(([id, v]) => [id, v.hidden, v.hiddenColumns, v.removedRows, v.censored])]);
+  // Ce que le widget lit dépend de la personne regardée et des règles (celles du document et le brouillon) : quand l'une ou les autres changent, le widget est rechargé et relit
+  // tout, comme dans Grist, où une autre personne ouvre sa propre page et où changer les règles recharge le document. Beaucoup de widgets ne lisent qu'au démarrage (le widget « Suivi
+  // Projet InnovationS » lit ses neuf tables une fois) : sans ce rechargement, ils continueraient à montrer ce que lisait la personne précédente. Les lignes lues ne comptent pas ici
+  // (le widget les lit lui-même, et la lecture les charge).
+  const reloadKey = () => JSON.stringify([store.state.persona, store.state.draft, store.state.rules]);
 
   function create(key, widget, slot) {
     const url = runnableUrl(widget.customView && widget.customView.url);
     if (!url) { note(key, { status: 'refused', reason: 'Seules les adresses en https sont exécutées.' }); return; }
-    const frame = { slot, sig: signature(store.simulate()), iframe: null, rpc: null };
+    const frame = { slot, reload: reloadKey(), iframe: null, rpc: null };
     // `sandbox` d'abord : l'attribut doit être posé avant l'adresse. Aucun `allow-same-origin`.
     frame.iframe = h('iframe', { class: 'wframe', sandbox: 'allow-scripts', referrerpolicy: 'no-referrer', title: `Widget personnalisé : ${new URL(url).host}`, src: url });
     frame.rpc = createRpc({
@@ -86,27 +89,23 @@ export function createWidgetHost({ store, root }) {
   });
 
   return {
-    // Après chaque dessin : les cadres des widgets lancés qui ont un emplacement dans la page sont créés ou remis à leur place, les autres sont détruits ; ceux dont les données
-    // ont changé le sont dit.
+    // Après chaque dessin : les cadres des widgets lancés qui ont un emplacement dans la page sont créés ou remis à leur place, les autres sont détruits ; ceux dont la personne
+    // regardée ou les règles ont changé sont recréés (le widget se recharge).
     sync() {
       const slots = new Map([...root.querySelectorAll('.wfslot[data-wkey]')].map(el => [el.dataset.wkey, el]));
       for (const key of [...frames.keys()]) {
         const run = store.state.widgetRuns.get(key);
         if (!slots.has(key) || !run || !run.running) destroy(key);
       }
-      const sim = store.simulate();
       for (const [key, slot] of slots) {
         const run = store.state.widgetRuns.get(key);
         if (!run || !run.running) continue;
         const existing = frames.get(key);
-        if (existing) {
-          existing.slot = slot;
-          const sig = signature(sim);
-          if (sig !== existing.sig) { existing.sig = sig; existing.rpc.changed(); }
-        } else {
-          const widget = widgetOf(key);
-          if (widget) create(key, widget, slot);
-        }
+        if (existing && existing.reload === reloadKey()) { existing.slot = slot; continue; }
+        // La personne regardée ou les règles ont changé : un cadre tout neuf repart de zéro (et ce qu'il a tenté d'écrire pour la personne précédente n'est plus d'actualité).
+        if (existing) { destroy(key); store.resetWidget(key); }
+        const widget = widgetOf(key);
+        if (widget) create(key, widget, slot);
       }
       placeFrames(root, frames);
     },
