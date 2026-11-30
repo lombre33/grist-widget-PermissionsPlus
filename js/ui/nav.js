@@ -18,6 +18,12 @@ const PAGE_GLYPH = { record: 'table', single: 'card', detail: 'cardlist', chart:
 // L'icône d'une page : celle du genre de sa première vue (une page vide garde l'icône des pages).
 export const pageGlyph = page => (page.widgets[0] && PAGE_GLYPH[page.widgets[0].kind]) || 'page';
 
+// La page de ce widget lui-même (un widget personnalisé dont l'adresse est celle de cette page) : le volet de Grist la liste, on le dit plutôt que de laisser croire à une page de données.
+const widgetBase = url => { const u = new URL(url, location.href); return `${u.origin}${u.pathname.replace(/index\.html$/, '')}`; };
+export function isOwnPage(page) {
+  try { return page.widgets.some(w => w.custom && w.customView && w.customView.url && widgetBase(w.customView.url) === widgetBase(location.href)); } catch (e) { return false; }
+}
+
 // Les pages que ce type d'utilisateur voit, à plat.
 export function visiblePages(store, sim) {
   return pagesOf(store.state.schema).filter(p => !isPageHidden(p, sim));
@@ -72,7 +78,7 @@ function pageEntry(store, sim, row, current) {
   return h('li', { class: `pg d${depth}`, dataset: ctx ? { depth, ctx } : { depth } },
     h('div', { class: `prow ${current ? 'is-current' : ''}` }, toggle,
       h('button', { type: 'button', class: `gp ${current ? 'is-current' : ''}`, 'aria-current': current ? 'page' : null, dataset: { page: page.viewId }, title: page.name || 'Sans titre', on: { click: () => store.select({ kind: 'page', viewId: page.viewId }) } },
-        icon(pageGlyph(page), { size: 16 }), h('span', { class: 'nm' }, page.name || 'Sans titre')),
+        icon(pageGlyph(page), { size: 16 }), h('span', { class: 'nm' }, page.name || 'Sans titre'), isOwnPage(page) ? h('small', { class: 'selftag', title: 'Cette page montre Permissions+ lui-même' }, 'ce widget') : null),
       tableIds.length ? h('div', { class: 'pt' }, tableIds.map(id => tableChip(store, sim, id, page.viewId))) : null));
 }
 

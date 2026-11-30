@@ -5,6 +5,7 @@ import { personaChips, publicShort, samePersona, toneOf } from '../app/persona.j
 import { icon } from './icons.js';
 import { structureButton } from './structure-panel.js';
 import { helpLink } from './help.js';
+import { withTip } from './tips.js';
 
 // Le conseil d'une ligne, par niveau de détail ; la phrase entière est dans l'infobulle.
 const HINT = {
@@ -78,7 +79,7 @@ export function renderGuide(store, actions, { structureRisk = false } = {}) {
   const dirty = store.isDirty();
   const [short, long] = HINT[state.detail];
   return h('section', { class: 'guide', 'aria-label': 'Conseil et actions' },
-    h('span', { class: 'ghint', title: long }, short),
+    h('span', withTip({ class: 'ghint' }, long), short),
     structureButton(store, { risk: structureRisk }),
     structureRisk ? h('button', { type: 'button', class: 'btn', id: 'pp-structure-lock', title: 'Pose la règle « user.Access != OWNER → -S » : plus personne que les propriétaires ne change tables, colonnes, formules et pages. Rien ne change avant « Valider ».',
       on: { click: () => store.setStructureLock(true) } }, icon('lock', { size: 14 }), 'Réserver aux propriétaires') : null,

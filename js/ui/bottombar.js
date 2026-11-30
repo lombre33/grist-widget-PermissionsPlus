@@ -3,6 +3,7 @@
 import { h } from '../../kit/js/dom.js';
 import { icon } from './icons.js';
 import { changesText } from '../app/changes.js';
+import { withTip } from './tips.js';
 import { lintButton } from './lint-panel.js';
 
 const DEFAULT_STATUS = 'Aucun changement.';
@@ -20,7 +21,7 @@ export function renderBottomBar(store, actions, check, changes, points = []) {
     ? h('p', { class: `status ${notice.kind || ''}`, role: 'status', 'aria-live': 'polite' }, notice.text,
       ...(notice.actions || []).map(a => h('button', { type: 'button', class: 'lk', on: { click: a.run } }, a.label)),
       h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ notice: null }) } }, 'Fermer'))
-    : h('p', { class: 'status', role: 'status', 'aria-live': 'polite', title: dirty ? 'Ouvrez « Règles d\'accès » pour les relire, puis « Valider ».' : DEFAULT_WHY }, dirty
+    : h('p', withTip({ class: 'status', role: 'status', 'aria-live': 'polite' }, dirty ? 'Ouvrez « Règles d\'accès » pour les relire, puis « Valider ».' : DEFAULT_WHY), dirty
       ? (n ? `${changesText(n)} en attente.` : 'Changements en attente.')
       : DEFAULT_STATUS);
   return h('footer', { class: 'bot' }, status, store.lintAvailable() ? lintButton(store, points) : null,

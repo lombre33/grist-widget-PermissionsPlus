@@ -112,12 +112,15 @@
         "js/ui/audience.js",
         "js/ui/window.js",
         "js/ui/storage-tab.js",
+        "js/ui/grid-keys.js",
+        "js/ui/tips.js",
         "js/ui/icons.js"
       ],
       "essais": [
         "test/navigateur.test.mjs",
         "test/reel/icones.test.mjs",
         "test/reel/portable.test.mjs",
+        "test/reel/accessibilite.test.mjs",
         "test/store.test.mjs"
       ]
     },

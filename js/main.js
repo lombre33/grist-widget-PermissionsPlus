@@ -21,6 +21,8 @@ import { renderRulesPanel } from './ui/rules-panel.js';
 import { renderStructurePanel } from './ui/structure-panel.js';
 import { renderLintPanel } from './ui/lint-panel.js';
 import { renderStage, renderWindow, stageView } from './ui/stage.js';
+import { installGridKeys } from './ui/grid-keys.js';
+import { installTips, withTip } from './ui/tips.js';
 import { renderGuide, renderTopbar } from './ui/topbar.js';
 import { renderUsersPanel } from './ui/users-panel.js';
 import { keep, recall, setScope } from './app/persist.js';
@@ -31,6 +33,8 @@ I18n.init({ storageKey: 'pp_lang' });
 const store = createStore(port);
 const root = document.getElementById('app');
 const float = createFloat(store, root);
+installGridKeys(root);
+const tips = installTips(root);
 const widgetHost = createWidgetHost({ store, root });
 let scheduled = false;
 let resumed = false; // tant que ce que la personne avait gardé n'est pas relu, on n'écrit rien par-dessus
@@ -41,7 +45,7 @@ function focusOf() {
   const el = document.activeElement;
   if (!el || el === document.body || !el.dataset) return null;
   if (el.id) return { sel: `#${CSS.escape(el.id)}` };
-  const attr = ['key', 'fk', 'persona', 'restore'].find(a => el.dataset[a]);
+  const attr = ['key', 'fk', 'persona', 'restore', 'cell'].find(a => el.dataset[a]);
   return attr ? { sel: `${el.tagName.toLowerCase()}[data-${attr}="${CSS.escape(el.dataset[attr])}"]` } : null;
 }
 function remember() {
@@ -90,7 +94,7 @@ function render() {
   const notes = [];
   // Une personne qui ne peut pas appliquer de règles le sait tout de suite, en une phrase (le détail est dans l'infobulle), au lieu de le découvrir à « Valider ».
   const role = roleBanner(state.role);
-  if (role) notes.push(h('div', { class: 'banner warn', id: 'pp-role-banner', role: 'status', title: role.detail }, role.text));
+  if (role) notes.push(h('div', withTip({ class: 'banner warn', id: 'pp-role-banner', role: 'status' }, role.detail), role.text));
   if (sim.errors.length) notes.push(h('div', { class: 'banner warn' }, `Une règle ne se lit pas comme prévu : ${sim.errors[0].message}`));
   if (!store.people()) notes.push(h('div', { class: 'banner' }, 'Pas de table de personnes reliée : ni groupes ni personne précise. ',
     h('button', { type: 'button', class: 'btn link', title: 'Pour donner des droits par groupe ou simuler une personne précise', on: { click: () => store.set({ usersOpen: true }) } }, 'En relier une')));
@@ -102,6 +106,7 @@ function render() {
   const stage = renderStage(store, sim);
   stage.prepend(...notes);
   const drawer = openPanel(state, store, actions, check, points);
+  tips.hide();
   const scrolls = remember();
   root.replaceChildren(h('div', { class: 'app' },
     renderTopbar(store),
@@ -164,7 +169,7 @@ const actions = {
     const backup = await confirmApply(list, store.lint().filter(p => p.level !== 'info').length);
     if (backup === null) return;
     store.set({ busy: true });
-    const result = await validate(store, port, { backup, label: 'Avant application', persist: v => keep('verify', v && { ...v, counts: list.length, backup }) });
+    const result = await validate(store, port, { backup, label: 'Avant application', persist: v => keep('verify', v && { ...v, counts: list.length, backup, data: store.state.detail === 'data' }) });
     store.set({ busy: false });
     if (!result.ok) { store.set({ notice: { kind: 'warn', text: `Rien n'a été appliqué : ${result.error}` } }); return; }
     await finishApply(result.expected, list.length, backup);
@@ -289,7 +294,8 @@ async function boot() {
   await resume();
   actions.readSharing().catch(() => { store.state.publicNote = 'Lecture impossible depuis ce navigateur : indiquez le partage vous-même.'; store.emit(); });
   const pendingCheck = recall('verify');
-  if (pendingCheck && Date.now() - pendingCheck.at < 10 * 60 * 1000) { await finishApply(pendingCheck.expected, pendingCheck.counts ?? pendingCheck.summary, pendingCheck.backup !== false); return; }
+  // Grist recharge la page après « Valider » : si « Données » était cochée, on la remet (c'est la seule fois où elle est reprise).
+  if (pendingCheck && Date.now() - pendingCheck.at < 10 * 60 * 1000) { if (pendingCheck.data) store.state.detail = 'data'; await finishApply(pendingCheck.expected, pendingCheck.counts ?? pendingCheck.summary, pendingCheck.backup !== false); return; }
   store.emit();
 }
 
