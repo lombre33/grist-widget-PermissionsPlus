@@ -149,14 +149,16 @@
       ]
     },
     "regles-vue": {
-      "titre": "Panneau « Règles d'accès » façon Grist : nouvelles, existantes, modifiées, supprimées ; éléments cachés ou limités ; annuler et rétablir ; droits d'une règle existante",
+      "titre": "Panneau « Règles d'accès » façon Grist : une phrase pour chaque règle (écrites à la main comprises, la formule repliée derrière), nouvelles, existantes, modifiées, supprimées ; éléments cachés ou limités ; annuler et refaire ; droits d'une règle existante en icônes",
       "code": [
         "js/acl/rules-view.js",
-        "js/ui/rules-panel.js"
+        "js/ui/rules-panel.js",
+        "js/acl/phrase.js"
       ],
       "essais": [
         "test/regles-vue.test.mjs",
-        "test/navigateur.test.mjs"
+        "test/navigateur.test.mjs",
+        "test/phrase.test.mjs"
       ]
     },
     "securite": {
