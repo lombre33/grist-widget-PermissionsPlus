@@ -59,8 +59,8 @@ export function renderGrid(store, sim, table, view, { columns, showData }) {
   const note = !showData ? 'Cochez « Données » pour voir et régler les lignes.' : !loaded ? 'Chargement des lignes…' : '';
   const blank = view.table.create === 'deny' ? null : h('tr', { class: 'row newrow' }, h('td', { class: 'rn' }, '+'), h('td', { colspan: cols.length }, 'Nouvelle ligne'));
   const body = showData && loaded ? [...shown.map((r, i) => bodyRow(store, table, view, cols, r, i)), blank] : [h('tr', {}, h('td', { class: 'rn' }), h('td', { colspan: cols.length, class: 'soft' }, note))];
-  const hiddenCount = view.removedRows.length;
-  const info = showData && loaded && (rows.length > ROWS_SHOWN || hiddenCount)
-    ? h('p', { class: 'more' }, `${rows.length} ligne${rows.length > 1 ? 's' : ''}${hiddenCount ? `, dont ${hiddenCount} cachée${hiddenCount > 1 ? 's' : ''} pour ce type d'utilisateur` : ''}${rows.length > ROWS_SHOWN ? ` (${ROWS_SHOWN} affichées)` : ''}.`) : null;
+  // Les lignes cachées sont dites par la bande rouge sous la table (strip.js) : ici, seulement combien on en montre.
+  const info = showData && loaded && rows.length > ROWS_SHOWN
+    ? h('p', { class: 'more' }, `${rows.length} ligne${rows.length > 1 ? 's' : ''} (${ROWS_SHOWN} affichées).`) : null;
   return [h('div', { class: 'gridwrap' }, h('table', { class: 'grid' }, h('thead', {}, head), h('tbody', {}, body))), info];
 }

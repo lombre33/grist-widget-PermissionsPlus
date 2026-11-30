@@ -20,7 +20,8 @@ export function widgetState(widget, view, table) {
   const shown = widget.fields.length ? widget.fields : table.columns.map(c => c.colId);
   const hiddenCols = shown.filter(c => view.hiddenColumns.includes(c));
   if (hiddenCols.length && !own) notes.push(`Colonnes masquées : ${hiddenCols.join(', ')}`);
-  if ((view.table.read === 'mixed' || view.table.read === 'mixedColumns') && !own) notes.push('Certaines lignes peuvent être masquées');
+  // « mixedColumns » : seules des colonnes sont limitées (les lignes restent toutes visibles) ; « mixed » : des lignes dépendent d'une condition.
+  if (view.table.read === 'mixed' && !own) notes.push('Certaines lignes peuvent être masquées');
   if (widget.kind === 'form') {
     if (widget.published) return { text: 'Formulaire publié : le lien public ignore les règles du document', cls: 'warn', notes };
     if (view.table.create === 'deny') return { text: 'Formulaire inutilisable : pas le droit d\'ajouter', cls: 'bad', notes };

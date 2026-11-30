@@ -12,19 +12,22 @@ import { choiceLabel } from '../acl/describe.js';
 import { appliedByTable, ruleRows } from '../acl/rules-view.js';
 import { DEFAULT_PERSONA, DEFAULT_TYPES, audienceOf } from './persona.js';
 import { effectState, findChoice } from './effects.js';
-import { createStorage } from './storage.js';
+import { STORAGE_MEMO, createStorage } from './storage.js';
 import { createHistory } from './history.js';
 import { createRowLoader } from './row-loader.js';
 import { createUiActions } from './ui-actions.js';
 import { userForPersona } from './simulated-user.js';
+import { canApplyRules, canReadRules } from './role.js';
 
+// Les règles que le widget pose pour lui-même (la table des sauvegardes réservée aux propriétaires) : jamais montrées comme des règles de la personne, ni comptées.
+const TECHNICAL_MEMOS = [STORAGE_MEMO];
 const META = { tables: '_grist_Tables', columns: '_grist_Tables_column', views: '_grist_Views', sections: '_grist_Views_section', pages: '_grist_Pages', fields: '_grist_Views_section_field' };
 
 export function createStore(port) {
   const state = {
     loaded: false, schema: null, rules: { resources: [], rules: [] }, model: null, link: null, groupsColId: null,
     rows: new Map(), meta: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), widgetHelp: new Set(), cell: null,
-    problems: [], notice: null, busy: false, lastAudience: null,
+    problems: [], notice: null, busy: false, lastAudience: null, role: null, // role : le rôle de la personne dans le document (js/app/role.js), lu une fois à l'ouverture
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
     pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
   };
@@ -39,6 +42,8 @@ export function createStore(port) {
       ...Object.values(META).map(t => port.fetchRows(t)), port.fetchRows('_grist_ACLResources'), port.fetchRows('_grist_ACLRules'),
       port.fetchRows('_grist_Shares').catch(() => []), // les liens publics (formulaires publiés) : absents des Grist anciens
     ]);
+    // Le rôle ne change pas pendant la session : une seule vérification (une écriture que Grist refuse toujours, rien n'est écrit).
+    if (!state.role) state.role = port.probeRole ? await port.probeRole() : 'owner';
     state.schema = buildSchema({ tables, columns, views, sections, pages, fields, shares });
     // Les tables système telles que Grist les a rendues : un widget à accès complet lancé dans l'aperçu les lit (voir js/ui/widget-data.js, systemTable).
     state.meta = new Map([...Object.values(META), '_grist_ACLResources', '_grist_ACLRules', '_grist_Shares'].map((id, i) => [id, [tables, columns, views, sections, pages, fields, resources, rules, shares][i]]));
@@ -101,7 +106,7 @@ export function createStore(port) {
       const rows = rowsOf(table.tableId).map(r => ({ id: r.id, view: new RowView(r) }));
       tables.set(table.tableId, viewOfTable(ruler, table.tableId, cols, rows, user));
     }
-    return { next, ruler, user, tables, structure: ruler.schemaAccess({ user }), errors: ruler.errors, applied: appliedByTable({ next, user, people: people(), choices: state.draft.choices }) };
+    return { next, ruler, user, tables, structure: ruler.schemaAccess({ user }), errors: ruler.errors, applied: appliedByTable({ next, user, people: people(), choices: state.draft.choices, ignoreMemos: TECHNICAL_MEMOS }) };
   }
 
   const pending = () => {
@@ -138,7 +143,7 @@ export function createStore(port) {
 
   // Les règles que la personne regardée subit, table par table (pastilles, tables cachées) et la comparaison avec le document (panneau).
   const applied = () => simulate().applied;
-  const rulesView = () => ruleRows({ base: state.model, next: effectiveModel(), choices: state.draft.choices, people: people(), tableOrder: [...state.schema.tables.keys()] });
+  const rulesView = () => ruleRows({ base: state.model, next: effectiveModel(), choices: state.draft.choices, people: people(), tableOrder: [...state.schema.tables.keys()], ignoreMemos: TECHNICAL_MEMOS });
 
   const api = {
     state, storage, load, toggle, audience: () => audienceOf(state.persona, people()), loadRows, loadAllRows, rowsOf, people, userOf, simulate, pending, effectiveModel,
@@ -190,6 +195,9 @@ export function createStore(port) {
       }
       emit();
     },
+    // Seul un propriétaire applique des règles ; un éditeur ne les lit même pas (Grist les lui rend absentes).
+    canApply: () => canApplyRules(state.role),
+    rulesReadable: () => canReadRules(state.role),
     isDirty() { return Boolean(state.draft.structure || state.draft.choices.length || state.draft.removed.length || Object.keys(state.draft.edits).length || state.draft.link || state.draft.restore); },
     applied, rulesView, wantRows,
     MEMO_PREFIX,

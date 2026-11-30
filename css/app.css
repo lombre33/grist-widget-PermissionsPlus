@@ -116,11 +116,14 @@ a.lk { cursor: pointer; }
 .gsp { flex: 1; }
 button.step { font: inherit; cursor: pointer; }
 .step.struct b { background: var(--surface-sunken); color: var(--text-muted); }
-.step.struct.is-open { border-color: var(--danger); } .step.struct.is-open b { background: var(--danger-soft); color: var(--danger-ink); }
+.step.struct.is-open { border-color: var(--border-strong); } .step.struct.is-open b { background: var(--surface-sunken); color: var(--text); }
+.step.struct.is-risk { border-color: var(--danger); } .step.struct.is-risk b { background: var(--danger-soft); color: var(--danger-ink); }
+.guide .btn#pp-structure-lock { display: inline-flex; align-items: center; gap: 6px; }
 .step.struct.is-locked { border-color: var(--good-soft-border); } .step.struct.is-locked b { background: var(--good); color: var(--surface); }
 .spanel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px 14px; display: grid; gap: 10px; }
 .spanel h3 { margin: 0; font-size: 14px; } .sstate { margin: 0; }
 .snotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.swhy summary { cursor: pointer; color: var(--text-muted); font-size: 12px; } .swhy[open] summary { margin-bottom: 6px; }
 .sact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .sact small { color: var(--text-muted); }
 .sact .btn { display: inline-flex; align-items: center; gap: 6px; }
 

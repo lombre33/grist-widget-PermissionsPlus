@@ -65,5 +65,16 @@ export function structureImpacts(state, { readLimits = false, storage = false } 
   return notes;
 }
 
+// La phrase qui résume l'état, pour le haut du panneau : le reste (structureImpacts) est le détail, derrière « Pourquoi ? ».
+export function structureHeadline(state, { readLimits = false } = {}) {
+  if (state.editors === 'allow') {
+    return readLimits
+      ? { kind: 'bad', text: 'Les éditeurs peuvent écrire une formule qui lit tout : ce que vos règles leur cachent ne l\'est plus.' }
+      : { kind: 'warn', text: 'Les éditeurs peuvent changer les tables, les colonnes, les formules et les pages.' };
+  }
+  if (state.editors === 'deny') return { kind: 'good', text: readLimits ? 'Seuls les propriétaires changent la structure : ce que vos règles cachent reste caché.' : 'Seuls les propriétaires changent la structure.' };
+  return { kind: 'warn', text: 'Le droit de changer la structure dépend d\'une condition du document : selon la personne, il est permis ou refusé.' };
+}
+
 // Le texte court de l'état, pour le bouton.
 export const structureLabel = state => (state.editors === 'deny' ? 'réservée aux propriétaires' : state.editors === 'allow' ? 'ouverte aux éditeurs' : 'selon une condition');

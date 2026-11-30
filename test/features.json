@@ -227,6 +227,18 @@
         "test/reel/widgets-faux.test.mjs",
         "test/navigateur.test.mjs"
       ]
+    },
+    "non-proprietaire": {
+      "titre": "Rôle de la personne (propriétaire, éditeur, lecteur) lu sans rien écrire : bandeau, « Valider » désactivé, règles non lisibles ; refus de Grist dits en français ; liste des changements en phrases (compteur, fenêtre de validation, message final)",
+      "code": [
+        "js/app/role.js",
+        "js/app/changes.js"
+      ],
+      "essais": [
+        "test/role.test.mjs",
+        "test/reel/role.test.mjs",
+        "test/reel/non-proprietaire.test.mjs"
+      ]
     }
   }
 }

@@ -9,13 +9,15 @@ import * as port from './grist/port.js';
 import { createStore } from './app/store.js';
 import { checkBeforeApply, saveItem, usableChoices, validate, verifyApplied } from './app/apply.js';
 import { newChoiceId } from './acl/draft.js';
+import { changeLines, changeList, changesText } from './app/changes.js';
+import { friendlyGristError, loadErrorText, roleBanner } from './app/role.js';
 import { DEFAULT_PERSONA, DEFAULT_TYPES, toneOf } from './app/persona.js';
 import { readPublicAccess } from './app/public-probe.js';
 import { renderBottomBar } from './ui/bottombar.js';
 import { createFloat } from './ui/float.js';
 import { createWidgetHost } from './ui/widget-host.js';
 import { renderNav } from './ui/nav.js';
-import { renderRulesPanel, summaryText } from './ui/rules-panel.js';
+import { renderRulesPanel } from './ui/rules-panel.js';
 import { renderStructurePanel } from './ui/structure-panel.js';
 import { renderStage, renderWindow, stageView } from './ui/stage.js';
 import { renderGuide, renderTopbar } from './ui/topbar.js';
@@ -61,24 +63,28 @@ function render() {
   const check = store.isDirty() ? checkBeforeApply(store) : { errors: [], warnings: [] };
   const view = store.rulesView();
   const notes = [];
+  // Une personne qui ne peut pas appliquer de règles le sait tout de suite, en une phrase (le détail est dans l'infobulle), au lieu de le découvrir à « Valider ».
+  const role = roleBanner(state.role);
+  if (role) notes.push(h('div', { class: 'banner warn', id: 'pp-role-banner', role: 'status', title: role.detail }, role.text));
   if (sim.errors.length) notes.push(h('div', { class: 'banner warn' }, `Une règle ne se lit pas comme prévu : ${sim.errors[0].message}`));
   if (!store.people()) notes.push(h('div', { class: 'banner' }, 'Pas de table de personnes reliée : ni groupes ni personne précise. ',
     h('button', { type: 'button', class: 'btn link', title: 'Pour donner des droits par groupe ou simuler une personne précise', on: { click: () => store.set({ usersOpen: true }) } }, 'En relier une')));
-  // Une personne qui peut changer la structure peut écrire une formule, qui lit tout : ce qu'on lui cache n'est alors plus caché.
+  // Une personne qui peut changer la structure peut écrire une formule, qui lit tout : ce qu'on lui cache n'est alors plus caché. Un seul avertissement,
+  // dans la ligne des étapes, à côté de l'état de la structure (voir renderGuide).
   const limited = [...sim.tables.values()].some(v => v.hidden || v.hiddenColumns.length || v.removedRows.length);
-  if (sim.structure === 'allow' && limited && state.persona.kind !== 'owner') notes.push(h('div', { class: 'banner warn', id: 'pp-structure-banner' }, 'Peut changer la structure : une formule lui montrerait ce que les règles cachent. ',
-    h('button', { type: 'button', class: 'btn link', on: { click: () => store.set({ structureOpen: true }) } }, 'Voir')));
+  const structureRisk = sim.structure === 'allow' && limited && state.persona.kind !== 'owner';
+  const changes = changeList(store, view);
   const stage = renderStage(store, sim);
   stage.prepend(...notes);
   const scrolls = remember();
   root.replaceChildren(h('div', { class: 'app' },
     renderTopbar(store),
     state.usersOpen ? renderUsersPanel(store, actions) : null,
-    renderGuide(store, actions),
+    renderGuide(store, actions, { structureRisk }),
     state.structureOpen ? renderStructurePanel(store) : null,
     renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona)),
     state.rulesOpen ? renderRulesPanel(store, actions, check) : null,
-    renderBottomBar(store, actions, check, view.counts)));
+    renderBottomBar(store, actions, check, changes)));
   restore(scrolls, focus);
   float.refresh(sim);
   widgetHost.sync();
@@ -117,19 +123,15 @@ const actions = {
     store.emit();
   },
   async validate() {
-    const view = store.rulesView();
-    const tally = counts(view.counts);
-    const choice = await Dialogs.choose({
-      title: 'Appliquer ces règles ?',
-      message: `${summaryText({ ...view.counts, keep: 0 }) || 'Aucun changement de règle'}.\nGrist rechargera le document. Les règles actuelles sont sauvegardées avant (table « PermissionsPlus », réservée aux propriétaires), pour pouvoir revenir en arrière.`,
-      choices: [{ value: 'no-backup', label: 'Sans sauvegarde' }, { value: 'backup', label: 'Appliquer avec sauvegarde', primary: true }],
-    });
-    if (!choice) return;
+    if (!store.canApply()) { store.set({ notice: { kind: 'warn', text: 'Seul un propriétaire peut appliquer des règles.' } }); return; }
+    const list = changeList(store);
+    const backup = await confirmApply(list);
+    if (backup === null) return;
     store.set({ busy: true });
-    const result = await validate(store, port, { backup: choice === 'backup', label: 'Avant application', persist: v => keep('verify', v && { ...v, counts: tally }) });
+    const result = await validate(store, port, { backup, label: 'Avant application', persist: v => keep('verify', v && { ...v, counts: list.length, backup }) });
     store.set({ busy: false });
     if (!result.ok) { store.set({ notice: { kind: 'warn', text: `Rien n'a été appliqué : ${result.error}` } }); return; }
-    await finishApply(result.expected, tally);
+    await finishApply(result.expected, list.length, backup);
   },
   async saveModel() {
     const name = await Dialogs.prompt({ title: 'Enregistrer comme modèle', label: 'Nom du modèle', confirmLabel: 'Enregistrer' });
@@ -157,20 +159,44 @@ const actions = {
 };
 
 function fail(e) {
-  store.set({ notice: { kind: 'warn', text: `Grist a refusé : ${String((e && e.message) || e).slice(0, 300)}` } });
+  store.set({ notice: { kind: 'warn', text: `Grist a refusé : ${friendlyGristError(String((e && e.message) || e))}` } });
 }
 
-async function finishApply(expected, saved) {
+// La fenêtre de validation : ce qui va changer, en phrases, et un seul bouton « Appliquer » (avec sauvegarde). Ne pas sauvegarder se choisit derrière « Autres options ».
+// Rend true (avec sauvegarde), false (sans) ou null (la personne renonce).
+async function confirmApply(list) {
+  const lines = changeLines(list);
+  for (;;) {
+    const choice = await Dialogs.choose({
+      title: list.length ? `Appliquer ${changesText(list.length)} ?` : 'Appliquer ces changements ?',
+      message: `${lines ? `${lines}\n\n` : ''}Grist rechargera le document. Vos règles actuelles sont sauvegardées avant : vous pourrez revenir en arrière.`,
+      choices: [{ value: 'options', label: 'Autres options…' }, { value: 'backup', label: 'Appliquer', primary: true }],
+      cancelLabel: 'Retour',
+    });
+    if (choice === 'backup') return true;
+    if (choice !== 'options') return null;
+    const other = await Dialogs.choose({
+      title: 'Appliquer sans sauvegarde ?',
+      message: 'Vos règles actuelles ne seraient pas sauvegardées : vous ne pourriez pas revenir en arrière d\'un clic. Une sauvegarde reste recommandée.',
+      choices: [{ value: 'no-backup', label: 'Appliquer sans sauvegarde' }],
+      cancelLabel: 'Retour',
+    });
+    if (other === 'no-backup') return false;
+  }
+}
+
+// Après l'application : Grist a rechargé le document, on relit ce qu'il a rangé, puis une ligne courte avec le geste « revenir en arrière ».
+async function finishApply(expected, saved, backup = true) {
   const check = await verifyApplied(port, expected);
   keep('verify', null);
   store.discard();
   keep('draft', null);
   await store.load();
-  const tally = counts(saved || {});
-  const said = summaryText({ ...tally, keep: 0 }) || 'aucun changement de règle';
+  const total = typeof saved === 'number' ? saved : counts(saved || {}).new + counts(saved || {}).mod + counts(saved || {}).del;
+  const undo = backup ? [{ label: 'Revenir en arrière', run: () => store.set({ panelTab: 'saves', rulesOpen: true, notice: null }) }] : [];
   store.set({ notice: check.ok
-    ? { kind: 'good', text: `Règles appliquées (${said}). Une sauvegarde est dans « Règles d'accès », onglet « Sauvegardes et modèles ».` }
-    : { kind: 'warn', text: `Grist n'a pas rangé toutes les règles attendues (${check.missing.length} manquante(s)). Revenez à la sauvegarde si besoin.` } });
+    ? { kind: 'good', text: `Appliqué${total ? ` (${changesText(total)})` : ''}.`, actions: undo }
+    : { kind: 'warn', text: `Grist n'a pas rangé toutes les règles attendues (${check.missing.length} manquante${check.missing.length > 1 ? 's' : ''}).`, actions: undo } });
 }
 
 // Reprendre où la personne s'était arrêtée : le brouillon (les choix dont la table ou la colonne a disparu sont écartés, et on le dit) et ses
@@ -205,13 +231,13 @@ async function boot() {
   try {
     await store.load();
   } catch (e) {
-    root.replaceChildren(h('p', { class: 'banner warn' }, `Impossible de lire le document : ${String((e && e.message) || e)}. Le widget a besoin de l'accès complet, et d'un compte propriétaire pour poser des règles.`));
+    root.replaceChildren(h('p', { class: 'banner warn', role: 'alert' }, loadErrorText((e && e.message) || e)));
     return;
   }
   await resume();
   actions.readSharing().catch(() => { store.state.publicNote = 'Lecture impossible depuis ce navigateur : indiquez le partage vous-même.'; store.emit(); });
   const pendingCheck = recall('verify');
-  if (pendingCheck && Date.now() - pendingCheck.at < 10 * 60 * 1000) { await finishApply(pendingCheck.expected, pendingCheck.counts || pendingCheck.summary); return; }
+  if (pendingCheck && Date.now() - pendingCheck.at < 10 * 60 * 1000) { await finishApply(pendingCheck.expected, pendingCheck.counts ?? pendingCheck.summary, pendingCheck.backup !== false); return; }
   store.emit();
 }
 

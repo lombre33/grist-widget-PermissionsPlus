@@ -91,9 +91,10 @@
     <li><strong>The centre</strong>: the document as seen by the chosen person.</li>
     <li><strong>The icon bar</strong> that opens on hover: hide (eye), prevent editing (pencil), and for a table or a row prevent adding or deleting.</li>
     <li><strong>Règles d'accès</strong> (Access rules): opens the list of rules (new, existing, modified).</li>
-    <li><strong>Valider</strong> (Validate): applies to the document, with a backup. The number in brackets is the number of pending changes.</li>
+    <li><strong>Annuler le dernier</strong> (Undo last) and <strong>Refaire</strong> (Redo): undo or redo one change of the draft at a time.</li>
+    <li><strong>Valider</strong> (Validate): applies to the document, with a backup. The number in brackets is the number of pending changes, the same as in the status sentence on the left.</li>
   </ol>
-  <p>Under the top buttons, a <strong>one-line hint</strong> says what to hover over (its tooltip gives the full sentence). On the right, « Tutoriels » (Tutorials) takes you back to these pages and « Annuler mes changements » (Cancel my changes) empties the draft. The « Structure » chip says whether editors can change the document's structure (see « Review the rules and apply »). The widget's longer explanations are in tooltips: rest the mouse on them.</p>
+  <p>Under the top buttons, a <strong>one-line hint</strong> says what to hover over (its tooltip gives the full sentence). On the right, « Tutoriels » (Tutorials) takes you back to these pages and « Abandonner le brouillon » (Drop the draft) empties it in one go. The « Structure » chip says whether editors can change the document's structure (see « Review the rules and apply »). The widget's longer explanations are in tooltips: rest the mouse on them.</p>
 
   <h2 id="qui"><span class="n">1</span>Pick who to look at</h2>
   <p>The top strip offers, depending on your document:</p>
@@ -146,7 +147,7 @@
     <li>The states: <strong>Nouveau</strong> (New), <strong>Existant</strong> (Existing), <strong>Modifié</strong> (Modified), <strong>Supprimé</strong> (Deleted). The rules you had set by hand are kept until you remove them.</li>
   </ul>
   <p>Before applying, look at the <strong>Structure</strong> button: « ouverte aux éditeurs » (open to editors) means editors can add a formula column, and so read what your rules hide from them. A click on it offers to <strong>reserve the structure for owners</strong> (« Réserver la structure aux propriétaires »).</p>
-  <p>Then click <strong>Valider</strong> (Validate). The widget first checks the rules (valid formulas, no broken rule, owners never locked out), asks whether you want to <strong>back up the current rules</strong> first (« Appliquer avec sauvegarde », apply with backup, is the highlighted choice; keep it), applies everything in one batch, reloads the document, then reads back what Grist stored to make sure it is what you asked for.</p>
+  <p>Then click <strong>Valider</strong> (Validate). The widget first checks the rules (valid formulas, no broken rule, owners never locked out), lists <strong>in sentences what is about to change</strong> (« Masquer la colonne « Budget » de « Projets » pour le groupe « Stagiaires » », Hide the Budget column of Projets for the Stagiaires group), then offers <strong>Appliquer</strong> (Apply): the current rules are backed up first, so you can go back (« Autres options… », More options, lets you apply without a backup; best avoided). It applies everything in one batch, reloads the document, then reads back what Grist stored to make sure it is what you asked for.</p>
   <figure class="anim" data-gif="img/w-valider.gif" data-size="3.0 MB">
     <div class="frame"><img src="img/w-valider-fixe.webp" alt="The widget just after applying: the bottom banner says « Règles appliquées (3 nouvelles) » (Rules applied, 3 new) and that a backup is in « Règles d'accès », tab « Sauvegardes et modèles » (Backups and templates). The Budget column and the confidential rows are flagged as hidden for the Stagiaires group, and the structure is reserved for owners." width="1209" height="879"></div>
     <div class="anim-bar"><a href="img/w-valider.gif">Open the animation on its own (3.0 MB)</a></div>
@@ -174,7 +175,7 @@
   <p>The <code>PermissionsPlus</code> table, created with your agreement, keeps the backups and the templates. A rule reserves it for owners.</p>
 
   <h2 id="retour"><span class="n">5</span>Go back</h2>
-  <p>Second thoughts? Open <strong>Règles d'accès</strong> (Access rules), then the <strong>Sauvegardes et modèles</strong> (Backups and templates) tab. Each application left a backup. Click <strong>Revenir à celle-ci</strong> (Go back to this one): the rules you set are marked « Supprimé » (Deleted) in the draft. Click <strong>Valider</strong> then <strong>Appliquer avec sauvegarde</strong> (Apply with backup). Marc sees everything again.</p>
+  <p>Second thoughts? Open <strong>Règles d'accès</strong> (Access rules), then the <strong>Sauvegardes et modèles</strong> (Backups and templates) tab. Each application left a backup. Click <strong>Revenir à celle-ci</strong> (Go back to this one): the rules you set are marked « Supprimé » (Deleted) in the draft. Click <strong>Valider</strong> then <strong>Appliquer</strong> (Apply). Marc sees everything again.</p>
   <figure class="anim" data-gif="img/w-retour.gif" data-size="2.4 MB">
     <div class="frame"><img src="img/w-retour-fixe.webp" alt="The widget after going back: the bottom banner says « Règles appliquées (3 supprimées) » (Rules applied, 3 deleted), the Budget column is back and the counter shows 0 existing rules." width="1209" height="879"></div>
     <div class="anim-bar"><a href="img/w-retour.gif">Open the animation on its own (2.4 MB)</a></div>
