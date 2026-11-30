@@ -32,18 +32,31 @@ const groupLabel = (value, people) => {
   return found ? found.label : String(value);
 };
 
+// Le type d'un nœud de formule (« Eq », « Not »…), ou null quand ce n'est pas un nœud.
+const head = node => (Array.isArray(node) ? node[0] : null);
+const WHO_COMPARISONS = new Set(['Eq', 'NotEq', 'In', 'NotIn']);
+
+// `user.IsLoggedIn` : connectée ; `not user.IsLoggedIn` : une visiteuse sans compte.
+function loginPart(node) {
+  if (head(node) === 'Attr') return isName(node[1], 'user') && node[2] === 'IsLoggedIn' ? { loggedIn: true } : null;
+  if (head(node) === 'Not') return isUserAttr(node[1]) && node[1][2] === 'IsLoggedIn' ? { anon: true } : null;
+  return null;
+}
+
+// `not (… in user.Personne.Groupes)` : une personne qui n'est pas dans le groupe.
+function notGroupPart(node, people) {
+  if (!['In', 'Eq'].includes(head(node))) return null;
+  const inner = groupPart(node, people);
+  return inner && inner.group !== undefined ? { notGroup: inner.group } : null;
+}
+
 // Un morceau de la partie « qui » : { access?, notOwner?, loggedIn?, anon?, email?, group?, notGroup?, outsider? }, ou null si on ne sait pas le dire.
 function whoPart(node, people) {
-  const not = Array.isArray(node) && node[0] === 'Not' ? node[1] : null;
-  if (Array.isArray(node) && node[0] === 'Attr' && isName(node[1], 'user') && node[2] === 'IsLoggedIn') return { loggedIn: true };
-  if (not && isUserAttr(not) && not[2] === 'IsLoggedIn') return { anon: true };
-  if (Array.isArray(node) && ['Eq', 'NotEq', 'In', 'NotIn'].includes(node[0])) return accessPart(node) || emailPart(node) || groupPart(node, people) || outsiderPart(node);
-  if (not && Array.isArray(not) && ['In', 'Eq'].includes(not[0])) {
-    const inner = groupPart(not, people);
-    return inner && inner.group !== undefined ? { notGroup: inner.group } : null;
-  }
-  if (Array.isArray(node) && node[0] === 'Is') return outsiderPart(node);
-  return null;
+  const op = head(node);
+  if (WHO_COMPARISONS.has(op)) return accessPart(node) || emailPart(node) || groupPart(node, people) || outsiderPart(node);
+  if (op === 'Is') return outsiderPart(node);
+  if (op === 'Not') return loginPart(node) || notGroupPart(node[1], people);
+  return loginPart(node);
 }
 
 function accessPart(node) {
@@ -103,27 +116,45 @@ const constText = node => (node[1] === null ? 'vide' : typeof node[1] === 'strin
 // La valeur comparée à une colonne : pour une référence, la valeur de la fiche désignée plutôt que son numéro.
 const valueText = (colNode, node, cx) => { const said = cx && cx.ref && colNode[2] !== 'id' ? cx.ref(colNode[2], node[1]) : null; return said ?? constText(node); };
 const isMeEmail = node => { const n = lowered(node); return isUserAttr(n) && n[2] === 'Email'; };
-const isMeId = node => { const f = personField(node); return Boolean(f) && f.col === 'id'; };
+const isMeId = node => { const field = personField(node); return Boolean(field) && field.col === 'id'; };
+
+const isConst = node => head(node) === 'Const';
+
+// « est vide » / « est rempli » : une colonne seule, son contraire, ou sa comparaison à « rien » (`is None`).
+function emptinessTest(node, cx) {
+  const [op, a, b] = node;
+  if (op === 'Not' && isRec(a)) return `${colName(a, cx)} est vide`;
+  if ((op === 'Is' || op === 'IsNot') && isRec(a) && isConst(b) && b[1] === null) return `${colName(a, cx)} ${op === 'Is' ? 'est vide' : 'est rempli'}`;
+  return null;
+}
 
 // Une comparaison ou un test sur la ligne, dit avec des mots ; null si on ne sait pas.
 function rowTest(node, cx) {
   if (!Array.isArray(node)) return null;
   const [op, a, b] = node;
   if (isRec(node)) return `${colName(node, cx)} est rempli`;
-  if (op === 'Not' && isRec(a)) return `${colName(a, cx)} est vide`;
-  if (op === 'Not' && Array.isArray(a) && NEGATE[a[0]]) return rowTest([NEGATE[a[0]], a[1], a[2]], cx);
-  if ((op === 'Is' || op === 'IsNot') && isRec(a) && Array.isArray(b) && b[0] === 'Const' && b[1] === null) return `${colName(a, cx)} ${op === 'Is' ? 'est vide' : 'est rempli'}`;
+  const empty = emptinessTest(node, cx);
+  if (empty) return empty;
+  if (op === 'Not' && NEGATE[head(a)]) return rowTest([NEGATE[a[0]], a[1], a[2]], cx);
   if (COMPARE[op]) return compareText(op, a, b, cx);
   if (op === 'In' || op === 'NotIn') return membershipText(op, a, b, cx);
   return null;
 }
 
+// Une colonne comparée à la personne connectée : son adresse, ou sa fiche dans la table des personnes.
+function meComparison(op, a, b, cx) {
+  const same = op === 'Eq';
+  if (isMeEmail(b)) return `${colName(a, cx)} ${same ? 'est l\'adresse de la personne connectée' : 'n\'est pas l\'adresse de la personne connectée'}`;
+  if (isMeId(b)) return `${colName(a, cx)} ${same ? 'désigne la personne connectée' : 'ne désigne pas la personne connectée'}`;
+  return null;
+}
+
 function compareText(op, a, b, cx) {
-  if (isRec(a) && isMeEmail(b)) return `${colName(a, cx)} ${op === 'Eq' ? 'est l\'adresse de la personne connectée' : 'n\'est pas l\'adresse de la personne connectée'}`;
+  const me = isRec(a) ? meComparison(op, a, b, cx) : null;
+  if (me) return me;
   if (isRec(lowered(a)) && isMeEmail(b)) return compareText(op, lowered(a), b, cx);
-  if (isRec(a) && isMeId(b)) return `${colName(a, cx)} ${op === 'Eq' ? 'désigne la personne connectée' : 'ne désigne pas la personne connectée'}`;
-  if (isRec(a) && Array.isArray(b) && b[0] === 'Const') return `${colName(a, cx)} ${COMPARE[op]} ${valueText(a, b, cx)}`;
-  if (isRec(b) && Array.isArray(a) && a[0] === 'Const') return compareText(SWAP[op], b, a, cx);
+  if (isRec(a) && isConst(b)) return `${colName(a, cx)} ${COMPARE[op]} ${valueText(a, b, cx)}`;
+  if (isRec(b) && isConst(a)) return compareText(SWAP[op], b, a, cx);
   if (isRec(a) && isRec(b)) return `${colName(a, cx)} ${COMPARE[op]} ${colName(b, cx)}`;
   return null;
 }
@@ -165,32 +196,63 @@ function objectOf({ tableId, colIds }, condition) {
 
 const listWith = (items, last) => (items.length < 3 ? items.join(` ${last} `) : `${items.slice(0, -1).join(', ')} ${last} ${items[items.length - 1]}`);
 
+// Les verbes qui s'accordent avec le sujet (« les éditeurs ne peuvent pas… », « la personne ne peut pas… »).
+const AGREEMENT = {
+  plural: { noSee: 'ne voient pas', cannot: 'ne peuvent pas', can: 'peuvent', have: 'ont', none: 'n\'ont', onlySee: 'ne peuvent que' },
+  singular: { noSee: 'ne voit pas', cannot: 'ne peut pas', can: 'peut', have: 'a', none: 'n\'a', onlySee: 'ne peut que' },
+};
+const CRUD = ['read', 'create', 'update', 'delete'];
+
+// La structure du document, dite à part (« peut changer la structure du document (tables, colonnes, pages) »), ou ''.
+const structureText = (set, w) => (set.schemaEdit ? `${set.schemaEdit === 'deny' ? w.cannot : w.can} changer la structure du document (tables, colonnes, pages)` : '');
+
+// Les droits sur tout le document : rien de dit (seule la structure), ou tous accordés ou tous refusés, structure comprise ; undefined quand ce n'est pas aussi net.
+function documentRights(set, w, structure) {
+  const crud = CRUD.map(k => set[k]);
+  if (!crud.some(Boolean)) return structure || null;
+  if (crud.every(v => v === 'allow') && set.schemaEdit === 'allow') return `${w.have} tous les droits sur le document, structure comprise`;
+  if (crud.every(v => v === 'deny') && set.schemaEdit === 'deny') return `${w.none} aucun droit sur le document, structure comprise`;
+  return undefined;
+}
+
+// Les droits sans nuance : tous accordés, tous refusés, ou la lecture refusée ; undefined quand les droits se partagent.
+function sweepingRights(set, target, w, structure) {
+  const crud = CRUD.map(k => set[k]);
+  const tail = structure ? `, et ${structure}` : '';
+  if (crud.every(v => v === 'allow')) return `${w.have} tous les droits sur ${target.object}${tail}`;
+  if (crud.every(v => v === 'deny')) return `${w.none} aucun droit sur ${target.object}${tail}`;
+  if (set.read === 'deny') return `${w.noSee} ${target.object}${tail}`;
+  return undefined;
+}
+
+// Ce qui est refusé alors que le reste est permis : « ne peut que voir… » ou « ne peut pas modifier… ni ajouter des lignes à… » ; '' si rien.
+function deniedRights(set, target, w) {
+  if (set.update === 'deny' && set.create === 'deny' && set.delete === 'deny') return `${w.onlySee} voir ${target.object}`;
+  const rowsToo = !target.onColumns; // une règle sur des colonnes ne parle pas d'ajouter ni de supprimer des lignes
+  const deny = [];
+  if (set.update === 'deny') deny.push(`modifier ${target.object}`);
+  if (set.create === 'deny' && rowsToo) deny.push(`ajouter des lignes à ${target.table}`);
+  if (set.delete === 'deny' && rowsToo) deny.push(`supprimer des lignes de ${target.table}`);
+  return deny.length ? `${w.cannot} ${listWith(deny, 'ni')}` : '';
+}
+
+// Ce qui est permis : « peut voir … et modifier … » ; `denied` : la règle retire déjà autre chose, « peut voir » va alors de soi.
+function allowedRights(set, target, w, denied) {
+  const verbs = [['read', 'voir', target.object], ['update', 'modifier', target.object], ['create', 'ajouter des lignes à', target.table], ['delete', 'supprimer des lignes de', target.table]];
+  const allow = verbs.filter(([k]) => set[k] === 'allow' && !(denied && k === 'read') && !(target.onColumns && (k === 'create' || k === 'delete')));
+  return allow.length ? `${w.can} ${listWith(allow.map(([, verb, what]) => `${verb} ${what}`), 'et')}` : '';
+}
+
 // Les droits dits à la forme « ne voit pas… », « ne peut pas modifier… », « a tous les droits sur… » : `set` les droits, `target` ce que vise la règle, `plural` l'accord.
 function rightsPhrase(set, target, plural) {
-  const [noSee, cannot] = plural ? ['ne voient pas', 'ne peuvent pas'] : ['ne voit pas', 'ne peut pas'];
-  const [can, have] = plural ? ['peuvent', 'ont'] : ['peut', 'a'];
-  const crud = ['read', 'create', 'update', 'delete'].map(k => set[k]);
-  const structure = set.schemaEdit ? `${set.schemaEdit === 'deny' ? cannot : can} changer la structure du document (tables, colonnes, pages)` : '';
-  if (target.onDoc && !crud.some(Boolean)) return structure || null;
-  if (target.onDoc && crud.every(v => v === 'allow') && set.schemaEdit === 'allow') return `${have} tous les droits sur le document, structure comprise`;
-  if (target.onDoc && crud.every(v => v === 'deny') && set.schemaEdit === 'deny') return `${plural ? 'n\'ont' : 'n\'a'} aucun droit sur le document, structure comprise`;
-  if (crud.every(v => v === 'allow')) return `${have} tous les droits sur ${target.object}${structure ? `, et ${structure}` : ''}`;
-  if (crud.every(v => v === 'deny')) return `${plural ? 'n\'ont' : 'n\'a'} aucun droit sur ${target.object}${structure ? `, et ${structure}` : ''}`;
-  if (set.read === 'deny') return `${noSee} ${target.object}${structure ? `, et ${structure}` : ''}`;
-  const out = [];
-  if (set.update === 'deny' && set.create === 'deny' && set.delete === 'deny') out.push(`${plural ? 'ne peuvent que' : 'ne peut que'} voir ${target.object}`);
-  else {
-    const deny = [];
-    if (set.update === 'deny') deny.push(`modifier ${target.object}`);
-    if (set.create === 'deny' && !target.onColumns) deny.push(`ajouter des lignes à ${target.table}`);
-    if (set.delete === 'deny' && !target.onColumns) deny.push(`supprimer des lignes de ${target.table}`);
-    if (deny.length) out.push(`${cannot} ${listWith(deny, 'ni')}`);
-  }
-  const denied = out.length > 0; // « peuvent voir » va de soi quand la règle retire autre chose
-  const allow = [['read', 'voir', target.object], ['update', 'modifier', target.object], ['create', 'ajouter des lignes à', target.table], ['delete', 'supprimer des lignes de', target.table]]
-    .filter(([k]) => set[k] === 'allow' && !(denied && k === 'read') && !(target.onColumns && (k === 'create' || k === 'delete')));
-  if (allow.length) out.push(`${can} ${listWith(allow.map(([, verb, what]) => `${verb} ${what}`), 'et')}`);
-  const said = out.join(' ; mais ');
+  const w = plural ? AGREEMENT.plural : AGREEMENT.singular;
+  const structure = structureText(set, w);
+  const whole = target.onDoc ? documentRights(set, w, structure) : undefined;
+  if (whole !== undefined) return whole;
+  const sweeping = sweepingRights(set, target, w, structure);
+  if (sweeping !== undefined) return sweeping;
+  const denied = deniedRights(set, target, w);
+  const said = [denied, allowedRights(set, target, w, Boolean(denied))].filter(Boolean).join(' ; mais ');
   return said ? `${said}${structure ? `, et ${structure}` : ''}` : structure || null;
 }
 

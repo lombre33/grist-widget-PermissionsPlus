@@ -106,14 +106,15 @@ test('références dans le widget : la pastille et le panneau disent la valeur, 
     assert.ok(said.some(s => s.includes(`« ${DSI} »`)), said.join(' | '));
     said.forEach(s => noBareId(s, 'panneau'));
 
-    // Retirer la règle et ouvrir « Valider » : la fenêtre dit ce qui disparaît avec la valeur.
+    // Retirer la règle et ouvrir « Valider » : le volet « Avant de valider » dit ce qui disparaît avec la valeur.
     await $(`.hbar .hc:has-text("${DSI}")`).click();
     await $('#pp-validate').click();
-    const modal = $('#pp-dialog-modal');
-    await modal.waitFor();
-    const body = await modal.innerText();
+    await $('#pp-impact').waitFor();
+    await $('#pp-impact-changes summary').click();
+    const body = await $('#pp-impact-changes pre').innerText();
     assert.ok(body.includes(`« ${DSI} »`), body);
-    body.split('\n').filter(line => line.startsWith('•')).forEach(line => noBareId(line, 'fenêtre de validation'));
+    body.split('\n').filter(line => line.startsWith('•')).forEach(line => noBareId(line, 'volet avant validation'));
+    assert.ok(body.split('\n').some(line => line.startsWith('•')), 'au moins un changement dit en phrase');
     await ctx.close();
   } finally {
     await browser.close();
