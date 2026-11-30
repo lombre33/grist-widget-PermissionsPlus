@@ -179,7 +179,8 @@
       ],
       "essais": [
         "test/securite.test.mjs",
-        "test/condition.test.mjs"
+        "test/condition.test.mjs",
+        "test/reel/console.test.mjs"
       ]
     },
     "structure": {
