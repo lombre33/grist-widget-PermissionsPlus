@@ -19,6 +19,7 @@ import { createWidgetHost } from './ui/widget-host.js';
 import { renderNav } from './ui/nav.js';
 import { renderRulesPanel } from './ui/rules-panel.js';
 import { renderStructurePanel } from './ui/structure-panel.js';
+import { renderLintPanel } from './ui/lint-panel.js';
 import { renderStage, renderWindow, stageView } from './ui/stage.js';
 import { renderGuide, renderTopbar } from './ui/topbar.js';
 import { renderUsersPanel } from './ui/users-panel.js';
@@ -62,6 +63,7 @@ function render() {
   const sim = store.simulate();
   const check = store.isDirty() ? checkBeforeApply(store) : { errors: [], warnings: [] };
   const view = store.rulesView();
+  const points = store.lint();
   const notes = [];
   // Une personne qui ne peut pas appliquer de règles le sait tout de suite, en une phrase (le détail est dans l'infobulle), au lieu de le découvrir à « Valider ».
   const role = roleBanner(state.role);
@@ -83,8 +85,9 @@ function render() {
     renderGuide(store, actions, { structureRisk }),
     state.structureOpen ? renderStructurePanel(store) : null,
     renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona)),
+    state.lintOpen && store.lintAvailable() ? renderLintPanel(store, points) : null,
     state.rulesOpen ? renderRulesPanel(store, actions, check) : null,
-    renderBottomBar(store, actions, check, changes)));
+    renderBottomBar(store, actions, check, changes, points)));
   restore(scrolls, focus);
   float.refresh(sim);
   widgetHost.sync();
@@ -125,7 +128,7 @@ const actions = {
   async validate() {
     if (!store.canApply()) { store.set({ notice: { kind: 'warn', text: 'Seul un propriétaire peut appliquer des règles.' } }); return; }
     const list = changeList(store);
-    const backup = await confirmApply(list);
+    const backup = await confirmApply(list, store.lint().filter(p => p.level !== 'info').length);
     if (backup === null) return;
     store.set({ busy: true });
     const result = await validate(store, port, { backup, label: 'Avant application', persist: v => keep('verify', v && { ...v, counts: list.length, backup }) });
@@ -163,13 +166,14 @@ function fail(e) {
 }
 
 // La fenêtre de validation : ce qui va changer, en phrases, et un seul bouton « Appliquer » (avec sauvegarde). Ne pas sauvegarder se choisit derrière « Autres options ».
-// Rend true (avec sauvegarde), false (sans) ou null (la personne renonce).
-async function confirmApply(list) {
+// Rend true (avec sauvegarde), false (sans) ou null (la personne renonce). `toCheck` : le nombre de points de la relecture de sécurité à relire.
+async function confirmApply(list, toCheck = 0) {
   const lines = changeLines(list);
+  const toCheckLine = toCheck ? `${toCheck} point${toCheck > 1 ? 's' : ''} à vérifier (pastille « Points à vérifier »).\n\n` : '';
   for (;;) {
     const choice = await Dialogs.choose({
       title: list.length ? `Appliquer ${changesText(list.length)} ?` : 'Appliquer ces changements ?',
-      message: `${lines ? `${lines}\n\n` : ''}Grist rechargera le document. Vos règles actuelles sont sauvegardées avant : vous pourrez revenir en arrière.`,
+      message: `${lines ? `${lines}\n\n` : ''}${toCheckLine}Grist rechargera le document. Vos règles actuelles sont sauvegardées avant : vous pourrez revenir en arrière.`,
       choices: [{ value: 'options', label: 'Autres options…' }, { value: 'backup', label: 'Appliquer', primary: true }],
       cancelLabel: 'Retour',
     });

@@ -28,7 +28,7 @@ export function checkBeforeApply(store) {
   const stale = state.problems.filter(p => !(p.resource.rules.every(r => r.id && state.draft.removed.includes(r.id))));
   for (const p of stale) {
     errors.push(p.kind === 'table'
-      ? `Une règle existante vise la table « ${p.tableId} » qui n'existe plus : Grist refuserait tout changement. Retirez-la d'abord (bouton « Réparer »).`
+      ? `Une règle existante vise la table « ${p.tableId} » qui n'existe plus${state.schema.tables.has('') ? ' ou que les propriétaires ne peuvent plus lire (voir « Points à vérifier »)' : ''} : Grist refuserait tout changement. Retirez-la d'abord (bouton « Réparer »).`
       : `Une règle existante vise la colonne « ${p.colId} » de « ${p.tableId} » qui n'existe plus : Grist refuserait tout changement. Retirez-la d'abord (bouton « Réparer »).`);
   }
   const ruler = new Ruler(next);

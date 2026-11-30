@@ -3,12 +3,14 @@
 import { h } from '../../kit/js/dom.js';
 import { icon } from './icons.js';
 import { changesText } from '../app/changes.js';
+import { lintButton } from './lint-panel.js';
 
 const DEFAULT_STATUS = 'Aucun changement.';
 const DEFAULT_WHY = 'Survolez un élément du faux Grist et cliquez sur une icône pour poser une règle.';
 
 // `changes` : la liste des changements (changeList). Un message (`state.notice`) peut porter des gestes : { label, run }.
-export function renderBottomBar(store, actions, check, changes) {
+// `points` : les points de la relecture de sécurité (js/acl/lint.js).
+export function renderBottomBar(store, actions, check, changes, points = []) {
   const { state } = store;
   const dirty = store.isDirty();
   const n = changes.length;
@@ -21,7 +23,7 @@ export function renderBottomBar(store, actions, check, changes) {
     : h('p', { class: 'status', role: 'status', 'aria-live': 'polite', title: dirty ? 'Ouvrez « Règles d\'accès » pour les relire, puis « Valider ».' : DEFAULT_WHY }, dirty
       ? (n ? `${changesText(n)} en attente.` : 'Changements en attente.')
       : DEFAULT_STATUS);
-  return h('footer', { class: 'bot' }, status,
+  return h('footer', { class: 'bot' }, status, store.lintAvailable() ? lintButton(store, points) : null,
     h('button', { type: 'button', class: 'rules', id: 'pp-open-rules', 'aria-expanded': String(state.rulesOpen), 'aria-controls': 'pp-rules', on: { click: () => store.set({ rulesOpen: !state.rulesOpen }) } },
       'Règles d\'accès', h('span', { class: state.rulesOpen ? 'chev open' : 'chev' }, icon('chevron', { size: 14 }))),
     h('button', { type: 'button', id: 'pp-undo', disabled: !store.canUndo(), title: 'Défait le dernier changement du brouillon', on: { click: () => store.undo() } }, icon('undo', { size: 14 }), 'Annuler le dernier'),
