@@ -262,6 +262,22 @@
         "test/navigateur.test.mjs"
       ]
     },
+    "grille": {
+      "titre": "Qui voit quoi : un volet avec une grille (une ligne par table, par page, puis la structure ; une colonne par type d'utilisateur, et par personne si on le demande) calculée avec les règles du document et le brouillon ; une case se touche pour lire le détail et « Voir comme ce type » ramène au faux Grist ; export en tabulations ou en Markdown",
+      "code": [
+        "js/acl/impact.js",
+        "js/app/store-impact.js",
+        "js/app/impact-report.js",
+        "js/ui/matrix-panel.js",
+        "js/ui/clipboard.js"
+      ],
+      "essais": [
+        "test/impact.test.mjs",
+        "test/impact-report.test.mjs",
+        "test/reel/matrice-ui.test.mjs",
+        "test/store.test.mjs"
+      ]
+    },
     "relecture": {
       "titre": "Relecture de sécurité des règles : table des personnes et sauvegardes ouvertes, propriétaires cachés, valeurs vides égales, noms inconnus, « in » sur du texte, document public, données des personnes ; pastille « Points à vérifier », volet et correctifs au brouillon",
       "code": [

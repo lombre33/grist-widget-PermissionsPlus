@@ -1,4 +1,4 @@
-// La barre du bas : une phrase d'état, le bouton qui déplie le panneau « Règles d'accès », « Annuler le dernier », « Refaire » et « Valider ».
+// La barre du bas : une phrase d'état, les boutons des panneaux (« Qui voit quoi », « Règles d'accès »), « Annuler le dernier », « Refaire » et « Valider ».
 // Un seul compteur partout : le nombre de changements (js/app/changes.js), le même que dans « Valider (n) » et dans le volet d'impact avant validation.
 import { h } from '../../kit/js/dom.js';
 import { icon } from './icons.js';
@@ -25,6 +25,8 @@ export function renderBottomBar(store, actions, check, changes, points = []) {
       ? (n ? `${changesText(n)} en attente.` : 'Changements en attente.')
       : DEFAULT_STATUS);
   return h('footer', { class: 'bot' }, status, store.lintAvailable() ? lintButton(store, points) : null,
+    h('button', { type: 'button', class: 'rules', id: 'pp-open-matrix', 'aria-expanded': String(Boolean(state.matrixOpen)), 'aria-controls': 'pp-matrix', title: 'Tous les types d\'utilisateurs d\'un coup d\'œil : qui voit et modifie quoi, avec le brouillon', on: { click: () => store.set({ matrixOpen: !state.matrixOpen, matrixCell: null }) } },
+      icon('grid', { size: 14 }), 'Qui voit quoi'),
     h('button', { type: 'button', class: 'rules', id: 'pp-open-rules', 'aria-expanded': String(state.rulesOpen), 'aria-controls': 'pp-rules', on: { click: () => store.set({ rulesOpen: !state.rulesOpen }) } },
       'Règles d\'accès', h('span', { class: state.rulesOpen ? 'chev open' : 'chev' }, icon('chevron', { size: 14 }))),
     h('button', { type: 'button', id: 'pp-undo', disabled: !store.canUndo(), title: 'Défait le dernier changement du brouillon', 'aria-label': 'Annuler le dernier', on: { click: () => store.undo() } }, icon('undo', { size: 14 }), h('span', { class: 't' }, 'Annuler le dernier')),

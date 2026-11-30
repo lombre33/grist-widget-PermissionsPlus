@@ -1,6 +1,6 @@
 // L'impact des règles vu par l'état du widget : qui est comparé (les types d'utilisateurs du document, puis les personnes de la table des personnes), et le « j'ai relu » qui
 // précède l'application d'un accès élargi. Le calcul est dans js/acl/impact.js (pur) ; ici on le branche sur les règles du document (avant), le brouillon (après) et les lignes chargées.
-import { impactOf, opensKey } from '../acl/impact.js';
+import { impactOf, matrixOf, opensKey } from '../acl/impact.js';
 
 // Les types d'utilisateurs comparés, avec ce qui les couvre : un groupe est un éditeur (ou un lecteur) de plus, ce que « les éditeurs » dit déjà.
 export function impactSubjects({ people, publicAccess, groupRole = 'editors' }) {
@@ -17,6 +17,14 @@ export function impactSubjects({ people, publicAccess, groupRole = 'editors' }) 
     for (const r of people.rows) list.push({ id: `person:${r.id}`, label: String(r.values[people.lookupColId] || `#${r.id}`), group: 'person', persona: { kind: 'person', personId: r.id, role } });
   }
   return list;
+}
+
+// La grille montre les types d'utilisateurs, et les personnes (les premières) si on le demande : au-delà, la grille deviendrait trop large pour se lire.
+export const MATRIX_PEOPLE = 30;
+export function matrixSubjects(list, { withPeople = false, max = MATRIX_PEOPLE } = {}) {
+  const types = list.filter(s => s.group !== 'person');
+  const people = list.filter(s => s.group === 'person');
+  return { subjects: withPeople ? [...types, ...people.slice(0, max)] : types, peopleTotal: people.length, peopleShown: withPeople ? Math.min(people.length, max) : 0 };
 }
 
 export function createImpact({ state, people, userOf, effectiveModel, rowsOf, loadAllRows, emit }) {
@@ -47,11 +55,27 @@ export function createImpact({ state, people, userOf, effectiveModel, rowsOf, lo
   // L'accès élargi doit être relu avant d'appliquer ; la relecture ne vaut que pour ce qui s'ouvre à ce moment-là.
   const impactAcknowledged = result => result.opens === 0 || state.impactAck === opensKey(result);
   const acknowledgeImpact = (result, yes) => { state.impactAck = yes ? opensKey(result) : null; emit(); };
+  // La grille « qui voit quoi » : un seul jeu de règles (celles du document avec le brouillon), tous les types d'utilisateurs d'un coup. Mise en mémoire comme l'impact.
+  let gridMemo = { key: null, model: null, schema: null, rows: null, result: null };
+  function matrix() {
+    const key = `${keyOf()}|${state.matrixPeople}`;
+    if (gridMemo.result && gridMemo.key === key && gridMemo.model === state.model && gridMemo.schema === state.schema && gridMemo.rows === state.rows) return gridMemo.result;
+    let result;
+    try {
+      const list = impactSubjects({ people: people(), publicAccess: state.publicAccess, groupRole: state.groupRole });
+      const { subjects, peopleTotal, peopleShown } = matrixSubjects(list, { withPeople: state.matrixPeople });
+      result = { ...matrixOf({ model: effectiveModel(), schema: state.schema, subjects: subjects.map(s => ({ ...s, user: userOf(s.persona) })), rowsOf: rowsLoaded() ? rowsOf : () => [], pages: state.schema.pages }), peopleTotal, peopleShown, rowsCounted: rowsLoaded() };
+    } catch (e) {
+      result = { subjects: [], tables: [], pages: [], structure: [], peopleTotal: 0, peopleShown: 0, rowsCounted: false, failed: String((e && e.message) || e).slice(0, 160) };
+    }
+    gridMemo = { key, model: state.model, schema: state.schema, rows: state.rows, result };
+    return result;
+  }
   // « Compter les lignes » : charge les lignes de toutes les tables (ce que « Données » fait pour les tables montrées), pour dire combien de lignes chacun voit en plus ou en moins.
   async function countRows() {
     state.loading = true;
     emit();
     try { await loadAllRows(); } finally { state.loading = false; emit(); }
   }
-  return { impact, impactAcknowledged, acknowledgeImpact, countRows, rowsCounted: rowsLoaded };
+  return { impact, matrix, impactAcknowledged, acknowledgeImpact, countRows, rowsCounted: rowsLoaded };
 }

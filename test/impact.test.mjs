@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readModel } from '../js/acl/model.js';
 import { applyDraft } from '../js/acl/draft.js';
-import { impactOf, targetText } from '../js/acl/impact.js';
+import { impactOf, matrixOf, targetText } from '../js/acl/impact.js';
 import { userForPersona } from '../js/app/simulated-user.js';
 
 const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
@@ -255,4 +255,58 @@ test('beaucoup de personnes : la comparaison s\'arrête à 300 et le dit', () =>
   assert.equal(result.people.total, 305);
   assert.equal(result.people.capped, true);
   assert.equal(result.people.untouched.length, 300);
+});
+
+// ---- La grille « qui voit quoi » ----
+function grid(rules, { subjects = TYPES, rowsOf, pages = PAGES } = {}) {
+  return matrixOf({ model: model(rules), schema: SCHEMA, subjects: withUsers(subjects), rowsOf, pages });
+}
+const cellOf = (matrix, tableId, who) => matrix.tables.find(t => t.tableId === tableId).cells[matrix.subjects.findIndex(s => s.label === who)];
+
+test('grille : sans règle, les propriétaires et les éditeurs modifient, les lecteurs lisent, rien n\'est caché', () => {
+  const matrix = grid([]);
+  assert.deepEqual(matrix.subjects.map(s => s.label), TYPES.map(s => s.label));
+  assert.deepEqual(matrix.tables.map(t => t.tableId), ['Projets', 'Budgets', 'Fournisseurs', 'Personnes']);
+  assert.equal(cellOf(matrix, 'Projets', 'Propriétaires').label, 'Modifie');
+  assert.equal(cellOf(matrix, 'Projets', 'Éditeurs').label, 'Modifie');
+  assert.equal(cellOf(matrix, 'Projets', 'Lecteurs').label, 'Lit');
+  assert.deepEqual(cellOf(matrix, 'Projets', 'Éditeurs').detail, ['Toutes les lignes.', 'Peut ajouter, modifier et supprimer.']);
+  assert.deepEqual(cellOf(matrix, 'Projets', 'Lecteurs').detail, ['Toutes les lignes.', 'Lecture seule.']);
+  assert.ok(matrix.pages.every(p => p.cells.every(c => c.visible)));
+  assert.deepEqual(matrix.structure.map(c => c.label), ['Ouverte', 'Ouverte', 'Réservée', 'Ouverte', 'Ouverte'], 'un lecteur ne change jamais la structure');
+});
+
+test('grille : une table fermée aux éditeurs, une colonne masquée, des droits retirés, et ce que cela fait aux pages', () => {
+  const matrix = grid([
+    ['Budgets', '*', 'user.Access == EDITOR', '-CRUD'],
+    ['Projets', 'Budget', 'user.Access == EDITOR', '-RU'],
+    ['Projets', '*', 'user.Access == EDITOR', '-D'],
+  ]);
+  const budgets = cellOf(matrix, 'Budgets', 'Éditeurs');
+  assert.equal(budgets.label, 'Rien');
+  assert.equal(budgets.hidden, true);
+  assert.deepEqual(budgets.detail, ['La table est cachée.']);
+  assert.equal(cellOf(matrix, 'Budgets', 'Lecteurs').label, 'Lit', 'les lecteurs ne sont pas visés par la règle des éditeurs');
+  const projets = cellOf(matrix, 'Projets', 'Éditeurs');
+  assert.equal(projets.label, 'Modifie en partie');
+  assert.equal(projets.sub, '1 colonne masquée · sans suppression');
+  assert.deepEqual(projets.detail, ['Toutes les lignes.', 'Colonne masquée : Budget.', 'Peut ajouter et modifier.', 'Ne peut pas supprimer.']);
+  const finances = matrix.pages.find(p => p.name === 'Finances');
+  const editors = matrix.subjects.findIndex(s => s.label === 'Éditeurs');
+  assert.deepEqual(finances.cells[editors], { visible: false, because: 'Budgets' }, 'la page « Finances » montre « Budgets » : elle disparaît');
+  assert.deepEqual(finances.cells[matrix.subjects.findIndex(s => s.label === 'Lecteurs')], { visible: true });
+  assert.equal(matrix.pages.find(p => p.name === 'Projets').cells[editors].visible, true);
+});
+
+test('grille : des lignes chargées donnent le compte, des personnes précises sont des colonnes', () => {
+  const rows = [{ id: 1, Service: 'RH' }, { id: 2, Service: 'IT' }, { id: 3, Service: 'RH' }];
+  const rules = [['Projets', '*', 'user.Access == EDITOR and rec.Service == "IT"', '-R']];
+  const unknown = grid(rules, { subjects: [TYPES[1]] });
+  assert.equal(cellOf(unknown, 'Projets', 'Éditeurs').sub, 'selon les lignes');
+  assert.deepEqual(cellOf(unknown, 'Projets', 'Éditeurs').detail[0], 'Les lignes visibles dépendent d\'une condition.');
+  const known = grid(rules, { subjects: [TYPES[1], ...PERSONS.slice(0, 1)], rowsOf: t => (t === 'Projets' ? rows : []) });
+  assert.equal(cellOf(known, 'Projets', 'Éditeurs').sub, '2 lignes sur 3');
+  assert.deepEqual(known.subjects.map(s => [s.label, s.group]), [['Éditeurs', 'type'], ['ana@x.fr', 'person']]);
+  assert.equal(cellOf(known, 'Projets', 'ana@x.fr').sub, '2 lignes sur 3');
+  assert.deepEqual(known.subjects[1].persona, { kind: 'person', personId: 1, role: 'editors' }, 'la case sait quelle personne regarder');
 });
