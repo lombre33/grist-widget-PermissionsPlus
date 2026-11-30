@@ -2,7 +2,7 @@
 // « port » ({ fetchRows, apply, getOption, setOption }), ce qui le rend essayable dans un vrai Grist par
 // l'API REST (test/reel/rest-port.mjs) comme dans le widget (js/grist/port.js).
 // Il assemble des morceaux qui partagent le même état : la lecture du document (store-load.js), les personnes (people-view.js), la simulation (simulation.js),
-// les gestes du brouillon (draft-actions.js), la relecture de sécurité (store-lint.js), l'historique (history.js), les lignes (row-loader.js), les gestes de l'interface (ui-actions.js).
+// les gestes du brouillon (draft-actions.js), la relecture de sécurité (store-lint.js), l'impact avant validation (store-impact.js), l'historique (history.js), les lignes (row-loader.js), les gestes de l'interface (ui-actions.js).
 import { MEMO_PREFIX } from '../acl/model.js';
 import { emptyDraft } from '../acl/draft.js';
 import { DEFAULT_PERSONA, DEFAULT_TYPES, audienceOf } from './persona.js';
@@ -15,6 +15,7 @@ import { createSimulation } from './simulation.js';
 import { createLoader } from './store-load.js';
 import { createDraftActions } from './draft-actions.js';
 import { createLint } from './store-lint.js';
+import { createImpact } from './store-impact.js';
 import { canApplyRules, canReadRules } from './role.js';
 
 function initialState() {
@@ -24,12 +25,12 @@ function initialState() {
     problems: [], notice: null, busy: false, lastAudience: null, role: null, // role : le rôle de la personne dans le document (js/app/role.js), lu une fois à l'ouverture
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
     docSettings: {}, rowsShown: new Map(), rowFilters: new Map(), // la langue et la devise du document ; par table : combien de lignes on montre, le filtre
-    pin: null, formulaOpen: new Set(), usersOpen: false, structureOpen: false, lintOpen: false, rulesOpen: false, showOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
+    pin: null, formulaOpen: new Set(), usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, impactAck: null, impactText: null, rulesOpen: false, showOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
   };
 }
 
-// Les panneaux qui se glissent à droite du faux Grist (types d'utilisateurs, structure, relecture de sécurité, règles d'accès) : un seul à la fois, celui qu'on vient d'ouvrir.
-const PANELS = ['usersOpen', 'structureOpen', 'lintOpen', 'rulesOpen'];
+// Les panneaux qui se glissent à droite du faux Grist (types d'utilisateurs, structure, relecture de sécurité, impact avant validation, règles d'accès) : un seul à la fois, celui qu'on vient d'ouvrir.
+const PANELS = ['usersOpen', 'structureOpen', 'lintOpen', 'impactOpen', 'rulesOpen'];
 export function onePanelAtATime(patch) {
   const opened = PANELS.filter(key => patch[key] === true);
   if (!opened.length) return patch;
@@ -50,6 +51,7 @@ export function createStore(port) {
   const { load, loadLinked } = createLoader({ state, port, emit, storage, loadRows, link });
   const drafting = createDraftActions({ state, emit, set, record: history.record, people, simulate: simulation.simulate, effectiveModel: simulation.effectiveModel, loadLinked });
   const reading = createLint({ state, link, people, effectiveModel: simulation.effectiveModel, addChoice: drafting.addChoice });
+  const impacting = createImpact({ state, people, userOf, effectiveModel: simulation.effectiveModel, rowsOf, loadAllRows, emit });
   return {
     state, storage, load, loadRows, loadAllRows, rowsOf, people, userOf, wantRows, set, emit, MEMO_PREFIX,
     audience: () => audienceOf(state.persona, people()),
@@ -60,6 +62,7 @@ export function createStore(port) {
     ...simulation,
     ...drafting,
     ...reading,
+    ...impacting,
     ...createUiActions(state, emit),
     undo: history.undo,
     redo: history.redo,

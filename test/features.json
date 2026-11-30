@@ -246,6 +246,22 @@
         "test/navigateur.test.mjs"
       ]
     },
+    "impact": {
+      "titre": "Impact avant validation : « Valider » ouvre un volet qui dit, avant → après, ce qui change pour chaque type d'utilisateur et chaque personne (ce qui s'ouvre, ce qui se ferme, pages, structure, lignes comptées à la demande), exige de relire un accès élargi, exporte le rapport (tabulations, Markdown) et applique avec sauvegarde",
+      "code": [
+        "js/acl/impact.js",
+        "js/app/store-impact.js",
+        "js/app/impact-report.js",
+        "js/ui/impact-panel.js"
+      ],
+      "essais": [
+        "test/impact.test.mjs",
+        "test/impact-report.test.mjs",
+        "test/reel/impact.test.mjs",
+        "test/reel/impact-ui.test.mjs",
+        "test/navigateur.test.mjs"
+      ]
+    },
     "relecture": {
       "titre": "Relecture de sécurité des règles : table des personnes et sauvegardes ouvertes, propriétaires cachés, valeurs vides égales, noms inconnus, « in » sur du texte, document public, données des personnes ; pastille « Points à vérifier », volet et correctifs au brouillon",
       "code": [
@@ -260,7 +276,7 @@
       ]
     },
     "non-proprietaire": {
-      "titre": "Rôle de la personne (propriétaire, éditeur, lecteur) lu sans rien écrire : bandeau, « Valider » désactivé, règles non lisibles ; refus de Grist dits en français ; liste des changements en phrases (compteur, fenêtre de validation, message final)",
+      "titre": "Rôle de la personne (propriétaire, éditeur, lecteur) lu sans rien écrire : bandeau, « Valider » désactivé, règles non lisibles ; refus de Grist dits en français ; liste des changements en phrases (compteur, volet d'impact, message final)",
       "code": [
         "js/app/role.js",
         "js/app/changes.js"
