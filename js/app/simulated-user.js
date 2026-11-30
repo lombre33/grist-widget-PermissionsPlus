@@ -3,22 +3,25 @@
 import { buildUser } from '../acl/people.js';
 import { groupMember } from './persona.js';
 
+// Ce que les règles savent de la personne, selon le type regardé (l'adresse et le rôle ; `member` : la personne fictive d'un groupe).
+const IDENTITY_OF = {
+  owner: () => ({ access: 'owners', email: null }),
+  anon: ({ persona }) => ({ access: persona.role || 'viewers', email: null, loggedIn: false }),
+  person: ({ persona, people, role }) => {
+    const row = people && people.rows.find(r => r.id === persona.personId);
+    return { access: role, email: row ? row.values[people.lookupColId] : null, name: row ? (row.values.Nom || row.values.Name || null) : null };
+  },
+  email: ({ persona, role }) => ({ access: role, email: persona.email }),
+  group: ({ member, role, stranger }) => (member ? { access: role, email: member.email } : stranger),
+  role: ({ persona, stranger }) => ({ ...stranger, access: persona.value === 'viewers' ? 'viewers' : 'editors' }),
+};
+
 // `link` : le lien vers la table des personnes (ou null) ; `people` : les personnes et leurs groupes (ou null), tels que `store.people()` les rend.
 export function userForPersona(persona, link, people) {
   const member = persona.kind === 'group' ? groupMember(persona, people) : null;
   const rows = tableId => (tableId === (link && link.tableId) ? [...people.rows, ...(member ? [member] : [])] : []);
   const role = persona.role || 'editors';
   const stranger = { access: role, email: 'inconnu@exemple.invalid' };
-  switch (persona.kind) {
-    case 'owner': return buildUser({ access: 'owners', email: null }, link, rows);
-    case 'anon': return buildUser({ access: persona.role || 'viewers', email: null, loggedIn: false }, link, rows);
-    case 'person': {
-      const row = people && people.rows.find(r => r.id === persona.personId);
-      return buildUser({ access: role, email: row ? row.values[people.lookupColId] : null, name: row ? (row.values.Nom || row.values.Name || null) : null }, link, rows);
-    }
-    case 'email': return buildUser({ access: role, email: persona.email }, link, rows);
-    case 'group': return member ? buildUser({ access: role, email: member.email }, link, rows) : buildUser(stranger, link, rows);
-    case 'role': return buildUser({ ...stranger, access: persona.value === 'viewers' ? 'viewers' : 'editors' }, link, rows);
-    default: return buildUser(stranger, link, rows);
-  }
+  const identityOf = Object.hasOwn(IDENTITY_OF, persona.kind) ? IDENTITY_OF[persona.kind] : () => stranger;
+  return buildUser(identityOf({ persona, people, member, role, stranger }), link, rows);
 }

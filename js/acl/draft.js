@@ -73,22 +73,37 @@ export const choicePermissions = choice => (PERMS[choice.effect] || {})[choice.s
 export function applyDraft(model, draft, { people, memoOf, extraRules = [] }) {
   const out = cloneModel(model);
   const removed = new Set(draft.removed || []);
-  // « Propriétés de l'utilisateur » : une propriété retirée disparaît ; le lien du brouillon s'ajoute, ou prend la place (même nom, même rang) de celui du document
-  // quand on change de table des personnes.
+  applyUserAttributes(out, draft, removed);
+  applyRemovalsAndEdits(out, draft, removed);
+  for (const [res, rules] of draftAdditions(out, draft, { people, memoOf, extraRules })) res.rules = [...rules, ...res.rules];
+  return out;
+}
+
+// « Propriétés de l'utilisateur » : une propriété retirée disparaît ; le lien du brouillon s'ajoute, ou prend la place (même nom, même rang) de celui du document
+// quand on change de table des personnes.
+function applyUserAttributes(out, draft, removed) {
   out.userAttributes = out.userAttributes.filter(u => !(u.id && removed.has(u.id)));
-  if (draft.link) {
-    const spec = { name: draft.link.attrName, tableId: draft.link.tableId, lookupColId: draft.link.lookupColId, charId: draft.link.charId };
-    const at = out.userAttributes.findIndex(u => u.name === spec.name);
-    if (at < 0) out.userAttributes.push({ id: null, ...spec });
-    else if (out.userAttributes[at].tableId !== spec.tableId || out.userAttributes[at].lookupColId !== spec.lookupColId || out.userAttributes[at].broken) {
-      out.userAttributes[at] = { id: out.userAttributes[at].id, rulePos: out.userAttributes[at].rulePos, ...spec };
-    }
+  if (!draft.link) return;
+  const spec = { name: draft.link.attrName, tableId: draft.link.tableId, lookupColId: draft.link.lookupColId, charId: draft.link.charId };
+  const at = out.userAttributes.findIndex(u => u.name === spec.name);
+  if (at < 0) { out.userAttributes.push({ id: null, ...spec }); return; }
+  const current = out.userAttributes[at];
+  if (current.tableId !== spec.tableId || current.lookupColId !== spec.lookupColId || current.broken) {
+    out.userAttributes[at] = { id: current.id, rulePos: current.rulePos, ...spec };
   }
+}
+
+// Les règles retirées disparaissent, les règles modifiées prennent leur nouveau texte de droits.
+function applyRemovalsAndEdits(out, draft, removed) {
   const edits = draft.edits || {};
   for (const res of out.resources) {
     res.rules = res.rules.filter(r => !(r.id && removed.has(r.id)))
       .map(r => (r.id && edits[r.id] !== undefined && edits[r.id] !== r.permissionsText ? { ...r, permissionsText: edits[r.id], origin: 'edited' } : r));
   }
+}
+
+// Les règles que le brouillon ajoute, rangées par ressource : celles des choix, celles des modèles, puis le verrou de la structure.
+function draftAdditions(out, draft, { people, memoOf, extraRules }) {
   const additions = new Map(); // ressource -> [règles]
   const add = (res, rule) => {
     if (!additions.has(res)) additions.set(res, []);
@@ -112,8 +127,7 @@ export function applyDraft(model, draft, { people, memoOf, extraRules = [] }) {
     }
   }
   if (draft.structure === 'lock' && !structureState(out).standard) add(ensureResource(out, '*', '*'), lockRule());
-  for (const [res, rules] of additions) res.rules = [...rules, ...res.rules];
-  return out;
+  return additions;
 }
 
 // Un identifiant pour un choix nouveau.

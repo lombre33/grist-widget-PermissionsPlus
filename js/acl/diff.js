@@ -57,14 +57,14 @@ export function diffActions(allCurrent, model) {
   return actions;
 }
 
-function ruleActions(currentRules, resources, userAttributes) {
+// Les règles voulues, dans l'ordre de Grist : d'abord les attributs de l'utilisateur (sur la ressource du document), puis les règles de chaque ressource.
+function wantedRules(resources, userAttributes) {
   const docRes = resources.find(r => r.tableId === '*');
-  const wanted = [];
   let pos = 0;
-  for (const ua of userAttributes) {
+  const wanted = userAttributes.map(ua => {
     const { id, rulePos, broken, raw, ...spec } = ua;
-    wanted.push({ id, resource: docRes.rowId, rulePos: ++pos, userAttributes: broken ? raw : JSON.stringify(spec) });
-  }
+    return { id, resource: docRes.rowId, rulePos: ++pos, userAttributes: broken ? raw : JSON.stringify(spec) };
+  });
   for (const res of resources) {
     for (const rule of res.rules) {
       wanted.push({
@@ -73,29 +73,43 @@ function ruleActions(currentRules, resources, userAttributes) {
       });
     }
   }
+  return wanted;
+}
+
+// Les colonnes où la règle voulue diffère de celle que Grist garde.
+function changedColumns(previous, wanted) {
+  const changes = {};
+  for (const key of Object.keys(wanted)) {
+    if (key !== 'id' && (previous[key] ?? '') !== (wanted[key] ?? '')) changes[key] = wanted[key];
+  }
+  return changes;
+}
+
+const RULE_COLUMNS = ['resource', 'rulePos', 'aclFormula', 'permissionsText', 'memo', 'userAttributes'];
+const emptyValue = col => (col === 'resource' || col === 'rulePos' ? 0 : '');
+
+// L'ajout, en un seul lot, de toutes les règles nouvelles.
+function addRulesAction(adds) {
+  const values = {};
+  for (const col of RULE_COLUMNS) values[col] = adds.map(add => (add[col] === undefined ? emptyValue(col) : add[col]));
+  return ['BulkAddRecord', RULES, adds.map(() => null), values];
+}
+
+function ruleActions(currentRules, resources, userAttributes) {
   const old = new Map(currentRules.map(r => [r.id, r]));
   const actions = [];
   const kept = new Set();
   const adds = [];
-  for (const w of wanted) {
-    const prev = w.id && old.get(w.id);
-    if (!prev) { adds.push(w); continue; }
-    kept.add(w.id);
-    const changes = {};
-    for (const key of Object.keys(w)) {
-      if (key === 'id') continue;
-      if ((prev[key] ?? '') !== (w[key] ?? '')) changes[key] = w[key];
-    }
-    if (Object.keys(changes).length) actions.push(['UpdateRecord', RULES, w.id, changes]);
+  for (const wanted of wantedRules(resources, userAttributes)) {
+    const previous = wanted.id && old.get(wanted.id);
+    if (!previous) { adds.push(wanted); continue; }
+    kept.add(wanted.id);
+    const changes = changedColumns(previous, wanted);
+    if (Object.keys(changes).length) actions.push(['UpdateRecord', RULES, wanted.id, changes]);
   }
   const removed = currentRules.filter(r => !kept.has(r.id)).map(r => r.id);
   if (removed.length) actions.unshift(['BulkRemoveRecord', RULES, removed]);
-  if (adds.length) {
-    const cols = ['resource', 'rulePos', 'aclFormula', 'permissionsText', 'memo', 'userAttributes'];
-    const values = {};
-    for (const col of cols) values[col] = adds.map(add => (add[col] === undefined ? (col === 'resource' || col === 'rulePos' ? 0 : '') : add[col]));
-    actions.push(['BulkAddRecord', RULES, adds.map(() => null), values]);
-  }
+  if (adds.length) actions.push(addRulesAction(adds));
   return actions;
 }
 

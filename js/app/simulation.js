@@ -1,0 +1,46 @@
+// Ce que donnent les règles pour la personne regardée : le modèle voulu (document + brouillon), la vue de chaque table, les changements à appliquer et le panneau des règles.
+// Aucun DOM : on lit l'état (`state`), les personnes et les lignes déjà chargées.
+import { Ruler, viewOfTable } from '../acl/ruler.js';
+import { RowView } from '../acl/formula-eval.js';
+import { readModel } from '../acl/model.js';
+import { applyDraft } from '../acl/draft.js';
+import { diffActions, summarize } from '../acl/diff.js';
+import { choiceLabel } from '../acl/describe.js';
+import { appliedByTable, ruleRows } from '../acl/rules-view.js';
+import { STORAGE_MEMO } from './storage.js';
+
+// Les règles que le widget pose pour lui-même (la table des sauvegardes réservée aux propriétaires) : jamais montrées comme des règles de la personne, ni comptées.
+const TECHNICAL_MEMOS = [STORAGE_MEMO];
+
+export function createSimulation({ state, people, userOf, rowsOf }) {
+  const memoOf = choice => choiceLabel(choice, people());
+  const effectiveModel = () => {
+    const base = state.draft.restore ? readModel(state.draft.restore.resources, state.draft.restore.rules) : state.model;
+    return applyDraft(base, state.draft, { people: people(), memoOf });
+  };
+
+  // Ce que voit la personne simulée : une vue par table.
+  function simulate() {
+    const next = effectiveModel();
+    const ruler = new Ruler(next);
+    const user = userOf();
+    const tables = new Map();
+    for (const table of state.schema.tables.values()) {
+      const cols = table.columns.map(c => c.colId);
+      const rows = rowsOf(table.tableId).map(r => ({ id: r.id, view: new RowView(r) }));
+      tables.set(table.tableId, viewOfTable(ruler, table.tableId, cols, rows, user));
+    }
+    return { next, ruler, user, tables, structure: ruler.schemaAccess({ user }), errors: ruler.errors, applied: appliedByTable({ next, user, people: people(), choices: state.draft.choices, ignoreMemos: TECHNICAL_MEMOS }) };
+  }
+
+  const pending = () => {
+    const next = effectiveModel();
+    const actions = diffActions(state.rules, next);
+    return { next, actions, summary: summarize(actions) };
+  };
+
+  // Les règles que la personne regardée subit, table par table (pastilles, tables cachées) et la comparaison avec le document (panneau).
+  const applied = () => simulate().applied;
+  const rulesView = () => ruleRows({ base: state.model, next: effectiveModel(), choices: state.draft.choices, people: people(), tableOrder: [...state.schema.tables.keys()], ignoreMemos: TECHNICAL_MEMOS });
+  return { effectiveModel, simulate, pending, applied, rulesView };
+}

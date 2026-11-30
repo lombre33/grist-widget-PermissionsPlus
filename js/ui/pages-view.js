@@ -15,19 +15,36 @@ export const kindLabel = kind => KINDS[kind] || String(kind);
 export function widgetState(widget, view, table) {
   if (!view) return { text: 'Inconnue', cls: '', notes: [] };
   if (view.hidden) return { text: 'Table masquée : la vue est vide', cls: 'bad', notes: [] };
-  const own = widget.kind === 'form' || widget.custom;
-  const notes = [];
-  const shown = widget.fields.length ? widget.fields : table.columns.map(c => c.colId);
-  const hiddenCols = shown.filter(c => view.hiddenColumns.includes(c));
-  if (hiddenCols.length && !own) notes.push(`Colonnes masquées : ${hiddenCols.join(', ')}`);
-  // « mixedColumns » : seules des colonnes sont limitées (les lignes restent toutes visibles) ; « mixed » : des lignes dépendent d'une condition.
-  if (view.table.read === 'mixed' && !own) notes.push('Certaines lignes peuvent être masquées');
-  if (widget.kind === 'form') {
-    if (widget.published) return { text: 'Formulaire publié : le lien public ignore les règles du document', cls: 'warn', notes };
-    if (view.table.create === 'deny') return { text: 'Formulaire inutilisable : pas le droit d\'ajouter', cls: 'bad', notes };
-  }
+  const hiddenCols = hiddenColumnsOf(widget, view, table);
+  const notes = visibilityNotes(widget, view, hiddenCols);
+  const form = widget.kind === 'form' ? formState(widget, view, notes) : null;
+  if (form) return form;
   if (view.table.update === 'deny' && view.table.create === 'deny') return { text: 'Lecture seule', cls: 'warn', notes };
-  return { text: hiddenCols.length || notes.length ? 'Partiellement visible' : 'Visible', cls: hiddenCols.length || notes.length ? 'warn' : 'good', notes };
+  const partial = hiddenCols.length || notes.length;
+  return { text: partial ? 'Partiellement visible' : 'Visible', cls: partial ? 'warn' : 'good', notes };
+}
+
+// Les colonnes que montre le widget et que les droits cachent à la personne regardée.
+function hiddenColumnsOf(widget, view, table) {
+  const shown = widget.fields.length ? widget.fields : table.columns.map(c => c.colId);
+  return shown.filter(c => view.hiddenColumns.includes(c));
+}
+
+// Les remarques sous une vue ordinaire : colonnes masquées, lignes peut-être masquées. Un formulaire et un widget personnalisé les disent eux-mêmes.
+function visibilityNotes(widget, view, hiddenCols) {
+  if (widget.kind === 'form' || widget.custom) return [];
+  const notes = [];
+  if (hiddenCols.length) notes.push(`Colonnes masquées : ${hiddenCols.join(', ')}`);
+  // « mixedColumns » : seules des colonnes sont limitées (les lignes restent toutes visibles) ; « mixed » : des lignes dépendent d'une condition.
+  if (view.table.read === 'mixed') notes.push('Certaines lignes peuvent être masquées');
+  return notes;
+}
+
+// L'état d'un formulaire publié (son lien public ignore les règles) ou inutilisable (pas le droit d'ajouter) ; null sinon.
+function formState(widget, view, notes) {
+  if (widget.published) return { text: 'Formulaire publié : le lien public ignore les règles du document', cls: 'warn', notes };
+  if (view.table.create === 'deny') return { text: 'Formulaire inutilisable : pas le droit d\'ajouter', cls: 'bad', notes };
+  return null;
 }
 
 // Les pages, dans l'ordre du document et avec leur retrait : [{ viewId, name, indentation, widgets }] (schema.js les lit dans `_grist_Pages`).
