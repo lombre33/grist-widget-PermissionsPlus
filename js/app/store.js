@@ -25,12 +25,12 @@ function initialState() {
     problems: [], notice: null, busy: false, lastAudience: null, role: null, // role : le rôle de la personne dans le document (js/app/role.js), lu une fois à l'ouverture
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
     docSettings: {}, rowsShown: new Map(), rowFilters: new Map(), // la langue et la devise du document ; par table : combien de lignes on montre, le filtre
-    pin: null, formulaOpen: new Set(), usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, impactAck: null, impactText: null, rulesOpen: false, showOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
+    pin: null, formulaOpen: new Set(), usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, impactAck: null, impactText: null, matrixOpen: false, matrixPeople: false, matrixCell: null, rulesOpen: false, showOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
   };
 }
 
-// Les panneaux qui se glissent à droite du faux Grist (types d'utilisateurs, structure, relecture de sécurité, impact avant validation, règles d'accès) : un seul à la fois, celui qu'on vient d'ouvrir.
-const PANELS = ['usersOpen', 'structureOpen', 'lintOpen', 'impactOpen', 'rulesOpen'];
+// Les panneaux qui se glissent à droite du faux Grist (types d'utilisateurs, structure, relecture de sécurité, impact avant validation, qui voit quoi, règles d'accès) : un seul à la fois, celui qu'on vient d'ouvrir.
+const PANELS = ['usersOpen', 'structureOpen', 'lintOpen', 'impactOpen', 'matrixOpen', 'rulesOpen'];
 export function onePanelAtATime(patch) {
   const opened = PANELS.filter(key => patch[key] === true);
   if (!opened.length) return patch;

@@ -21,6 +21,8 @@ import { renderRulesPanel } from './ui/rules-panel.js';
 import { renderStructurePanel } from './ui/structure-panel.js';
 import { renderLintPanel } from './ui/lint-panel.js';
 import { renderImpactPanel } from './ui/impact-panel.js';
+import { renderMatrixPanel } from './ui/matrix-panel.js';
+import { STORAGE_TABLE } from './app/storage.js';
 import { renderStage, renderWindow, stageView } from './ui/stage.js';
 import { installGridKeys } from './ui/grid-keys.js';
 import { installTips, withTip } from './ui/tips.js';
@@ -65,6 +67,7 @@ function openPanel(state, store, actions, check, points, impact) {
   if (state.usersOpen) return renderUsersPanel(store, actions);
   if (state.structureOpen) return renderStructurePanel(store);
   if (state.lintOpen && store.lintAvailable()) return renderLintPanel(store, points);
+  if (state.matrixOpen) return renderMatrixPanel(store, { matrix: store.matrix(), storageTable: STORAGE_TABLE });
   if (state.impactOpen) return renderImpactPanel(store, actions, { impact: store.impact(), list: impact.list, check, toCheck: impact.toCheck });
   return state.rulesOpen ? renderRulesPanel(store, actions, check) : null;
 }
@@ -118,7 +121,7 @@ function render() {
     // Le faux Grist garde toute la hauteur ; le panneau ouvert se glisse à sa droite (un seul à la fois), ou le recouvre sur une fenêtre étroite.
     h('div', { class: `work${drawer ? ' has-drawer' : ''}` },
       renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona)),
-      drawer ? h('aside', { class: 'drawer', id: 'pp-drawer' }, drawer) : null),
+      drawer ? h('aside', { class: `drawer${state.matrixOpen ? ' wide' : ''}`, id: 'pp-drawer' }, drawer) : null),
     renderBottomBar(store, actions, check, changes, points)));
   fitTopbar();
   restore(scrolls, focus);
@@ -138,7 +141,7 @@ root.addEventListener('keydown', e => {
   const { state } = store;
   if (e.key !== 'Escape' || e.defaultPrevented || state.pin || state.cell) return;
   if (state.showOpen) store.set({ showOpen: false });
-  else if (state.usersOpen || state.structureOpen || state.lintOpen || state.impactOpen || state.rulesOpen) store.set({ usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, rulesOpen: false });
+  else if (state.usersOpen || state.structureOpen || state.lintOpen || state.impactOpen || state.matrixOpen || state.rulesOpen) store.set({ usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: false, matrixCell: null, rulesOpen: false });
 });
 document.addEventListener('click', e => { if (store.state.showOpen && !e.target.closest('.show')) store.set({ showOpen: false }); });
 

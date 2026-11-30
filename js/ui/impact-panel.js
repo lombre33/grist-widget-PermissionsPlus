@@ -7,21 +7,9 @@ import { withTip } from './tips.js';
 import { isDerived, targetText } from '../acl/impact.js';
 import { changeLines, changesText } from '../app/changes.js';
 import { reportRows, toMarkdown, toTsv } from '../app/impact-report.js';
+import { copyText } from './clipboard.js';
 
 const TONE_ICON = { none: ['eye', true], read: ['eye', false], edit: ['pencil', false] };
-
-// Copier le rapport : Grist peut refuser l'accès au presse-papiers à un widget (on essaie, puis on le dit, voir aussi rules-panel.js).
-export async function copyReport(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch (e) {
-    const area = h('textarea', { 'aria-hidden': 'true', tabindex: -1, class: 'sr' }, text);
-    document.body.append(area);
-    area.select();
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
-    area.remove();
-    return ok;
-  }
-}
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -73,7 +61,7 @@ function exportMenu(store, impact, list) {
   const run = format => async () => {
     const rows = reportRows(impact);
     const text = format === 'md' ? toMarkdown(impact, { changes: list, date: today() }) : toTsv(rows);
-    const ok = await copyReport(text);
+    const ok = await copyText(text);
     store.set({ notice: ok ? { kind: 'good', text: format === 'md' ? 'Rapport copié en Markdown.' : 'Rapport copié : collez-le dans un tableur.' } : { kind: 'warn', text: 'Grist n\'a pas permis de copier : le rapport est affiché plus bas, sélectionnez-le et copiez-le à la main.' }, impactText: ok ? null : text });
   };
   return h('details', { class: 'imp-export', id: 'pp-impact-export' },

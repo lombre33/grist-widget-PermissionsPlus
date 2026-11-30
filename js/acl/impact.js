@@ -235,3 +235,55 @@ export function targetText(target) {
 
 // Une empreinte de ce qui s'ouvre : « J'ai relu l'accès élargi » ne vaut que pour ces entrées-là (si le brouillon change et que l'accès élargi n'est plus le même, il faut relire).
 export const opensKey = result => JSON.stringify(result.entries.filter(e => e.kind === 'opens').map(e => [e.who.names, e.target, e.lines.map(l => l.text)]));
+
+// ---- La grille « qui voit quoi » : ce que chaque sujet obtient de chaque table, des pages et de la structure, avec un seul jeu de règles ----
+
+// Ce qu'un instantané dit en phrases (le détail d'une case de la grille).
+function detailLines(s) {
+  if (s.hidden) return ['La table est cachée.'];
+  const lines = [];
+  if (s.rows) lines.push(s.rows.visible === s.rows.total ? `Toutes les lignes (${s.rows.total}).` : `${plural(s.rows.visible, 'ligne', 'lignes')} sur ${s.rows.total}.`);
+  else lines.push(s.read === 'mixed' ? 'Les lignes visibles dépendent d\'une condition.' : 'Toutes les lignes.');
+  if (s.hiddenColumns.length) lines.push(`${s.hiddenColumns.length > 1 ? 'Colonnes masquées' : 'Colonne masquée'} : ${s.hiddenColumns.join(', ')}.`);
+  const verbs = state => WRITES.filter(([key]) => s[key] === state).map(([, verb]) => verb);
+  const can = verbs('allow');
+  const maybe = verbs('mixed');
+  const no = verbs('deny');
+  if (!can.length && !maybe.length) lines.push('Lecture seule.');
+  else {
+    if (can.length) lines.push(`Peut ${listed(can)}.`);
+    if (maybe.length) lines.push(`Peut ${listed(maybe)} sous condition.`);
+    if (no.length) lines.push(`Ne peut pas ${listed(no, 'ni')}.`);
+  }
+  if (s.lockedColumns.length) lines.push(`${s.lockedColumns.length > 1 ? 'Colonnes en lecture seule' : 'Colonne en lecture seule'} : ${s.lockedColumns.join(', ')}.`);
+  return lines;
+}
+
+// `model` : les règles à lire (le brouillon compris) ; `subjects` : comme pour impactOf. Rend { subjects, tables: [{ tableId, cells }], pages: [{ viewId, name, cells }], structure: [case] } :
+// une case de table est { tone, label, sub, hidden, detail: [phrase…] } ; une case de page { visible, because } (`because` : la première table cachée qui la fait disparaître) ;
+// une case de structure { tone, label } (« Réservée », « Ouverte », « En partie »).
+export function matrixOf({ model, schema, subjects, rowsOf = () => [], pages = [] }) {
+  const ruler = new Ruler(model);
+  const tables = [...schema.tables.values()].filter(t => !t.summary);
+  const hiddenFor = subjects.map(() => new Set());
+  const rows = tables.map(table => {
+    const list = rowsOf(table.tableId).map(r => ({ id: r.id, view: new RowView(r) }));
+    return {
+      tableId: table.tableId,
+      cells: subjects.map((subject, i) => {
+        const snap = snapshot(ruler, table, list, subject.user);
+        if (snap.hidden) hiddenFor[i].add(table.tableId);
+        return { ...sideOf(snap), hidden: snap.hidden, detail: detailLines(snap) };
+      }),
+    };
+  });
+  const pageRows = pages.map(page => ({
+    viewId: page.viewId, name: page.name || 'Sans titre', indentation: page.indentation || 0,
+    cells: subjects.map((_, i) => { const because = page.widgets.map(w => w.tableId).find(id => hiddenFor[i].has(id)); return because ? { visible: false, because } : { visible: true }; }),
+  }));
+  const structure = subjects.map(subject => {
+    const access = ruler.schemaAccess({ user: subject.user });
+    return { tone: access === 'deny' ? 'none' : 'edit', label: access === 'deny' ? 'Réservée' : access === 'allow' ? 'Ouverte' : 'En partie' };
+  });
+  return { subjects: subjects.map(({ id, label, group, public: open, persona }) => ({ id, label, group, public: Boolean(open), persona })), tables: rows, pages: pageRows, structure };
+}

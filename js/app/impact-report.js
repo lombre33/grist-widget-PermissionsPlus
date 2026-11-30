@@ -49,3 +49,21 @@ export function toMarkdown(result, { changes = [], date = '' } = {}) {
     untouchedLine(result),
   ].join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
+
+// ---- La grille « qui voit quoi » ----
+const cellText = cell => (cell.sub ? `${cell.label} (${cell.sub})` : cell.label);
+const pageText = cell => (cell.visible ? 'Visible' : `Cachée (car « ${cell.because} » est fermée)`);
+
+// Les lignes de la grille : un en-tête (Quoi, puis chaque type d'utilisateur ou personne), une ligne par table, par page, puis la structure.
+export function matrixRows(matrix) {
+  return [
+    ['Quoi', ...matrix.subjects.map(s => s.label)],
+    ...matrix.tables.map(t => [`Table « ${t.tableId} »`, ...t.cells.map(cellText)]),
+    ...matrix.pages.map(p => [`Page « ${p.name} »`, ...p.cells.map(pageText)]),
+    ['Structure du document', ...matrix.structure.map(c => c.label)],
+  ];
+}
+
+export function matrixMarkdown(matrix, { date = '' } = {}) {
+  return [`# Qui voit quoi${date ? ` au ${date}` : ''}`, '', mdTable(matrixRows(matrix)), ''].join('\n');
+}

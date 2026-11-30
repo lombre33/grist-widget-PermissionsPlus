@@ -25,6 +25,7 @@ const GLYPHS = {
   chevron: [['path', { d: 'M6 15l6-6 6 6' }]],
   check: [['path', { d: 'M5 12l5 5 9-10' }]],
   copy: [['rect', { x: 9, y: 9, width: 11, height: 11, rx: 2 }], ['path', { d: 'M5 15V6a2 2 0 012-2h9' }]],
+  grid: [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }], ['path', { d: 'M3 9h18M3 15h18M9 3v18M15 3v18' }]],
   note: [['path', { d: 'M4 5h16v11H9l-5 4z' }]],
   sliders: [['path', { d: 'M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0' }], ['circle', { cx: 15, cy: 6, r: 2 }], ['circle', { cx: 9, cy: 12, r: 2 }], ['circle', { cx: 17, cy: 18, r: 2 }]],
 };
