@@ -64,6 +64,10 @@
       "titre": "État du widget, validation, sauvegarde et retour arrière",
       "code": [
         "js/app/store.js",
+        "js/app/store-load.js",
+        "js/app/people-view.js",
+        "js/app/simulation.js",
+        "js/app/draft-actions.js",
         "js/app/history.js",
         "js/app/row-loader.js",
         "js/app/simulated-user.js",
@@ -99,6 +103,8 @@
         "js/ui/nav.js",
         "js/ui/grid.js",
         "js/ui/float.js",
+        "js/ui/float-content.js",
+        "js/ui/float-place.js",
         "js/ui/strip.js",
         "js/ui/tools.js",
         "js/ui/bottombar.js",
@@ -202,7 +208,8 @@
       "code": [
         "js/ui/widget-data.js",
         "js/ui/widget-rpc.js",
-        "js/ui/widget-host.js"
+        "js/ui/widget-host.js",
+        "js/ui/widget-backend.js"
       ],
       "essais": [
         "test/widgets.test.mjs",
@@ -234,7 +241,8 @@
       "titre": "Relecture de sécurité des règles : table des personnes et sauvegardes ouvertes, propriétaires cachés, valeurs vides égales, noms inconnus, « in » sur du texte, document public, données des personnes ; pastille « Points à vérifier », volet et correctifs au brouillon",
       "code": [
         "js/acl/lint.js",
-        "js/ui/lint-panel.js"
+        "js/ui/lint-panel.js",
+        "js/app/store-lint.js"
       ],
       "essais": [
         "test/lint.test.mjs",

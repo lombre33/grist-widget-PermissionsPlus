@@ -182,20 +182,35 @@ async function finishApply(expected, saved) {
 async function resume() {
   const saved = recall('draft');
   const view = recall('view');
-  if (saved && (saved.choices || []).length + (saved.removed || []).length + Object.keys(saved.edits || {}).length + (saved.link ? 1 : 0) + (saved.structure ? 1 : 0) > 0) {
-    const { keep: usable, skipped } = usableChoices(store.state, saved.choices || []);
-    Object.assign(store.state.draft, { choices: usable, removed: saved.removed || [], edits: saved.edits || {}, link: saved.link || null, structure: saved.structure === 'lock' ? 'lock' : null });
-    await store.setLink(store.state.draft.link);
-    store.state.notice = { kind: skipped.length ? 'warn' : 'good', text: `Brouillon retrouvé (gardé dans cet onglet) : ${usable.length} choix${skipped.length ? `, ${skipped.length} écarté(s) car leur table ou colonne n'existe plus` : ''}.` };
-  }
-  if (view && view.persona && view.persona.kind) {
-    // Ce que l'aperçu montre (« Colonnes », « Données ») n'est jamais repris : on rouvre toujours sur les tables et leurs colonnes (un ancien réglage « tables seules » gardé dans l'onglet est ignoré).
-    const { persona, selected, types, groupRole } = view;
-    const publicAccess = view.publicAccess === 'viewers' || view.publicAccess === 'editors' ? view.publicAccess : 'none';
-    // Sans partage public, il n'y a pas de visiteur sans compte à regarder.
-    Object.assign(store.state, { publicAccess, persona: persona.kind === 'anon' ? (publicAccess === 'none' ? { ...DEFAULT_PERSONA } : { kind: 'anon', role: publicAccess }) : persona, selected: selected && selected.kind ? selected : { kind: 'raw' }, types: { ...DEFAULT_TYPES, ...(types || {}) }, groupRole: groupRole === 'viewers' ? 'viewers' : 'editors' });
-  }
+  if (hasDraftContent(saved)) await resumeDraft(saved);
+  if (view && view.persona && view.persona.kind) resumeView(view);
   resumed = true;
+}
+
+// Le brouillon gardé contient-il quelque chose (un choix, une règle retirée ou modifiée, un lien, la structure) ?
+const hasDraftContent = saved => Boolean(saved) && (saved.choices || []).length + (saved.removed || []).length + Object.keys(saved.edits || {}).length + (saved.link ? 1 : 0) + (saved.structure ? 1 : 0) > 0;
+
+async function resumeDraft(saved) {
+  const { keep: usable, skipped } = usableChoices(store.state, saved.choices || []);
+  Object.assign(store.state.draft, { choices: usable, removed: saved.removed || [], edits: saved.edits || {}, link: saved.link || null, structure: saved.structure === 'lock' ? 'lock' : null });
+  await store.setLink(store.state.draft.link);
+  store.state.notice = { kind: skipped.length ? 'warn' : 'good', text: `Brouillon retrouvé (gardé dans cet onglet) : ${usable.length} choix${skipped.length ? `, ${skipped.length} écarté(s) car leur table ou colonne n'existe plus` : ''}.` };
+}
+
+// Sans partage public, il n'y a pas de visiteur sans compte à regarder.
+const restoredPersona = (persona, publicAccess) => {
+  if (persona.kind !== 'anon') return persona;
+  return publicAccess === 'none' ? { ...DEFAULT_PERSONA } : { kind: 'anon', role: publicAccess };
+};
+
+// Ce que l'aperçu montre (« Colonnes », « Données ») n'est jamais repris : on rouvre toujours sur les tables et leurs colonnes (un ancien réglage « tables seules » gardé dans l'onglet est ignoré).
+function resumeView(view) {
+  const { persona, selected, types, groupRole } = view;
+  const publicAccess = view.publicAccess === 'viewers' || view.publicAccess === 'editors' ? view.publicAccess : 'none';
+  Object.assign(store.state, {
+    publicAccess, persona: restoredPersona(persona, publicAccess), selected: selected && selected.kind ? selected : { kind: 'raw' },
+    types: { ...DEFAULT_TYPES, ...(types || {}) }, groupRole: groupRole === 'viewers' ? 'viewers' : 'editors',
+  });
 }
 
 async function boot() {

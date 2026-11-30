@@ -59,25 +59,34 @@ const fake = (cls, ...kids) => h('div', { class: `fc ${cls}`, 'aria-hidden': 'tr
 const select = text => fake('fsel', h('span', {}, text), icon('chevron', { size: 12 }));
 const list = (kind, labels, horizontal) => h('div', { class: `fl ${horizontal ? 'fhz' : ''}`, 'aria-hidden': 'true' }, labels.map(l => h('span', { class: `fo ${kind}` }, h('i'), l)));
 
+const isRefType = type => type.startsWith('Ref:') || type.startsWith('RefList:');
+const radioOrSelect = (opts, labels, horizontal) => (opts.formSelectFormat === 'radio' ? list('fradio', labels, horizontal) : select('Sélectionner…'));
+
 // Le contrôle d'un champ, d'après le type de la colonne et les options du formulaire.
 function control(store, sim, column, opts) {
   const type = String(column.type || 'Text');
   const horizontal = opts.formOptionsAlignment === 'horizontal';
   const choices = (opts.choices || column.choices || []).map(String);
   if (type === 'Bool') return opts.formToggleFormat === 'checkbox' ? list('fbox', [''], false) : h('span', { class: 'fsw', 'aria-hidden': 'true' }, h('i'));
-  if (type === 'Choice') return opts.formSelectFormat === 'radio' ? list('fradio', choices, horizontal) : select('Sélectionner…');
+  if (type === 'Choice') return radioOrSelect(opts, choices, horizontal);
   if (type === 'ChoiceList') return list('fbox', choices, horizontal);
-  if (type.startsWith('Ref:') || type.startsWith('RefList:')) {
-    const labels = references(store, sim, column);
-    if (!labels.length) return select('Sélectionner…');
-    if (type.startsWith('RefList:')) return list('fbox', labels, horizontal);
-    return opts.formSelectFormat === 'radio' ? list('fradio', labels, horizontal) : select('Sélectionner…');
-  }
+  if (isRefType(type)) return refControl(references(store, sim, column), type, opts, horizontal);
+  return plainControl(type, opts);
+}
+
+// Une référence : une liste de choix tirés des fiches de la table visée (une case à cocher par fiche pour une liste de références).
+function refControl(labels, type, opts, horizontal) {
+  if (!labels.length) return select('Sélectionner…');
+  if (type.startsWith('RefList:')) return list('fbox', labels, horizontal);
+  return radioOrSelect(opts, labels, horizontal);
+}
+
+// Les types sans choix : pièces jointes, dates, texte court ou long.
+function plainControl(type, opts) {
   if (type === 'Attachments') return fake('ffile', icon('page', { size: 14 }), 'Choisir un fichier');
   if (type === 'Date') return fake('finp', 'jj/mm/aaaa');
   if (type.startsWith('DateTime')) return fake('finp', 'jj/mm/aaaa --:--');
-  if (opts.formTextFormat === 'multiline') return fake('finp ftall');
-  return fake('finp');
+  return opts.formTextFormat === 'multiline' ? fake('finp ftall') : fake('finp');
 }
 
 function field(store, ctx, node) {

@@ -56,17 +56,24 @@ export function splitWho(formula, people) {
     const rest = who ? tail(formulaText, who) : null;
     if (rest !== null) return { audience, label: whoLabel(audience, people), cond: rest, who };
   }
+  return splitEmail(formulaText, people) || { audience: null, label: 'Selon la formule', cond: formulaText, who: '' };
+}
+
+// Ce qui suit l'adresse en tête d'une formule : '' (rien), la condition sur la ligne, ou null si la formule n'a pas la forme que le widget écrit.
+function emailCondition(formulaText, after) {
+  if (!formulaText.startsWith('(')) return after === '' ? '' : null;
+  if (after === ')') return '';
+  return after.startsWith(') and (') && after.endsWith(')') ? after.slice(7, -1) : null;
+}
+
+// Une formule qui vise une personne par son adresse : { audience, label, cond, who }, ou null.
+function splitEmail(formulaText, people) {
   const m = EMAIL.exec(formulaText);
-  if (m) {
-    const after = formulaText.slice(m[0].length);
-    const wrapped = formulaText.startsWith('(');
-    const cond = !wrapped && after === '' ? '' : wrapped && after === ')' ? '' : wrapped && after.startsWith(') and (') && after.endsWith(')') ? after.slice(7, -1) : null;
-    if (cond !== null) {
-      const audience = { kind: 'email', value: JSON.parse(m[1]) };
-      return { audience, label: whoLabel(audience, people), cond, who: audienceFormula(audience, people) };
-    }
-  }
-  return { audience: null, label: 'Selon la formule', cond: formulaText, who: '' };
+  if (!m) return null;
+  const cond = emailCondition(formulaText, formulaText.slice(m[0].length));
+  if (cond === null) return null;
+  const audience = { kind: 'email', value: JSON.parse(m[1]) };
+  return { audience, label: whoLabel(audience, people), cond, who: audienceFormula(audience, people) };
 }
 
 const permsOf = text => { try { return parsePermissions(text); } catch (e) { return emptySet(); } };
@@ -88,40 +95,53 @@ const rightsText = rights => RIGHTS.filter(([k]) => rights[k] === 'deny').map(([
 // `choices` : les choix du brouillon, qui portent la condition dite avec des mots. `tableOrder` : l'ordre des tables du document.
 export function ruleRows({ base, next, choices = [], people = null, tableOrder = [] }) {
   const wordsOf = new Map(choices.map(c => [c.id, c.conditionText || '']));
-  const before = new Map();
-  for (const res of base.resources) for (const rule of res.rules) if (rule.id) before.set(rule.id, { res, rule });
+  const before = rulesById(base);
   const rows = [];
   const seen = new Set();
-  const make = (res, rule, status, prev) => {
-    const split = splitWho(rule.aclFormula, people);
-    const rights = permsOf(rule.permissionsText);
-    const row = {
-      key: rule.id ? `r${rule.id}` : `n${rule.choiceId || rows.length}`, status, tableId: res.tableId, colIds: res.colIds, target: targetTitle(res),
-      who: split.label, audience: split.audience, cond: split.cond, condText: wordsOf.get(rule.choiceId) || '', rights, ruleId: rule.id || null,
-      choiceId: rule.choiceId || null, origin: rule.origin, why: String(rule.memo || '').replace(/^Permissions\+ : /, ''), formula: rule.aclFormula, permissionsText: rule.permissionsText, memo: rule.memo || '',
-    };
-    if (status === 'mod' && prev) {
-      const was = [];
-      if (prev.rule.permissionsText !== rule.permissionsText) was.push(`refusé avant : ${rightsText(permsOf(prev.rule.permissionsText))}`);
-      if (prev.rule.aclFormula !== rule.aclFormula) was.push(`condition avant : ${prev.rule.aclFormula || 'toujours'}`);
-      if (!sameTarget(prev.res, res)) was.push(`cible avant : ${targetTitle(prev.res)}`);
-      row.was = was.join(' · ');
-    }
-    rows.push(row);
-  };
+  const make = (res, rule, status, prev) => rows.push(ruleRow(res, rule, status, { prev, people, wordsOf, index: rows.length }));
   for (const res of next.resources) {
     for (const rule of res.rules) {
       if (isEmpty(rule)) continue;
       const prev = rule.id ? before.get(rule.id) : null;
       if (rule.id) seen.add(rule.id);
-      const changed = prev && (prev.rule.permissionsText !== rule.permissionsText || prev.rule.aclFormula !== rule.aclFormula || !sameTarget(prev.res, res));
-      make(res, rule, !prev ? 'new' : changed ? 'mod' : 'keep', prev);
+      make(res, rule, !prev ? 'new' : ruleChanged(prev, rule, res) ? 'mod' : 'keep', prev);
     }
   }
   for (const [id, { res, rule }] of before) if (!seen.has(id) && !isEmpty(rule)) make(res, rule, 'del', null);
   const counts = { new: 0, mod: 0, keep: 0, del: 0 };
   rows.forEach(r => { counts[r.status]++; });
   return { rows, counts, sections: sections(rows, tableOrder) };
+}
+
+// Les règles d'un modèle qui ont un identifiant, chacune avec sa ressource.
+function rulesById(model) {
+  const byId = new Map();
+  for (const res of model.resources) for (const rule of res.rules) if (rule.id) byId.set(rule.id, { res, rule });
+  return byId;
+}
+
+// La règle a-t-elle changé de droits, de formule ou de cible depuis le document ?
+const ruleChanged = (prev, rule, res) => prev.rule.permissionsText !== rule.permissionsText || prev.rule.aclFormula !== rule.aclFormula || !sameTarget(prev.res, res);
+
+// Ce que la règle disait avant d'être modifiée.
+function wasText(prev, rule, res) {
+  const was = [];
+  if (prev.rule.permissionsText !== rule.permissionsText) was.push(`refusé avant : ${rightsText(permsOf(prev.rule.permissionsText))}`);
+  if (prev.rule.aclFormula !== rule.aclFormula) was.push(`condition avant : ${prev.rule.aclFormula || 'toujours'}`);
+  if (!sameTarget(prev.res, res)) was.push(`cible avant : ${targetTitle(prev.res)}`);
+  return was.join(' · ');
+}
+
+// Une ligne du panneau : la règle, qui elle vise, ce qu'elle refuse, et (si elle est modifiée) ce qu'elle disait avant.
+function ruleRow(res, rule, status, { prev, people, wordsOf, index }) {
+  const split = splitWho(rule.aclFormula, people);
+  const row = {
+    key: rule.id ? `r${rule.id}` : `n${rule.choiceId || index}`, status, tableId: res.tableId, colIds: res.colIds, target: targetTitle(res),
+    who: split.label, audience: split.audience, cond: split.cond, condText: wordsOf.get(rule.choiceId) || '', rights: permsOf(rule.permissionsText), ruleId: rule.id || null,
+    choiceId: rule.choiceId || null, origin: rule.origin, why: String(rule.memo || '').replace(/^Permissions\+ : /, ''), formula: rule.aclFormula, permissionsText: rule.permissionsText, memo: rule.memo || '',
+  };
+  if (status === 'mod' && prev) row.was = wasText(prev, rule, res);
+  return row;
 }
 
 // Les règles rangées comme dans Grist : une section par table (les colonnes d'abord, puis la table entière), le document à la fin.
@@ -170,35 +190,44 @@ function applies(rule, user, split) {
 // Chaque élément garde `choiceId` (choix du brouillon) ou `ruleId` (règle du document) : c'est ce qu'on retire pour le rétablir.
 export function appliedByTable({ next, user, people = null, choices = [] }) {
   const out = new Map();
-  const entry = tableId => { if (!out.has(tableId)) out.set(tableId, { flags: [], items: [] }); return out.get(tableId); };
   const wordsOf = new Map(choices.map(c => [c.id, c.conditionText || '']));
   for (const res of next.resources) {
     if (res.tableId === '*' || res.tableId === '*SPECIAL') continue;
     for (const rule of res.rules) {
       if (isEmpty(rule)) continue;
-      const split = splitWho(rule.aclFormula, people);
-      const hit = applies(rule, user, split);
-      if (!hit) continue;
-      const rights = permsOf(rule.permissionsText);
-      const source = { choiceId: rule.choiceId || null, ruleId: rule.id || null, origin: rule.origin };
-      if (res.colIds !== '*') {
-        for (const colId of res.colIds) for (const effect of denials(rights, false)) entry(res.tableId).items.push({ scope: 'column', effect, tableId: res.tableId, colId, partial: Boolean(split.cond) || hit === 'maybe', ...source });
-        continue;
-      }
-      const cond = split.cond;
-      if (!cond && hit === true) {
-        for (const effect of denials(rights, true)) entry(res.tableId).flags.push({ scope: 'table', effect, tableId: res.tableId, ...source });
-        continue;
-      }
-      const condition = cond || rule.aclFormula;
-      const words = wordsOf.get(rule.choiceId) || '';
-      const id = ID_CONDITION.exec(condition);
-      for (const effect of denials(rights, false)) {
-        entry(res.tableId).items.push({ scope: 'rows', effect, tableId: res.tableId, condition, conditionText: words, rowId: id ? Number(id[1]) : null, ...source });
-      }
+      const { flags, items } = ruleDenials(res, rule, { user, people, wordsOf });
+      if (!flags.length && !items.length) continue;
+      if (!out.has(res.tableId)) out.set(res.tableId, { flags: [], items: [] });
+      out.get(res.tableId).flags.push(...flags);
+      out.get(res.tableId).items.push(...items);
     }
   }
   return out;
+}
+
+// Ce qu'une seule règle retire à la personne : { flags, items }, deux listes vides si la règle ne la vise pas.
+function ruleDenials(res, rule, { user, people, wordsOf }) {
+  const split = splitWho(rule.aclFormula, people);
+  const hit = applies(rule, user, split);
+  if (!hit) return { flags: [], items: [] };
+  const rights = permsOf(rule.permissionsText);
+  const source = { choiceId: rule.choiceId || null, ruleId: rule.id || null, origin: rule.origin };
+  if (res.colIds !== '*') return { flags: [], items: columnItems(res, rights, { partial: Boolean(split.cond) || hit === 'maybe', source }) };
+  if (!split.cond && hit === true) return { flags: denials(rights, true).map(effect => ({ scope: 'table', effect, tableId: res.tableId, ...source })), items: [] };
+  return { flags: [], items: rowItems(res, rule, rights, { split, wordsOf, source }) };
+}
+
+// Les colonnes cachées ou non modifiables par une règle de colonnes.
+function columnItems(res, rights, { partial, source }) {
+  return res.colIds.flatMap(colId => denials(rights, false).map(effect => ({ scope: 'column', effect, tableId: res.tableId, colId, partial, ...source })));
+}
+
+// Les lignes cachées, non modifiables ou non supprimables par une règle de table à condition sur la ligne.
+function rowItems(res, rule, rights, { split, wordsOf, source }) {
+  const condition = split.cond || rule.aclFormula;
+  const id = ID_CONDITION.exec(condition);
+  const conditionText = wordsOf.get(rule.choiceId) || '';
+  return denials(rights, false).map(effect => ({ scope: 'rows', effect, tableId: res.tableId, condition, conditionText, rowId: id ? Number(id[1]) : null, ...source }));
 }
 
 const EFFECT_WORD = { hide: 'cachées', noupdate: 'non modifiables', nodelete: 'non supprimables', nocreate: 'sans ajout' };

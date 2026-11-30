@@ -9,6 +9,43 @@ import { ACCESS_RANK } from './widget-data.js';
 export const MSG = { call: 1, ok: 2, err: 3, custom: 4, ready: 5 };
 const DATA_DELAY = 30; // le widget dit « prêt » puis « configure » : on attend un instant ce dernier pour savoir quelles colonnes il demande
 
+// Ce que le widget lit de sa vue : la table ou la fiche sélectionnée. Il ne choisit rien dans la page : les réglages de sélection sont acceptés et ignorés.
+const viewApi = (backend, denied) => ({
+  fetchSelectedTable(args) { denied('read table'); return backend.selectedTable(args[0] || {}); },
+  fetchSelectedRecord(args) { denied('read table'); return backend.selectedRecord(args[0], args[1] || {}); },
+  allowSelectBy: () => null,
+  setSelectedRows: () => null,
+  setCursorPos: () => null,
+});
+
+// L'API du document : tout demande l'accès complet.
+const docApi = (backend, denied) => ({
+  getDocName() { denied('full'); return backend.docName(); },
+  listTables() { denied('full'); return backend.listTables(); },
+  fetchTable(args) { denied('full'); return backend.fetchTable(args[0]); },
+  applyUserActions(args) { denied('full'); return backend.applyUserActions(args[0] || []); },
+  // Un jeton d'accès permettrait au widget d'agir au nom de la personne qui regarde l'aperçu : jamais.
+  getAccessToken() { throw new Error('Aucun jeton d\'accès dans l\'aperçu de Permissions+'); },
+});
+
+// Les options du widget : gardées le temps de l'exécution seulement, jamais écrites dans le document.
+const optionsApi = options => ({
+  getOption: args => (Object.hasOwn(options, args[0]) && options[args[0]] !== undefined ? options[args[0]] : null),
+  getOptions: () => (Object.keys(options).length ? { ...options } : null),
+  setOption(args) { options[args[0]] = args[1]; return null; },
+  setOptions(args) { Object.assign(options, args[0] || {}); return null; },
+  clearOptions() { for (const key of Object.keys(options)) delete options[key]; return null; },
+});
+
+// L'appel d'une méthode d'une interface. Seuls les noms propres du tableau sont des appels : un widget ne peut pas atteindre `constructor` ou `__proto__` par le nom d'une interface ou d'une méthode.
+async function dispatch(handlers, iface, meth, args) {
+  if (iface === 'CommandAPI') return null;
+  const methods = Object.hasOwn(handlers, iface) ? handlers[iface] : null;
+  const handler = methods && Object.hasOwn(methods, meth) ? methods[meth] : null;
+  if (typeof handler !== 'function') throw new Error(`Appel inconnu : ${iface}.${meth}`);
+  return handler(args);
+}
+
 export function createRpc({ send, backend }) {
   let ready = false;
   let declared = null;
@@ -47,43 +84,15 @@ export function createRpc({ send, backend }) {
       },
       mappings() { denied('read table'); return backend.mappings(); },
     },
-    GristView: {
-      fetchSelectedTable(args) { denied('read table'); return backend.selectedTable(args[0] || {}); },
-      fetchSelectedRecord(args) { denied('read table'); return backend.selectedRecord(args[0], args[1] || {}); },
-      allowSelectBy: () => null,
-      setSelectedRows: () => null,
-      setCursorPos: () => null,
-    },
-    GristDocAPI: {
-      getDocName() { denied('full'); return backend.docName(); },
-      listTables() { denied('full'); return backend.listTables(); },
-      fetchTable(args) { denied('full'); return backend.fetchTable(args[0]); },
-      applyUserActions(args) { denied('full'); return backend.applyUserActions(args[0] || []); },
-      // Un jeton d'accès permettrait au widget d'agir au nom de la personne qui regarde l'aperçu : jamais.
-      getAccessToken() { throw new Error('Aucun jeton d\'accès dans l\'aperçu de Permissions+'); },
-    },
-    WidgetAPI: {
-      getOption: args => (Object.hasOwn(options, args[0]) && options[args[0]] !== undefined ? options[args[0]] : null),
-      getOptions: () => (Object.keys(options).length ? { ...options } : null),
-      setOption(args) { options[args[0]] = args[1]; return null; },
-      setOptions(args) { Object.assign(options, args[0] || {}); return null; },
-      clearOptions() { for (const key of Object.keys(options)) delete options[key]; return null; },
-    },
+    GristView: viewApi(backend, denied),
+    GristDocAPI: docApi(backend, denied),
+    WidgetAPI: optionsApi(options),
   };
-
-  async function dispatch(iface, meth, args) {
-    if (iface === 'CommandAPI') return null;
-    // Seuls les noms propres du tableau sont des appels : un widget ne peut pas atteindre `constructor` ou `__proto__` par le nom d'une interface ou d'une méthode.
-    const methods = Object.hasOwn(handlers, iface) ? handlers[iface] : null;
-    const handler = methods && Object.hasOwn(methods, meth) ? methods[meth] : null;
-    if (typeof handler !== 'function') throw new Error(`Appel inconnu : ${iface}.${meth}`);
-    return handler(args);
-  }
 
   async function call(msg) {
     const { reqId, iface, meth } = msg;
     try {
-      const reply = await dispatch(String(iface).split('@')[0], meth, Array.isArray(msg.args) ? msg.args : []);
+      const reply = await dispatch(handlers, String(iface).split('@')[0], meth, Array.isArray(msg.args) ? msg.args : []);
       send({ mtype: MSG.ok, reqId, data: reply === undefined ? null : reply });
     } catch (e) {
       send({ mtype: MSG.err, reqId, mesg: String((e && e.message) || e), code: e && e.code ? e.code : undefined });

@@ -99,20 +99,22 @@ function judgeRecordAction({ name, kind, tableId, rest, view, user }, ids) {
   return accept(`${label} : accepté${view.table[kind] === 'allow' ? '' : ' (selon les lignes)'}, rien n'est écrit dans le document`, created);
 }
 
+// Un changement de structure (créer, renommer, supprimer une table ou une colonne) n'est permis que si les règles ouvrent la structure.
+const judgeStructure = (name, sim) => (sim.structure === 'allow'
+  ? accept(`Changement de structure (${name}) : accepté, rien n'est écrit dans le document`)
+  : reject(`Changement de structure (${name})`, 'Blocked by full structure access rules'));
+
 // Le jugement d'une action : { ok, text, message, value } (`value` : ce que Grist rendrait à cette action).
 function judgeAction(action, { schema, sim, user }, ids) {
   const [name, tableId, ...rest] = Array.isArray(action) ? action : [];
+  const label = `Action ${name || '?'}`;
   // Un lecteur (et un visiteur sans compte) ne modifie rien : Grist le refuse avant de regarder les règles (mesuré : « No write access »).
-  if (user && user.Access === 'viewers') return reject(`Action ${name || '?'}${tableId ? ` dans « ${tableId} »` : ''}`, 'No write access');
-  if (STRUCTURE_ACTIONS.has(name)) {
-    return sim.structure === 'allow'
-      ? accept(`Changement de structure (${name}) : accepté, rien n'est écrit dans le document`)
-      : reject(`Changement de structure (${name})`, 'Blocked by full structure access rules');
-  }
+  if (user && user.Access === 'viewers') return reject(`${label}${tableId ? ` dans « ${tableId} »` : ''}`, 'No write access');
+  if (STRUCTURE_ACTIONS.has(name)) return judgeStructure(name, sim);
   // Les règles et la structure du document ne sont jamais modifiées depuis l'aperçu (un propriétaire le pourrait dans Grist, le faux Grist ne pose rien).
-  if (tableId && isSystemTable(tableId)) return reject(`Action ${name || '?'} dans « ${tableId} »`, 'Aperçu : les règles et la structure du document ne sont jamais modifiées d\'ici');
+  if (tableId && isSystemTable(tableId)) return reject(`${label} dans « ${tableId} »`, 'Aperçu : les règles et la structure du document ne sont jamais modifiées d\'ici');
   const kind = kindOf(name);
-  if (!kind || !tableId) return reject(`Action ${name || '?'}`, 'Action non simulée dans l\'aperçu');
+  if (!kind || !tableId) return reject(label, 'Action non simulée dans l\'aperçu');
   const table = schema.tables.get(tableId);
   const view = sim.tables.get(tableId);
   if (!table || !view) return reject(`${ANNOUNCE[kind]} dans « ${tableId} »`, `Table not found "${tableId}"`);

@@ -9,6 +9,24 @@ import { icon } from './icons.js';
 const GLYPH = { hide: 'eye', nocreate: 'plus', noupdate: 'pencil', nodelete: 'trash' };
 const infoOf = effect => EFFECTS.find(e => e.effect === effect);
 
+// L'infobulle d'un bouton : le droit, puis ce que dit son état (bloqué par le rôle, choisi au brouillon, déjà imposé par une règle du document).
+function tipOf(base, { locked, lock, chosen, level }) {
+  if (locked) return `${base} : ${lock.why}`;
+  if (chosen) return `${base} (cliquez pour annuler)`;
+  if (level === 'on') return `${base} (déjà imposé par une règle du document : touchez sa pastille pour la retirer)`;
+  if (level === 'mixed') return `${base} (déjà imposé en partie)`;
+  return base;
+}
+
+// Les classes d'un bouton : son état (grisé, allumé, en partie) et, quand il est allumé, d'où vient le droit (le brouillon ou une règle du document).
+function classOf({ locked, chosen, level }) {
+  const state = locked ? 'is-locked' : level === 'off' ? '' : `is-${level}`;
+  const origin = level === 'on' && !locked ? (chosen ? 'is-draft' : 'is-existing') : '';
+  return ['fb', state, origin].filter(Boolean).join(' ');
+}
+
+const targetKey = spec => spec.colId ?? spec.rowId ?? (spec.condition ? 'cond' : 'table');
+
 // `spec` : { effect, scope, tableId, colId?, rowId?, condition?, conditionText? } ; `opts.fixed` : l'état sans le demander à la simulation
 // (pour une condition de lignes, dont l'état est « au brouillon ou non »).
 export function effectButton(store, sim, spec, opts = {}) {
@@ -17,13 +35,10 @@ export function effectButton(store, sim, spec, opts = {}) {
   const locked = lock.all || lock.effects.includes(spec.effect);
   const level = chosen ? 'on' : (opts.fixed || effectState(sim, spec));
   const info = infoOf(spec.effect);
-  const base = info.tip[spec.scope] || info.label;
-  const tip = locked ? `${base} : ${lock.why}`
-    : `${base}${chosen ? ' (cliquez pour annuler)' : level === 'on' ? ' (déjà imposé par une règle du document : touchez sa pastille pour la retirer)' : level === 'mixed' ? ' (déjà imposé en partie)' : ''}`;
-  const cls = ['fb', locked ? 'is-locked' : level === 'off' ? '' : `is-${level}`, level === 'on' && !locked ? (chosen ? 'is-draft' : 'is-existing') : ''].filter(Boolean).join(' ');
+  const tip = tipOf(info.tip[spec.scope] || info.label, { locked, lock, chosen, level });
   return h('button', {
-    type: 'button', class: cls, title: tip, 'aria-label': `${info.short} : ${tip}`, 'aria-pressed': String(locked && !lock.all ? true : level === 'on'), disabled: locked,
-    dataset: { effect: spec.effect, scope: spec.scope, key: ['fb', spec.scope, spec.tableId, spec.colId ?? spec.rowId ?? (spec.condition ? 'cond' : 'table'), spec.effect].join('|') },
+    type: 'button', class: classOf({ locked, chosen, level }), title: tip, 'aria-label': `${info.short} : ${tip}`, 'aria-pressed': String(locked && !lock.all ? true : level === 'on'), disabled: locked,
+    dataset: { effect: spec.effect, scope: spec.scope, key: ['fb', spec.scope, spec.tableId, targetKey(spec), spec.effect].join('|') },
     on: { click: ev => { ev.stopPropagation(); store.toggle(spec, opts.what || ''); } },
   }, icon(GLYPH[spec.effect], { slash: true }), h('span', {}, info.short));
 }
