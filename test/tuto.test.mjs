@@ -144,6 +144,40 @@ test('widget : chaque lien d\'aide du widget mène à un tutoriel et à une ancr
   assert.match(help, /href: `tuto\/\$\{page\}`/, 'le lien est relatif au widget : il suit le widget, où qu\'il soit servi');
 });
 
+test('tutoriel : des pages courtes : le détail est dans des dépliants natifs, et les ancres que le widget vise restent visibles sans rien déplier', () => {
+  const body = html => html.match(/<main id="contenu">([\s\S]*?)<\/main>/)[1];
+  // Ce qu'on lit sans rien déplier : le texte de la page sans le corps des dépliants ni les légendes d'images (on garde le résumé de chaque dépliant).
+  const visibleWords = html => body(html).replace(/<div class="body">[\s\S]*?<\/div>\s*<\/details>/g, '</details>').replace(/<figure[\s\S]*?<\/figure>/g, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+  const BUDGET = { 'index.html': 350, 'widget.html': 800, 'permissions.html': 1150 };
+  for (const [name, html] of Object.entries(pages)) {
+    const words = visibleWords(html);
+    assert.ok(words <= BUDGET[posix.basename(name)], `${name} : ${words} mots lus sans rien déplier (au plus ${BUDGET[posix.basename(name)]} : le reste va dans un dépliant)`);
+    const details = html.match(/<details class="more">[\s\S]*?<\/details>/g) || [];
+    for (const d of details) assert.match(d, /^<details class="more">\s*<summary>[^<]{3,}<\/summary>\s*<div class="body">/, `${name} : un dépliant a son résumé d'une ligne puis son corps`);
+    assert.equal((html.match(/<details\b/g) || []).length, details.length, `${name} : tous les dépliants sont de la même sorte (details.more)`);
+  }
+  for (const name of PAGES.filter(n => langOf(n) === 'fr')) {
+    const count = html => (html.match(/<details class="more">/g) || []).length;
+    assert.equal(count(pages[twin(name)]), count(pages[name]), `${name} : autant de dépliants en français et en anglais`);
+  }
+  // Une ancre dans un dépliant fermé serait invisible : celles du widget et des liens entre pages sont toutes hors de tout dépliant.
+  const listJs = dir => readdirSync(join(root, dir)).flatMap(n => (statSync(join(root, dir, n)).isDirectory() ? listJs(`${dir}/${n}`) : n.endsWith('.js') ? [`${dir}/${n}`] : []));
+  const wanted = new Set();
+  for (const f of listJs('js')) for (const m of read(f).matchAll(/helpLink\(\s*'(?:[^'\\]|\\.)*',\s*'([a-z]+\.html)#([a-z-]+)'/g)) wanted.add(`${m[1]}#${m[2]}`);
+  for (const [name, html] of Object.entries(pages)) for (const a of tags(html, 'a')) { const m = /^([a-z]*\.?html)?#([a-z-]+)$/.exec(a.href || ''); if (m) wanted.add(`${m[1] || posix.basename(name)}#${m[2]}`); }
+  for (const target of wanted) {
+    const [file, anchor] = target.split('#');
+    for (const name of [file, `en/${file}`]) {
+      const html = pages[name];
+      const at = html.search(new RegExp(`\\sid="${anchor}"`));
+      assert.ok(at >= 0, `${name} : l'ancre #${anchor} existe`);
+      const before = html.slice(0, at);
+      const depth = (before.match(/<details\b/g) || []).length - (before.match(/<\/details>/g) || []).length;
+      assert.equal(depth, 0, `${name} : l'ancre #${anchor} n'est pas dans un dépliant`);
+    }
+  }
+});
+
 test('tutoriel : chaque image dit ce qu\'elle montre, avec sa vraie taille ; chaque animation a son image fixe et sa taille exacte', () => {
   const used = new Set();
   for (const [name, html] of Object.entries(pages)) {
