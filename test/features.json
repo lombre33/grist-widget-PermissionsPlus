@@ -21,7 +21,8 @@
       "essais": [
         "test/engine.test.mjs",
         "test/reel/regles.test.mjs",
-        "test/reel/differentiel.test.mjs"
+        "test/reel/differentiel.test.mjs",
+        "test/reel/ecarts.test.mjs"
       ]
     },
     "brouillon": {
@@ -111,11 +112,18 @@
         "js/ui/audience.js",
         "js/ui/window.js",
         "js/ui/storage-tab.js",
+        "js/ui/grid-keys.js",
+        "js/ui/tips.js",
         "js/ui/icons.js"
       ],
       "essais": [
         "test/navigateur.test.mjs",
-        "test/reel/icones.test.mjs"
+        "test/reel/icones.test.mjs",
+        "test/reel/portable.test.mjs",
+        "test/reel/accessibilite.test.mjs",
+        "test/reel/fidelite.test.mjs",
+        "test/reel/condition-ui.test.mjs",
+        "test/store.test.mjs"
       ]
     },
     "pages": {
@@ -129,7 +137,8 @@
         "test/pages.test.mjs",
         "test/reel/formulaires.test.mjs",
         "test/reel/widgets.test.mjs",
-        "test/navigateur.test.mjs"
+        "test/navigateur.test.mjs",
+        "test/reel/ecarts.test.mjs"
       ]
     },
     "icones": {
@@ -147,14 +156,16 @@
       ]
     },
     "regles-vue": {
-      "titre": "Panneau « Règles d'accès » façon Grist : nouvelles, existantes, modifiées, supprimées ; éléments cachés ou limités ; annuler et rétablir ; droits d'une règle existante",
+      "titre": "Panneau « Règles d'accès » façon Grist : une phrase pour chaque règle (écrites à la main comprises, la formule repliée derrière), nouvelles, existantes, modifiées, supprimées ; éléments cachés ou limités ; annuler et refaire ; droits d'une règle existante en icônes",
       "code": [
         "js/acl/rules-view.js",
-        "js/ui/rules-panel.js"
+        "js/ui/rules-panel.js",
+        "js/acl/phrase.js"
       ],
       "essais": [
         "test/regles-vue.test.mjs",
-        "test/navigateur.test.mjs"
+        "test/navigateur.test.mjs",
+        "test/phrase.test.mjs"
       ]
     },
     "securite": {
@@ -233,6 +244,47 @@
         "test/reel/partage-public.test.mjs",
         "test/reel/widgets-faux.test.mjs",
         "test/navigateur.test.mjs"
+      ]
+    },
+    "impact": {
+      "titre": "Impact avant validation : « Valider » ouvre un volet qui dit, avant → après, ce qui change pour chaque type d'utilisateur et chaque personne (ce qui s'ouvre, ce qui se ferme, pages, structure, lignes comptées à la demande), exige de relire un accès élargi, exporte le rapport (tabulations, Markdown) et applique avec sauvegarde",
+      "code": [
+        "js/acl/impact.js",
+        "js/app/store-impact.js",
+        "js/app/impact-report.js",
+        "js/ui/impact-panel.js"
+      ],
+      "essais": [
+        "test/impact.test.mjs",
+        "test/impact-report.test.mjs",
+        "test/reel/impact.test.mjs",
+        "test/reel/impact-ui.test.mjs",
+        "test/navigateur.test.mjs"
+      ]
+    },
+    "relecture": {
+      "titre": "Relecture de sécurité des règles : table des personnes et sauvegardes ouvertes, propriétaires cachés, valeurs vides égales, noms inconnus, « in » sur du texte, document public, données des personnes ; pastille « Points à vérifier », volet et correctifs au brouillon",
+      "code": [
+        "js/acl/lint.js",
+        "js/ui/lint-panel.js",
+        "js/app/store-lint.js"
+      ],
+      "essais": [
+        "test/lint.test.mjs",
+        "test/reel/relecture.test.mjs",
+        "test/reel/relecture-ui.test.mjs"
+      ]
+    },
+    "non-proprietaire": {
+      "titre": "Rôle de la personne (propriétaire, éditeur, lecteur) lu sans rien écrire : bandeau, « Valider » désactivé, règles non lisibles ; refus de Grist dits en français ; liste des changements en phrases (compteur, volet d'impact, message final)",
+      "code": [
+        "js/app/role.js",
+        "js/app/changes.js"
+      ],
+      "essais": [
+        "test/role.test.mjs",
+        "test/reel/role.test.mjs",
+        "test/reel/non-proprietaire.test.mjs"
       ]
     }
   }

@@ -1,5 +1,6 @@
 // Le port de js/app/store.js par l'API REST d'un vrai Grist : mêmes données que le widget (colonnes encodées).
 import { person } from './lab.mjs';
+import { PROBE_ACTION, roleFromError } from '../../js/app/role.js';
 
 export async function restPort(owner, docId) {
   return {
@@ -14,6 +15,10 @@ export async function restPort(owner, docId) {
       const r = await owner.post(`/api/docs/${docId}/apply`, actions);
       if (r.status !== 200) throw new Error(r.text);
       return r.json;
+    },
+    async probeRole() {
+      const r = await owner.post(`/api/docs/${docId}/apply`, [PROBE_ACTION]);
+      return r.status === 200 ? 'unknown' : roleFromError(r.text);
     },
     async getOption() { return undefined; },
     async setOption() {},

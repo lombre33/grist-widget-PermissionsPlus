@@ -6,6 +6,7 @@ import { RowView, compileFormula } from './formula-eval.js';
 import { parseFormula } from './formula-parse.js';
 import { treeOf } from './model.js';
 import { emptySet, parsePermissions } from './permissions.js';
+import { ruleSentence } from './phrase.js';
 
 // Dans l'ordre de la page des règles de Grist : Lire, Modifier, Créer, Supprimer.
 export const RIGHTS = [['read', 'Lire', 'R'], ['update', 'Modifier', 'U'], ['create', 'Créer', 'C'], ['delete', 'Supprimer', 'D']];
@@ -93,7 +94,9 @@ const rightsText = rights => RIGHTS.filter(([k]) => rights[k] === 'deny').map(([
 // Les règles du modèle voulu (`next`) comparées à celles du document (`base`) : nouvelle (sans identifiant connu du document), existante, modifiée
 // (même identifiant, droits, formule ou cible changés) ou supprimée (présente dans le document, absente de `next`).
 // `choices` : les choix du brouillon, qui portent la condition dite avec des mots. `tableOrder` : l'ordre des tables du document.
-export function ruleRows({ base, next, choices = [], people = null, tableOrder = [] }) {
+// `ignoreMemos` : les règles techniques du widget (la réserve de la table des sauvegardes) qu'on ne montre ni ne compte : la personne ne les a pas posées.
+export function ruleRows({ base, next, choices = [], people = null, tableOrder = [], ignoreMemos = [] }) {
+  const technical = rule => ignoreMemos.includes(rule.memo);
   const wordsOf = new Map(choices.map(c => [c.id, c.conditionText || '']));
   const before = rulesById(base);
   const rows = [];
@@ -101,13 +104,13 @@ export function ruleRows({ base, next, choices = [], people = null, tableOrder =
   const make = (res, rule, status, prev) => rows.push(ruleRow(res, rule, status, { prev, people, wordsOf, index: rows.length }));
   for (const res of next.resources) {
     for (const rule of res.rules) {
-      if (isEmpty(rule)) continue;
+      if (isEmpty(rule) || technical(rule)) continue;
       const prev = rule.id ? before.get(rule.id) : null;
       if (rule.id) seen.add(rule.id);
       make(res, rule, !prev ? 'new' : ruleChanged(prev, rule, res) ? 'mod' : 'keep', prev);
     }
   }
-  for (const [id, { res, rule }] of before) if (!seen.has(id) && !isEmpty(rule)) make(res, rule, 'del', null);
+  for (const [id, { res, rule }] of before) if (!seen.has(id) && !isEmpty(rule) && !technical(rule)) make(res, rule, 'del', null);
   const counts = { new: 0, mod: 0, keep: 0, del: 0 };
   rows.forEach(r => { counts[r.status]++; });
   return { rows, counts, sections: sections(rows, tableOrder) };
@@ -140,6 +143,10 @@ function ruleRow(res, rule, status, { prev, people, wordsOf, index }) {
     who: split.label, audience: split.audience, cond: split.cond, condText: wordsOf.get(rule.choiceId) || '', rights: permsOf(rule.permissionsText), ruleId: rule.id || null,
     choiceId: rule.choiceId || null, origin: rule.origin, why: String(rule.memo || '').replace(/^Permissions\+ : /, ''), formula: rule.aclFormula, permissionsText: rule.permissionsText, memo: rule.memo || '',
   };
+  // La règle dite avec des mots, toutes les règles comprises (celles écrites à la main aussi) ; `understood` est faux quand on n'a pas su la dire en entier.
+  const said = ruleSentence(rule, res, { people });
+  row.sentence = said.text;
+  row.understood = said.understood;
   if (status === 'mod' && prev) row.was = wasText(prev, rule, res);
   return row;
 }
@@ -188,13 +195,13 @@ function applies(rule, user, split) {
 //  - flags : les droits retirés sur toute la table ('hide', 'nocreate', 'noupdate', 'nodelete'), chacun avec la règle qui le pose ;
 //  - items : les colonnes cachées ou non modifiables, et les lignes (une ligne précise ou une condition) cachées, non modifiables ou non supprimables.
 // Chaque élément garde `choiceId` (choix du brouillon) ou `ruleId` (règle du document) : c'est ce qu'on retire pour le rétablir.
-export function appliedByTable({ next, user, people = null, choices = [] }) {
+export function appliedByTable({ next, user, people = null, choices = [], ignoreMemos = [] }) {
   const out = new Map();
   const wordsOf = new Map(choices.map(c => [c.id, c.conditionText || '']));
   for (const res of next.resources) {
     if (res.tableId === '*' || res.tableId === '*SPECIAL') continue;
     for (const rule of res.rules) {
-      if (isEmpty(rule)) continue;
+      if (isEmpty(rule) || ignoreMemos.includes(rule.memo)) continue;
       const { flags, items } = ruleDenials(res, rule, { user, people, wordsOf });
       if (!flags.length && !items.length) continue;
       if (!out.has(res.tableId)) out.set(res.tableId, { flags: [], items: [] });

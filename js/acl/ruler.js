@@ -2,7 +2,8 @@
 // lire et modifier, table par table, colonne par colonne, ligne par ligne. Il suit l'ordre de Grist
 // (app/server/lib/PermissionInfo.ts) : règles de la colonne, puis de la table, puis du document, puis
 // les règles par défaut (propriétaires et éditeurs : tout ; lecteurs : lecture seule ; autres : rien).
-// Pour chaque droit, la première règle qui s'applique et qui le dit décide.
+// Pour chaque droit, la première règle qui s'applique et qui le dit décide. Un lecteur n'écrit jamais, quoi que disent les règles
+// (mesuré dans Grist 1.7.22 : `user.Access == VIEWER` → `+U`, un `+CUD` sans condition, un `+CRUD` : l'API répond 403 à l'ajout, à la modification, à la suppression).
 import { compileFormula } from './formula-eval.js';
 import { emptySet, makePartial, map, mergePartial, mergeSets, parsePermissions, toMixed } from './permissions.js';
 
@@ -11,6 +12,10 @@ const DEFAULT_BODY = [
   { aclFormula: 'user.Access in [VIEWER]', match: i => String(i.user.Access) === 'viewers', permissions: parsePermissions('+R-CUDS') },
   { aclFormula: '', match: () => true, permissions: parsePermissions('none') },
 ];
+
+// Un lecteur ne crée, ne modifie, ne supprime rien et ne change pas la structure : ce plafond passe avant toute règle.
+const isViewer = input => String(input.user && input.user.Access) === 'viewers';
+const capViewer = (set, input) => (isViewer(input) ? { ...set, create: 'deny', update: 'deny', delete: 'deny', schemaEdit: 'deny' } : set);
 
 function compiledRule(rule) {
   let match;
@@ -85,12 +90,12 @@ export class Ruler {
   }
 
   // Le droit de changer la structure (colonnes, tables, formules, pages) : 'allow', 'deny' ou 'mixed'. Il ne vient que des règles du document entier.
-  schemaAccess(input) { return this._docDefault(input).schemaEdit; }
+  schemaAccess(input) { return capViewer(this._docDefault(input), input).schemaEdit; }
 
   // Droits sur une colonne : { read, update, … } valant 'allow', 'deny' ou 'mixed' (sans ligne : dépend des lignes).
   columnAccess(tableId, colId, input) {
     const set = this.columnMap.get(`${tableId}:${colId}`);
-    return set ? this._process(set, input, () => this._tableDefault(tableId, input)) : this._tableDefault(tableId, input);
+    return capViewer(set ? this._process(set, input, () => this._tableDefault(tableId, input)) : this._tableDefault(tableId, input), input);
   }
 
   // Droits sur la table entière (toutes ses règles de colonnes et la sienne) : 'allow', 'deny',
@@ -99,11 +104,11 @@ export class Ruler {
   tableAccess(tableId, input) {
     const parts = (this.columnSets.get(tableId) || []).map(set => this._process(set, input, () => this._tableDefault(tableId, input)));
     parts.push(this._tableDefault(tableId, input));
-    return mergeSets(parts, bits => (
+    return capViewer(mergeSets(parts, bits => (
       bits.every(b => b === 'allow') ? 'allow'
         : bits.every(b => b === 'deny') ? 'deny'
           : bits.every(b => b === 'allow' || b === 'deny') ? 'mixedColumns' : 'mixed'
-    ));
+    )), input);
   }
 }
 

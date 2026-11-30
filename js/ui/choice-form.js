@@ -2,14 +2,16 @@
 // une table, une colonne ou une cellule l'ouvre déjà rempli.
 import { h } from '../../kit/js/dom.js';
 import { OPERATORS, columnKind, combineConditions, conditionSentence, needsValue, operatorLabel } from '../acl/condition.js';
+import { matchingRows } from '../acl/rules-view.js';
 import { decodeCell } from '../acl/formula-eval.js';
 import { audienceField, suggestAudience } from './audience.js';
 import { openWindow } from './window.js';
 
+// Un mot par droit, les mêmes que dans la barre d'icônes et dans les phrases : voir, ajouter, modifier, supprimer.
 const EFFECTS = {
-  table: [['hide', 'Masquer la table'], ['readonly', 'La laisser visible mais en lecture seule']],
-  column: [['hide', 'Masquer la colonne'], ['readonly', 'La laisser visible mais en lecture seule']],
-  rows: [['hide', 'Masquer ces lignes'], ['noupdate', 'Empêcher de les modifier'], ['nodelete', 'Empêcher de les supprimer'], ['readonly', 'Les laisser visibles mais en lecture seule']],
+  table: [['hide', 'Masquer la table'], ['readonly', 'Interdire d\'y ajouter, de la modifier et d\'y supprimer']],
+  column: [['hide', 'Masquer la colonne'], ['readonly', 'Interdire de la modifier']],
+  rows: [['hide', 'Masquer ces lignes'], ['noupdate', 'Interdire de les modifier'], ['nodelete', 'Interdire de les supprimer'], ['readonly', 'Interdire de les modifier et de les supprimer']],
 };
 
 function effectField(scope) {
@@ -33,7 +35,18 @@ export function refOptions(store, column) {
   });
 }
 
-// Une ligne de condition : colonne, opérateur, valeur (pour une référence : une liste des vraies valeurs de la table visée).
+// Les valeurs qu'une colonne peut prendre quand la liste est connue : les choix d'une colonne à choix, les fiches d'une référence (par leur vraie valeur). null sinon (saisie libre).
+export function valueOptions(column, refsOf = () => null) {
+  const kind = columnKind(column.type);
+  if (kind === 'ref' || kind === 'reflist') return refsOf(column);
+  if ((kind === 'choice' || kind === 'list') && (column.choices || []).length) return column.choices.map(c => ({ value: String(c), label: String(c) }));
+  return null;
+}
+
+// La colonne qu'on propose d'abord : la première dont les valeurs se choisissent dans une liste (choix, référence, case à cocher), sinon la première.
+export const defaultColumn = columns => columns.find(c => ['choice', 'list', 'ref', 'reflist', 'bool'].includes(columnKind(c.type))) || columns[0];
+
+// Une ligne de condition : colonne, opérateur, valeur (une liste des valeurs possibles quand on les connaît, sinon une saisie libre).
 function conditionRow(columns, initial, onRemove, refsOf = () => null) {
   const col = h('select', { 'aria-label': 'Colonne' }, ...columns.map(c => h('option', { value: c.colId }, c.label)));
   const op = h('select', { 'aria-label': 'Condition' });
@@ -41,9 +54,11 @@ function conditionRow(columns, initial, onRemove, refsOf = () => null) {
   const pick = h('select', { 'aria-label': 'Valeur', hidden: true });
   const columnOf = () => columns.find(c => c.colId === col.value);
   const kindOf = () => columnKind(columnOf().type);
-  const refs = () => ((kindOf() === 'ref' || kindOf() === 'reflist') ? refsOf(columnOf()) : null);
+  const refs = () => valueOptions(columnOf(), refsOf);
   const showValue = () => {
     const list = needsValue(op.value) ? refs() : null;
+    // Une valeur de départ absente de la liste (une case cliquée) reste proposée : on ne la perd pas.
+    if (list && list.length && value.value && !list.some(o => o.value === value.value)) list.push({ value: value.value, label: value.value });
     if (list && list.length) { pick.replaceChildren(...list.map(o => h('option', { value: o.value }, o.label))); if (value.value && list.some(o => o.value === value.value)) pick.value = value.value; }
     pick.hidden = !(list && list.length);
     value.hidden = !needsValue(op.value) || !pick.hidden;
@@ -56,7 +71,7 @@ function conditionRow(columns, initial, onRemove, refsOf = () => null) {
   };
   col.addEventListener('change', () => { value.value = ''; fillOps(); });
   op.addEventListener('change', showValue);
-  if (initial) { col.value = initial.colId; fillOps(); op.value = initial.op; value.value = initial.value ?? ''; showValue(); } else fillOps();
+  if (initial) { col.value = initial.colId; fillOps(); op.value = initial.op; value.value = initial.value ?? ''; showValue(); } else { col.value = defaultColumn(columns).colId; fillOps(); }
   const remove = onRemove ? h('button', { type: 'button', class: 'btn link', on: { click: onRemove }, 'aria-label': 'Retirer cette condition' }, 'Retirer') : null;
   const node = h('div', { class: 'inline' }, col, op, value, pick, remove);
   const read = () => {
@@ -83,6 +98,27 @@ function conditionsField(columns, firstCondition, refsOf) {
   return { node: holder, read: () => ({ join: join.value, items: rows.map(r => r.read()), sentence: rows.map(r => conditionSentence(r.read(), r.colLabel())).join(join.value === 'or' ? ' ou ' : ' et ') }) };
 }
 
+// L'aperçu sous les conditions : combien de lignes elles retiennent, ou le dire quand aucune ne correspond (une faute de frappe pose une règle qui ne touche rien).
+function previewField(store, target, conditions) {
+  const node = h('p', { class: 'hint preview', id: 'pp-cond-preview', role: 'status', 'aria-live': 'polite' });
+  const update = () => {
+    const people = store.people();
+    const formula = combineConditions(conditions.read(), people && people.attrName);
+    const rows = store.rowsOf(target.tableId);
+    if (!formula || !store.state.rows.has(target.tableId)) { node.textContent = ''; node.classList.remove('is-empty'); return; }
+    const ids = matchingRows(formula, rows, store.userOf());
+    node.classList.toggle('is-empty', Boolean(ids) && !ids.length);
+    if (!ids) { node.textContent = 'Impossible de compter les lignes pour cette condition.'; return; }
+    const scope = rows.length >= 2000 ? ` (parmi les ${rows.length} premières lignes)` : '';
+    node.textContent = ids.length ? `${ids.length} ligne${ids.length > 1 ? 's' : ''} sur ${rows.length}${scope}.` : `Aucune ligne sur ${rows.length} ne correspond : la règle ne changerait rien.`;
+  };
+  conditions.node.addEventListener('input', update);
+  conditions.node.addEventListener('change', update);
+  conditions.node.addEventListener('click', () => setTimeout(update, 0));
+  update();
+  return node;
+}
+
 // Ouvre le formulaire. `target` : { scope: 'table' | 'column' | 'rows', tableId, colId?, cell?: { colId, value } }.
 export async function askChoice(store, target) {
   const { state } = store;
@@ -92,11 +128,11 @@ export async function askChoice(store, target) {
   const audience = audienceField(people, store.audience() || suggestAudience(state.persona, people, state.lastAudience));
   const columns = table.columns;
   // Les valeurs des références se proposent par leur vraie valeur : on charge les tables visées avant d'ouvrir le formulaire.
-  if (target.scope === 'rows') await store.wantRows(columns.filter(c => /^Ref(List)?:/.test(c.type)).map(c => c.type.split(':')[1]));
+  if (target.scope === 'rows') await store.wantRows([target.tableId, ...columns.filter(c => /^Ref(List)?:/.test(c.type)).map(c => c.type.split(':')[1])]);
   const first = target.cell ? { colId: target.cell.colId, op: 'eq', value: target.cell.value === null || target.cell.value === undefined ? '' : String(target.cell.value) } : null;
   const conditions = target.scope === 'rows' ? conditionsField(columns, first, column => refOptions(store, column)) : null;
   const title = target.scope === 'table' ? `Table « ${target.tableId} »` : target.scope === 'column' ? `Colonne « ${target.colId} »` : `Lignes de « ${target.tableId} »`;
-  const content = h('div', { class: 'pp-form' }, effect.node, conditions && conditions.node, audience.node,
+  const content = h('div', { class: 'pp-form' }, effect.node, conditions && conditions.node, conditions && previewField(store, target, conditions), audience.node,
     !people && h('p', { class: 'hint' }, 'Pour viser un groupe, reliez d\'abord une table de personnes (onglet « Personnes »).'));
   let added = false;
   await openWindow({

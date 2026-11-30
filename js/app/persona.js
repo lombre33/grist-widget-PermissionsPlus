@@ -2,7 +2,7 @@
 // regarder le document comme le groupe « Stagiaires », puis cliquer sur « masquer », pose une règle pour ce groupe.
 import { groupCell } from './people-setup.js';
 
-// Au départ on regarde le document comme un Editor : le rôle le plus courant, et celui que les règles visent le plus souvent.
+// Au départ on regarde le document comme un éditeur : le rôle le plus courant, et celui que les règles visent le plus souvent.
 export const DEFAULT_PERSONA = { kind: 'role', value: 'editors', role: 'editors' };
 
 const ROLE_WORD = { editors: 'éditeur', viewers: 'lecteur' };
@@ -95,17 +95,17 @@ export function groupMember(persona, people) {
 
 // ---- La barre des types d'utilisateurs : des pastilles à un clic (rôles de Grist, groupes), plutôt qu'une liste.
 
-// Les rôles de Grist proposés d'office : Owner, Editor, Viewer, et les visiteurs sans compte.
+// Les rôles de Grist proposés d'office, avec les mots de Grist en français (Propriétaire, Éditeur, Lecture seule ; le nom technique est dans l'infobulle), et les visiteurs sans compte.
 export const ROLE_CHIPS = [
-  { id: 'owner', persona: { kind: 'owner', role: 'owners' }, name: 'Owner', sub: 'rôle', ini: 'Ow', desc: 'Propriétaire du document. Garde tous les droits : on ne peut pas lui en retirer.' },
-  { id: 'editors', persona: { kind: 'role', value: 'editors', role: 'editors' }, name: 'Editor', sub: 'rôle', ini: 'Ed', desc: 'Peut modifier les données du document.' },
-  { id: 'viewers', persona: { kind: 'role', value: 'viewers', role: 'viewers' }, name: 'Viewer', sub: 'rôle', ini: 'Vw', desc: 'Peut seulement consulter : aucune modification.' },
+  { id: 'owner', persona: { kind: 'owner', role: 'owners' }, name: 'Propriétaire', sub: '', ini: 'Pr', desc: 'Propriétaire du document (rôle « Owner » dans Grist). Garde tous les droits : on ne peut pas lui en retirer.' },
+  { id: 'editors', persona: { kind: 'role', value: 'editors', role: 'editors' }, name: 'Éditeur', sub: '', ini: 'Éd', desc: 'Peut modifier les données du document (rôle « Editor » dans Grist).' },
+  { id: 'viewers', persona: { kind: 'role', value: 'viewers', role: 'viewers' }, name: 'Lecture seule', sub: '', ini: 'Ls', desc: 'Peut seulement consulter : aucune modification (rôle « Viewer » dans Grist).' },
   { id: 'anon', persona: { kind: 'anon', role: 'viewers' }, name: 'Visiteurs', sub: 'sans compte', ini: 'Vi', desc: 'Personnes sans compte : elles n\'existent que si le document est public (lecteurs ou éditeurs).' },
 ];
 // Les autres types, à afficher si on veut : tous sauf les propriétaires, et les personnes connectées mais absentes de la table des personnes.
 export const OTHER_CHIPS = [
-  { id: 'all', persona: { kind: 'all', role: 'editors' }, name: 'Tout le monde', sub: 'sauf Owners', ini: 'To', desc: 'Tous les types d\'utilisateurs, sauf les propriétaires.' },
-  { id: 'outsider', persona: { kind: 'outsider', role: 'editors' }, name: 'Absents de la table', sub: '', ini: 'Ab', desc: 'Personnes connectées mais absentes de la table des personnes.', needsPeople: true },
+  { id: 'all', persona: { kind: 'all', role: 'editors' }, name: 'Tout le monde', sub: 'sauf propriétaires', ini: 'To', desc: 'Tous les types d\'utilisateurs, sauf les propriétaires.' },
+  { id: 'outsider', persona: { kind: 'outsider', role: 'editors' }, name: 'Autres connectés', sub: '', ini: 'Ac', desc: 'Personnes connectées dont l\'adresse n\'est pas dans la table des personnes.', needsPeople: true },
 ];
 export const DEFAULT_TYPES = { owner: true, editors: true, viewers: true, anon: true, all: false, outsider: true };
 
@@ -125,6 +125,7 @@ export function personaChips(people, types, current, groupRole = 'editors', publ
   const open = publicAccess === 'viewers' || publicAccess === 'editors';
   const chips = [...ROLE_CHIPS, ...OTHER_CHIPS].filter(c => shown[c.id] !== false && shown[c.id] && (!c.needsPeople || people) && (c.id !== 'anon' || open))
     .map(c => (c.id === 'anon' ? { ...c, persona: { kind: 'anon', role: publicAccess }, sub: `public · ${publicAccess === 'editors' ? 'éditeurs' : 'lecteurs'}` } : c))
+    .map(c => (c.id === 'outsider' && people ? { ...c, sub: `pas dans « ${people.tableId} »`, desc: `Personnes connectées dont l'adresse n'est pas dans la table « ${people.tableId} ».` } : c))
     .map(c => ({ ...c, value: personaValue(c.persona), kind: c.persona.kind }));
   for (const g of (people && people.groups) || []) {
     chips.push({ id: `group:${g.value}`, value: `group:${g.value}`, kind: 'group', persona: { kind: 'group', value: g.value, role: groupRole }, name: g.label, sub: '', ini: initials(g.label), desc: `Les personnes du groupe ${g.label}.` });
@@ -155,12 +156,12 @@ export function lockedEffects(persona) {
   return { all: false, effects: [], why: '' };
 }
 
-// Le bandeau du faux Grist : « Vue du rôle Editor », « Vue du groupe RH »…
+// Le bandeau du faux Grist : « Vue du rôle Éditeur », « Vue du groupe RH »…
 export function viewTitle(persona, people) {
   switch (persona.kind) {
-    case 'owner': return 'Vue du rôle Owner';
+    case 'owner': return 'Vue du rôle Propriétaire';
     case 'anon': return 'Vue des Visiteurs';
-    case 'role': return persona.value === 'viewers' ? 'Vue du rôle Viewer' : 'Vue du rôle Editor';
+    case 'role': return persona.value === 'viewers' ? 'Vue du rôle Lecture seule' : 'Vue du rôle Éditeur';
     case 'all': return 'Vue de tout le monde (sauf les Owners)';
     case 'outsider': return 'Vue des connectés inconnus';
     case 'group': return `Vue du groupe ${(people && people.groups.find(g => String(g.value) === String(persona.value)) || { label: persona.value }).label}`;

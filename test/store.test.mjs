@@ -106,3 +106,13 @@ test('la personne que les règles voient : rôle, visiteur, personne de la table
   assert.equal(user({ kind: 'n\'importe quoi' }).Email, 'inconnu@exemple.invalid');
   assert.equal(userForPersona({ kind: 'outsider' }, null, null).Access, 'editors', 'sans table de personnes non plus, rien ne casse');
 });
+
+test('panneaux de droite : un seul à la fois, le dernier ouvert ; fermer ne touche pas aux autres', async () => {
+  const { onePanelAtATime } = await import('../js/app/store.js');
+  assert.deepEqual(onePanelAtATime({ usersOpen: true }), { usersOpen: true, structureOpen: false, lintOpen: false, impactOpen: false, rulesOpen: false });
+  assert.deepEqual(onePanelAtATime({ rulesOpen: true, panelTab: 'saves' }), { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, rulesOpen: true, panelTab: 'saves' });
+  assert.deepEqual(onePanelAtATime({ structureOpen: true, rulesOpen: true }), { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, rulesOpen: true }, 'deux ouverts d\'un coup : un seul reste');
+  assert.deepEqual(onePanelAtATime({ rulesOpen: false }), { rulesOpen: false }, 'fermer : rien d\'autre ne bouge');
+  assert.deepEqual(onePanelAtATime({ persona: 1 }), { persona: 1 });
+  assert.deepEqual(onePanelAtATime({ impactOpen: true }), { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: true, rulesOpen: false }, 'l\'impact avant validation est un panneau comme les autres');
+});

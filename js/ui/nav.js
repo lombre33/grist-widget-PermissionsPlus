@@ -7,14 +7,22 @@ import { h } from '../../kit/js/dom.js';
 import { keyOf } from './float.js';
 import { icon } from './icons.js';
 import { pagesOf } from './pages-view.js';
+import { STORAGE_TABLE } from '../app/storage.js';
 
-// Une page n'existe pas pour ce type d'utilisateur quand toutes les tables qu'elle montre lui sont cachées (une page vide reste).
-export const isPageHidden = (page, sim) => page.widgets.length > 0 && page.widgets.every(w => sim.tables.get(w.tableId) && sim.tables.get(w.tableId).hidden);
+// Une page n'existe pas pour ce type d'utilisateur dès qu'une des tables qu'elle montre lui est cachée (mesuré dans Grist 1.7.22 : une page à deux vues, dont une
+// sur une table fermée, disparaît du volet de gauche ; une page vide reste).
+export const isPageHidden = (page, sim) => page.widgets.some(w => sim.tables.get(w.tableId) && sim.tables.get(w.tableId).hidden);
 const FLAG_ICON = { nocreate: ['plus', 'Pas d\'ajout'], noupdate: ['pencil', 'Pas de modification'], nodelete: ['trash', 'Pas de suppression'] };
 const MAX_DEPTH = 4;
 const PAGE_GLYPH = { record: 'table', single: 'card', detail: 'cardlist', chart: 'chart', form: 'form', custom: 'custom', calendar: 'calendar', 'custom.calendar': 'calendar' };
 // L'icône d'une page : celle du genre de sa première vue (une page vide garde l'icône des pages).
 export const pageGlyph = page => (page.widgets[0] && PAGE_GLYPH[page.widgets[0].kind]) || 'page';
+
+// La page de ce widget lui-même (un widget personnalisé dont l'adresse est celle de cette page) : le volet de Grist la liste, on le dit plutôt que de laisser croire à une page de données.
+const widgetBase = url => { const u = new URL(url, location.href); return `${u.origin}${u.pathname.replace(/index\.html$/, '')}`; };
+export function isOwnPage(page) {
+  try { return page.widgets.some(w => w.custom && w.customView && w.customView.url && widgetBase(w.customView.url) === widgetBase(location.href)); } catch (e) { return false; }
+}
 
 // Les pages que ce type d'utilisateur voit, à plat.
 export function visiblePages(store, sim) {
@@ -42,7 +50,8 @@ export function pageRows(store, sim) {
 // Les tables réelles du document (pas les tables de synthèse, qu'on retrouve sous « Données source »), cachées ou non pour ce type d'utilisateur.
 export function tablesOf(store, sim) {
   const all = [...store.state.schema.tables.values()].filter(t => !t.summary);
-  return { shown: all.filter(t => !sim.tables.get(t.tableId).hidden), hidden: all.filter(t => sim.tables.get(t.tableId).hidden) };
+  // La table des sauvegardes de Permissions+ est cachée aux non-propriétaires par une règle du widget : ce n'est pas un choix de la personne, on ne la liste pas parmi les tables cachées.
+  return { shown: all.filter(t => !sim.tables.get(t.tableId).hidden), hidden: all.filter(t => sim.tables.get(t.tableId).hidden && t.tableId !== STORAGE_TABLE) };
 }
 
 // La pastille d'une table sous le nom d'une page : sa poignée des droits (cachée, pas d'ajout… et le nombre de règles sur colonnes ou lignes).
@@ -69,7 +78,7 @@ function pageEntry(store, sim, row, current) {
   return h('li', { class: `pg d${depth}`, dataset: ctx ? { depth, ctx } : { depth } },
     h('div', { class: `prow ${current ? 'is-current' : ''}` }, toggle,
       h('button', { type: 'button', class: `gp ${current ? 'is-current' : ''}`, 'aria-current': current ? 'page' : null, dataset: { page: page.viewId }, title: page.name || 'Sans titre', on: { click: () => store.select({ kind: 'page', viewId: page.viewId }) } },
-        icon(pageGlyph(page), { size: 16 }), h('span', { class: 'nm' }, page.name || 'Sans titre')),
+        icon(pageGlyph(page), { size: 16 }), h('span', { class: 'nm' }, page.name || 'Sans titre'), isOwnPage(page) ? h('small', { class: 'selftag', title: 'Cette page montre Permissions+ lui-même' }, 'ce widget') : null),
       tableIds.length ? h('div', { class: 'pt' }, tableIds.map(id => tableChip(store, sim, id, page.viewId))) : null));
 }
 

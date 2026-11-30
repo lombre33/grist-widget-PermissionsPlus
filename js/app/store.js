@@ -2,7 +2,7 @@
 // « port » ({ fetchRows, apply, getOption, setOption }), ce qui le rend essayable dans un vrai Grist par
 // l'API REST (test/reel/rest-port.mjs) comme dans le widget (js/grist/port.js).
 // Il assemble des morceaux qui partagent le même état : la lecture du document (store-load.js), les personnes (people-view.js), la simulation (simulation.js),
-// les gestes du brouillon (draft-actions.js), l'historique (history.js), les lignes (row-loader.js), les gestes de l'interface (ui-actions.js).
+// les gestes du brouillon (draft-actions.js), la relecture de sécurité (store-lint.js), l'impact avant validation (store-impact.js), l'historique (history.js), les lignes (row-loader.js), les gestes de l'interface (ui-actions.js).
 import { MEMO_PREFIX } from '../acl/model.js';
 import { emptyDraft } from '../acl/draft.js';
 import { DEFAULT_PERSONA, DEFAULT_TYPES, audienceOf } from './persona.js';
@@ -14,22 +14,35 @@ import { createPeopleView } from './people-view.js';
 import { createSimulation } from './simulation.js';
 import { createLoader } from './store-load.js';
 import { createDraftActions } from './draft-actions.js';
+import { createLint } from './store-lint.js';
+import { createImpact } from './store-impact.js';
+import { canApplyRules, canReadRules } from './role.js';
 
 function initialState() {
   return {
     loaded: false, schema: null, rules: { resources: [], rules: [] }, model: null, link: null, groupsColId: null,
     rows: new Map(), meta: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), widgetHelp: new Set(), cell: null,
-    problems: [], notice: null, busy: false, lastAudience: null,
+    problems: [], notice: null, busy: false, lastAudience: null, role: null, // role : le rôle de la personne dans le document (js/app/role.js), lu une fois à l'ouverture
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
-    pin: null, usersOpen: false, structureOpen: false, rulesOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
+    docSettings: {}, rowsShown: new Map(), rowFilters: new Map(), // la langue et la devise du document ; par table : combien de lignes on montre, le filtre
+    pin: null, formulaOpen: new Set(), usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, impactAck: null, impactText: null, rulesOpen: false, showOpen: false, panelTab: 'rules', types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
   };
+}
+
+// Les panneaux qui se glissent à droite du faux Grist (types d'utilisateurs, structure, relecture de sécurité, impact avant validation, règles d'accès) : un seul à la fois, celui qu'on vient d'ouvrir.
+const PANELS = ['usersOpen', 'structureOpen', 'lintOpen', 'impactOpen', 'rulesOpen'];
+export function onePanelAtATime(patch) {
+  const opened = PANELS.filter(key => patch[key] === true);
+  if (!opened.length) return patch;
+  const keep = opened[opened.length - 1];
+  return { ...Object.fromEntries(PANELS.map(key => [key, key === keep])), ...patch, ...Object.fromEntries(opened.filter(key => key !== keep).map(key => [key, false])) };
 }
 
 export function createStore(port) {
   const state = initialState();
   const listeners = new Set();
   const emit = () => listeners.forEach(fn => fn(state));
-  const set = patch => { Object.assign(state, patch); emit(); };
+  const set = patch => { Object.assign(state, onePanelAtATime(patch)); emit(); };
   const history = createHistory(state, emit);
   const { loadRows, loadAllRows, wantRows, rowsOf } = createRowLoader(state, port, emit);
   const storage = createStorage(port, state);
@@ -37,12 +50,19 @@ export function createStore(port) {
   const simulation = createSimulation({ state, people, userOf, rowsOf });
   const { load, loadLinked } = createLoader({ state, port, emit, storage, loadRows, link });
   const drafting = createDraftActions({ state, emit, set, record: history.record, people, simulate: simulation.simulate, effectiveModel: simulation.effectiveModel, loadLinked });
+  const reading = createLint({ state, link, people, effectiveModel: simulation.effectiveModel, addChoice: drafting.addChoice });
+  const impacting = createImpact({ state, people, userOf, effectiveModel: simulation.effectiveModel, rowsOf, loadAllRows, emit });
   return {
     state, storage, load, loadRows, loadAllRows, rowsOf, people, userOf, wantRows, set, emit, MEMO_PREFIX,
     audience: () => audienceOf(state.persona, people()),
+    // Seul un propriétaire applique des règles ; un éditeur ne les lit même pas (Grist les lui rend absentes).
+    canApply: () => canApplyRules(state.role),
+    rulesReadable: () => canReadRules(state.role),
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     ...simulation,
     ...drafting,
+    ...reading,
+    ...impacting,
     ...createUiActions(state, emit),
     undo: history.undo,
     redo: history.redo,

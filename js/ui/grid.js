@@ -8,11 +8,17 @@ import { icon } from './icons.js';
 
 const ROWS_SHOWN = 15;
 
-function chips(list) { return h('span', { class: 'chips' }, list.map(c => h('span', { class: 'cellchip' }, c))); }
+// Les pastilles d'une cellule à choix, aux couleurs que le document leur a données (cell.js ne laisse passer que des couleurs #rrggbb).
+function chips(list, colors = []) {
+  return h('span', { class: 'chips' }, list.map((c, i) => {
+    const color = colors[i];
+    return h('span', { class: 'cellchip', vars: color ? { ...(color.fill ? { '--chip-bg': color.fill } : {}), ...(color.text ? { '--chip-fg': color.text } : {}) } : {} }, c);
+  }));
+}
 
 function cellContent(view) {
   if (view.kind === 'bool') return h('span', { class: `box ${view.checked ? 'checked' : ''}`, role: 'img', 'aria-label': view.checked ? 'coché' : 'décoché' });
-  if (view.kind === 'chips') return chips(view.chips);
+  if (view.kind === 'chips') return chips(view.chips, view.colors);
   return view.text;
 }
 
@@ -35,22 +41,31 @@ function bodyRow(store, table, view, cols, row, index) {
   const readOnlyRow = view.table.update === 'deny' || access.update === 'deny';
   return h('tr', { class: 'row', dataset: { row: row.id } },
     h('td', focusable({ class: 'rn' }, keyOf.row(table.tableId, row.id), `Régler la ligne ${index + 1}`), String(index + 1), marks(view, access)),
-    cols.map(c => {
+    cols.map((c, at) => {
       const censored = (view.censored[row.id] || []).includes(c.colId);
       const selected = sel && sel.tableId === table.tableId && sel.colId === c.colId && sel.rowId === row.id;
       const locked = readOnlyRow || (view.colState[c.colId] && view.colState[c.colId].update === 'deny');
       return h('td', {
         class: ['cell', `al-${alignOf(c.type)}`, censored ? 'censored' : '', selected ? 'is-selected' : '', locked ? 'ro' : ''].filter(Boolean).join(' '),
-        dataset: selected ? { cc: `${table.tableId}|${c.colId}`, fk: keyOf.cell(sel) } : { cc: `${table.tableId}|${c.colId}` },
-        title: 'Cliquez pour viser les lignes comme celle-ci',
+        dataset: { cc: `${table.tableId}|${c.colId}`, cell: `${table.tableId}|${c.colId}|${row.id}`, ...(selected ? { fk: keyOf.cell(sel) } : {}) },
+        tabindex: index === 0 && at === 0 ? 0 : -1, // une seule case dans l'ordre de tabulation ; les flèches font le reste (grid-keys.js)
+        title: 'Cliquez (ou Entrée) pour viser les lignes comme celle-ci',
         on: { click: () => store.selectCell(cellTarget(table, c, row)) },
-      }, censored ? h('em', {}, 'masqué') : cellContent(cellView(c, row)));
+      }, censored ? h('em', {}, 'masqué') : cellContent(cellView(c, row, store.state.docSettings)));
     }));
+}
+
+// Les lignes que ce type d'utilisateur voit, et que le filtre garde : un mot cherché, sans tenir compte de la casse, dans le texte de n'importe quelle colonne.
+function visibleRows(store, table, view, cols, rows) {
+  const word = (store.state.rowFilters.get(table.tableId) || '').toLowerCase();
+  const kept = rows.filter(r => !view.removedRows.includes(r.id));
+  if (!word) return kept;
+  return kept.filter(r => cols.some(c => !(view.censored[r.id] || []).includes(c.colId) && [cellView(c, r, store.state.docSettings)].some(v => `${v.text || ''} ${(v.chips || []).join(' ')}`.toLowerCase().includes(word))));
 }
 
 // La ligne « Nouvelle ligne » (sauf quand ce type d'utilisateur ne peut pas créer) après les lignes visibles.
 function gridBody(store, table, view, cols, rows) {
-  const shown = rows.filter(r => !view.removedRows.includes(r.id)).slice(0, ROWS_SHOWN);
+  const shown = rows.slice(0, store.state.rowsShown.get(table.tableId) || ROWS_SHOWN);
   const blank = view.table.create === 'deny' ? null : h('tr', { class: 'row newrow' }, h('td', { class: 'rn' }, '+'), h('td', { colspan: cols.length }, 'Nouvelle ligne'));
   return [...shown.map((r, i) => bodyRow(store, table, view, cols, r, i)), blank];
 }
@@ -58,11 +73,20 @@ function gridBody(store, table, view, cols, rows) {
 // Une ligne qui dit pourquoi il n'y a pas de données à montrer.
 const placeholderRow = (cols, note) => h('tr', {}, h('td', { class: 'rn' }), h('td', { colspan: cols.length, class: 'soft' }, note));
 
-// Combien de lignes, dont combien cachées ; rien quand tout est montré et que rien n'est caché.
-function rowsInfo(total, hiddenCount) {
-  if (total <= ROWS_SHOWN && !hiddenCount) return null;
-  const hidden = hiddenCount ? `, dont ${hiddenCount} cachée${hiddenCount > 1 ? 's' : ''} pour ce type d'utilisateur` : '';
-  return h('p', { class: 'more' }, `${total} ligne${total > 1 ? 's' : ''}${hidden}${total > ROWS_SHOWN ? ` (${ROWS_SHOWN} affichées)` : ''}.`);
+// Combien de lignes on montre sur combien, de quoi en voir plus (« Afficher 50 de plus ») et un filtre simple ; rien quand tout est montré et qu'il n'y en a pas beaucoup.
+// Les lignes cachées sont dites une fois, par la bande rouge sous la table (strip.js).
+const plural = n => `ligne${n > 1 ? 's' : ''}`;
+function rowsInfo(store, table, total, kept, readAll) {
+  const { state } = store;
+  const shown = Math.min(state.rowsShown.get(table.tableId) || ROWS_SHOWN, kept);
+  const word = state.rowFilters.get(table.tableId) || '';
+  if (total <= ROWS_SHOWN && !word) return null;
+  const filter = h('input', { type: 'search', class: 'rowfilter', id: `pp-filter-${table.tableId}`, placeholder: 'Filtrer les lignes', 'aria-label': `Filtrer les lignes de « ${table.tableId} »`, value: word,
+    on: { change: e => store.setRowFilter(table.tableId, e.target.value) } });
+  const text = word ? `${kept} ${plural(kept)} sur ${total} contiennent « ${word} »` : `${total} ${plural(total)}`;
+  const limit = readAll ? '' : ` (les ${total} premières lignes lues)`;
+  return h('div', { class: 'more' }, h('span', {}, `${text}${limit}${kept > shown ? ` : ${shown} affichées` : ''}.`),
+    kept > shown ? h('button', { type: 'button', class: 'btn link', 'data-more': table.tableId, on: { click: () => store.showMoreRows(table.tableId) } }, `Afficher ${Math.min(50, kept - shown)} de plus`) : null, filter);
 }
 
 // `columns` : les colonnes de la vue (toutes ou celles d'un widget) ; `showData` : avec les lignes, ou seulement les en-têtes.
@@ -72,7 +96,8 @@ export function renderGrid(store, sim, table, view, { columns, showData }) {
   const head = h('tr', {}, h('th', { class: 'rn' }), cols.map(c => headCell(table, c, view.table.update !== 'deny' && view.colState[c.colId] && view.colState[c.colId].update === 'deny')));
   const loaded = store.state.rows.has(table.tableId);
   const rows = showData ? store.rowsOf(table.tableId) : [];
-  const body = showData && loaded ? gridBody(store, table, view, cols, rows) : [placeholderRow(cols, showData ? 'Chargement des lignes…' : 'Cochez « Données » pour voir et régler les lignes.')];
-  const info = showData && loaded ? rowsInfo(rows.length, view.removedRows.length) : null;
+  const kept = showData && loaded ? visibleRows(store, table, view, cols, rows) : [];
+  const body = showData && loaded ? gridBody(store, table, view, cols, kept) : [placeholderRow(cols, showData ? 'Chargement des lignes…' : 'Cochez « Données » pour voir et régler les lignes.')];
+  const info = showData && loaded ? rowsInfo(store, table, rows.filter(r => !view.removedRows.includes(r.id)).length, kept.length, rows.length < 2000) : null;
   return [h('div', { class: 'gridwrap' }, h('table', { class: 'grid' }, h('thead', {}, head), h('tbody', {}, body))), info];
 }

@@ -49,7 +49,7 @@ function section(store, sim, table, { title, subtitle, body }) {
     h('span', focusable({ class: 'wt' }, key, `Régler la table ${table.tableId}`), icon('table', { size: 15 }), title, subtitle && subtitle.length ? h('small', {}, subtitle) : null),
     tablePills(store, sim, table),
     store.state.detail === 'tables' ? null : h('button', { type: 'button', class: 'btn link', title: 'Viser des lignes avec une ou plusieurs conditions', on: { click: ev => { ev.stopPropagation(); askChoice(store, { scope: 'rows', tableId: table.tableId }); } } }, 'Condition…'),
-    h('span', { class: 'ghost' }, 'Droits de la table'));
+    h('button', { type: 'button', class: 'rightsbtn', title: 'Règle ce que ce type d\'utilisateur peut faire de cette table : la voir, y ajouter, modifier, supprimer', on: { click: ev => { ev.stopPropagation(); store.togglePin(key); } } }, icon('sliders', { size: 13 }), 'Droits de la table'));
   return h('section', { class: 'wg', dataset: { table: table.tableId } }, head, body || summaryLine(store, table, view, table.columns), renderStrip(store, sim, table));
 }
 
@@ -72,7 +72,9 @@ function pageSection(store, sim, widget) {
   const view = sim.tables.get(widget.tableId);
   const st = widgetState(widget, view, table);
   const { detail } = store.state;
-  const inner = detail === 'tables' ? null : [widgetBody(store, sim, widget, table, view, detail), st.notes.length ? h('p', { class: 'hint' }, st.notes.join(' · ')) : null];
+  // Ce qui est caché est dit une fois, par la bande rouge sous la table (strip.js) ; ces notes ne servent que quand elle n'y est pas.
+  const said = (sim.applied.get(widget.tableId) || { items: [] }).items.length > 0;
+  const inner = detail === 'tables' ? null : [widgetBody(store, sim, widget, table, view, detail), st.notes.length && !said ? h('p', { class: 'hint' }, st.notes.join(' · ')) : null];
   return section(store, sim, table, { title: widget.title || table.tableId, subtitle: [kindLabel(widget.kind), ' · source : ', h('b', {}, table.tableId)], body: inner });
 }
 
