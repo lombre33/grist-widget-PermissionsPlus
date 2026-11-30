@@ -147,3 +147,20 @@ test('les points sont rangés du plus grave au moins grave, chacun avec un titre
   assert.ok(points.every(p => p.title && p.detail && p.id && p.code));
   assert.equal(new Set(points.map(p => p.id)).size, points.length, 'des identifiants distincts');
 });
+
+test('relecture et rôle : un éditeur ne lit pas les règles, la relecture n\'est pas proposée ; une relecture qui échoue devient un point d\'information', async () => {
+  const { createLint } = await import('../js/app/store-lint.js');
+  const ctx = context({ rules: [] });
+  const base = role => ({ state: { role, schema: ctx.schema, publicAccess: 'none' }, link: () => null, people: () => null, effectiveModel: () => ctx.model, addChoice: () => {} });
+  const editor = createLint(base('editor'));
+  assert.equal(editor.lintAvailable(), false);
+  assert.deepEqual(editor.lint(), [], 'rien n\'est dit sur des règles qu\'on ne lit pas (la table des sauvegardes aurait l\'air ouverte)');
+  const owner = createLint(base('owner'));
+  assert.equal(owner.lintAvailable(), true);
+  assert.ok(owner.lint().some(p => p.code === 'backup-open'));
+  const broken = createLint({ ...base('owner'), effectiveModel: () => { throw new Error('boum'); } });
+  assert.deepEqual(broken.lint().map(p => [p.code, p.level]), [['lint-failed', 'info']]);
+  const added = [];
+  createLint({ ...base('owner'), addChoice: c => added.push(c) }).fixPoint({ fix: { choice: { effect: 'hide' } } });
+  assert.deepEqual(added, [{ effect: 'hide' }]);
+});

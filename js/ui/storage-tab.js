@@ -4,6 +4,8 @@ import { choiceLabel } from '../acl/describe.js';
 import { helpLink } from './help.js';
 
 const btn = (label, onClick, cls = 'btn link') => h('button', { type: 'button', class: cls, on: { click: onClick } }, label);
+// Les règles d'une sauvegarde : sans la ligne vide que Grist met dans tout document (la règle par défaut, sans formule ni droits).
+const ruleCount = s => s.content.rules.filter(r => r.aclFormula || r.permissionsText).length;
 const dateText = iso => { try { return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return String(iso); } };
 
 export function renderStorage(store, actions) {
@@ -20,7 +22,7 @@ export function renderStorage(store, actions) {
       h('details', { class: 'formula' }, h('summary', {}, 'Voir le contenu'), h('div', {}, m.content.choices.map(c => h('div', {}, choiceLabel(c, people)))))))) : h('p', { class: 'empty' }, 'Aucun modèle. Préparez un brouillon, puis « Enregistrer comme modèle » pour le réutiliser plus tard.'),
     h('h4', {}, 'Sauvegardes avant application'),
     saves.length ? h('ul', { class: 'list' }, saves.map(s => h('li', { class: 'item' },
-      h('div', { class: 'row' }, h('span', {}, s.name, h('small', {}, `${dateText(s.date)} · ${s.content.rules.length} règle${s.content.rules.length > 1 ? 's' : ''}`)),
+      h('div', { class: 'row' }, h('span', {}, s.name, h('small', {}, `${dateText(s.date)} · ${ruleCount(s)} règle${ruleCount(s) > 1 ? 's' : ''}`)),
         btn('Revenir à celle-ci', () => actions.restoreBackup(s)), btn('Supprimer', () => actions.removeItem(s)))))) : h('p', { class: 'empty' }, 'Aucune sauvegarde. Une est faite automatiquement à chaque validation.'),
   ];
 }

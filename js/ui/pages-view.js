@@ -35,7 +35,8 @@ function visibilityNotes(widget, view, hiddenCols) {
   if (widget.kind === 'form' || widget.custom) return [];
   const notes = [];
   if (hiddenCols.length) notes.push(`Colonnes masquées : ${hiddenCols.join(', ')}`);
-  if (view.table.read === 'mixed' || view.table.read === 'mixedColumns') notes.push('Certaines lignes peuvent être masquées');
+  // « mixedColumns » : seules des colonnes sont limitées (les lignes restent toutes visibles) ; « mixed » : des lignes dépendent d'une condition.
+  if (view.table.read === 'mixed') notes.push('Certaines lignes peuvent être masquées');
   return notes;
 }
 

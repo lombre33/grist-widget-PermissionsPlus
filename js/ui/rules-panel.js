@@ -80,12 +80,14 @@ function rightChips(store, row) {
   }));
 }
 
+// Un mot par geste : « Retirer » une règle qu'on vient de poser (elle n'existe pas encore dans le document), « Supprimer » une règle du document (elle part à
+// « Valider »), « Remettre » une règle modifiée ou supprimée dans son état du document.
 function rowAction(store, row) {
-  const act = (label, fn) => h('button', { type: 'button', class: 'lk', dataset: { act: label }, on: { click: fn } }, label);
-  if (row.status === 'new' && row.choiceId) return act('Annuler', () => store.removeChoice(row.choiceId));
-  if (row.status === 'keep' && row.ruleId) return act('Retirer', () => store.removeExisting(row.ruleId));
-  if (row.status === 'mod' && row.ruleId) return act('Annuler', () => store.revertRule(row.ruleId));
-  if (row.status === 'del' && row.ruleId) return act('Garder', () => store.revertRule(row.ruleId));
+  const act = (label, title, fn) => h('button', { type: 'button', class: 'lk', title, dataset: { act: label }, on: { click: fn } }, label);
+  if (row.status === 'new' && row.choiceId) return act('Retirer', 'Retire cette règle du brouillon', () => store.removeChoice(row.choiceId));
+  if (row.status === 'keep' && row.ruleId) return act('Supprimer', 'Supprime cette règle du document (à « Valider »)', () => store.removeExisting(row.ruleId));
+  if (row.status === 'mod' && row.ruleId) return act('Remettre', 'Remet cette règle comme elle est dans le document', () => store.revertRule(row.ruleId));
+  if (row.status === 'del' && row.ruleId) return act('Remettre', 'Garde cette règle dans le document', () => store.revertRule(row.ruleId));
   return null;
 }
 
@@ -121,8 +123,8 @@ function attributesBlock(store) {
       h('div', { class: 'rh attrs-h', role: 'row' }, ['Nom', 'Propriété d\'appariement', 'Table d\'appariement', 'Colonne cible', 'Statut'].map(t => h('span', {}, t))),
       ...list.map(u => h('div', { class: `rr st-${u.status} attr`, role: 'row', dataset: { status: u.status } },
         h('b', {}, u.name), h('code', {}, highlight(`user.${u.charId || 'Email'}`)), h('span', {}, u.tableId, u.was ? h('small', { class: 'was-attr' }, ` (avant : ${u.was})`) : null), h('span', {}, u.lookupColId),
-        h('div', { class: 'state' }, pill(u.status), u.status === 'mod' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.setLink(null) } }, 'Annuler')
-          : u.id && u.status === 'keep' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.removeExisting(u.id) } }, 'Retirer') : u.id ? h('button', { type: 'button', class: 'lk', on: { click: () => store.keepExisting(u.id) } }, 'Garder') : null)))));
+        h('div', { class: 'state' }, pill(u.status), u.status === 'mod' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.setLink(null) } }, 'Remettre')
+          : u.id && u.status === 'keep' ? h('button', { type: 'button', class: 'lk', on: { click: () => store.removeExisting(u.id) } }, 'Supprimer') : u.id ? h('button', { type: 'button', class: 'lk', on: { click: () => store.keepExisting(u.id) } }, 'Remettre') : null)))));
 }
 
 function tableBlocks(store, view, mineOf, keep) {
@@ -158,12 +160,16 @@ function rulesBody(store, view, check) {
   const mineOf = row => sameAudience(row.audience, me);
   const blocks = tableBlocks(store, view, mineOf, row => filter === 'all' || mineOf(row));
   return [
-    state.draft.restore ? h('p', { class: 'banner' }, `Retour à la sauvegarde « ${state.draft.restore.name} » en attente. `, h('button', { type: 'button', class: 'btn link', on: { click: () => store.discard() } }, 'Annuler le retour')) : null,
+    state.draft.restore ? h('p', { class: 'banner' }, `Retour à la sauvegarde « ${state.draft.restore.name} » en attente. `, h('button', { type: 'button', class: 'btn link', on: { click: () => store.discard() } }, 'Abandonner le retour')) : null,
     ...check.errors.map(e => h('p', { class: 'banner warn', role: 'alert' }, e)),
     state.problems.length ? h('p', { class: 'banner warn' }, 'Des règles du document visent une table ou une colonne qui n\'existe plus. ', h('button', { type: 'button', class: 'btn', on: { click: () => state.problems.forEach(p => p.resource.rules.forEach(r => r.id && store.removeExisting(r.id))) } }, 'Réparer les règles cassées')) : null,
     h('div', { class: 'rpb' },
+      store.rulesReadable() ? null : h('p', { class: 'banner warn', id: 'pp-unreadable' }, 'Grist ne montre pas les règles d\'accès à un éditeur : celles qui existent dans le document ne sont pas listées ici (il peut y en avoir). Seul ce que vous préparez l\'est.'),
       attributesBlock(store),
-      blocks.length ? blocks : h('p', { class: 'rpn pad' }, filter === 'me' ? `Aucune règle pour ${viewFor(state.persona, people)}.` : 'Aucune règle d\'accès dans ce document : Grist applique ses règles par défaut.'),
+      blocks.length ? blocks : h('p', { class: 'rpn pad', id: 'pp-no-rules' }, !store.rulesReadable()
+        ? 'Rien de préparé pour l\'instant.'
+        : filter === 'me' ? `Aucune règle pour ${viewFor(state.persona, people)}.` : 'Aucune règle d\'accès dans ce document : Grist applique ses règles par défaut.'),
+      store.storage.exists && store.storage.isProtected ? h('p', { class: 'rpn tech', id: 'pp-tech-note' }, icon('lock', { size: 12 }), ' La table « PermissionsPlus » (sauvegardes et modèles) est réservée aux propriétaires : règle posée et gardée par Permissions+.') : null,
       defaultsBlock()),
   ];
 }
@@ -177,8 +183,9 @@ export function renderRulesPanel(store, actions, check) {
   const tab = ([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(state.panelTab === id), dataset: { tab: id }, on: { click: () => store.set({ panelTab: id }) } }, label);
   return h('section', { class: 'rp', id: 'pp-rules', 'aria-label': 'Règles d\'accès du document' },
     h('header', { class: 'rph' }, h('h3', {}, 'Règles d\'accès du document'),
-      h('span', { class: 'sum' }, h('span', { class: 'bub b-new' }, plural(tally.new, 'nouvelle', 'nouvelles')), h('span', { class: 'bub b-mod' }, plural(tally.mod, 'modifiée', 'modifiées')),
-        h('span', { class: 'bub b-keep' }, plural(tally.keep, 'existante', 'existantes')), tally.del ? h('span', { class: 'bub b-del' }, plural(tally.del, 'supprimée', 'supprimées')) : null),
+      h('span', { class: 'sum' }, tally.new ? h('span', { class: 'bub b-new' }, plural(tally.new, 'nouvelle', 'nouvelles')) : null, tally.mod ? h('span', { class: 'bub b-mod' }, plural(tally.mod, 'modifiée', 'modifiées')) : null,
+        store.rulesReadable() ? h('span', { class: 'bub b-keep' }, plural(tally.keep, 'existante', 'existantes')) : h('span', { class: 'bub b-keep', title: 'Grist ne montre pas les règles d\'accès à un éditeur' }, 'règles existantes non lisibles'),
+        tally.del ? h('span', { class: 'bub b-del' }, plural(tally.del, 'supprimée', 'supprimées')) : null),
       h('div', { class: 'tabs', role: 'tablist' }, [['rules', 'Règles'], ['saves', 'Sauvegardes et modèles']].map(tab)),
       state.panelTab === 'rules' ? h('div', { class: 'flt', role: 'group', 'aria-label': 'Types affichés' },
         h('button', { type: 'button', 'aria-pressed': String(filter === 'all'), on: { click: () => store.set({ rulesFilter: 'all' }) } }, 'Tous les types'),

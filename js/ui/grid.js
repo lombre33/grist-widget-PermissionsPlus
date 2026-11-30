@@ -58,11 +58,10 @@ function gridBody(store, table, view, cols, rows) {
 // Une ligne qui dit pourquoi il n'y a pas de données à montrer.
 const placeholderRow = (cols, note) => h('tr', {}, h('td', { class: 'rn' }), h('td', { colspan: cols.length, class: 'soft' }, note));
 
-// Combien de lignes, dont combien cachées ; rien quand tout est montré et que rien n'est caché.
-function rowsInfo(total, hiddenCount) {
-  if (total <= ROWS_SHOWN && !hiddenCount) return null;
-  const hidden = hiddenCount ? `, dont ${hiddenCount} cachée${hiddenCount > 1 ? 's' : ''} pour ce type d'utilisateur` : '';
-  return h('p', { class: 'more' }, `${total} ligne${total > 1 ? 's' : ''}${hidden}${total > ROWS_SHOWN ? ` (${ROWS_SHOWN} affichées)` : ''}.`);
+// Combien de lignes on montre sur combien ; rien quand tout est montré. Les lignes cachées sont dites une fois, par la bande rouge sous la table (strip.js).
+function rowsInfo(total) {
+  if (total <= ROWS_SHOWN) return null;
+  return h('p', { class: 'more' }, `${total} ligne${total > 1 ? 's' : ''} (${ROWS_SHOWN} affichées).`);
 }
 
 // `columns` : les colonnes de la vue (toutes ou celles d'un widget) ; `showData` : avec les lignes, ou seulement les en-têtes.
@@ -73,6 +72,6 @@ export function renderGrid(store, sim, table, view, { columns, showData }) {
   const loaded = store.state.rows.has(table.tableId);
   const rows = showData ? store.rowsOf(table.tableId) : [];
   const body = showData && loaded ? gridBody(store, table, view, cols, rows) : [placeholderRow(cols, showData ? 'Chargement des lignes…' : 'Cochez « Données » pour voir et régler les lignes.')];
-  const info = showData && loaded ? rowsInfo(rows.length, view.removedRows.length) : null;
+  const info = showData && loaded ? rowsInfo(rows.length) : null;
   return [h('div', { class: 'gridwrap' }, h('table', { class: 'grid' }, h('thead', {}, head), h('tbody', {}, body))), info];
 }

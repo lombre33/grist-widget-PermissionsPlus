@@ -72,7 +72,9 @@ function pageSection(store, sim, widget) {
   const view = sim.tables.get(widget.tableId);
   const st = widgetState(widget, view, table);
   const { detail } = store.state;
-  const inner = detail === 'tables' ? null : [widgetBody(store, sim, widget, table, view, detail), st.notes.length ? h('p', { class: 'hint' }, st.notes.join(' · ')) : null];
+  // Ce qui est caché est dit une fois, par la bande rouge sous la table (strip.js) ; ces notes ne servent que quand elle n'y est pas.
+  const said = (sim.applied.get(widget.tableId) || { items: [] }).items.length > 0;
+  const inner = detail === 'tables' ? null : [widgetBody(store, sim, widget, table, view, detail), st.notes.length && !said ? h('p', { class: 'hint' }, st.notes.join(' · ')) : null];
   return section(store, sim, table, { title: widget.title || table.tableId, subtitle: [kindLabel(widget.kind), ' · source : ', h('b', {}, table.tableId)], body: inner });
 }
 

@@ -21,6 +21,8 @@ export function createLoader({ state, port, emit, storage, loadRows, link }) {
       ...Object.values(META).map(t => port.fetchRows(t)), ...RULE_TABLES.map(t => port.fetchRows(t)),
       port.fetchRows('_grist_Shares').catch(() => []), // les liens publics (formulaires publiés) : absents des Grist anciens
     ]);
+    // Le rôle ne change pas pendant la session : une seule vérification (une écriture que Grist refuse toujours, rien n'est écrit).
+    if (!state.role) state.role = port.probeRole ? await port.probeRole() : 'owner';
     state.schema = buildSchema({ tables, columns, views, sections, pages, fields, shares });
     // Les tables système telles que Grist les a rendues : un widget à accès complet lancé dans l'aperçu les lit (voir js/ui/widget-data.js, systemTable).
     state.meta = new Map([...Object.values(META), ...RULE_TABLES, '_grist_Shares'].map((id, i) => [id, [tables, columns, views, sections, pages, fields, resources, rules, shares][i]]));

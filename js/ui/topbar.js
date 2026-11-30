@@ -49,14 +49,18 @@ export function renderTopbar(store) {
         'Charge les lignes du document : peut ralentir un gros document. Décochée par défaut, et jamais retenue.', h('small', { class: 'lbl' }, '(peut ralentir)'))));
 }
 
-export function renderGuide(store, actions) {
+// La ligne sous la barre : le conseil du moment, l'état de la structure (avec, quand elle rend les règles contournables, le geste pour la réserver), l'aide, et
+// « Abandonner le brouillon » (tout le brouillon d'un coup ; « Annuler le dernier » défait un seul changement).
+export function renderGuide(store, actions, { structureRisk = false } = {}) {
   const { state } = store;
   const dirty = store.isDirty();
   const [short, long] = HINT[state.detail];
   return h('section', { class: 'guide', 'aria-label': 'Conseil et actions' },
     h('span', { class: 'ghint', title: long }, short),
-    structureButton(store),
+    structureButton(store, { risk: structureRisk }),
+    structureRisk ? h('button', { type: 'button', class: 'btn', id: 'pp-structure-lock', title: 'Pose la règle « user.Access != OWNER → -S » : plus personne que les propriétaires ne change tables, colonnes, formules et pages. Rien ne change avant « Valider ».',
+      on: { click: () => store.setStructureLock(true) } }, icon('lock', { size: 14 }), 'Réserver aux propriétaires') : null,
     h('span', { class: 'gsp' }),
     helpLink('Tutoriels', 'index.html', { id: 'pp-help' }),
-    h('button', { type: 'button', class: 'lk', id: 'pp-discard', disabled: !dirty, on: { click: () => actions.discard() } }, 'Annuler mes changements'));
+    h('button', { type: 'button', class: 'lk', id: 'pp-discard', title: 'Retire tous les changements du brouillon d\'un coup (« Annuler le dernier », en bas, les rend un par un)', disabled: !dirty, on: { click: () => actions.discard() } }, 'Abandonner le brouillon'));
 }
