@@ -179,7 +179,7 @@ prise('w-tour', 'Le widget en un coup d\'œil (numéroté)', async ({ browser })
   await C.pastille(page, 1, s.$('header, .top').first().getByText('Voir en tant que').or(s.$('text=Voir en tant que').first()).first(), { dx: 22, dy: 8, droite: true });
   await C.pastille(page, 2, s.$('#pp-users'), { dx: 20, dy: 8, droite: true });
   await C.pastille(page, 3, s.$('#pp-cols'), { dx: -80, dy: 9 });
-  await C.pastille(page, 4, s.$('.gnav').first(), { dx: 20, dy: 14 });
+  await C.pastille(page, 4, s.$('.gnav').first(), { dx: 9, dy: 16 });
   await C.pastille(page, 5, s.$('section[data-table="Projets"]').first(), { dx: 0, dy: 0 });
   await C.pastille(page, 6, s.frame.locator('#pp-float'), { dx: 6, dy: -2, droite: true });
   await C.pastille(page, 7, s.$('#pp-open-matrix'), { dx: -4, dy: -20 });
@@ -221,6 +221,10 @@ prise('w-cacher-colonne', 'Cacher une colonne en un clic', ({ browser }) => gif(
     const { page } = s;
     await C.legende(page, t('2. Survolez l\'en-tête de la colonne Budget', '2. Hover the header of the Budget column'));
     await C.attendre(page, 800);
+    // La barre flottante de la table recouvre les en-têtes si la souris arrive d'en haut : on arrive par la marge gauche, puis le long de la ligne d'en-têtes.
+    const coin = await s.$('section[data-table="Projets"] thead th').first().boundingBox();
+    await C.glisser(page, coin.x - 14, coin.y + coin.height / 2, { pause: 200 });
+    await C.survoler(page, s.$('section[data-table="Projets"] thead th').first(), { pause: 250 });
     await C.survoler(page, colonne(s, 'Budget'), { pause: 1100 });
     await s.frame.locator('#pp-float .fb[data-effect="hide"]').waitFor();
     await C.legende(page, t('Un clic sur l\'œil : la colonne disparaît pour ce groupe', 'One click on the eye: the column disappears for this group'));
