@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { columnar, mappingOf, readableTables, receivedColumns, simulateWrites, systemTable, unmappedColumns } from '../js/ui/widget-data.js';
 import { MSG, createRpc } from '../js/ui/widget-rpc.js';
 import { runnableUrl } from '../js/ui/widget-host.js';
+import { createBackend } from '../js/ui/widget-backend.js';
+import { createStore } from '../js/app/store.js';
 
 const table = { tableId: 'T', columns: [{ id: 1, colId: 'Nom' }, { id: 2, colId: 'Salaire' }, { id: 3, colId: 'Statut' }] };
 const view = (o = {}) => ({ hidden: false, hiddenColumns: [], removedRows: [], censored: {}, colState: {}, table: { read: 'allow', create: 'allow', update: 'allow', delete: 'allow' }, ...o });
@@ -143,18 +145,15 @@ test('protocole : un widget qui demande plus d\'accès que la page n\'en donne n
   for (const w of [greedy, unmapped]) w.rpc.stop();
 });
 
-test('protocole : « les données ont changé » repart quand les règles changent ; les messages mal formés sont ignorés', async () => {
+test('protocole : les messages mal formés sont ignorés, et rien n\'est dit à un widget qui n\'est pas prêt', async () => {
   const w = widgetSide('read table');
   w.rpc.receive('n\'importe quoi');
   w.rpc.receive(null);
   w.rpc.receive({ mtype: 'x' });
-  await w.rpc.changed();
   assert.equal(w.sent.length, 0, 'rien à dire à un widget qui n\'est pas prêt');
   w.rpc.receive({ mtype: MSG.ready });
   await w.call('CustomSectionAPI', 'configure', {});
-  const before = w.sent.filter(m => m.mtype === MSG.custom && m.data.dataChange).length;
-  await w.rpc.changed();
-  assert.equal(w.sent.filter(m => m.mtype === MSG.custom && m.data.dataChange).length, before + 1);
+  assert.equal(w.sent.filter(m => m.mtype === MSG.custom && m.data.dataChange).length, 1, 'prêt et configuré : les données sont annoncées une seule fois');
   w.rpc.stop();
 });
 
@@ -177,4 +176,42 @@ test('tables système lues par un widget à accès complet : structure pour tous
   // Les règles et la structure ne sont jamais modifiées depuis l'aperçu, même par un propriétaire.
   const done = simulateWrites([['AddRecord', '_grist_ACLRules', null, { aclFormula: '' }]], { schema: { tables: new Map() }, sim: free, user: { Access: 'owners' } });
   assert.match(done.error, /ne sont jamais modifiées d'ici/);
+});
+
+// Un faux Grist en mémoire : trois tables lues avec un peu de retard (comme par le réseau), dont une avec des lignes « Secret ».
+function suiviPort() {
+  const column = (id, parentId, colId, type, parentPos) => ({ id, parentId, colId, type, parentPos });
+  const meta = {
+    _grist_Tables: [{ id: 1, tableId: 'Preferences' }, { id: 2, tableId: 'Projets' }, { id: 3, tableId: 'Programmes' }],
+    _grist_Tables_column: [column(1, 1, 'Email', 'Text', 1), column(2, 2, 'Nom', 'Text', 1), column(3, 2, 'Statut', 'Text', 2), column(4, 3, 'Programme', 'Text', 1)],
+    _grist_Views: [], _grist_Views_section: [], _grist_Pages: [], _grist_Views_section_field: [], _grist_ACLResources: [], _grist_ACLRules: [],
+    Preferences: [{ id: 1, Email: 'a@example.com' }],
+    Projets: [{ id: 1, Nom: 'Alpha', Statut: 'En cours' }, { id: 2, Nom: 'Beta', Statut: 'Secret' }, { id: 3, Nom: 'Gamma', Statut: 'En cours' }],
+    Programmes: [{ id: 1, Programme: 'A' }, { id: 2, Programme: 'B' }],
+    PermissionsPlus: [],
+  };
+  const reads = [];
+  return { reads, async fetchRows(t) { if (!(t in meta)) throw new Error('inconnue'); reads.push(t); await new Promise(r => setTimeout(r, 5)); return meta[t]; }, async apply() {}, async getOption() { return undefined; }, async setOption() {} };
+}
+
+test('un widget exécuté lit toutes ses tables d\'un coup : chacune arrive avec ses lignes, celles que les règles cachent retirées', async () => {
+  // Le widget « Suivi Projet InnovationS » lit ses neuf tables en même temps dès son lancement : la première lue ne doit pas faire rendre les autres vides.
+  const port = suiviPort();
+  const store = createStore(port);
+  await store.load();
+  store.set({ persona: { kind: 'role', value: 'editors', role: 'editors' } });
+  store.addChoice({ effect: 'hide', scope: 'rows', tableId: 'Projets', condition: '$Statut == "Secret"', audience: { kind: 'role', value: 'editors', role: 'editors' } });
+  assert.deepEqual(store.state.rows.size, 0, 'aucune ligne n\'est lue avant que le widget les demande');
+  const backend = createBackend({ store, key: '1:1', widget: { tableId: 'Preferences', customView: { access: 'full' } } });
+  const [prefs, projets, programmes] = await Promise.all(['Preferences', 'Projets', 'Programmes'].map(t => backend.fetchTable(t)));
+  assert.deepEqual(prefs, { id: [1], Email: ['a@example.com'] });
+  assert.deepEqual(projets.id, [1, 3], 'la ligne « Secret » est cachée à ce widget, même lue en même temps que les autres tables (les lignes cachées ne se connaissent qu\'une fois lues)');
+  assert.deepEqual(projets.Nom, ['Alpha', 'Gamma']);
+  assert.deepEqual(programmes, { id: [1, 2], Programme: ['A', 'B'] });
+  assert.deepEqual([...port.reads].filter(t => !t.startsWith('_grist')).sort(), ['Preferences', 'Programmes', 'Projets'], 'chaque table n\'est lue qu\'une fois');
+  assert.equal(store.state.loading, false);
+  // Le widget relit : rien n'est relu dans Grist.
+  const again = await backend.fetchTable('Projets');
+  assert.deepEqual(again.id, [1, 3]);
+  assert.equal(port.reads.filter(t => t === 'Projets').length, 1);
 });

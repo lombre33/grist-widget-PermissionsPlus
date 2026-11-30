@@ -16,6 +16,7 @@ import { createPeopleActions, groupCell, linkFor } from '../../js/app/people-set
 
 const run = Date.now().toString(36);
 const SONDE = 'https://sonde.test/index.html';
+const MANY = ['Projets', 'Autre', 'Personnes']; // les tables que la sonde « parallèle » lit toutes en même temps
 const PP = 'https://pp.test/index.html'; // Permissions+ lui-même, lancé comme widget dans l'aperçu
 let ppBase = null; // l'adresse du serveur local qui sert le widget, posée quand il tourne
 const FILES = { '/index.html': ['text/html; charset=utf-8', 'sonde/index.html'], '/sonde.js': ['text/javascript; charset=utf-8', 'sonde/sonde.js'] };
@@ -85,7 +86,8 @@ test('widgets exécutés : la sonde reçoit, dans le faux Grist, ce qu\'elle re�
   await new Promise(r => setTimeout(r, 2500));
 
   const pages = {};
-  for (const [name, query, access] of [['SondeLecture', '', 'read table'], ['SondeComplet', '', 'full'], ['SondeEcriture', '?write=1', 'full'], ['SondeAucun', '', 'none']]) {
+  // `SondeParallele` : la sonde lit trois tables d'un coup, comme un widget qui charge ses tables au démarrage.
+  for (const [name, query, access] of [['SondeLecture', '', 'read table'], ['SondeComplet', '', 'full'], ['SondeEcriture', '?write=1', 'full'], ['SondeAucun', '', 'none'], ['SondeParallele', `?many=${MANY.join(',')}`, 'full']]) {
     pages[name] = await lab.addWidgetPage(owner, doc, 'Projets', `${SONDE}${query}`, access);
     await lab.apply(owner, doc, [['UpdateRecord', '_grist_Views', pages[name].viewRef, { name }]]);
   }
@@ -131,7 +133,10 @@ test('widgets exécutés : la sonde reçoit, dans le faux Grist, ce qu\'elle re�
     };
     const stop = async () => { if (await $('#pp-widget-stop').count()) await $('#pp-widget-stop').click(); };
     const FAUX = { owner: 'owner', stag: 'group:Stagiaires', rh: 'group:RH', viewer: 'role:viewers', dehors: 'outsider', anon: 'anon' };
-    const faux = { complet: {}, ecriture: {}, lecture: {} };
+    const faux = { complet: {}, ecriture: {}, lecture: {}, parallele: {} };
+    // Les trois tables lues d'un coup, tout de suite : aucune ligne n'est encore lue dans le faux Grist (c'est là que la première table lue faisait rendre les autres vides), et
+    // les visiteurs sans compte passent en premier, eux à qui une règle cache des lignes (elles ne se connaissent qu'une fois les lignes lues).
+    for (const k of ['anon', ...Object.keys(FAUX).filter(x => x !== 'anon')]) { faux.parallele[k] = (await fauxProbe(FAUX[k], 'SondeParallele')).many; await stop(); }
     for (const k of Object.keys(FAUX)) { faux.complet[k] = await fauxProbe(FAUX[k], 'SondeComplet'); await stop(); }
     for (const k of ['owner', 'stag', 'dehors', 'anon']) { faux.lecture[k] = await fauxProbe(FAUX[k], 'SondeLecture'); await stop(); }
     for (const k of Object.keys(FAUX)) { faux.ecriture[k] = await fauxProbe(FAUX[k], 'SondeEcriture'); await stop(); }
@@ -169,10 +174,21 @@ test('widgets exécutés : la sonde reçoit, dans le faux Grist, ce qu\'elle re�
       return { records: { ids: rows.json.records.map(r => r.id), fields: [...new Set(rows.json.records.flatMap(r => Object.keys(r.fields)))] }, other: other.status === 200 && name === 'SondeComplet' ? { ok: true, rows: other.json.records.length } : { ok: false } }; // « lit la table » : la limite du widget, que l'API ne connaît pas
     };
     const realRead = (k, name) => (k === 'anon' && !anonBrowser ? anonByApi(name) : realProbe(EMAIL[k], name));
-    const real = { complet: {}, lecture: {}, ecriture: {} };
+    const real = { complet: {}, lecture: {}, ecriture: {}, parallele: {} };
+    // Ce que chaque personne reçoit des trois tables lues d'un coup : { table: { ok, ids } }. Sans navigateur (visiteur sans compte) : l'API, qui rend les mêmes lignes.
+    const parallelByApi = async () => Object.fromEntries(await Promise.all(MANY.map(async name => {
+      const r = await lab.anonymous.get(`/api/docs/${doc}/tables/${name}/records`);
+      return [name, r.status === 200 ? { ok: true, ids: r.json.records.map(x => x.id) } : { ok: false }];
+    })));
     for (const k of Object.keys(EMAIL)) real.complet[k] = await realRead(k, 'SondeComplet');
     for (const k of Object.keys(faux.lecture)) real.lecture[k] = await realRead(k, 'SondeLecture');
     t.diagnostic(`vrai Grist : ${JSON.stringify({ complet: real.complet, lecture: real.lecture })}`);
+    for (const k of Object.keys(EMAIL)) real.parallele[k] = k === 'anon' && !anonBrowser ? await parallelByApi() : (await realProbe(EMAIL[k], 'SondeParallele')).many;
+    t.diagnostic(`lecture de trois tables d'un coup, faux Grist : ${JSON.stringify(faux.parallele)} ; vrai Grist : ${JSON.stringify(real.parallele)}`);
+    // Un widget qui lit toutes ses tables en même temps reçoit, pour chacune, ses lignes (sans les lignes cachées) : jamais une table vide parce qu'une autre se lisait.
+    const cleanMany = read => Object.fromEntries(Object.entries(read).map(([name, one]) => [name, one.ok ? { ok: true, ids: [...one.ids].sort((a, b) => a - b) } : { ok: false }]));
+    for (const k of Object.keys(EMAIL)) assert.deepEqual(cleanMany(faux.parallele[k]), cleanMany(real.parallele[k]), `${k} : trois tables lues d'un coup, mêmes lignes que dans Grist`);
+    assert.ok(real.parallele.owner.Projets.ids.length >= 3 && faux.parallele.owner.Projets.ids.length >= 3, 'le propriétaire reçoit les lignes de chaque table, quelle que soit celle que le faux Grist lisait déjà');
 
     for (const k of Object.keys(EMAIL)) {
       assert.deepEqual(clean(faux.complet[k].records), clean(real.complet[k].records), `${k} : lignes et colonnes reçues (accès complet)`);
@@ -220,12 +236,27 @@ test('widgets exécutés : la sonde reçoit, dans le faux Grist, ce qu\'elle re�
     await eventually(() => $('iframe.wframe').count(), 1, 'recoché : le widget repart');
     await widgetFrame().locator('#out[data-done="1"]').waitFor({ timeout: 40000 });
     await widgetFrame().locator('#out').evaluate(el => { el.dataset.mark = 'meme-document'; });
-    // Le type d'utilisateur change pendant que le widget tourne : il relit ce que ce nouveau type lit.
+    // Le type d'utilisateur change pendant que le widget tourne : le widget est rechargé (comme une autre personne qui ouvre la page) et reçoit ce que lit ce nouveau type.
+    // On attend d'abord que l'ancien document ait disparu (sinon on lirait le résultat du précédent), puis que le nouveau ait fini.
+    const reloaded = async () => {
+      await eventually(() => widgetFrame().locator('#out[data-mark="meme-document"]').count(), 0, 'le widget est rechargé : l\'ancien document a disparu');
+      await widgetFrame().locator('#out[data-done="1"]').waitFor({ timeout: 40000 });
+      return JSON.parse(await widgetFrame().locator('#out').innerText());
+    };
     await $('button.pc[data-persona="role:viewers"]').click();
-    for (let i = 0; i < 40 && !(await widgetFrame().locator('#out').innerText()).includes('"fields":["Salaire"]'); i++) await page.waitForTimeout(250);
-    const switched = JSON.parse(await widgetFrame().locator('#out').innerText());
+    const switched = await reloaded();
     assert.deepEqual(clean(switched.records), clean(real.complet.viewer.records), 'le widget a relu : il reçoit maintenant ce que lit un lecteur');
-    assert.equal(await widgetFrame().locator('#out[data-mark="meme-document"]').count(), 1, 'sans se recharger');
+    assert.equal(await $('iframe.wframe').count(), 1, 'un seul cadre');
+    // Un widget qui ne lit qu'une fois, au démarrage (la plupart, comme « Suivi Projet InnovationS »), reçoit lui aussi ce que lit le nouveau type : sans rechargement il garderait ce que lisait le précédent.
+    await $('.gnav .gp', { hasText: 'SondeParallele' }).click();
+    await $('.wfr').waitFor();
+    await $('button.pc[data-persona="anon"]').click();
+    await $('#pp-widget-run').click();
+    await widgetFrame().locator('#out[data-done="1"]').waitFor({ timeout: 40000 });
+    assert.deepEqual(cleanMany(JSON.parse(await widgetFrame().locator('#out').innerText()).many), cleanMany(real.parallele.anon), 'visiteurs : ce qu\'ils lisent dans Grist');
+    await widgetFrame().locator('#out').evaluate(el => { el.dataset.mark = 'meme-document'; });
+    await $('button.pc[data-persona="owner"]').click();
+    assert.deepEqual(cleanMany((await reloaded()).many), cleanMany(real.parallele.owner), 'puis le propriétaire, sans arrêter le widget : ce qu\'il lit dans Grist (la ligne « Secret » revient)');
     // On quitte la page : le cadre disparaît.
     await $('.gnav .gp', { hasText: 'SondeLecture' }).click();
     await eventually(() => $('.pagetitle', { hasText: 'SondeLecture' }).count(), 1, 'on est sur l\'autre page');

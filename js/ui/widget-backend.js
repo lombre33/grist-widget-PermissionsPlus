@@ -50,12 +50,14 @@ export function createBackend({ store, key, widget }) {
         const sim = store.simulate();
         return systemTable(tableId, { meta: store.state.meta, sim, user: sim.user });
       }
-      const sim = store.simulate();
       const target = schema().tables.get(tableId);
       if (!target) throw new Error(`Table not found "${tableId}"`);
-      const view = viewOf(sim, tableId);
-      if (!view || view.hidden) throw hiddenError();
+      const first = viewOf(store.simulate(), tableId);
+      if (!first || first.hidden) throw hiddenError();
+      // Les lignes d'abord, la simulation ensuite : les lignes que les règles cachent ne se connaissent qu'une fois les lignes lues (avant, rien n'est retiré).
       await store.wantRows([tableId]);
+      const view = viewOf(store.simulate(), tableId);
+      if (!view || view.hidden) throw hiddenError();
       return columnar({ rows: store.rowsOf(tableId), view, columns: target.columns.map(c => c.colId).filter(c => !view.hiddenColumns.includes(c)) });
     },
     applyUserActions(actions) {

@@ -6,6 +6,8 @@ export function createUiActions(state, emit) {
   return {
     // Les widgets personnalisés exécutés dans l'aperçu (sur un geste, en mémoire de l'onglet seulement) : { running, status, declared, asked, level, blocked, missing, writes }.
     runWidget(key) { state.widgetRuns.set(key, { running: true, status: 'starting', writes: [] }); emit(); },
+    // Le widget repart de zéro (la personne regardée ou les règles ont changé) : ce qu'il a tenté d'écrire pour la précédente est oublié. Ne redessine pas : l'hôte recrée aussitôt le cadre, ce qui le dit.
+    resetWidget(key) { const run = state.widgetRuns.get(key); if (run) state.widgetRuns.set(key, { ...run, running: true, status: 'starting', writes: [] }); },
     stopWidget(key) { const run = state.widgetRuns.get(key); if (run) state.widgetRuns.set(key, { ...run, running: false, status: 'stopped' }); emit(); },
     noteWidget(key, patch) {
       const run = state.widgetRuns.get(key);
