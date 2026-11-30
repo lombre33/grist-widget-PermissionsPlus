@@ -9,7 +9,7 @@ import * as port from './grist/port.js';
 import { createStore } from './app/store.js';
 import { checkBeforeApply, saveItem, usableChoices, validate, verifyApplied } from './app/apply.js';
 import { newChoiceId } from './acl/draft.js';
-import { changeLines, changeList, changesText } from './app/changes.js';
+import { changeList, changesText } from './app/changes.js';
 import { friendlyGristError, loadErrorText, roleBanner } from './app/role.js';
 import { DEFAULT_PERSONA, DEFAULT_TYPES, toneOf } from './app/persona.js';
 import { readPublicAccess } from './app/public-probe.js';
@@ -21,6 +21,9 @@ import { applyGristTheme } from './ui/grist-theme.js';
 import { renderRulesPanel } from './ui/rules-panel.js';
 import { renderStructurePanel } from './ui/structure-panel.js';
 import { renderLintPanel } from './ui/lint-panel.js';
+import { renderImpactPanel } from './ui/impact-panel.js';
+import { renderMatrixPanel } from './ui/matrix-panel.js';
+import { STORAGE_TABLE } from './app/storage.js';
 import { renderStage, renderWindow, stageView } from './ui/stage.js';
 import { installGridKeys } from './ui/grid-keys.js';
 import { installTips, withTip } from './ui/tips.js';
@@ -61,11 +64,13 @@ function restore({ spots, grids }, focus) {
   if (el) el.focus({ preventScroll: true });
 }
 
-// Le panneau ouvert à droite du faux Grist (un seul : voir onePanelAtATime dans store.js), ou null.
-function openPanel(state, store, actions, check, points) {
+// Le panneau ouvert à droite du faux Grist (un seul : voir onePanelAtATime dans store.js), ou null. `impact` : { list, toCheck } (changements en phrases et points de la relecture), pour l'impact avant validation.
+function openPanel(state, store, actions, check, points, impact) {
   if (state.usersOpen) return renderUsersPanel(store, actions);
   if (state.structureOpen) return renderStructurePanel(store);
   if (state.lintOpen && store.lintAvailable()) return renderLintPanel(store, points);
+  if (state.matrixOpen) return renderMatrixPanel(store, { matrix: store.matrix(), storageTable: STORAGE_TABLE });
+  if (state.impactOpen) return renderImpactPanel(store, actions, { impact: store.impact(), list: impact.list, check, toCheck: impact.toCheck });
   return state.rulesOpen ? renderRulesPanel(store, actions, check) : null;
 }
 
@@ -84,11 +89,26 @@ function fitTopbar() {
 }
 window.addEventListener('resize', fitTopbar);
 
+// « Voir la règle » (relecture de sécurité) : le panneau des règles défile jusqu'à la règle en cause et la met en évidence un instant ; sans elle, jusqu'aux règles de sa table, puis aux
+// règles par défaut de Grist (celles qui s'appliquent quand aucune règle ne dit le droit). Le focus y entre : un lecteur d'écran lit la règle.
+function showFocusedRule(target) {
+  const found = (target.rule && root.querySelector(`[data-rule="${CSS.escape(target.rule)}"]`)) || (target.tableId && root.querySelector(`[data-section="${CSS.escape(target.tableId)}"]`))
+    || root.querySelector('[data-defaults]');
+  if (!found) return;
+  found.setAttribute('tabindex', '-1');
+  found.scrollIntoView({ block: 'center', inline: 'nearest' });
+  found.focus({ preventScroll: true });
+  found.classList.add('is-shown');
+  setTimeout(() => found.classList.remove('is-shown'), 2500);
+}
+
 function render() {
   scheduled = false;
   const { state } = store;
   if (!state.loaded) { root.replaceChildren(h('p', { class: 'banner' }, 'Chargement du document…')); return; }
   const focus = focusOf();
+  // Plus rien à valider (tout a été annulé ou abandonné) : le volet d'impact se referme.
+  if (state.impactOpen && !store.isDirty() && !state.busy) state.impactOpen = false;
   const sim = store.simulate();
   const check = store.isDirty() ? checkBeforeApply(store) : { errors: [], warnings: [] };
   const view = store.rulesView();
@@ -107,7 +127,7 @@ function render() {
   const changes = changeList(store, view);
   const stage = renderStage(store, sim);
   stage.prepend(...notes);
-  const drawer = openPanel(state, store, actions, check, points);
+  const drawer = openPanel(state, store, actions, check, points, { list: changes, toCheck: points.filter(p => p.level !== 'info').length });
   tips.hide();
   const scrolls = remember();
   root.replaceChildren(h('div', { class: 'app' },
@@ -116,10 +136,11 @@ function render() {
     // Le faux Grist garde toute la hauteur ; le panneau ouvert se glisse à sa droite (un seul à la fois), ou le recouvre sur une fenêtre étroite.
     h('div', { class: `work${drawer ? ' has-drawer' : ''}` },
       renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona)),
-      drawer ? h('aside', { class: 'drawer', id: 'pp-drawer' }, drawer) : null),
+      drawer ? h('aside', { class: `drawer${state.matrixOpen ? ' wide' : ''}`, id: 'pp-drawer' }, drawer) : null),
     renderBottomBar(store, actions, check, changes, points)));
   fitTopbar();
   restore(scrolls, focus);
+  if (state.ruleFocus) { const target = state.ruleFocus; state.ruleFocus = null; if (state.rulesOpen) showFocusedRule(target); }
   float.refresh(sim);
   widgetHost.sync();
   // Les lignes ne se chargent que si « Données » est coché, et seulement pour les tables que le centre montre.
@@ -139,7 +160,7 @@ root.addEventListener('keydown', e => {
   const { state } = store;
   if (e.key !== 'Escape' || e.defaultPrevented || state.pin || state.cell) return;
   if (state.showOpen) store.set({ showOpen: false });
-  else if (state.usersOpen || state.structureOpen || state.lintOpen || state.rulesOpen) store.set({ usersOpen: false, structureOpen: false, lintOpen: false, rulesOpen: false });
+  else if (state.usersOpen || state.structureOpen || state.lintOpen || state.impactOpen || state.matrixOpen || state.rulesOpen) store.set({ usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: false, matrixCell: null, rulesOpen: false });
 });
 document.addEventListener('click', e => { if (store.state.showOpen && !e.target.closest('.show')) store.set({ showOpen: false }); });
 
@@ -168,16 +189,32 @@ const actions = {
     if (link) await store.setLink(link);
     store.emit();
   },
-  async validate() {
+  // « Valider » ouvre l'impact avant validation (ce qui change pour qui) ; c'est son bouton « Appliquer » qui applique.
+  validate() {
+    if (!store.canApply()) { store.set({ notice: { kind: 'warn', text: 'Seul un propriétaire peut appliquer des règles.' } }); return; }
+    store.set({ impactOpen: true, impactText: null });
+  },
+  // Applique le brouillon, avec ou sans sauvegarde des règles actuelles.
+  async apply(backup = true) {
     if (!store.canApply()) { store.set({ notice: { kind: 'warn', text: 'Seul un propriétaire peut appliquer des règles.' } }); return; }
     const list = changeList(store);
-    const backup = await confirmApply(list, store.lint().filter(p => p.level !== 'info').length);
-    if (backup === null) return;
     store.set({ busy: true });
     const result = await validate(store, port, { backup, label: 'Avant application', persist: v => keep('verify', v && { ...v, counts: list.length, backup, data: store.state.detail === 'data' }) });
     store.set({ busy: false });
     if (!result.ok) { store.set({ notice: { kind: 'warn', text: `Rien n'a été appliqué : ${result.error}` } }); return; }
+    store.set({ impactOpen: false, impactText: null });
     await finishApply(result.expected, list.length, backup);
+  },
+  async countRows() { try { await store.countRows(); } catch (e) { fail(e); } },
+  // « Autres options… » : appliquer sans sauvegarde, après une confirmation qui dit ce qu'on perd.
+  async applyOptions() {
+    const other = await Dialogs.choose({
+      title: 'Appliquer sans sauvegarde ?',
+      message: 'Vos règles actuelles ne seraient pas sauvegardées : vous ne pourriez pas revenir en arrière d\'un clic. Une sauvegarde reste recommandée.',
+      choices: [{ value: 'no-backup', label: 'Appliquer sans sauvegarde' }],
+      cancelLabel: 'Retour',
+    });
+    if (other === 'no-backup') await actions.apply(false);
   },
   async saveModel() {
     const name = await Dialogs.prompt({ title: 'Enregistrer comme modèle', label: 'Nom du modèle', confirmLabel: 'Enregistrer' });
@@ -206,30 +243,6 @@ const actions = {
 
 function fail(e) {
   store.set({ notice: { kind: 'warn', text: `Grist a refusé : ${friendlyGristError(String((e && e.message) || e))}` } });
-}
-
-// La fenêtre de validation : ce qui va changer, en phrases, et un seul bouton « Appliquer » (avec sauvegarde). Ne pas sauvegarder se choisit derrière « Autres options ».
-// Rend true (avec sauvegarde), false (sans) ou null (la personne renonce). `toCheck` : le nombre de points de la relecture de sécurité à relire.
-async function confirmApply(list, toCheck = 0) {
-  const lines = changeLines(list);
-  const toCheckLine = toCheck ? `${toCheck} point${toCheck > 1 ? 's' : ''} à vérifier (pastille « Points à vérifier »).\n\n` : '';
-  for (;;) {
-    const choice = await Dialogs.choose({
-      title: list.length ? `Appliquer ${changesText(list.length)} ?` : 'Appliquer ces changements ?',
-      message: `${lines ? `${lines}\n\n` : ''}${toCheckLine}Grist rechargera le document. Vos règles actuelles sont sauvegardées avant : vous pourrez revenir en arrière.`,
-      choices: [{ value: 'options', label: 'Autres options…' }, { value: 'backup', label: 'Appliquer', primary: true }],
-      cancelLabel: 'Retour',
-    });
-    if (choice === 'backup') return true;
-    if (choice !== 'options') return null;
-    const other = await Dialogs.choose({
-      title: 'Appliquer sans sauvegarde ?',
-      message: 'Vos règles actuelles ne seraient pas sauvegardées : vous ne pourriez pas revenir en arrière d\'un clic. Une sauvegarde reste recommandée.',
-      choices: [{ value: 'no-backup', label: 'Appliquer sans sauvegarde' }],
-      cancelLabel: 'Retour',
-    });
-    if (other === 'no-backup') return false;
-  }
 }
 
 // Après l'application : Grist a rechargé le document, on relit ce qu'il a rangé, puis une ligne courte avec le geste « revenir en arrière ».

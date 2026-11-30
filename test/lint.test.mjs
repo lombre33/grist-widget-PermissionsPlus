@@ -6,6 +6,8 @@ import { applyDraft } from '../js/acl/draft.js';
 import { parseFormula } from '../js/acl/formula-parse.js';
 import { emptyComparisons, lintRules, substringTests, targetsViewers, unknownNames } from '../js/acl/lint.js';
 import { userForPersona } from '../js/app/simulated-user.js';
+import { causeOf } from '../js/acl/lint-context.js';
+import { Ruler } from '../js/acl/ruler.js';
 
 const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
 const ATTRS = new Set(['Personne']);
@@ -105,6 +107,97 @@ test('propriétaires : une règle de lecture qui les cache aussi', () => {
   assert.deepEqual(owners([['Projets', '*', 'rec.Service == "RH"', '-R']]), [['Projets', 'warn']], 'des lignes cachées à tous');
   assert.deepEqual(owners([['Projets', '*', '', '-R']]), [['Projets', 'danger']], 'la table entière');
   assert.deepEqual(owners([['Projets', 'Nom', 'user.Access != OWNER', '-R']]), []);
+});
+
+// Les lignes de « Projets » comme Grist les rend (une ligne = un objet).
+const PROJETS = [{ id: 1, Nom: 'Alpha', Service: 'RH' }, { id: 2, Nom: 'Beta', Service: 'IT' }, { id: 3, Nom: 'Gamma', Service: 'RH' }, { id: 4, Nom: 'Delta', Service: 'RH' }, { id: 5, Nom: '', Service: 'RH' }];
+const ownersPoint = (rules, { rows = null, complete = true } = {}) => lintRules({ ...context({ rules, link: false }), rowsOf: t => (t === 'Projets' ? rows : null), rowsComplete: () => complete }).find(p => p.code === 'owners-limited');
+
+test('propriétaires : le point dit la règle en cause (phrase, formule, repère) et ce qu\'elle cache', () => {
+  const point = ownersPoint([['Projets', '*', 'rec.Service == "RH"', '-R']]);
+  const { causes, hides, more, tableId } = point.context;
+  assert.equal(tableId, 'Projets');
+  assert.equal(more, 0);
+  assert.equal(causes.length, 1);
+  assert.equal(causes[0].sentence, 'Tout le monde ne voit pas les lignes de « Projets » où Service est égal à « RH ».', 'la règle en une phrase');
+  assert.equal(causes[0].formula, 'rec.Service == "RH"', 'la formule reste à part (info-bulle)');
+  assert.deepEqual(causes[0].ref, { rule: '1', tableId: 'Projets' }, 'le repère de la ligne du panneau des règles');
+  assert.equal(causes[0].status, 'existing');
+  assert.equal(causes[0].partial, true, 'elle lit la ligne : elle ne retire que certaines lignes');
+  assert.deepEqual(hides, [{ kind: 'rows', label: 'Lignes cachées', text: 'celles où Service est égal à « RH »', stat: null, needsRows: true, note: null }], 'sans les lignes : le type de lignes, pas leur nombre');
+});
+
+test('propriétaires : les lignes chargées donnent le nombre et des exemples', () => {
+  const rules = [['Projets', '*', 'rec.Service == "RH"', '-R']];
+  const [hide] = ownersPoint(rules, { rows: PROJETS }).context.hides;
+  assert.equal(hide.needsRows, false);
+  assert.equal(hide.stat, '4 sur 5 (#1 Alpha, #3 Gamma, #4 Delta…)', 'quatre lignes sur cinq ; trois exemples, reconnus par le numéro et le premier texte');
+  const none = ownersPoint([['Projets', '*', 'rec.Service == "Direction"', '-R']], { rows: PROJETS }).context.hides[0];
+  assert.equal(none.stat, '0 sur 5', 'aucune ligne n\'est encore concernée');
+  assert.equal(ownersPoint(rules, { rows: PROJETS.filter(r => r.Service === 'IT') }).context.hides[0].stat, '0 sur 1');
+  assert.equal(ownersPoint(rules, { rows: [{ id: 5, Nom: '', Service: 'RH' }] }).context.hides[0].stat, '1 sur 1 (#5 RH)', 'la première valeur de texte qui n\'est pas vide');
+});
+
+test('propriétaires : des lignes que Grist cache déjà au widget ne se comptent pas', () => {
+  const rules = [['Projets', '*', 'rec.Service == "RH"', '-R']];
+  const [hide] = ownersPoint(rules, { rows: PROJETS.filter(r => r.Service !== 'RH'), complete: false }).context.hides;
+  assert.equal(hide.stat, null, 'les lignes lues sont celles que la règle laisse voir : en tirer un nombre serait faux');
+  assert.equal(hide.needsRows, false, 'et les charger n\'y changerait rien : pas de bouton');
+  assert.match(hide.note, /Grist ne les montre pas non plus à ce widget/);
+  assert.equal(hide.text, 'celles où Service est égal à « RH »', 'le type de lignes se dit quand même');
+  assert.equal(ownersPoint(rules, { complete: false }).context.hides[0].needsRows, false, 'même sans les lignes chargées');
+});
+
+test('propriétaires : une colonne cachée, une table fermée, des cases vides', () => {
+  const column = ownersPoint([['Projets', 'Nom', 'user.Access != EDITOR', '-R']]).context;
+  assert.deepEqual(column.hides, [{ kind: 'columns', label: 'Colonnes cachées', text: '« Nom »' }]);
+  assert.equal(column.causes[0].partial, false);
+  assert.equal(column.causes[0].sentence, 'Toute personne qui n\'est pas éditeur ne voit pas la colonne « Nom » de « Projets ».');
+  const closed = ownersPoint([['Projets', '*', '', '-R']]);
+  assert.equal(closed.level, 'danger');
+  assert.deepEqual(closed.context.hides, [], 'la table entière : le titre le dit déjà, pas de colonne par colonne');
+  assert.equal(closed.context.causes[0].formula, '', 'une règle sans condition');
+  const cells = ownersPoint([['Projets', 'Nom', 'rec.Service == "RH"', '-R']], { rows: PROJETS });
+  assert.equal(cells.title, 'Les propriétaires ne voient pas toutes les cases de « Projets »', 'aucune ligne n\'est retirée : ce sont des cases');
+  assert.deepEqual(cells.context.hides, [{ kind: 'cells', label: 'Cases vides', text: 'colonne « Nom » sur les lignes où Service est égal à « RH »', stat: '4 sur 5 (#1 Alpha, #3 Gamma, #4 Delta…)', needsRows: false, note: null }]);
+});
+
+test('propriétaires : seules les règles qui les visent sont en cause, dans l\'ordre de Grist', () => {
+  const rules = [['Projets', '*', 'user.Access == OWNER', '+R'], ['Projets', '*', 'rec.Service == "RH"', '-R']];
+  assert.equal(ownersPoint(rules), undefined, 'une règle « propriétaires » en tête tranche : la suivante ne compte plus');
+  const two = ownersPoint([['Projets', '*', 'rec.Service == "RH"', '-R'], ['Projets', '*', 'rec.Service == "IT"', '-R'], ['Projets', 'Nom', 'user.Access != EDITOR', '-R']]).context;
+  assert.deepEqual(two.causes.map(c => c.formula), ['user.Access != EDITOR', 'rec.Service == "RH"', 'rec.Service == "IT"'], 'les règles de colonne d\'abord, puis celles de la table, chacune une fois');
+  assert.deepEqual(two.hides.map(h => h.kind), ['columns', 'rows'], 'colonnes et lignes se disent chacune');
+  const many = ownersPoint([['Projets', '*', 'rec.Service == "A"', '-R'], ['Projets', '*', 'rec.Service == "B"', '-R'], ['Projets', '*', 'rec.Service == "C"', '-R'], ['Projets', '*', 'rec.Service == "D"', '-R']]).context;
+  assert.equal(many.causes.length, 3);
+  assert.equal(many.more, 1, 'trois règles au plus, le reste est compté');
+  assert.equal(many.hides[0].text, 'celles où Service est égal à « A » ou Service est égal à « B » ou Service est égal à « C » ou Service est égal à « D »');
+});
+
+test('une règle posée par le brouillon se reconnaît à son choix ; une règle illisible garde sa formule', () => {
+  const rule = { aclFormula: 'rec.Service == "RH"', permissionsText: '-R', choiceId: 'c-1', origin: 'draft' };
+  const cause = causeOf({ rule, tableId: 'Projets' });
+  assert.deepEqual([cause.ref, cause.status], [{ rule: 'c-1', tableId: 'Projets' }, 'new']);
+  const odd = ownersPoint([['Projets', '*', 'rec.Service.startswith("R")', '-R']]).context;
+  assert.equal(odd.causes[0].understood, false, 'la règle n\'est pas dite en entier : la formule est montrée telle quelle');
+  assert.equal(odd.causes[0].formula, 'rec.Service.startswith("R")');
+  assert.equal(odd.hides[0].text, 'selon la formule de la règle');
+});
+
+test('les autres points renvoient à leur règle ou à leur table', () => {
+  const unknown = lintRules(context({ rules: [['Projets', '*', 'user.Acces == OWNER', '-R']], link: false })).find(p => p.code === 'unknown-names');
+  assert.equal(unknown.context.causes[0].formula, 'user.Acces == OWNER', 'la règle qui a déclenché le point est en cause');
+  assert.deepEqual(unknown.context.causes[0].ref, { rule: '1', tableId: 'Projets' });
+  const open = lintRules(context({ rules: [], link: true, draft: [] })).find(p => p.code === 'backup-open');
+  assert.deepEqual(open.context, { tableId: 'PermissionsPlus', causes: [], more: 0, hides: [] }, 'une table laissée ouverte : pas de règle, on renvoie à la table');
+});
+
+test('le moteur dit quelles règles retirent la lecture', () => {
+  const ruler = new Ruler(context({ rules: [['Projets', '*', 'user.Access != EDITOR', '-R'], ['Projets', '*', '', '+R']], link: false }).model);
+  const user = id => userForPersona({ kind: 'role', value: id, role: id }, null, null);
+  assert.deepEqual(ruler.readDenials('Projets', { user: user('viewers') }).map(d => d.rule.aclFormula), ['user.Access != EDITOR']);
+  assert.deepEqual(ruler.readDenials('Projets', { user: user('editors') }), [], 'les éditeurs ne sont pas visés');
+  assert.deepEqual(ruler.readDenials('Autre', { user: user('viewers') }), [], 'une table sans règle : celles de Grist par défaut ne sont pas écrites dans le document');
 });
 
 test('document public : un visiteur lit en entier une table que des règles limitent', () => {

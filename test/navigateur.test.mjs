@@ -233,20 +233,29 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await eventually(() => $('.rr.st-new', { hasText: 'ne voient pas la colonne « Salaire »' }).count(), 1, 'le brouillon est revenu après rechargement');
     await $('#pp-open-rules').click();
 
-    // 7. Valider : avec sauvegarde.
+    // 7. Valider : l'impact avant validation dit ce qui change pour qui ; « Appliquer » applique, avec sauvegarde.
     await $('#pp-validate').click();
-    // La fenêtre dit ce qui change, en une phrase par changement ; « Sans sauvegarde » est derrière « Autres options… ».
+    const impact = $('#pp-impact');
+    await impact.waitFor();
+    const panel = await impact.innerText();
+    await shot('impact-ferme');
+    assert.match(panel, /Avant de valider : ce qui change pour qui/);
+    assert.match(panel, /3\s*changements/, 'le même compteur que « Valider (3) »');
+    assert.match(panel, /Groupe « Stagiaires »/, 'le groupe touché est nommé');
+    assert.match(panel, /ne voit plus la colonne « Salaire »/);
+    assert.equal(await $('.imp-group.opens').count(), 0, 'rien ne s\'ouvre : pas de case « J\'ai relu »');
+    assert.equal(await $('#pp-impact-ack').count(), 0);
+    await $('#pp-impact-changes summary').click();
+    const changes = await $('#pp-impact-changes').innerText();
+    assert.match(changes, /Relier la table « Personnes » \(colonne Email\)/, 'le lien aux personnes est dit lui aussi');
+    assert.match(changes, /Masquer la colonne « Salaire » de « Projets » pour le groupe « Stagiaires »/);
+    // « Sans sauvegarde » est derrière « Autres options… » et demande confirmation.
     const dialog = frame().locator('#pp-dialog-modal');
-    await dialog.waitFor();
-    assert.match(await dialog.innerText(), /Appliquer 3 changements \?/);
-    assert.match(await dialog.innerText(), /Relier la table « Personnes » \(colonne Email\)/, 'le lien aux personnes est dit lui aussi');
-    assert.match(await dialog.innerText(), /Masquer la colonne « Salaire » de « Projets » pour le groupe « Stagiaires »/);
-    assert.equal(await dialog.getByRole('button', { name: 'Appliquer sans sauvegarde' }).count(), 0, 'pas de bouton « sans sauvegarde » au premier niveau');
-    await dialog.getByRole('button', { name: 'Autres options…' }).click();
+    assert.equal(await dialog.count(), 0);
+    await $('#pp-impact-options').click();
     await dialog.getByRole('button', { name: 'Appliquer sans sauvegarde' }).waitFor();
     await dialog.getByRole('button', { name: 'Retour' }).click();
-    await dialog.getByRole('button', { name: 'Appliquer', exact: true }).waitFor();
-    await dialog.getByRole('button', { name: 'Appliquer', exact: true }).click();
+    await $('#pp-impact-apply').click();
     await page.waitForTimeout(4000);
     await $('.status.good').waitFor({ timeout: 30000 });
     assert.match(await $('.status.good').innerText(), /Appliqué \(3 changements\)\./, 'un message court après l\'application');
@@ -270,7 +279,10 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('button', { hasText: 'Revenir à celle-ci' }).first().click();
     await eventually(async () => ((await $('.rr.st-del').count()) > 0 ? 1 : 0), 1, 'le retour à la sauvegarde montre les règles « Supprimé »');
     await $('#pp-validate').click();
-    await frame().locator('#pp-dialog-modal').getByRole('button', { name: 'Appliquer', exact: true }).click();
+    await shot('impact-ouvre');
+    await $('#pp-impact-ack').check();
+    assert.match(await $('#pp-impact .imp-group.opens').innerText(), /voit la colonne « Salaire »/, 'revenir à la sauvegarde rouvre la colonne : à relire avant d\'appliquer');
+    await $('#pp-impact-apply').click();
     await page.waitForTimeout(4000);
     await $('.status.good').waitFor({ timeout: 30000 });
     const back = await lab.records(stag, doc, 'Projets');

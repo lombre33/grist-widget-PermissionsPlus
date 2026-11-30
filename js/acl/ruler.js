@@ -98,6 +98,30 @@ export class Ruler {
     return capViewer(set ? this._process(set, input, () => this._tableDefault(tableId, input)) : this._tableDefault(tableId, input), input);
   }
 
+  // Les règles du document qui retirent la lecture à cette personne : celles qui la visent (ou qui dépendent de la ligne) et qui disent « pas de lecture », dans l'ordre de Grist
+  // (colonnes, puis table, puis document). Une règle qui la vise sans condition sur la ligne et qui dit la lecture tranche : les suivantes de la chaîne ne comptent plus.
+  // Rend [{ rule, tableId, colIds, partial }] ; `partial` : la règle lit la ligne (elle ne retire que certaines lignes). Les règles par défaut de Grist n'y figurent pas :
+  // elles ne sont écrites nulle part dans le document.
+  readDenials(tableId, input) {
+    const tail = [this.tableSets.get(tableId), this.docDefault].filter(Boolean);
+    const chains = [...(this.columnSets.get(tableId) || []).map(set => [set, ...tail]), tail];
+    const seen = new Set();
+    const out = [];
+    for (const chain of chains) {
+      walk: for (const set of chain) {
+        for (const rule of set.body) {
+          let verdict = 'yes';
+          try { if (!rule.match(input)) continue; } catch (e) { verdict = e && e.code === 'NEED_ROW_DATA' ? 'row' : 'yes'; }
+          const read = rule.permissions.read;
+          if (!read) continue;
+          if (read === 'deny' && !DEFAULT_BODY.includes(rule) && !seen.has(rule)) { seen.add(rule); out.push({ rule, tableId: set.tableId, colIds: set.colIds, partial: verdict === 'row' }); }
+          if (verdict === 'yes') break walk;
+        }
+      }
+    }
+    return out;
+  }
+
   // Droits sur la table entière (toutes ses règles de colonnes et la sienne) : 'allow', 'deny',
   // 'mixedColumns' (selon la colonne) ou 'mixed' (selon la ligne). Avec `rec`, c'est le droit sur la ligne :
   // Grist retire une ligne dont la lecture vaut 'deny'.

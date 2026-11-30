@@ -254,6 +254,16 @@ export function formulaSentence(formula, res, { people = null, words = null } = 
   return [who.length ? whoText(who).text : '', when].filter(Boolean).join(' quand ');
 }
 
+// Les lignes que vise une règle, dites avec des mots (« Statut est « Secret » ») : '' si la règle ne lit pas la ligne, null si on ne sait pas la dire. `colLabels` : { colId: libellé } ;
+// `ref(colId, value)` : la valeur d'une référence (js/acl/ref-labels.js), pour dire « Structure est égal à « Direction » » plutôt que « == 2 ».
+export function rowConditionText(rule, colLabels = null, ref = null) {
+  let tree;
+  try { tree = parseFormula(rule.aclFormula); } catch (e) { return null; }
+  const rowParts = tree ? conjuncts(tree).filter(touchesRow) : [];
+  if (!rowParts.length) return '';
+  return rowCondition(rowParts.length === 1 ? rowParts[0] : ['And', ...rowParts], colLabels || ref ? { colLabels, ref } : null);
+}
+
 function specialSentence(res, set) {
   const names = (res.colIds === '*' ? [] : res.colIds).map(c => SPECIAL[c] || c);
   const what = names.length ? names.join(', ') : 'une fonction spéciale';

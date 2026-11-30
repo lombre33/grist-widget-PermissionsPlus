@@ -109,9 +109,11 @@ test('la personne que les règles voient : rôle, visiteur, personne de la table
 
 test('panneaux de droite : un seul à la fois, le dernier ouvert ; fermer ne touche pas aux autres', async () => {
   const { onePanelAtATime } = await import('../js/app/store.js');
-  assert.deepEqual(onePanelAtATime({ usersOpen: true }), { usersOpen: true, structureOpen: false, lintOpen: false, rulesOpen: false });
-  assert.deepEqual(onePanelAtATime({ rulesOpen: true, panelTab: 'saves' }), { usersOpen: false, structureOpen: false, lintOpen: false, rulesOpen: true, panelTab: 'saves' });
-  assert.deepEqual(onePanelAtATime({ structureOpen: true, rulesOpen: true }), { usersOpen: false, structureOpen: false, lintOpen: false, rulesOpen: true }, 'deux ouverts d\'un coup : un seul reste');
+  assert.deepEqual(onePanelAtATime({ usersOpen: true }), { usersOpen: true, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: false, rulesOpen: false });
+  assert.deepEqual(onePanelAtATime({ rulesOpen: true, panelTab: 'saves' }), { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: false, rulesOpen: true, panelTab: 'saves' });
+  assert.deepEqual(onePanelAtATime({ structureOpen: true, rulesOpen: true }), { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: false, rulesOpen: true }, 'deux ouverts d\'un coup : un seul reste');
   assert.deepEqual(onePanelAtATime({ rulesOpen: false }), { rulesOpen: false }, 'fermer : rien d\'autre ne bouge');
   assert.deepEqual(onePanelAtATime({ persona: 1 }), { persona: 1 });
+  assert.deepEqual(onePanelAtATime({ matrixOpen: true }), { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: true, rulesOpen: false }, '« Qui voit quoi » aussi');
+  assert.deepEqual(onePanelAtATime({ impactOpen: true }), { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: true, matrixOpen: false, rulesOpen: false }, 'l\'impact avant validation est un panneau comme les autres');
 });

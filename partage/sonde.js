@@ -23,7 +23,8 @@ async function readSharing(base) {
     // Seule l'adresse d'un document est interrogée : finissant par /api/docs/<identifiant>.
     if (!isAllowed(url) || !/\/api\/docs\/[^/]+$/.test(url.pathname)) return { status: 0, access: null };
     const res = await fetch(url.href, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' } });
-    if (!res.ok) return { status: res.status, access: null };
+    // Le corps d'un refus est lu jusqu'au bout (sinon le retrait du cadre abandonne la requête, et le navigateur le note comme un échec de plus).
+    if (!res.ok) { await res.arrayBuffer().catch(() => null); return { status: res.status, access: null }; }
     const body = await res.json().catch(() => null);
     return { status: res.status, access: body && typeof body.access === 'string' ? body.access : null };
   } catch (e) { return { status: 0, access: null }; }
