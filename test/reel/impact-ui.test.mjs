@@ -103,6 +103,7 @@ test('Valider ouvre l\'impact : l\'accès élargi se relit avant d\'appliquer, a
 
     // Tout annuler pendant que le volet est ouvert le referme (plus rien à valider) ; refaire rend le brouillon.
     await $('#pp-undo').click();
+    await $('.imp-row.opens[data-who="Éditeurs"][data-target="table"]', { hasText: 'Budgets' }).waitFor({ state: 'detached' }); // la ligne « Fournisseurs et Budgets » est là avant l'annulation : on attend qu'elle change
     await $('.imp-row.opens[data-who="Éditeurs"][data-target="table"]', { hasText: 'Fournisseurs' }).waitFor();
     assert.equal(await $('.imp-row.opens[data-who="Éditeurs"][data-target="table"]', { hasText: 'Budgets' }).count(), 0, 'annuler le dernier retire « Budgets » du volet');
     await $('#pp-undo').click();
