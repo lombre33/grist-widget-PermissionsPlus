@@ -72,7 +72,13 @@ test('accessibilité : texte, contraste, cibles et noms mesurés écran par écr
     assert.deepEqual(problems, [], `à corriger :\n${problems.join('\n')}`);
 
     // La barre d'icônes ne se pose jamais sous le pointeur : souris sur le bord droit de la ligne du nom de table, là où elle s'ouvre d'ordinaire.
-    const wh = await $('section[data-table="Projets"] .wh').boundingBox();
+    // Le faux Grist se redessine quand le panneau des règles s'ouvre : la boîte vaut null tant que la ligne n'est pas reposée, on la relit jusqu'à ce qu'elle y soit.
+    let wh = null;
+    for (let tries = 0; tries < 20 && !wh; tries++) {
+      wh = await $('section[data-table="Projets"] .wh').boundingBox();
+      if (!wh) await page.waitForTimeout(250);
+    }
+    assert.ok(wh, 'la ligne du nom de la table est à l\'écran');
     const pointer = { x: wh.x + wh.width - 60, y: wh.y + wh.height / 2 };
     await page.mouse.move(pointer.x, pointer.y);
     await $('#pp-float .fb').first().waitFor();
