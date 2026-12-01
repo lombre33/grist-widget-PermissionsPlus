@@ -1,7 +1,8 @@
 // Le contexte d'un point de la relecture de sécurité : la règle en cause (dite en une phrase, la formule à part), ce que le point retire à ces personnes (colonnes, lignes, cases) et,
 // quand les lignes sont chargées, combien et lesquelles. Aucun DOM : de simples objets, que le volet de la relecture met en page et que les essais lisent.
-//   cause : { sentence, understood, formula, partial, ref: { rule, tableId }, status } ; `ref.rule` est le repère de la règle dans le panneau des règles (son numéro dans le document,
-//   ou celui du choix du brouillon), `status` vaut 'existing' (déjà dans le document) ou 'new' (posée par le brouillon).
+//   cause : { sentence, understood, formula, partial, ref: { rule, tableId }, status, label? } ; `ref.rule` est le repère de la règle dans le panneau des règles (son numéro dans le document,
+//   ou celui du choix du brouillon), `status` vaut 'existing' (déjà dans le document) ou 'new' (posée par le brouillon), `label` le rôle de la règle dans le point quand il y en a plusieurs
+//   (« Règle masquée », « Règle au-dessus »).
 //   hides : [{ kind: 'columns' | 'rows' | 'cells', label, text, stat?, needsRows?, note? }] ; `stat` dit « 2 sur 5 » et quelques lignes quand les lignes sont chargées ; `note` dit pourquoi on ne
 //   peut pas les compter (une règle du document les cache déjà aux propriétaires : Grist ne les montre alors pas non plus au widget, qui lit les lignes comme un propriétaire).
 import { RowView } from './formula-eval.js';
@@ -20,9 +21,9 @@ export const ruleRef = (rule, tableId) => ({ rule: rule.id || rule.choiceId ? St
 
 // Une règle dite pour la relecture : sa phrase, sa formule (pour l'info-bulle) et son repère.
 // `words` : les mots des conditions (createWords de ref-labels.js) : libellés des colonnes et valeur des références, jamais un numéro de fiche.
-export function causeOf({ rule, tableId, colIds = '*', partial = false }, { people = null, words = null } = {}) {
+export function causeOf({ rule, tableId, colIds = '*', partial = false, label = '' }, { people = null, words = null } = {}) {
   const said = ruleSentence(rule, { tableId, colIds }, { people, words });
-  return { sentence: said.text, understood: said.understood, formula: rule.aclFormula || '', partial, ref: ruleRef(rule, tableId), status: rule.id ? 'existing' : 'new' };
+  return { sentence: said.text, understood: said.understood, formula: rule.aclFormula || '', partial, ref: ruleRef(rule, tableId), status: rule.id ? 'existing' : 'new', ...(label ? { label } : {}) };
 }
 
 // « #2 Alpha » : le numéro de la ligne et sa première valeur de texte, pour la reconnaître.

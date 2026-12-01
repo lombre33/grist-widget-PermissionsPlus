@@ -2,10 +2,11 @@
 // Tout est lu sans rien changer : des arbres de formules (analyse) et la simulation (ce que voit chaque type d'utilisateur). Un point : { id, code, level, title, detail, fix? }.
 // `level` : 'danger' (des données exposées ou une protection absente), 'warn' (à vérifier), 'info' (un conseil). `fix` : { label, choice } : un choix du brouillon qui règle le point.
 // Chaque contrôle s'appuie sur un fait mesuré dans un vrai Grist 1.7.22 (test/reel/relecture.test.mjs).
-import { ownersContext, ruleContext, tableContext } from './lint-context.js';
+import { causeOf, ownersContext, ruleContext, tableContext } from './lint-context.js';
 import { createWords } from './ref-labels.js';
 import { Ruler } from './ruler.js';
 import { emptySet, parsePermissions } from './permissions.js';
+import { shadowFindings, subjectsOf, whoText } from './shadow.js';
 
 export const USER_FIELDS = ['Access', 'Email', 'Name', 'UserID', 'UserRef', 'IsLoggedIn', 'SessionID', 'ShareRef', 'LinkKey', 'Origin', 'Type'];
 const LEVELS = { danger: 0, warn: 1, info: 2 };
@@ -192,6 +193,43 @@ function publicCheck(ruler, model, schema, userOf, { publicAccess, storage }) {
       `Des règles limitent « ${t} » pour d'autres personnes, mais aucune ne vise les visiteurs sans compte : ils la lisent entièrement. Cachez-la ou limitez-la pour « une personne non connectée ».`, { tableId: t, context: tableContext(t) }));
 }
 
+// L'ordre des règles : Grist lit une liste de haut en bas et, pour chaque droit, la première règle qui vise la personne décide (mesuré dans Grist 1.7.22, test/reel/ordre.test.mjs). Deux cas
+// se disent : une règle qui accorde un droit que celle du dessus retire d'abord à une partie de ceux qu'elle vise (« groupe RH : lecture » sous « éditeurs : pas de lecture » : l'éditeur du groupe RH
+// ne lit pas), et un refus qu'une règle du dessus accorde déjà à tous ceux qu'il vise (il ne retire rien). Une exception placée au-dessus d'un refus, elle, est voulue : on n'en dit rien.
+const BIT_WORD = { read: 'lire', create: 'ajouter', update: 'modifier', delete: 'supprimer', schemaEdit: 'changer la structure' };
+const place = res => (res.tableId === '*' ? 'le document' : res.colIds === '*' ? `« ${res.tableId} »` : `« ${res.tableId} » · ${res.colIds.join(', ')}`);
+const formulaOf = rule => (rule.aclFormula ? `« ${short(rule.aclFormula)} »` : 'la règle « Tous les autres »');
+const listed = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`);
+
+function shadowChecks(model, { userOf, people, publicAccess, storageTable, words }) {
+  const subjects = subjectsOf({ people, publicAccess }).map(s => ({ ...s, user: userOf(s.persona) }));
+  const out = [];
+  for (const found of shadowFindings(model, subjects, { skipTables: [storageTable] })) {
+    const grants = found.lost.filter(l => found.perms[l.bit] === 'allow' && l.by.perms[l.bit] === 'deny');
+    const refusals = found.never ? found.lost.filter(l => found.perms[l.bit] === 'deny' && l.by.perms[l.bit] === 'allow') : [];
+    const hits = grants.length ? grants : refusals;
+    if (!hits.length) continue;
+    const { res, rule } = found;
+    const above = [...new Map(hits.map(l => [l.by.rule, l.by.rule])).values()];
+    const who = whoText([...new Map(hits.map(l => [l.subject.id, l.subject])).values()], subjects, people);
+    const what = listed([...new Set(hits.map(l => BIT_WORD[l.bit]))]);
+    const top = above.slice(0, 2).map(formulaOf).join(' et ');
+    const order = 'Grist lit les règles de haut en bas : la première qui vise la personne décide, droit par droit.';
+    const target = `${res.tableId}:${res.colIds === '*' ? '*' : res.colIds.join(',')}:${rule.id || rule.choiceId || rule.aclFormula}`;
+    const where = place(res);
+    const context = { tableId: res.tableId, more: 0, hides: [], causes: [
+      causeOf({ rule, tableId: res.tableId, colIds: res.colIds, label: 'Règle masquée' }, { people, words }),
+      ...above.slice(0, 2).map(r => causeOf({ rule: r, tableId: res.tableId, colIds: res.colIds, label: 'Règle au-dessus' }, { people, words })),
+    ] };
+    out.push(grants.length
+      ? point('shadowed-rule', 'warn', target, `Règle masquée pour ${who} (${where})`,
+        `${formulaOf(rule)} donne le droit de ${what} à ${who}, mais ${top}, placée au-dessus, décide avant. ${order} Pour que la règle du dessous compte, elle doit se trouver au-dessus de l'autre.`, { tableId: res.tableId, context })
+      : point('shadowed-rule', 'warn', target, `Un refus ne s'applique pas à ${who} (${where})`,
+        `${formulaOf(rule)} refuse le droit de ${what} à ${who}, mais ${top}, placée au-dessus, l'accorde d'abord : ce refus ne leur retire rien. ${order}`, { tableId: res.tableId, context }));
+  }
+  return out;
+}
+
 // Les données de la table des personnes : une adresse deux fois (seule la première ligne compte), une adresse avec une espace (jamais reconnue). Mesuré dans Grist.
 function dataCheck(people) {
   if (!people) return [];
@@ -220,7 +258,7 @@ export function lintRules(ctx) {
   const words = createWords({ schema: () => schema, rowsOf: tableId => rowsOf(tableId) || [] });
   const points = [
     ...censoredCheck(schema), ...peopleCheck(ruler, model, people, userOf), ...storageCheck(ruler, schema, userOf, storageTable), ...ownersCheck(ruler, schema, userOf, { people, words, rowsOf, rowsComplete }),
-    ...publicCheck(ruler, model, schema, userOf, { publicAccess, storage: storageTable }), ...ruleChecks(model, schema, people, words), ...dataCheck(people),
+    ...publicCheck(ruler, model, schema, userOf, { publicAccess, storage: storageTable }), ...ruleChecks(model, schema, people, words), ...shadowChecks(model, { userOf, people, publicAccess, storageTable, words }), ...dataCheck(people),
   ];
   return points.sort((a, b) => LEVELS[a.level] - LEVELS[b.level]);
 }

@@ -324,6 +324,23 @@
         "test/reel/role.test.mjs",
         "test/reel/non-proprietaire.test.mjs"
       ]
+    },
+    "ordre-regles": {
+      "titre": "Ordre des règles : une règle masquée par celle du dessus est signalée par la relecture (un groupe qui perd un droit, un refus qui ne retire rien), l'exception placée au-dessus d'un refus ne dit rien, et les pastilles des éléments cachés suivent l'ordre de Grist",
+      "code": [
+        "js/acl/shadow.js",
+        "js/acl/lint.js",
+        "js/acl/lint-context.js",
+        "js/acl/rules-view.js",
+        "js/ui/lint-panel.js"
+      ],
+      "essais": [
+        "test/shadow.test.mjs",
+        "test/lint.test.mjs",
+        "test/regles-vue.test.mjs",
+        "test/reel/ordre.test.mjs",
+        "test/reel/ordre-ui.test.mjs"
+      ]
     }
   }
 }
