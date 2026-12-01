@@ -94,7 +94,10 @@ function rightChips(store, row) {
 // « Valider »), « Remettre » une règle modifiée ou supprimée dans son état du document.
 function rowAction(store, row) {
   const act = (label, title, fn) => h('button', { type: 'button', class: 'lk', title, dataset: { act: label }, on: { click: fn } }, label);
-  if (row.status === 'new' && row.choiceId) return act('Retirer', 'Retire cette règle du brouillon', () => store.removeChoice(row.choiceId));
+  if (row.status === 'new' && row.choiceIds.length) {
+    const several = row.baseline || row.choiceIds.length > 1;
+    return act('Retirer', several ? 'Retire du brouillon cette règle et les choix « Rien sauf ça » qui la posent' : 'Retire cette règle du brouillon', () => store.removeChoices(row.choiceIds));
+  }
   if (row.status === 'keep' && row.ruleId) return act('Supprimer', 'Supprime cette règle du document (à « Valider »)', () => store.removeExisting(row.ruleId));
   if (row.status === 'mod' && row.ruleId) return act('Remettre', 'Remet cette règle comme elle est dans le document', () => store.revertRule(row.ruleId));
   if (row.status === 'del' && row.ruleId) return act('Remettre', 'Garde cette règle dans le document', () => store.revertRule(row.ruleId));

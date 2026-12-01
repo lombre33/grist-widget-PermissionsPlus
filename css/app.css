@@ -364,6 +364,14 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .fb[aria-pressed="true"]:disabled { background: var(--surface-sunken); color: var(--text-muted); }
 .fb:disabled { opacity: .6; cursor: default; }
 .fb .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* « Rien sauf ça » : un interrupteur en tête de la barre (il reste sous le pointeur quand les boutons changent de largeur) ; allumé, les mêmes boutons gardent un droit ici (coche) au lieu de le retirer (trait barré), et prennent la couleur d'accent et non celle du refus. */
+.fb.fswitch { margin-right: 4px; color: var(--accent-ink); }
+.fb.fswitch.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.fb.fswitch.has-only::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.fb.fo.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.fb.fo.is-on.is-existing { border-style: dashed; }
+.fb.fo.is-locked { opacity: .6; }
+.hc.only { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
 .fb:not(.is-on):not(.is-locked) .slash { opacity: .35; }
 
 /* Le panneau « Règles d'accès » qui se déplie */

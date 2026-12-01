@@ -36,6 +36,11 @@ export function choiceLabel(choice, people) {
     nocreate: `Empêcher d'ajouter des lignes dans ${what}`,
     noupdate: `Empêcher de modifier ${what}${cond}`,
     nodelete: choice.scope === 'rows' ? `Empêcher de supprimer ${what}${cond}` : `Empêcher de supprimer des lignes de ${what}`,
+    // « Rien sauf ça » : le droit n'existe qu'ici ; `rest` est le refus du même droit pour tout le reste de la table, posé en même temps.
+    onlyread: `Ne laisser voir que ${what}${cond}`,
+    onlyupdate: `Ne laisser modifier que ${what}${cond}`,
+    onlydelete: `Ne laisser supprimer que ${what}${cond}`,
+    rest: `Rien d'autre sur ${what}`,
   }[choice.effect] || `${choice.effect} ${what}`;
   return `${sentence} pour ${who}`;
 }

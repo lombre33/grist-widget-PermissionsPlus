@@ -39,8 +39,9 @@ const areaBox = (root, inNav) => {
 // L'état de la barre : ce qui est survolé, le clic droit en cours, et ce qu'il faut retenir d'un dessin au suivant.
 //   hover : la clé de l'élément survolé ; menu : le clic droit { key, x, y } (la barre s'ouvre alors à la souris, et reste jusqu'à un clic ailleurs ou Échap) ;
 //   pointer : la dernière position de la souris (la barre ne se pose pas dessous) ; intoBar : ouverte au clavier, le focus y entre dès qu'elle est dessinée ;
-//   origin : la clé de l'élément d'où l'on est parti au clavier (Échap y ramène le focus) ; sim : la simulation à montrer ; timer, frame : les délais en cours.
-const initialState = () => ({ hover: null, timer: 0, sim: null, frame: 0, menu: null, pointer: null, intoBar: false, origin: null });
+//   origin : la clé de l'élément d'où l'on est parti au clavier (Échap y ramène le focus) ; sim : la simulation à montrer ; timer, frame : les délais en cours ;
+//   placed : la clé et la place de l'élément pour lesquelles la barre est posée (un nouveau dessin au même endroit ne la déplace pas : un bouton cliqué reste sous le pointeur) ; reflow : un défilement ou un redimensionnement la fait replacer.
+const initialState = () => ({ hover: null, timer: 0, sim: null, frame: 0, menu: null, pointer: null, intoBar: false, origin: null, placed: null, reflow: false });
 
 // La souris et le toucher : survol, clic droit, clic (qui garde la barre ouverte), focus.
 function bindPointer({ store, root, toolbar, s, setHover, leave, later }) {
@@ -115,7 +116,7 @@ export function createFloat(store, root) {
   const current = () => (s.menu ? s.menu.key : s.hover || (store.state.cell ? keyOf.cell(store.state.cell) : store.state.pin));
   const buttons = () => [...toolbar.querySelectorAll('button:not(:disabled)')];
 
-  function hide() { toolbar.hidden = true; toolbar.replaceChildren(); root.querySelectorAll('.is-cur,.cur-col,.cur-row,.cur-t').forEach(el => el.classList.remove(...MARKS)); }
+  function hide() { toolbar.hidden = true; s.placed = null; toolbar.replaceChildren(); root.querySelectorAll('.is-cur,.cur-col,.cur-row,.cur-t').forEach(el => el.classList.remove(...MARKS)); }
 
   // La barre se pose près de l'élément (à la souris pour un clic droit), sans sortir de la fenêtre.
   function place(key, rect, box, inNav) {
@@ -124,6 +125,11 @@ export function createFloat(store, root) {
     const { x, y } = floatPosition({ kind: key[0], atMouse, side: inNav && !atMouse, rect, box, w, hgt: toolbar.offsetHeight, pointer: s.pointer });
     toolbar.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
     toolbar.style.top = `${Math.max(4, y)}px`;
+  }
+
+  // La barre qui reste où elle est ne sort pas de la fenêtre si elle s'est élargie.
+  function clampLeft() {
+    toolbar.style.left = `${Math.max(8, Math.min(parseFloat(toolbar.style.left) || 0, innerWidth - toolbar.offsetWidth - 8))}px`;
   }
 
   // Au clavier, le focus entre dans la barre dès qu'elle s'ouvre ; et si l'on vient d'y agir (elle se redessine), il reste sur le même bouton.
@@ -142,13 +148,17 @@ export function createFloat(store, root) {
     if (!el || !built) return hide();
     const inNav = key.split('|')[2] === 'nav';
     const rect = el.getBoundingClientRect();
+    const spot = `${key}|${Math.round(rect.left)}|${Math.round(rect.top)}`;
+    const stay = !toolbar.hidden && s.placed === spot && !s.reflow; // la même barre, au même endroit, redessinée (un bouton vient d'être cliqué) : elle ne bouge pas
     const box = areaBox(root, inNav);
     if (rect.bottom < box.top + 4 || rect.top > box.bottom - 4) return hide();
     const had = toolbar.contains(document.activeElement) ? buttons().indexOf(document.activeElement) : -1;
-    toolbar.replaceChildren(...built.nodes);
+    toolbar.replaceChildren(...built.nodes.filter(Boolean));
     toolbar.hidden = false;
     markTarget(root, key, el, built);
-    place(key, rect, box, inNav);
+    if (stay) clampLeft(); else place(key, rect, box, inNav);
+    s.placed = spot;
+    s.reflow = false;
     restoreFocus(had);
   }
   const later = () => { if (!s.frame) s.frame = requestAnimationFrame(paint); };
@@ -158,8 +168,9 @@ export function createFloat(store, root) {
   const wiring = { store, root, toolbar, s, find, later, setHover, leave };
   bindPointer(wiring);
   bindKeyboard(wiring);
-  addEventListener('scroll', later, true);
-  addEventListener('resize', later);
+  const reflow = () => { s.reflow = true; later(); };
+  addEventListener('scroll', reflow, true);
+  addEventListener('resize', reflow);
 
   return { refresh(next) { s.sim = next; later(); }, hide, paintNow: paint };
 }

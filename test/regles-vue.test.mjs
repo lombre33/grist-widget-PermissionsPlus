@@ -108,8 +108,8 @@ test('types d\'utilisateurs : pastilles, teintes, droits verrouillés, titres', 
   assert.deepEqual(withGroups, ['owner', 'editors', 'viewers', 'anon', 'all', 'outsider', 'group:RH', 'group:Stagiaires']);
   assert.ok(!personaChips(null, { owner: false }, { kind: 'role', value: 'editors' }).some(c => c.id === 'owner'), 'on peut cacher un rôle');
   assert.equal(lockedEffects({ kind: 'owner' }).all, true);
-  assert.deepEqual(lockedEffects({ kind: 'anon', role: 'viewers' }).effects, ['nocreate', 'noupdate', 'nodelete']);
-  assert.deepEqual(lockedEffects({ kind: 'role', value: 'viewers', role: 'viewers' }).effects, ['nocreate', 'noupdate', 'nodelete']);
+  assert.deepEqual(lockedEffects({ kind: 'anon', role: 'viewers' }).effects, ['nocreate', 'noupdate', 'nodelete', 'onlyupdate', 'onlydelete']);
+  assert.deepEqual(lockedEffects({ kind: 'role', value: 'viewers', role: 'viewers' }).effects, ['nocreate', 'noupdate', 'nodelete', 'onlyupdate', 'onlydelete']);
   assert.deepEqual(lockedEffects({ kind: 'group', value: 'RH', role: 'editors' }).effects, []);
   assert.equal(toneOf({ kind: 'owner' }), 'good');
   assert.equal(viewTitle({ kind: 'group', value: 'RH' }, people), 'Vue du groupe RH');

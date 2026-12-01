@@ -1,6 +1,7 @@
 // Les gestes qui changent le brouillon : poser ou retirer un choix, retirer ou rétablir une règle du document, changer les droits d'une règle, relier la table des personnes,
 // réserver la structure. Chaque geste garde d'abord l'état pour pouvoir l'annuler (`record`), change `state.draft`, puis prévient l'interface (`emit`). Aucun DOM.
 import { emptyDraft, newChoiceId } from '../acl/draft.js';
+import { OPPOSITE, isOnly } from '../acl/only.js';
 import { structureState } from '../acl/structure.js';
 import { audienceOf } from './persona.js';
 import { effectState, findChoice } from './effects.js';
@@ -21,12 +22,20 @@ export function createDraftActions({ state, emit, set, record, people, simulate,
     }
     const found = findChoice(state.draft, spec, audience);
     if (found) { record(); state.draft.choices = state.draft.choices.filter(c => c !== found); emit(); return 'removed'; }
-    if ((spec.rowId !== undefined || spec.scope !== 'rows') && effectState(simulate(), spec) === 'on') {
-      set({ notice: { kind: 'warn', text: `${label || 'Ceci'} est déjà bloqué pour cette personne par une règle du document : touchez la pastille sous la table (ou le panneau « Règles d'accès ») pour la retirer.` } });
+    const placed = spec.rowId !== undefined || spec.scope !== 'rows' || (isOnly(spec.effect) && Boolean(spec.condition)); // un endroit que l'état sait situer
+    if (placed && effectState(simulate(), spec) === 'on') {
+      const already = isOnly(spec.effect) ? 'est déjà le seul endroit gardé' : 'est déjà bloqué';
+      set({ notice: { kind: 'warn', text: `${label || 'Ceci'} ${already} pour cette personne par une règle du document : touchez la pastille sous la table (ou le panneau « Règles d'accès ») pour la retirer.` } });
       return 'blocked';
     }
     const { rowId, ...rest } = spec;
     record();
+    // « Cacher » et « Voir seulement ici » (et leurs pareils) se contredisent sur le même endroit : le dernier choix remplace l'autre, et on le dit.
+    const clash = OPPOSITE[spec.effect] ? findChoice(state.draft, { ...spec, effect: OPPOSITE[spec.effect] }, audience) : null;
+    if (clash) {
+      state.draft.choices = state.draft.choices.filter(c => c !== clash);
+      state.notice = { kind: 'good', text: `${isOnly(spec.effect) ? 'Le choix précédent sur cet endroit' : 'Le « Rien sauf ça » sur cet endroit'} a été remplacé : les deux se contredisent.` };
+    }
     state.draft.choices.push({ ...rest, audience, id: newChoiceId() });
     emit();
     return 'added';
@@ -39,7 +48,16 @@ export function createDraftActions({ state, emit, set, record, people, simulate,
       if (item.choiceId) state.draft.choices = state.draft.choices.filter(c => c.id !== item.choiceId);
       else if (item.ruleId && !state.draft.removed.includes(item.ruleId)) state.draft.removed.push(item.ruleId);
     }
+    dropUnneededRests(items);
     emit();
+  }
+
+  // Une colonne « rien sauf ça » du document qu'on rétablit : le refus du reste que le widget avait posé avec elle part aussi, sauf si une autre colonne en a encore besoin.
+  function dropUnneededRests(items) {
+    const stillNeeded = id => [...simulate().applied.values()].some(({ items: left }) => left.some(i => i.baselineRuleId === id && !state.draft.removed.includes(i.ruleId)));
+    for (const id of new Set(items.map(i => i.baselineRuleId).filter(Boolean))) {
+      if (!state.draft.removed.includes(id) && !stillNeeded(id)) state.draft.removed.push(id);
+    }
   }
 
   // Réserver la structure aux propriétaires (true) ou la rouvrir aux éditeurs (false) : le brouillon pose la règle standard, ou retire celle du document.
@@ -59,6 +77,8 @@ export function createDraftActions({ state, emit, set, record, people, simulate,
     toggle, restoreItems, setStructureLock, isDirty,
     addChoice(choice) { record(); state.draft.choices.push({ ...choice, id: choice.id || newChoiceId() }); emit(); },
     removeChoice(id) { record(); state.draft.choices = state.draft.choices.filter(c => c.id !== id); emit(); },
+    // Plusieurs choix d'un coup (une règle « rien sauf ça » qui en rassemble plusieurs) : un seul geste à annuler.
+    removeChoices(ids) { record(); state.draft.choices = state.draft.choices.filter(c => !ids.includes(c.id)); emit(); },
     removeExisting(ruleId) { if (!state.draft.removed.includes(ruleId)) { record(); state.draft.removed.push(ruleId); } emit(); },
     keepExisting(ruleId) { record(); state.draft.removed = state.draft.removed.filter(id => id !== ruleId); emit(); },
     // Change les droits d'une règle du document (« Modifié » dans le panneau) ; remettre les droits d'origine annule le changement.

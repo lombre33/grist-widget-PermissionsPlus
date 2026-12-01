@@ -150,9 +150,9 @@ export function toneOf(persona) {
 
 // Ce que le rôle interdit déjà, quoi qu'on pose : un lecteur ne modifie jamais, un propriétaire garde tout.
 export function lockedEffects(persona) {
-  if (persona.kind === 'owner') return { all: true, effects: ['hide', 'nocreate', 'noupdate', 'nodelete'], why: 'Les propriétaires gardent tous les droits : on ne peut pas leur en retirer.' };
+  if (persona.kind === 'owner') return { all: true, effects: ['hide', 'nocreate', 'noupdate', 'nodelete', 'onlyread', 'onlyupdate', 'onlydelete'], why: 'Les propriétaires gardent tous les droits : on ne peut pas leur en retirer.' };
   const viewer = (persona.kind === 'anon' && persona.role !== 'editors') || persona.role === 'viewers' || (persona.kind === 'role' && persona.value === 'viewers');
-  if (viewer) return { all: false, effects: ['nocreate', 'noupdate', 'nodelete'], why: 'Déjà interdit par le rôle : un lecteur ne modifie jamais les données.' };
+  if (viewer) return { all: false, effects: ['nocreate', 'noupdate', 'nodelete', 'onlyupdate', 'onlydelete'], why: 'Déjà interdit par le rôle : un lecteur ne modifie jamais les données.' };
   return { all: false, effects: [], why: '' };
 }
 

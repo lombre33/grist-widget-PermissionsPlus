@@ -18,6 +18,13 @@ export function changeList(store, view = store.rulesView()) {
   if (state.draft.link) out.push({ kind: 'link', text: `Relier la table « ${state.draft.link.tableId} » (colonne ${state.draft.link.lookupColId}) pour reconnaître les personnes` });
   for (const row of view.rows) {
     if (row.status === 'keep') continue;
+    // Le refus du reste (« rien sauf ça » sur une colonne) va avec le choix qui l'a posé : le choix le dit déjà, ce n'est pas un changement de plus.
+    if (row.baseline && row.status === 'new') continue;
+    // Une règle qui rassemble plusieurs choix « rien sauf ça » de lignes : un changement par choix.
+    const gathered = row.status === 'new' || row.status === 'mod' ? row.choiceIds.map(id => choices.get(id)).filter(Boolean) : [];
+    if (gathered.length > 1) { out.push(...gathered.map(c => ({ kind: row.status, text: choiceLabel(c, people) }))); continue; }
+    // Une règle du document « rien sauf ça » à laquelle ce choix s'ajoute : on dit le choix, et qu'il s'ajoute à ce que la règle gardait déjà.
+    if (row.status === 'mod' && gathered.length === 1) { out.push({ kind: 'mod', text: `${choiceLabel(gathered[0], people)} (en plus de ce que la règle du document gardait déjà)` }); continue; }
     const said = row.sentence || row.why || (row.formula ? `selon « ${row.formula} »` : 'pour tout le monde');
     if (row.status === 'new') {
       const choice = row.choiceId && choices.get(row.choiceId);
