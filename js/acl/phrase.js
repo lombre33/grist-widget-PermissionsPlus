@@ -128,7 +128,7 @@ function whoText(parts) {
 // ---- Quand : la condition sur la ligne ------------------------------------------------------------------------------------------------------------------------------
 
 const COMPARE = { Eq: 'est égal à', NotEq: 'est différent de', Lt: 'est inférieur à', LtE: 'est au plus', Gt: 'est supérieur à', GtE: 'est au moins' };
-const NEGATE = { In: 'NotIn', NotIn: 'In', Eq: 'NotEq', NotEq: 'Eq', Is: 'IsNot', IsNot: 'Is' };
+const NEGATE = { In: 'NotIn', NotIn: 'In', Eq: 'NotEq', NotEq: 'Eq', Is: 'IsNot', IsNot: 'Is', Lt: 'GtE', LtE: 'Gt', Gt: 'LtE', GtE: 'Lt' };
 const SWAP = { Lt: 'Gt', LtE: 'GtE', Gt: 'Lt', GtE: 'LtE', Eq: 'Eq', NotEq: 'NotEq' };
 // `cx` : { colLabels?, ref? } : les libellés des colonnes de la table visée et, pour une colonne Référence, `ref(colId, numéro)` qui dit la valeur de la fiche (voir ref-labels.js).
 const colName = (node, cx) => { const id = node[2]; return id === 'id' ? 'le numéro de ligne' : ((cx && cx.colLabels && cx.colLabels[id]) || id); };
@@ -187,8 +187,12 @@ function membershipText(op, a, b, cx) {
   return null;
 }
 
+// Le contraire d'un « et » ou d'un « ou » de conditions, dit terme par terme (« pas (A ou B) » = « pas A et pas B ») : `not (…)` est ce que « rien sauf ça » écrit sur des lignes.
+const negated = ([op, ...terms]) => [op === 'And' ? 'Or' : 'And', ...terms.map(term => (head(term) === 'Not' ? term[1] : ['Not', term]))];
+
 // Un « ou » de conditions : « A ou B » ; null si l'un des termes est inconnu.
 function rowCondition(node, cx) {
+  if (head(node) === 'Not' && ['And', 'Or'].includes(head(node[1]))) return rowCondition(negated(node[1]), cx);
   if (Array.isArray(node) && node[0] === 'Or') {
     const parts = node.slice(1).map(n => rowCondition(n, cx));
     return parts.every(Boolean) ? parts.map(p => (p.includes(' ou ') || p.includes(' et ') ? `(${p})` : p)).join(' ou ') : null;

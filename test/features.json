@@ -341,6 +341,30 @@
         "test/reel/ordre.test.mjs",
         "test/reel/ordre-ui.test.mjs"
       ]
+    },
+    "seulement-ici": {
+      "titre": "« Rien sauf ça » : sur une colonne, des lignes ou une case, garder un seul droit (voir, modifier, supprimer) à cet endroit et le retirer partout ailleurs sur la table pour le type d'utilisateur regardé ; un interrupteur de la barre change le sens des boutons ; règles écrites (refus sur le contraire de la condition, ou droit de colonne + refus du reste), simulation, pastilles, phrases, panneau, liste des changements",
+      "code": [
+        "js/acl/only.js",
+        "js/acl/draft.js",
+        "js/acl/describe.js",
+        "js/acl/phrase.js",
+        "js/acl/rules-view.js",
+        "js/app/effects.js",
+        "js/app/draft-actions.js",
+        "js/app/changes.js",
+        "js/app/persona.js",
+        "js/ui/tools.js",
+        "js/ui/float-content.js",
+        "js/ui/float.js",
+        "js/ui/strip.js"
+      ],
+      "essais": [
+        "test/seulement.test.mjs",
+        "test/regles-vue.test.mjs",
+        "test/reel/seulement.test.mjs",
+        "test/reel/seulement-ui.test.mjs"
+      ]
     }
   }
 }

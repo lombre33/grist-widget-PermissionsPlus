@@ -6,6 +6,7 @@ import { RowView, compileFormula } from './formula-eval.js';
 import { parseFormula } from './formula-parse.js';
 import { treeOf } from './model.js';
 import { emptySet, parsePermissions } from './permissions.js';
+import { ONLY_OF_DENIAL, unwrapNot } from './only.js';
 import { decidedAbove, prepare } from './shadow.js';
 import { formulaSentence, ruleSentence, rowConditionSentence } from './phrase.js';
 
@@ -40,10 +41,13 @@ export function whoLabel(audience, people) {
   }
 }
 
+// Ce qui suit le « qui » dans une formule du widget : '' (rien), la condition entre parenthèses, ou le contraire d'une condition (`not (…)`, voir only.js) ; null sinon.
 const tail = (formula, who) => {
   if (formula === who) return '';
   const open = `(${who}) and (`;
-  return formula.startsWith(open) && formula.endsWith(')') ? formula.slice(open.length, -1) : null;
+  if (formula.startsWith(open) && formula.endsWith(')')) return formula.slice(open.length, -1);
+  const joined = `(${who}) and `;
+  return formula.startsWith(joined) && unwrapNot(formula.slice(joined.length)) !== null ? formula.slice(joined.length) : null;
 };
 const EMAIL = /^\(?user\.Access != OWNER and user\.Email\.lower\(\) == ("(?:[^"\\]|\\.)*")/;
 
@@ -65,7 +69,8 @@ export function splitWho(formula, people) {
 function emailCondition(formulaText, after) {
   if (!formulaText.startsWith('(')) return after === '' ? '' : null;
   if (after === ')') return '';
-  return after.startsWith(') and (') && after.endsWith(')') ? after.slice(7, -1) : null;
+  if (after.startsWith(') and (') && after.endsWith(')')) return after.slice(7, -1);
+  return after.startsWith(') and ') && unwrapNot(after.slice(6)) !== null ? after.slice(6) : null;
 }
 
 // Une formule qui vise une personne par son adresse : { audience, label, cond, who }, ou null.
@@ -142,7 +147,7 @@ function ruleRow(res, rule, status, { prev, people, words, wordsOf, index }) {
   const row = {
     key: rule.id ? `r${rule.id}` : `n${rule.choiceId || index}`, status, tableId: res.tableId, colIds: res.colIds, target: targetTitle(res),
     who: split.label, audience: split.audience, cond: split.cond, condText: wordsOf.get(rule.choiceId) || '', rights: permsOf(rule.permissionsText), ruleId: rule.id || null,
-    choiceId: rule.choiceId || null, origin: rule.origin, why: String(rule.memo || '').replace(/^Permissions\+ : /, ''), formula: rule.aclFormula, permissionsText: rule.permissionsText, memo: rule.memo || '',
+    choiceId: rule.choiceId || null, choiceIds: rule.choiceIds || (rule.choiceId ? [rule.choiceId] : []), baseline: Boolean(rule.baseline), origin: rule.origin, why: String(rule.memo || '').replace(/^Permissions\+ : /, ''), formula: rule.aclFormula, permissionsText: rule.permissionsText, memo: rule.memo || '',
   };
   // La règle dite avec des mots, toutes les règles comprises (celles écrites à la main aussi) ; `understood` est faux quand on n'a pas su la dire en entier.
   const said = ruleSentence(rule, res, { people, words });
@@ -179,6 +184,9 @@ function denials(rights, onTable) {
   return out;
 }
 
+// Ce qu'une règle sur des lignes retire : cacher, ne plus modifier, ne plus supprimer (l'ajout se dit sur la table, pas sur des lignes).
+const rowDenials = rights => (rights.read === 'deny' || rights.delete !== 'deny' ? denials(rights, false) : [...denials(rights, false), 'nodelete']);
+
 const ID_CONDITION = /^\$id == (\d+)$/;
 
 // La règle vise-t-elle cette personne ? true / false / 'maybe' (la formule inconnue lit `rec` : selon la ligne).
@@ -198,27 +206,93 @@ function applies(rule, user, split) {
 // Chaque élément garde `choiceId` (choix du brouillon) ou `ruleId` (règle du document) : c'est ce qu'on retire pour le rétablir.
 export function appliedByTable({ next, user, people = null, words = null, choices = [], ignoreMemos = [] }) {
   const out = new Map();
+  const entry = tableId => {
+    if (!out.has(tableId)) out.set(tableId, { flags: [], items: [] });
+    return out.get(tableId);
+  };
   const wordsOf = new Map(choices.map(c => [c.id, c.conditionText || '']));
+  const choiceOf = new Map(choices.map(c => [c.id, c]));
+  const only = columnOnly(next, { user, people, ignoreMemos });
   for (const res of next.resources) {
     if (res.tableId === '*' || res.tableId === '*SPECIAL') continue;
     const above = []; // les règles du dessus, dans la même liste : une règle qui accorde déjà un droit à cette personne l'emporte sur un refus placé plus bas
+    const shield = (only.get(res.tableId) || { shield: new Set() }).shield;
     for (const rule of res.rules) {
       if (isEmpty(rule) || ignoreMemos.includes(rule.memo)) continue;
-      const { flags, items } = ruleDenials(res, rule, { user, people, words, wordsOf, granted: decidedAbove(above, user) });
+      const { flags, items } = ruleDenials(res, rule, { user, people, words, wordsOf, choiceOf, shield, granted: decidedAbove(above, user) });
       above.push(prepare(rule));
       if (!flags.length && !items.length) continue;
-      if (!out.has(res.tableId)) out.set(res.tableId, { flags: [], items: [] });
-      out.get(res.tableId).flags.push(...flags);
-      out.get(res.tableId).items.push(...items);
+      entry(res.tableId).flags.push(...flags);
+      entry(res.tableId).items.push(...items);
+    }
+  }
+  for (const [tableId, { items }] of only) entry(tableId).items.push(...items);
+  return out;
+}
+
+// « Rien sauf ça » sur une colonne (voir only.js) : une règle de colonne accorde à cette personne le droit de lire ou de modifier, et une règle de la table entière, sans condition,
+// le lui retire partout ailleurs. Rend, par table, { items, shield } : les colonnes seules à garder ce droit, et les droits (« read », « update ») dont le refus de la table n'est
+// que le « reste » : ce refus ne s'affiche pas en plus, la pastille de la colonne le dit déjà.
+const COLUMN_RIGHTS = [['read', 'onlyread'], ['update', 'onlyupdate']];
+function columnOnly(next, { user, people, ignoreMemos }) {
+  const out = new Map();
+  for (const res of next.resources) {
+    if (res.tableId === '*' || res.tableId === '*SPECIAL' || res.colIds === '*') continue;
+    const wide = next.resources.find(r => r.tableId === res.tableId && r.colIds === '*');
+    const refused = wide ? refusedEverywhere(wide, { user, people, ignoreMemos }) : new Map();
+    const above = [];
+    for (const rule of res.rules) {
+      if (isEmpty(rule) || ignoreMemos.includes(rule.memo)) continue;
+      const split = splitWho(rule.aclFormula, people);
+      const hit = applies(rule, user, split);
+      const decided = decidedAbove(above, user);
+      above.push(prepare(rule));
+      if (!hit) continue;
+      const own = permsOf(rule.permissionsText);
+      for (const [bit, effect] of COLUMN_RIGHTS) {
+        if (own[bit] !== 'allow' || !refused.has(bit) || decided[bit] === 'deny') continue;
+        const rest = refused.get(bit);
+        if (!out.has(res.tableId)) out.set(res.tableId, { items: [], shield: new Set() });
+        const found = out.get(res.tableId);
+        found.shield.add(bit);
+        const source = { choiceId: rule.choiceId || null, ruleId: rule.id || null, origin: rule.origin, baselineRuleId: restIsOurs(rest) ? rest.id : null };
+        for (const colId of res.colIds) found.items.push({ scope: 'column', effect, tableId: res.tableId, colId, partial: Boolean(split.cond) || hit === 'maybe', ...source });
+      }
     }
   }
   return out;
 }
 
+// Le refus du reste est-il celui que le widget a posé (« Rien d'autre sur la table… ») ? Alors rétablir la colonne le retire aussi ; une règle écrite à la main reste en place.
+const restIsOurs = rule => Boolean(rule && rule.id && String(rule.memo || '').startsWith(REST_MEMO));
+const REST_MEMO = 'Permissions+ : Rien d\'autre sur ';
+
+// Les droits que les règles d'une table entière refusent à cette personne, quelle que soit la ligne (la première règle qui la vise sans condition et qui dit le droit décide) :
+// droit -> la règle qui le refuse.
+function refusedEverywhere(res, { user, people, ignoreMemos }) {
+  const decided = new Set();
+  const refused = new Map();
+  for (const rule of res.rules) {
+    if (isEmpty(rule) || ignoreMemos.includes(rule.memo)) continue;
+    const split = splitWho(rule.aclFormula, people);
+    if (split.cond || applies(rule, user, split) !== true) continue;
+    for (const [bit, value] of Object.entries(permsOf(rule.permissionsText))) {
+      if (!value || decided.has(bit)) continue;
+      decided.add(bit);
+      if (value === 'deny') refused.set(bit, rule);
+    }
+  }
+  return refused;
+}
+
+const DENIED_BIT = { hide: 'read', nocreate: 'create', noupdate: 'update', nodelete: 'delete' };
+// Les refus de la table entière sans ceux qui ne sont que le « reste » d'un « rien sauf ça » : quand la lecture en fait partie, la règle entière n'est que ce reste (comme « Cacher », qui retire tout).
+const unshielded = (effects, shield) => (shield.has('read') && effects.includes('hide') ? [] : effects.filter(effect => !shield.has(DENIED_BIT[effect])));
+
 // Ce qu'une seule règle retire à la personne : { flags, items }, deux listes vides si la règle ne la vise pas.
 // `granted` : ce que les règles du dessus décident déjà pour cette personne, droit par droit (voir decidedAbove) : un droit qu'elles accordent n'est pas retiré par ce refus (mesuré dans Grist :
 // l'ordre décide, la première règle qui vise la personne l'emporte).
-function ruleDenials(res, rule, { user, people, words, wordsOf, granted = {} }) {
+function ruleDenials(res, rule, { user, people, words, wordsOf, choiceOf = new Map(), shield = new Set(), granted = {} }) {
   const split = splitWho(rule.aclFormula, people);
   const hit = applies(rule, user, split);
   if (!hit) return { flags: [], items: [] };
@@ -226,8 +300,8 @@ function ruleDenials(res, rule, { user, people, words, wordsOf, granted = {} }) 
   const rights = Object.fromEntries(Object.entries(own).map(([bit, value]) => [bit, value === 'deny' && granted[bit] === 'allow' ? '' : value]));
   const source = { choiceId: rule.choiceId || null, ruleId: rule.id || null, origin: rule.origin };
   if (res.colIds !== '*') return { flags: [], items: columnItems(res, rights, { partial: Boolean(split.cond) || hit === 'maybe', source }) };
-  if (!split.cond && hit === true) return { flags: denials(rights, true).map(effect => ({ scope: 'table', effect, tableId: res.tableId, ...source })), items: [] };
-  return { flags: [], items: rowItems(res, rule, rights, { split, words, wordsOf, source }) };
+  if (!split.cond && hit === true) return { flags: unshielded(denials(rights, true), shield).map(effect => ({ scope: 'table', effect, tableId: res.tableId, ...source })), items: [] };
+  return { flags: [], items: rowItems(res, rule, rights, { split, words, wordsOf, choiceOf, source }) };
 }
 
 // Les colonnes cachées ou non modifiables par une règle de colonnes.
@@ -236,18 +310,41 @@ function columnItems(res, rights, { partial, source }) {
 }
 
 // Les lignes cachées, non modifiables ou non supprimables par une règle de table à condition sur la ligne.
-function rowItems(res, rule, rights, { split, words, wordsOf, source }) {
+function rowItems(res, rule, rights, { split, words, wordsOf, choiceOf, source }) {
   const condition = split.cond || rule.aclFormula;
-  const id = ID_CONDITION.exec(condition);
+  const inner = unwrapNot(condition);
+  if (inner !== null) return onlyRowItems(res, rule, rights, { inner, words, choiceOf, source });
   const conditionText = wordsOf.get(rule.choiceId) || rowConditionSentence(condition, res, words) || '';
-  return denials(rights, false).map(effect => ({ scope: 'rows', effect, tableId: res.tableId, condition, conditionText, rowId: id ? Number(id[1]) : null, ...source }));
+  return rowDenials(rights).map(effect => rowItem(res, effect, condition, conditionText, source));
+}
+
+const rowItem = (res, effect, condition, conditionText, source) => {
+  const id = ID_CONDITION.exec(condition);
+  return { scope: 'rows', effect, tableId: res.tableId, condition, conditionText, rowId: id ? Number(id[1]) : null, ...source };
+};
+
+// « Rien sauf ça » sur des lignes (voir only.js) : la règle refuse le contraire de `inner`, donc ces lignes seules gardent le droit. Une règle du brouillon qui rassemble plusieurs choix
+// donne une pastille par choix (chacune se rétablit seule) ; une règle du document, une pastille pour la condition entière.
+function onlyRowItems(res, rule, rights, { inner, words, choiceOf, source }) {
+  const group = (rule.choiceIds || []).map(id => choiceOf.get(id)).filter(Boolean);
+  return rowDenials(rights).filter(effect => ONLY_OF_DENIAL[effect]).flatMap(effect => {
+    const only = ONLY_OF_DENIAL[effect];
+    if (group.length) return group.map(c => rowItem(res, only, c.condition, c.conditionText || rowConditionSentence(c.condition, res, words) || '', { ...source, choiceId: c.id }));
+    return [rowItem(res, only, inner, rowConditionSentence(inner, res, words) || '', source)];
+  });
 }
 
 const EFFECT_WORD = { hide: 'cachées', noupdate: 'non modifiables', nodelete: 'non supprimables', nocreate: 'sans ajout' };
 const EFFECT_ONE = { hide: 'cachée', noupdate: 'non modifiable', nodelete: 'non supprimable', nocreate: 'sans ajout' };
 
-// La phrase d'une pastille : « Colonne Salaire cachée », « Ligne n° 2 non modifiable », « Lignes où Statut = « Secret » cachées ».
+const ONLY_WORD = { onlyread: 'Visible seulement', onlyupdate: 'Modifiable seulement', onlydelete: 'Supprimable seulement' };
+
+// La phrase d'une pastille : « Colonne Salaire cachée », « Ligne n° 2 non modifiable », « Lignes où Statut = « Secret » cachées » ; « Modifiable seulement : colonne Note » pour un « rien sauf ça ».
 export function itemText(item) {
+  if (ONLY_WORD[item.effect]) {
+    const where = item.scope === 'column' ? `colonne ${item.colId}${item.partial ? ' (sur certaines lignes)' : ''}` : item.rowId ? `ligne n° ${item.rowId}` : `lignes où ${item.conditionText || item.condition}`;
+    return `${ONLY_WORD[item.effect]} : ${where}`;
+  }
   if (item.scope === 'column') return `Colonne ${item.colId} ${EFFECT_ONE[item.effect]}${item.partial ? ' (sur certaines lignes)' : ''}`;
   if (item.rowId) return `Ligne n° ${item.rowId} ${EFFECT_ONE[item.effect]}`;
   return `Lignes où ${item.conditionText || item.condition} ${EFFECT_WORD[item.effect]}`;

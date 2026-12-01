@@ -4,7 +4,7 @@ import { h } from '../../kit/js/dom.js';
 import { cellCondition, conditionFormula } from '../acl/condition.js';
 import { matchingRows } from '../acl/rules-view.js';
 import { cellView } from './cell.js';
-import { effectButtons } from './tools.js';
+import { effectButtons, onlySwitch } from './tools.js';
 
 // Rend { nodes, ids? } (les boutons de la barre, et les lignes que la condition retient pour une case), ou null quand la clé ne vise plus rien.
 export function floatContent(store, sim, key) {
@@ -12,14 +12,18 @@ export function floatContent(store, sim, key) {
   const table = store.state.schema.tables.get(tableId);
   if (!table) return null;
   if (kind === 't') return { nodes: effectButtons(store, sim, 'table', { tableId }, { what: `La table « ${tableId} »` }) };
-  if (kind === 'c') return { nodes: effectButtons(store, sim, 'column', { tableId, colId: a }, { what: `La colonne « ${a} »` }) };
+  if (kind === 'c') {
+    const target = { tableId, colId: a };
+    return { nodes: [onlySwitch(store, sim, 'column', target), ...effectButtons(store, sim, 'column', target, { what: `La colonne « ${a} »` })] };
+  }
   if (kind === 'r') return rowContent(store, sim, tableId, Number(a));
   return cellContent(store, sim, table, a, b);
 }
 
 function rowContent(store, sim, tableId, rowId) {
   const target = { tableId, rowId, condition: `$id == ${rowId}`, conditionText: `la ligne n° ${rowId}` };
-  return { nodes: effectButtons(store, sim, 'rows', target, { what: `La ligne n° ${rowId}` }) };
+  const opts = { what: `La ligne n° ${rowId}` };
+  return { nodes: [onlySwitch(store, sim, 'rows', target), ...effectButtons(store, sim, 'rows', target, opts)] };
 }
 
 // La valeur de la fiche que désigne une référence : la condition la dit avec cette valeur plutôt qu'avec le numéro de la fiche.
@@ -43,5 +47,6 @@ function cellContent(store, sim, table, colId, rowKey) {
   if (!condition) return null;
   const ids = store.state.rows.has(table.tableId) ? matchingRows(condition, store.rowsOf(table.tableId), store.userOf()) : null;
   const target = { tableId: table.tableId, condition, conditionText: text };
-  return { ids, nodes: [caption(text, ids), ...effectButtons(store, sim, 'rows', target, { fixed: 'off', what: 'Ces lignes' })] };
+  const opts = { fixed: 'off', what: 'Ces lignes' };
+  return { ids, nodes: [caption(text, ids), onlySwitch(store, sim, 'rows', target), ...effectButtons(store, sim, 'rows', target, opts)] };
 }

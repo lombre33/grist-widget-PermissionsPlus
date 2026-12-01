@@ -30,8 +30,8 @@ const GLYPHS = {
   sliders: [['path', { d: 'M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0' }], ['circle', { cx: 15, cy: 6, r: 2 }], ['circle', { cx: 9, cy: 12, r: 2 }], ['circle', { cx: 17, cy: 18, r: 2 }]],
 };
 
-// icon('eye', { slash: true }) : le droit barré d'un trait, pour dire « empêcher ».
-export function icon(name, { slash = false, size = 16 } = {}) {
+// icon('eye', { slash: true }) : le droit barré d'un trait, pour dire « empêcher » ; icon('eye', { tick: true }) : le droit marqué d'une coche, pour dire « rien sauf ça » (garder ce droit ici).
+export function icon(name, { slash = false, tick = false, size = 16 } = {}) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('width', String(size));
@@ -41,6 +41,7 @@ export function icon(name, { slash = false, size = 16 } = {}) {
   svg.setAttribute('focusable', 'false');
   const parts = [...(GLYPHS[name] || [])];
   if (slash) parts.push(['path', { d: 'M4 4l16 16', class: 'slash' }]);
+  if (tick) parts.push(['path', { d: 'M13 18l3 3 5-6', class: 'tick' }]);
   for (const [tag, attrs] of parts) {
     const node = document.createElementNS(NS, tag);
     for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
