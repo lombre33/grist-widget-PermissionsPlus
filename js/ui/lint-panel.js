@@ -28,7 +28,7 @@ export function lintButton(store, points) {
 function causeLine(store, cause, tableId) {
   const formula = cause.formula || 'aucune condition (toujours vraie)';
   return h('div', { class: 'cx', dataset: { cause: cause.ref.rule || '' } },
-    h('span', { class: 'cx-k' }, cause.status === 'new' ? 'Règle (brouillon)' : 'Règle en cause'),
+    h('span', { class: 'cx-k' }, cause.label ? `${cause.label}${cause.status === 'new' ? ' (brouillon)' : ''}` : cause.status === 'new' ? 'Règle (brouillon)' : 'Règle en cause'),
     h('span', withTip({ class: 'cx-v' }, `Formule : ${formula}`), cause.sentence, cause.understood ? null : h('code', {}, formula)),
     h('button', { type: 'button', class: 'lk', dataset: { act: 'show-rule' }, title: 'Ouvre les règles d\'accès sur cette règle',
       on: { click: () => store.showRule({ rule: cause.ref.rule, tableId: cause.ref.tableId || tableId }) } }, 'Voir la règle'));

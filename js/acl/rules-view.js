@@ -6,6 +6,7 @@ import { RowView, compileFormula } from './formula-eval.js';
 import { parseFormula } from './formula-parse.js';
 import { treeOf } from './model.js';
 import { emptySet, parsePermissions } from './permissions.js';
+import { decidedAbove, prepare } from './shadow.js';
 import { formulaSentence, ruleSentence, rowConditionSentence } from './phrase.js';
 
 // Dans l'ordre de la page des règles de Grist : Lire, Modifier, Créer, Supprimer.
@@ -200,9 +201,11 @@ export function appliedByTable({ next, user, people = null, words = null, choice
   const wordsOf = new Map(choices.map(c => [c.id, c.conditionText || '']));
   for (const res of next.resources) {
     if (res.tableId === '*' || res.tableId === '*SPECIAL') continue;
+    const above = []; // les règles du dessus, dans la même liste : une règle qui accorde déjà un droit à cette personne l'emporte sur un refus placé plus bas
     for (const rule of res.rules) {
       if (isEmpty(rule) || ignoreMemos.includes(rule.memo)) continue;
-      const { flags, items } = ruleDenials(res, rule, { user, people, words, wordsOf });
+      const { flags, items } = ruleDenials(res, rule, { user, people, words, wordsOf, granted: decidedAbove(above, user) });
+      above.push(prepare(rule));
       if (!flags.length && !items.length) continue;
       if (!out.has(res.tableId)) out.set(res.tableId, { flags: [], items: [] });
       out.get(res.tableId).flags.push(...flags);
@@ -213,11 +216,14 @@ export function appliedByTable({ next, user, people = null, words = null, choice
 }
 
 // Ce qu'une seule règle retire à la personne : { flags, items }, deux listes vides si la règle ne la vise pas.
-function ruleDenials(res, rule, { user, people, words, wordsOf }) {
+// `granted` : ce que les règles du dessus décident déjà pour cette personne, droit par droit (voir decidedAbove) : un droit qu'elles accordent n'est pas retiré par ce refus (mesuré dans Grist :
+// l'ordre décide, la première règle qui vise la personne l'emporte).
+function ruleDenials(res, rule, { user, people, words, wordsOf, granted = {} }) {
   const split = splitWho(rule.aclFormula, people);
   const hit = applies(rule, user, split);
   if (!hit) return { flags: [], items: [] };
-  const rights = permsOf(rule.permissionsText);
+  const own = permsOf(rule.permissionsText);
+  const rights = Object.fromEntries(Object.entries(own).map(([bit, value]) => [bit, value === 'deny' && granted[bit] === 'allow' ? '' : value]));
   const source = { choiceId: rule.choiceId || null, ruleId: rule.id || null, origin: rule.origin };
   if (res.colIds !== '*') return { flags: [], items: columnItems(res, rights, { partial: Boolean(split.cond) || hit === 'maybe', source }) };
   if (!split.cond && hit === true) return { flags: denials(rights, true).map(effect => ({ scope: 'table', effect, tableId: res.tableId, ...source })), items: [] };

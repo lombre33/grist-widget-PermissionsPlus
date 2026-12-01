@@ -89,6 +89,7 @@ test('panneau des règles : tableau de Grist, phrase sous la condition, clic sur
       await $('#pp-only-status').waitFor({ state: 'detached' });
       assert.equal(await $('#pp-rules .rr:not(.attr)').count(), total, 'tout est de nouveau affiché');
       await $('.sum button[data-status="keep"]').click();
+      await $('.sum button[data-status="keep"][aria-pressed="true"]').waitFor(); // le filtre est posé avant de compter (sans attente, le décompte lit encore l'ancien affichage)
       assert.equal(await $('#pp-rules .rr.st-new').count(), 0, 'les existantes seulement');
       assert.ok(await $('#pp-rules .rr.st-keep').count() >= 3);
 
