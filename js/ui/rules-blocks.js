@@ -1,7 +1,7 @@
 // Les blocs du panneau « Règles d'accès », dans l'ordre de la page des règles de Grist : les propriétés de l'utilisateur, un bloc par table (colonnes, condition, droits, état),
 // puis les règles par défaut de Grist.
 import { h } from '../../kit/js/dom.js';
-import { highlight } from './highlight.js';
+import { highlight } from './basics.js';
 import { fixedRights, pill, ruleLine, ruleText } from './rule-line.js';
 
 const DEFAULTS = [

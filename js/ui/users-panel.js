@@ -2,8 +2,7 @@
 // créer, ou pas de groupes), 2. les groupes reconnus, avec leurs effectifs, de quoi en ajouter, et les personnes elles-mêmes, 3. les types à montrer dans la barre (les rôles
 // de Grist, quelques autres, une personne précise) et, à part, le partage public du document.
 import { h } from '../../kit/js/dom.js';
-import { btn } from './button.js';
-import { helpLink } from './help.js';
+import { btn, helpLink } from './basics.js';
 import { groupsColumn } from './users-groups.js';
 import { sourceColumn } from './users-source.js';
 import { publicColumn, typesColumn } from './users-types.js';

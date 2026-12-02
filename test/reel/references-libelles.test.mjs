@@ -101,7 +101,7 @@ test(
 
     const items = store.applied().get('Projets').items;
     assert.equal(items.length, 2);
-    const { itemText } = await import('../../js/acl/rules-view.js');
+    const { itemText } = await import('../../js/acl/rules-applied.js');
     items.map(itemText).forEach(t => {
       noBareId(t, 'pastille');
       assert.doesNotMatch(t, /\$|==/, 'pastille sans formule');

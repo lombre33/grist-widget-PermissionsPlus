@@ -1,7 +1,6 @@
 // Le menu « Exporter » des volets « Avant de valider » et « Qui voit quoi » : copier le tableau en texte (à coller dans un tableur) ou en Markdown (pour garder une trace).
 import { h } from '../../kit/js/dom.js';
 import { icon } from './icons.js';
-import { copyText } from './clipboard.js';
 
 export const today = () => new Date().toISOString().slice(0, 10);
 
@@ -29,4 +28,25 @@ export function exportMenu(store, { id, words, textOf, fallback = false }) {
       copy('md', 'Copier en Markdown'),
     ),
   );
+}
+
+// Copier un texte dans le presse-papiers. Grist peut refuser l'accès au presse-papiers à un widget (il l'accepte dans les versions essayées, voir test/reel/impact-ui.test.mjs) :
+// on essaie l'API, puis la copie par une zone de texte cachée ; rend vrai si l'une des deux a réussi.
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    const area = h('textarea', { 'aria-hidden': 'true', tabindex: -1, class: 'sr' }, text);
+    document.body.append(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (err) {
+      ok = false;
+    }
+    area.remove();
+    return ok;
+  }
 }

@@ -2,10 +2,10 @@
 // Le parcours entier dans un vrai Grist est dans test/reel/store.test.mjs ; le store lui-même, avec un faux port, dans test/regles-vue.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHistory } from '../js/app/history.js';
-import { createRowLoader } from '../js/app/row-loader.js';
+import { createHistory } from '../js/app/store.js';
+import { createRowLoader } from '../js/app/store-load.js';
 import { createUiActions } from '../js/app/ui-actions.js';
-import { userForPersona } from '../js/app/simulated-user.js';
+import { userForPersona } from '../js/app/people-view.js';
 import { emptyDraft } from '../js/acl/draft.js';
 import { DEFAULT_PERSONA } from '../js/app/persona.js';
 

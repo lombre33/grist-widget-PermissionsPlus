@@ -7,8 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { posix } from 'node:path';
+import { join, posix } from 'node:path';
 import { serve } from './reel/serveur.mjs';
 
 const require = createRequire(import.meta.url);
@@ -228,7 +227,7 @@ test("widget : chaque lien d'aide du widget mène à un tutoriel et à une ancre
       if (anchor) assert.ok(new RegExp(`\\sid="${anchor}"`).test(pages[name]), `${f} : l'ancre #${anchor} existe dans ${name}`);
     }
   }
-  const help = read('js/ui/help.js');
+  const help = read('js/ui/basics.js');
   assert.match(help, /target: '_blank'/);
   assert.match(help, /rel: 'noopener noreferrer'/);
   assert.match(help, /href: `tuto\/\$\{page\}`/, "le lien est relatif au widget : il suit le widget, où qu'il soit servi");

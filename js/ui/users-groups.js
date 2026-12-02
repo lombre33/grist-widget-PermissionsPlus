@@ -2,7 +2,7 @@
 import { h } from '../../kit/js/dom.js';
 import { addGroupActions, addPersonActions, groupsOfCell, setGroupsActions } from '../app/people-setup.js';
 import { plural } from '../acl/wording.js';
-import { btn } from './button.js';
+import { btn } from './basics.js';
 import { openWindow } from './window.js';
 
 const SUGGESTIONS = ['Équipe', 'Direction', 'Invités'];

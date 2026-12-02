@@ -5,7 +5,7 @@ import { h } from '../../kit/js/dom.js';
 import { icon } from './icons.js';
 import { STRUCTURE_MEMO, hasReadLimits, structureHeadline, structureImpacts, structureLabel } from '../acl/structure.js';
 import { STORAGE_MEMO } from '../app/storage.js';
-import { helpLink } from './help.js';
+import { helpLink } from './basics.js';
 
 // Le bouton de la ligne des étapes : l'état de la structure, tel qu'il sera après « Valider ».
 export function structureButton(store, { risk = false } = {}) {

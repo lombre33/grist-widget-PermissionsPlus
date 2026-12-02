@@ -2,7 +2,7 @@
 // rétablit ; et dans le titre de la table, les droits retirés sur la table entière. Une pastille en pointillés vient d'une règle déjà
 // présente dans le document : la rétablir la retire du document à la validation (et le panneau « Règles d'accès » le dit).
 import { h } from '../../kit/js/dom.js';
-import { matchingRows, itemText } from '../acl/rules-view.js';
+import { matchingRows, itemText } from '../acl/rules-applied.js';
 import { viewFor, lockedEffects } from '../app/persona.js';
 import { isOnly } from '../acl/only.js';
 import { icon } from './icons.js';

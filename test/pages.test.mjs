@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { widgetState } from '../js/ui/pages-view.js';
 import { STORAGE_TABLE } from '../js/app/storage.js';
 import { buildSchema } from '../js/grist/schema.js';
-import { hiddenPages, pageRows, pageTree, splitPageInitial, isPageHidden } from '../js/ui/nav.js';
+import { hiddenPages, pageRows, pageTree, splitPageInitial, isPageHidden } from '../js/app/pages-tree.js';
 import { formNotes, defaultLayout, references } from '../js/ui/form-view.js';
 import { widgetNotes, hostOf } from '../js/ui/widget-frame.js';
 

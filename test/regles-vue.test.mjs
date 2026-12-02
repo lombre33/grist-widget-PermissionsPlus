@@ -5,9 +5,12 @@ import assert from 'node:assert/strict';
 import { applyDraft, emptyDraft } from '../js/acl/draft.js';
 import { RowView } from '../js/acl/formula-eval.js';
 import { readModel } from '../js/acl/model.js';
-import { appliedByTable, itemText, ruleRows, splitWho } from '../js/acl/rules-view.js';
+import { appliedByTable, itemText } from '../js/acl/rules-applied.js';
+import { ruleRows } from '../js/acl/rules-view.js';
+import { splitWho } from '../js/acl/rules-who.js';
 import { diffActions } from '../js/acl/diff.js';
-import { lockedEffects, personaChips, toneOf, viewTitle } from '../js/app/persona.js';
+import { lockedEffects, toneOf, viewTitle } from '../js/app/persona.js';
+import { personaChips } from '../js/app/persona-chips.js';
 import { createStore } from '../js/app/store.js';
 
 const people = {

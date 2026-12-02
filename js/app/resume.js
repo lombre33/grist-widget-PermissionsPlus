@@ -1,7 +1,8 @@
 // Reprendre où la personne s'était arrêtée, et garder où elle en est : le brouillon (les choix dont la table ou la colonne a disparu sont écartés, et on le dit)
 // et ses réglages de l'aperçu, dans l'onglet seulement (voir persist.js).
 import { usableChoices } from './apply.js';
-import { DEFAULT_PERSONA, DEFAULT_TYPES } from './persona.js';
+import { DEFAULT_PERSONA } from './persona.js';
+import { DEFAULT_TYPES } from './persona-chips.js';
 import { keep, recall } from './persist.js';
 
 // Le brouillon gardé contient-il quelque chose (un choix, une règle retirée ou modifiée, un lien, la structure) ?

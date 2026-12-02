@@ -6,7 +6,7 @@ import { askChoice } from './choice-form.js';
 import { renderGrid } from './grid.js';
 import { focusable, keyOf } from './float.js';
 import { icon } from './icons.js';
-import { tablesOf, visiblePages } from './nav.js';
+import { tablesOf, visiblePages } from '../app/pages-tree.js';
 import { kindLabel, widgetBody, widgetState } from './pages-view.js';
 import { renderStrip, tablePills } from './strip.js';
 

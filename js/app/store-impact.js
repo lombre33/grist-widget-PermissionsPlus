@@ -1,7 +1,6 @@
 // L'impact des règles vu par l'état du widget : qui est comparé (les types d'utilisateurs du document, puis les personnes de la table des personnes), et le « j'ai relu » qui
 // précède l'application d'un accès élargi. Le calcul est dans js/acl/impact.js (pur) ; ici on le branche sur les règles du document (avant), le brouillon (après) et les lignes chargées.
-import { impactOf, opensKey } from '../acl/impact.js';
-import { matrixOf } from '../acl/matrix.js';
+import { impactOf, matrixOf, opensKey } from '../acl/impact.js';
 
 // Les types d'utilisateurs comparés, avec ce qui les couvre : un groupe est un éditeur (ou un lecteur) de plus, ce que « les éditeurs » dit déjà.
 export function impactSubjects({ people, publicAccess, groupRole = 'editors' }) {

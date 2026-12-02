@@ -2,7 +2,7 @@
 // La clé de l'objet (voir keyOf dans float.js) a la forme `t|Table`, `c|Table|Col`, `r|Table|id` ou `q|Table|Col|id`.
 import { h } from '../../kit/js/dom.js';
 import { cellCondition, conditionFormula } from '../acl/condition.js';
-import { matchingRows } from '../acl/rules-view.js';
+import { matchingRows } from '../acl/rules-applied.js';
 import { cellView } from './cell.js';
 import { effectButtons, onlySwitch } from './tools.js';
 

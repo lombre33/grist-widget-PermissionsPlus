@@ -1,8 +1,9 @@
 // L'étape 3 du panneau « Types d'utilisateurs » : les types à montrer dans la barre (les rôles de Grist, quelques autres, une personne ou une adresse précise), puis, à part,
 // le partage public du document.
 import { h } from '../../kit/js/dom.js';
-import { OTHER_CHIPS, PUBLIC_ACCESS, ROLE_CHIPS, personaChips, samePersona } from '../app/persona.js';
-import { btn } from './button.js';
+import { OTHER_CHIPS, PUBLIC_ACCESS, ROLE_CHIPS, personaChips } from '../app/persona-chips.js';
+import { samePersona } from '../app/persona.js';
+import { btn } from './basics.js';
 
 // Les trois réponses à « Votre document est-il public ? » : ce que dit Permissions+, jamais un réglage de Grist.
 const SHARING = {

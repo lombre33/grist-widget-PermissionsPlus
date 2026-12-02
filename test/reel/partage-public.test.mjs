@@ -6,7 +6,7 @@ import * as lab from './lab.mjs';
 import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
-import { personaChips } from '../../js/app/persona.js';
+import { personaChips } from '../../js/app/persona-chips.js';
 import { publicFromAnonymous } from '../../js/app/public-probe.js';
 import { chromium, newRun, startOneTableLab, wait } from './aides.mjs';
 

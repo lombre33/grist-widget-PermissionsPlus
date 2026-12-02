@@ -5,7 +5,7 @@ import { applyDraft } from '../js/acl/draft.js';
 import { parseFormula } from '../js/acl/formula-parse.js';
 import { emptyComparisons, substringTests, targetsViewers, unknownNames } from '../js/acl/formula-patterns.js';
 import { lintRules } from '../js/acl/lint.js';
-import { userForPersona } from '../js/app/simulated-user.js';
+import { userForPersona } from '../js/app/people-view.js';
 import { causeOf } from '../js/acl/lint-context.js';
 import { Ruler } from '../js/acl/ruler.js';
 import { modelOfRules } from './modele-de-regles.mjs';

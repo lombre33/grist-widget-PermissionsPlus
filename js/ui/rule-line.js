@@ -3,8 +3,8 @@
 import { h } from '../../kit/js/dom.js';
 import { RIGHTS } from '../acl/rules-view.js';
 import { emptySet, permissionsToText } from '../acl/permissions.js';
-import { copyText } from './clipboard.js';
-import { highlight } from './highlight.js';
+import { copyText } from './export-menu.js';
+import { highlight } from './basics.js';
 import { icon } from './icons.js';
 
 const STATUS = { new: 'Nouveau', keep: 'Existant', mod: 'Modifié', del: 'Supprimé' };

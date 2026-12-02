@@ -2,7 +2,7 @@
 // une table, une colonne ou une cellule l'ouvre déjà rempli.
 import { h } from '../../kit/js/dom.js';
 import { OPERATORS, columnKind, combineConditions, conditionSentence, needsValue, operatorLabel } from '../acl/condition.js';
-import { matchingRows } from '../acl/rules-view.js';
+import { matchingRows } from '../acl/rules-applied.js';
 import { refRowLabel, refTarget } from '../acl/ref-labels.js';
 import { audienceField, suggestAudience } from './audience.js';
 import { openWindow } from './window.js';

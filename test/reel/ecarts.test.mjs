@@ -8,7 +8,7 @@ import { chromium, contextAs, dismissPrompts, newRun, people, seedOpenAndClosed,
 import { readModel } from '../../js/acl/model.js';
 import { Ruler, viewOfTable } from '../../js/acl/ruler.js';
 import { RowView } from '../../js/acl/formula-eval.js';
-import { pageRows } from '../../js/ui/nav.js';
+import { pageRows } from '../../js/app/pages-tree.js';
 
 const run = newRun();
 const rule = async (owner, doc, tableId, formula, perm) => {

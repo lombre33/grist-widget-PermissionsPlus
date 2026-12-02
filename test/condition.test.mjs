@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { columnKind, combineConditions, conditionFormula, conditionSentence } from '../js/acl/condition.js';
+import { cellCondition, columnKind, combineConditions, conditionFormula, conditionSentence } from '../js/acl/condition.js';
 import { parseFormula } from '../js/acl/formula-parse.js';
-import { permissionsLabel } from '../js/acl/describe.js';
+import { permissionsLabel } from '../js/acl/wording.js';
 
 test('colonne -> genre', () => {
   assert.equal(columnKind('ChoiceList'), 'list');
@@ -44,8 +44,7 @@ test('droits dits avec des mots', () => {
   assert.equal(permissionsLabel('+R-CUD'), 'ne peuvent pas ajouter, modifier, supprimer ; peuvent lire');
 });
 
-import { cellCondition } from '../js/acl/condition.js';
-import { cellView, alignOf } from '../js/ui/cell.js';
+import { alignOf, cellView } from '../js/ui/cell.js';
 
 test('un clic sur une cellule : la condition « les lignes comme celle-ci »', () => {
   const f = (type, value) => {

@@ -12,7 +12,7 @@ import { withTidyPages } from './app/page-tidy.js';
 import { loadErrorText, roleBanner } from './app/role.js';
 import { toneOf } from './app/persona.js';
 import { persistWork, resume } from './app/resume.js';
-import { setScope, recall } from './app/persist.js';
+import { recall, setScope } from './app/persist.js';
 import { STORAGE_TABLE } from './app/storage.js';
 import { createStore } from './app/store.js';
 import { renderBottomBar } from './ui/bottombar.js';

@@ -5,8 +5,9 @@ import { rowViews } from '../acl/formula-eval.js';
 import { readModel } from '../acl/model.js';
 import { applyDraft } from '../acl/draft.js';
 import { diffActions, summarize } from '../acl/diff.js';
-import { choiceLabel } from '../acl/describe.js';
-import { appliedByTable, ruleRows } from '../acl/rules-view.js';
+import { choiceLabel } from '../acl/wording.js';
+import { appliedByTable } from '../acl/rules-applied.js';
+import { ruleRows } from '../acl/rules-view.js';
 import { createWords, refTablesOfRules } from '../acl/ref-labels.js';
 import { STORAGE_MEMO } from './storage.js';
 

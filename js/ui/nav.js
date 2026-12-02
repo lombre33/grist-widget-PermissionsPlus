@@ -5,131 +5,17 @@
 // avec toutes ses sous-pages (comme dans Grist). Ce que le widget ajoute tient à droite de la même ligne, sans rien déplacer : la ou les tables que la page montre, en petit et pâle ; cette mention est la poignée
 // des droits de la table (survol : la même barre d'icônes que sur la table elle-même ; clic : on va à la page et la barre reste ouverte).
 // En rouge, en pointillés, hors de Grist : les tables cachées à ce type d'utilisateur, qu'un clic rétablit.
+// Quelles pages la personne voit, et dans quel ordre, se calcule dans app/pages-tree.js : ici, seulement le dessin.
 import { h } from '../../kit/js/dom.js';
 import { keyOf } from './float.js';
 import { icon } from './icons.js';
-import { pagesOf } from './pages-view.js';
-import { STORAGE_TABLE } from '../app/storage.js';
+import { hiddenPages, isOwnPage, pageRows, splitPageInitial, tablesOf } from '../app/pages-tree.js';
 
-// Une page n'existe pas pour ce type d'utilisateur dès qu'une des tables qu'elle montre lui est cachée (mesuré dans Grist 1.7.22 : une page à deux vues, dont une
-// sur une table fermée, disparaît du volet de gauche ; une page vide reste).
-export const isPageHidden = (page, sim) => page.widgets.some(w => sim.tables.get(w.tableId) && sim.tables.get(w.tableId).hidden);
 const FLAG_ICON = {
   nocreate: ['plus', "Pas d'ajout"],
   noupdate: ['pencil', 'Pas de modification'],
   nodelete: ['trash', 'Pas de suppression'],
 };
-
-// La tuile d'une page, comme Grist la découpe (splitPageInitial, app/client/ui2018/pages.ts) : un emoji en tête du nom est la tuile et n'est pas répété dans le nom ;
-// sinon la tuile est la première lettre, que le nom garde. Les chiffres ne sont pas des emojis (ils correspondent pourtant à \p{Emoji}).
-const EMOJI = String.raw`(?:\p{RI}\p{RI}|\p{Emoji}(?:\p{EMod}|\u{FE0F}\u{20E3}?|[\u{E0020}-\u{E007E}]+\u{E007F})?)`;
-const INITIAL = new RegExp(`^${EMOJI}(?:\\u{200D}${EMOJI})*`, 'u');
-export function splitPageInitial(name) {
-  const text = String(name || '');
-  const found = INITIAL.exec(text);
-  if (found && !/^\d$/.test(found[0])) return { initial: found[0], displayName: text.slice(found[0].length).trim(), hasEmoji: true };
-  return { initial: Array.from(text)[0] || '', displayName: text.trim(), hasEmoji: false };
-}
-
-// La page de ce widget lui-même (un widget personnalisé dont l'adresse est celle de cette page) : le volet de Grist la liste, on le dit plutôt que de laisser croire à une page de données.
-const widgetBase = url => {
-  const u = new URL(url, location.href);
-  return `${u.origin}${u.pathname.replace(/index\.html$/, '')}`;
-};
-function isOwnPage(page) {
-  try {
-    return page.widgets.some(
-      w => w.custom && w.customView && w.customView.url && widgetBase(w.customView.url) === widgetBase(location.href),
-    );
-  } catch (e) {
-    return false;
-  }
-}
-
-// L'arbre des pages tel que Grist le construit (menuPages dans DocModel.ts, puis fixIndents dans TreeModel.ts) : on retire les pages à part (la visite guidée du document…) et celles qui
-// n'existent pas pour ce type d'utilisateur, avec toutes leurs sous-pages (une branche cachée l'est en entier) ; puis les retraits sont corrigés pour commencer à 0 et ne monter que d'un niveau à la fois.
-// Chaque ligne : { page, depth, hasChildren }, dans l'ordre du document, sans tenir compte des pages repliées.
-export function pageTree(store, sim) {
-  const pages = pagesOf(store.state.schema).filter(p => !p.special);
-  const parentOf = (page, i) =>
-    page.indentation === 0
-      ? null
-      : pages
-          .slice(0, i)
-          .reverse()
-          .find(p => p.indentation < page.indentation) || null;
-  const hidden = new Map();
-  pages.forEach((page, i) => {
-    const parent = parentOf(page, i);
-    hidden.set(page, isPageHidden(page, sim) || Boolean(parent && hidden.get(parent)));
-  });
-  const kept = pages.filter(p => !hidden.get(p));
-  let next = 0;
-  const rows = kept.map(page => {
-    const depth = Math.min(next, page.indentation);
-    next = depth + 1;
-    return { page, depth, hasChildren: false };
-  });
-  rows.forEach((row, i) => {
-    row.hasChildren = Boolean(rows[i + 1] && rows[i + 1].depth > row.depth);
-  });
-  return rows;
-}
-
-// Les pages que ce type d'utilisateur ne voit pas, avec la raison : { page, why: 'table', tables } (une de ses tables lui est cachée) ou { page, why: 'branch', parent } (elle dépend d'une page cachée : Grist cache toute la branche).
-// Les pages à part (visite guidée…) ne comptent pas : Grist ne les montre à personne.
-export function hiddenPages(store, sim) {
-  const shown = new Set(pageTree(store, sim).map(r => r.page));
-  const pages = pagesOf(store.state.schema).filter(p => !p.special);
-  return pages
-    .filter(p => !shown.has(p))
-    .flatMap(page => {
-      const hidden = [...new Set(page.widgets.map(w => w.tableId).filter(id => sim.tables.get(id) && sim.tables.get(id).hidden))];
-      // La table des sauvegardes de Permissions+ est cachée aux non-propriétaires par une règle du widget, pas par un choix de la personne : sa page n'est pas listée (comme sa table).
-      const tables = hidden.filter(id => id !== STORAGE_TABLE);
-      if (hidden.length) return tables.length ? [{ page, why: 'table', tables }] : [];
-      const i = pages.indexOf(page);
-      return [
-        {
-          page,
-          why: 'branch',
-          parent:
-            pages
-              .slice(0, i)
-              .reverse()
-              .find(p => p.indentation < page.indentation) || null,
-        },
-      ];
-    });
-}
-
-// Les pages que ce type d'utilisateur voit, à plat.
-export const visiblePages = (store, sim) => pageTree(store, sim).map(r => r.page);
-
-// Les lignes du volet : l'arbre, sans les pages sous une page repliée. { page, depth, hasChildren, collapsed }
-export function pageRows(store, sim) {
-  const { collapsed } = store.state;
-  const rows = [];
-  let foldedAt = null;
-  for (const row of pageTree(store, sim)) {
-    if (foldedAt !== null && row.depth > foldedAt) continue;
-    foldedAt = null;
-    const folded = row.hasChildren && collapsed.has(row.page.viewId);
-    if (folded) foldedAt = row.depth;
-    rows.push({ ...row, collapsed: folded });
-  }
-  return rows;
-}
-
-// Les tables réelles du document (pas les tables de synthèse, qu'on retrouve sous « Données source »), cachées ou non pour ce type d'utilisateur.
-export function tablesOf(store, sim) {
-  const all = [...store.state.schema.tables.values()].filter(t => !t.summary);
-  // La table des sauvegardes de Permissions+ est cachée aux non-propriétaires par une règle du widget : ce n'est pas un choix de la personne, on ne la liste pas parmi les tables cachées.
-  return {
-    shown: all.filter(t => !sim.tables.get(t.tableId).hidden),
-    hidden: all.filter(t => sim.tables.get(t.tableId).hidden && t.tableId !== STORAGE_TABLE),
-  };
-}
 
 // La pastille d'une table sous le nom d'une page : sa poignée des droits (cachée, pas d'ajout… et le nombre de règles sur colonnes ou lignes).
 function tableChip(store, sim, tableId, viewId) {

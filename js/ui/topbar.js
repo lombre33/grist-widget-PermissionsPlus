@@ -1,10 +1,11 @@
 // La barre du haut : « voir en tant que » en pastilles (les rôles de Grist, puis les groupes), le bouton « Types d'utilisateurs », ce que le faux
 // Grist montre (colonnes, données), puis le guide en trois étapes.
 import { h } from '../../kit/js/dom.js';
-import { personaChips, publicShort, samePersona, toneOf } from '../app/persona.js';
+import { personaChips, publicShort } from '../app/persona-chips.js';
+import { samePersona, toneOf } from '../app/persona.js';
 import { icon } from './icons.js';
 import { structureButton } from './structure-panel.js';
-import { helpLink } from './help.js';
+import { helpLink } from './basics.js';
 import { withTip } from './tips.js';
 
 // Le conseil d'une ligne, par niveau de détail ; la phrase entière est dans l'infobulle.

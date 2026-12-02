@@ -5,14 +5,13 @@
 // les gestes du brouillon (draft-actions.js), la relecture de sécurité (store-lint.js), l'impact avant validation (store-impact.js), l'historique (history.js), les lignes (row-loader.js), les gestes de l'interface (ui-actions.js).
 import { MEMO_PREFIX } from '../acl/model.js';
 import { emptyDraft } from '../acl/draft.js';
-import { DEFAULT_PERSONA, DEFAULT_TYPES, audienceOf } from './persona.js';
+import { DEFAULT_PERSONA, audienceOf } from './persona.js';
+import { DEFAULT_TYPES } from './persona-chips.js';
 import { createStorage } from './storage.js';
-import { createHistory } from './history.js';
-import { createRowLoader } from './row-loader.js';
+import { createLoader, createRowLoader } from './store-load.js';
 import { createUiActions } from './ui-actions.js';
 import { createPeopleView } from './people-view.js';
 import { createSimulation } from './simulation.js';
-import { createLoader } from './store-load.js';
 import { createDraftActions } from './draft-actions.js';
 import { createLint } from './store-lint.js';
 import { createImpact } from './store-impact.js';
@@ -152,5 +151,32 @@ export function createStore(port) {
     redo: history.redo,
     canUndo: history.canUndo,
     canRedo: history.canRedo,
+  };
+}
+
+// L'historique du brouillon (Annuler / Rétablir) : une photo avant chaque changement, gardée en mémoire seulement.
+const LIMIT = 60;
+
+export function createHistory(state, emit) {
+  const stacks = { undo: [], redo: [] };
+  const photo = () => JSON.stringify(state.draft);
+  function step(from, to) {
+    if (!from.length) return false;
+    to.push(photo());
+    state.draft = { ...emptyDraft(), ...JSON.parse(from.pop()) };
+    emit();
+    return true;
+  }
+  return {
+    // À appeler avant chaque changement du brouillon.
+    record() {
+      stacks.undo.push(photo());
+      if (stacks.undo.length > LIMIT) stacks.undo.shift();
+      stacks.redo = [];
+    },
+    undo: () => step(stacks.undo, stacks.redo),
+    redo: () => step(stacks.redo, stacks.undo),
+    canUndo: () => stacks.undo.length > 0,
+    canRedo: () => stacks.redo.length > 0,
   };
 }

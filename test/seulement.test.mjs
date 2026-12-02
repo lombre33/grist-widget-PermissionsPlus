@@ -3,15 +3,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyDraft, emptyDraft } from '../js/acl/draft.js';
-import { choiceLabel } from '../js/acl/describe.js';
+import { choiceLabel } from '../js/acl/wording.js';
 import { lintRules } from '../js/acl/lint.js';
 import { readModel } from '../js/acl/model.js';
 import { ONLY, baselinePermissions, complementOf, isOnlyChoice, unwrapNot } from '../js/acl/only.js';
 import { RowView } from '../js/acl/formula-eval.js';
 import { Ruler, viewOfTable } from '../js/acl/ruler.js';
-import { appliedByTable, itemText, ruleRows, splitWho } from '../js/acl/rules-view.js';
+import { appliedByTable, itemText } from '../js/acl/rules-applied.js';
+import { ruleRows } from '../js/acl/rules-view.js';
+import { splitWho } from '../js/acl/rules-who.js';
 import { ruleSentence } from '../js/acl/phrase.js';
-import { userForPersona } from '../js/app/simulated-user.js';
+import { userForPersona } from '../js/app/people-view.js';
 import { effectState } from '../js/app/effects.js';
 import { lockedEffects } from '../js/app/persona.js';
 

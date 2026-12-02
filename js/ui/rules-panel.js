@@ -5,7 +5,7 @@
 import { h } from '../../kit/js/dom.js';
 import { plural } from '../acl/wording.js';
 import { audienceOf, viewFor } from '../app/persona.js';
-import { helpLink } from './help.js';
+import { helpLink } from './basics.js';
 import { icon } from './icons.js';
 import { attributesBlock, defaultsBlock, tableBlocks } from './rules-blocks.js';
 import { renderStorage } from './storage-tab.js';

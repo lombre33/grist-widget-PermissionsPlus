@@ -3,7 +3,7 @@
 import { h } from '../../kit/js/dom.js';
 import { Dialogs } from '../../kit/js/dialogs.js';
 import { createPeopleActions, linkFor } from '../app/people-setup.js';
-import { btn } from './button.js';
+import { btn } from './basics.js';
 
 const EMAIL_COLUMN = /mail|courriel/i;
 const realTables = state => [...state.schema.tables.values()].filter(t => !t.summary && !t.tableId.startsWith('PermissionsPlus'));

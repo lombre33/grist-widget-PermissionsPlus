@@ -136,3 +136,24 @@ export function ruleContext(entry, { people, words }) {
 
 // Un point qui ne tient pas à une règle (une table laissée ouverte) : on ne peut que renvoyer vers les règles de la table.
 export const tableContext = tableId => ({ tableId, causes: [], more: 0, hides: [] });
+
+// ---- Les points de la relecture (lint.js et lint-document.js les écrivent) ----
+
+const NON_OWNERS = { kind: 'all' };
+
+// Un point de la relecture : `code` dit le contrôle, `target` ce qu'il vise (les deux font l'identifiant) ; le reste (tableId, context, fix) est repris tel quel.
+export const point = ({ code, level, target, title, detail, ...extra }) => ({
+  id: `${code}:${target}`,
+  code,
+  level,
+  title,
+  detail,
+  ...extra,
+});
+export const hideTable = tableId => ({
+  label: 'Réserver aux propriétaires',
+  choice: { effect: 'hide', scope: 'table', tableId, audience: NON_OWNERS },
+});
+
+export const rulesOf = model => model.resources.flatMap(res => res.rules.filter(r => !r.disabled).map(rule => ({ res, rule })));
+export const writable = access => [access.create, access.update, access.delete].some(v => v !== 'deny');

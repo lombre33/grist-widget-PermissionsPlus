@@ -1,6 +1,6 @@
 // Les lignes de l'impact avant validation : ce qui s'ouvre ou se ferme pour qui (une entrée par cible), le rappel de ceux que rien ne touche et les trois chiffres du haut.
 import { h } from '../../kit/js/dom.js';
-import { toneChip } from './tone-chip.js';
+import { toneChip } from './basics.js';
 import { isDerived, targetText } from '../acl/impact.js';
 
 function chip(side) {

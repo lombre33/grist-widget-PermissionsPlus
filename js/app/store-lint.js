@@ -4,7 +4,7 @@ import { lintRules } from '../acl/lint.js';
 import { Ruler } from '../acl/ruler.js';
 import { STORAGE_TABLE } from './storage.js';
 import { canReadRules } from './role.js';
-import { userForPersona } from './simulated-user.js';
+import { userForPersona } from './people-view.js';
 
 export function createLint({ state, link, people, effectiveModel, addChoice, set, emit, loadRows }) {
   // Le widget lit les lignes comme le propriétaire qui l'ouvre : si les règles du document lui en cachent déjà, celles qu'il a lues ne sont qu'une partie de la table.

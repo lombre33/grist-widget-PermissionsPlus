@@ -1,7 +1,7 @@
 // La grille « Qui voit quoi » : l'en-tête (un type d'utilisateur par colonne) puis une ligne par table, par page, et celle de la structure du document.
 // Chaque case est un bouton qui dit en une pastille ce que le type obtient ; toucher une case en donne le détail (matrix-panel.js).
 import { h } from '../../kit/js/dom.js';
-import { toneChip } from './tone-chip.js';
+import { toneChip } from './basics.js';
 
 // Ce que dit une case, pour les lecteurs d'écran : « Éditeurs, Projets : Modifie en partie (1 colonne masquée) ».
 const sayCell = (subject, where, cell) => `${subject.label}, ${where} : ${cell.label}${cell.sub ? ` (${cell.sub})` : ''}`;

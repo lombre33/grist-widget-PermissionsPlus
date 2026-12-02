@@ -1,9 +1,8 @@
 // Ce que « Valider » fera, en une liste de phrases : l'unique source du compteur (« 2 changements »), du récapitulatif de la fenêtre de validation et du message
 // qui suit l'application. Chaque ligne est un changement que la personne reconnaît (« Masquer la colonne « Budget » de « Projets » pour le groupe « Stagiaires » »),
 // pas une ligne de la table des règles de Grist.
-import { choiceLabel } from '../acl/describe.js';
+import { choiceLabel, plural } from '../acl/wording.js';
 import { STRUCTURE_MEMO } from '../acl/structure.js';
-import { plural } from '../acl/wording.js';
 
 export const changesText = n => (n ? plural(n, 'changement', 'changements') : 'Aucun changement');
 

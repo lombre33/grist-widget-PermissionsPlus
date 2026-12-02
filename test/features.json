@@ -43,7 +43,7 @@
       "titre": "Conditions de lignes et phrases en français",
       "code": [
         "js/acl/condition.js",
-        "js/acl/describe.js"
+        "js/acl/wording.js"
       ],
       "essais": [
         "test/condition.test.mjs"
@@ -70,12 +70,10 @@
         "js/app/people-view.js",
         "js/app/simulation.js",
         "js/app/draft-actions.js",
-        "js/app/history.js",
-        "js/app/row-loader.js",
-        "js/app/simulated-user.js",
         "js/app/ui-actions.js",
         "js/app/apply.js",
-        "js/app/storage.js"
+        "js/app/storage.js",
+        "js/app/persist.js"
       ],
       "essais": [
         "test/store.test.mjs",
@@ -92,7 +90,7 @@
         "js/ui/users-source.js",
         "js/ui/users-groups.js",
         "js/ui/users-types.js",
-        "js/ui/button.js"
+        "js/ui/basics.js"
       ],
       "essais": [
         "test/reel/personnes.test.mjs",
@@ -104,10 +102,11 @@
       "code": [
         "js/ui/screen-memory.js",
         "js/main.js",
-        "js/app/persist.js",
+        "js/app/resume.js",
         "js/ui/topbar.js",
         "js/ui/stage.js",
         "js/ui/nav.js",
+        "js/app/pages-tree.js",
         "js/ui/grist-theme.js",
         "js/ui/grid.js",
         "js/ui/float.js",
@@ -122,7 +121,8 @@
         "js/ui/storage-tab.js",
         "js/ui/grid-keys.js",
         "js/ui/tips.js",
-        "js/ui/icons.js"
+        "js/ui/icons.js",
+        "js/app/persist.js"
       ],
       "essais": [
         "test/navigateur.test.mjs",
@@ -156,6 +156,7 @@
       "titre": "Type d'utilisateur regardé, icônes (cacher, ajouter, modifier, supprimer) à chaque niveau, cellules telles que Grist les écrit",
       "code": [
         "js/app/persona.js",
+        "js/app/persona-chips.js",
         "js/app/effects.js",
         "js/ui/cell.js"
       ],
@@ -170,11 +171,15 @@
       "titre": "Panneau « Règles d'accès » façon Grist (tableau colonnes / condition en code / droits R U C D / état, dans un volet large) : une phrase sous la condition de chaque règle (écrites à la main comprises, « groupe A ou groupe B » compris, les références dites par leur valeur et non par leur numéro) ; le décompte de l'en-tête (« 1 nouvelle ») ne garde que les règles de cet état ; éléments cachés ou limités ; annuler et refaire ; droits d'une règle existante cliquables",
       "code": [
         "js/acl/rules-view.js",
+        "js/acl/rules-who.js",
+        "js/acl/rules-applied.js",
         "js/ui/rules-panel.js",
         "js/ui/rules-blocks.js",
         "js/ui/rule-line.js",
-        "js/ui/highlight.js",
+        "js/ui/basics.js",
         "js/acl/phrase.js",
+        "js/acl/phrase-who.js",
+        "js/acl/phrase-rights.js",
         "js/acl/ref-labels.js"
       ],
       "essais": [
@@ -223,7 +228,7 @@
         "tuto/en/permissions.html",
         "tuto/tuto.js",
         "tuto/tuto.css",
-        "js/ui/help.js"
+        "js/ui/basics.js"
       ],
       "essais": [
         "test/tuto.test.mjs",
@@ -250,6 +255,7 @@
       "titre": "Partage public du document : lu comme un visiteur sans compte (requête sans cookie vers le serveur Grist, dans un cadre à part), sinon dit par la personne ; visiteurs seulement si public, connectés présents ou absents seulement si une table de personnes est reliée",
       "code": [
         "js/app/persona.js",
+        "js/app/persona-chips.js",
         "js/app/public-probe.js",
         "js/ui/topbar.js",
         "js/ui/users-panel.js",
@@ -276,7 +282,7 @@
         "js/ui/impact-panel.js",
         "js/ui/impact-entries.js",
         "js/ui/export-menu.js",
-        "js/ui/tone-chip.js"
+        "js/ui/basics.js"
       ],
       "essais": [
         "test/impact.test.mjs",
@@ -289,13 +295,13 @@
     "grille": {
       "titre": "Qui voit quoi : un volet avec une grille (une ligne par table, par page, puis la structure ; une colonne par type d'utilisateur, et par personne si on le demande) calculée avec les règles du document et le brouillon ; une case se touche pour lire le détail et « Voir comme ce type » ramène au faux Grist ; export en tabulations ou en Markdown",
       "code": [
-        "js/acl/matrix.js",
+        "js/acl/impact.js",
         "js/acl/access-snapshot.js",
         "js/app/store-impact.js",
         "js/app/impact-report.js",
         "js/ui/matrix-panel.js",
         "js/ui/matrix-grid.js",
-        "js/ui/clipboard.js"
+        "js/ui/export-menu.js"
       ],
       "essais": [
         "test/impact.test.mjs",
@@ -319,6 +325,7 @@
       "titre": "Relecture de sécurité des règles : table des personnes et sauvegardes ouvertes, propriétaires cachés, valeurs vides égales, noms inconnus, « in » sur du texte, document public, données des personnes ; pastille « Points à vérifier », volet et correctifs au brouillon ; pour chaque point, la règle en cause (une phrase, la formule en info-bulle), ce qu'elle cache (colonnes, type de lignes, nombre et exemples quand le widget peut les lire) et un clic vers la règle",
       "code": [
         "js/acl/lint.js",
+        "js/acl/lint-document.js",
         "js/acl/formula-patterns.js",
         "js/acl/lint-context.js",
         "js/ui/lint-panel.js",
@@ -348,9 +355,12 @@
       "code": [
         "js/acl/shadow.js",
         "js/acl/lint.js",
+        "js/acl/lint-document.js",
         "js/acl/formula-patterns.js",
         "js/acl/lint-context.js",
         "js/acl/rules-view.js",
+        "js/acl/rules-who.js",
+        "js/acl/rules-applied.js",
         "js/ui/lint-panel.js"
       ],
       "essais": [
@@ -366,13 +376,18 @@
       "code": [
         "js/acl/only.js",
         "js/acl/draft.js",
-        "js/acl/describe.js",
+        "js/acl/wording.js",
         "js/acl/phrase.js",
+        "js/acl/phrase-who.js",
+        "js/acl/phrase-rights.js",
         "js/acl/rules-view.js",
+        "js/acl/rules-who.js",
+        "js/acl/rules-applied.js",
         "js/app/effects.js",
         "js/app/draft-actions.js",
         "js/app/changes.js",
         "js/app/persona.js",
+        "js/app/persona-chips.js",
         "js/ui/tools.js",
         "js/ui/float-content.js",
         "js/ui/float.js",

@@ -6,7 +6,7 @@ import { PROBE_ACTION, canApplyRules, canReadRules, friendlyGristError, loadErro
 import { changeLines, changeList, changesText } from '../js/app/changes.js';
 import { createStore } from '../js/app/store.js';
 import { STORAGE_MEMO } from '../js/app/storage.js';
-import { tablesOf } from '../js/ui/nav.js';
+import { tablesOf } from '../js/app/pages-tree.js';
 import { STRUCTURE_MEMO, structureHeadline } from '../js/acl/structure.js';
 
 test("le rôle se lit dans la réponse de Grist à une écriture qu'il refuse toujours", () => {
