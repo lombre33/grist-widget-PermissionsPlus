@@ -1,7 +1,7 @@
 // Ensembles de droits, comme Grist (app/common/ACLPermissions.ts) : chaque droit vaut 'allow', 'deny',
 // '' (pas dit), ou pendant l'évaluation sans ligne 'allowSome', 'denySome', 'mixed'.
 
-export const BITS = { R: 'read', C: 'create', U: 'update', D: 'delete', S: 'schemaEdit' };
+const BITS = { R: 'read', C: 'create', U: 'update', D: 'delete', S: 'schemaEdit' };
 export const PROPS = ['read', 'create', 'update', 'delete', 'schemaEdit'];
 const ALIASES = { all: '+CRUDS', none: '-CRUDS' };
 

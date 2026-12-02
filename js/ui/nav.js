@@ -36,7 +36,7 @@ const widgetBase = url => {
   const u = new URL(url, location.href);
   return `${u.origin}${u.pathname.replace(/index\.html$/, '')}`;
 };
-export function isOwnPage(page) {
+function isOwnPage(page) {
   try {
     return page.widgets.some(
       w => w.custom && w.customView && w.customView.url && widgetBase(w.customView.url) === widgetBase(location.href),

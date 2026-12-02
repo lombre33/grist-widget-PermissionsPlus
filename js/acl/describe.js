@@ -2,12 +2,12 @@
 // Tout est en français pour l'instant ; les textes restent ici, à un seul endroit, pour la traduction.
 import { parsePermissions } from './permissions.js';
 
-export function groupName(value, people) {
+function groupName(value, people) {
   const found = people && people.groups && people.groups.find(g => String(g.value) === String(value));
   return found ? found.label : String(value);
 }
 
-export function audienceLabel(audience, people) {
+function audienceLabel(audience, people) {
   switch (audience.kind) {
     case 'all':
       return 'tout le monde (sauf les propriétaires)';

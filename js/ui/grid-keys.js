@@ -5,7 +5,7 @@ const cellsOf = row => [...row.querySelectorAll('td.cell')];
 const rowsOf = row => [...row.parentElement.querySelectorAll('tr.row')].filter(r => r.querySelector('td.cell'));
 
 // La case qu'atteint la touche depuis `cell`, ou null.
-export function neighbour(cell, key) {
+function neighbour(cell, key) {
   const row = cell.parentElement;
   const cells = cellsOf(row);
   const at = cells.indexOf(cell);

@@ -37,7 +37,7 @@ function inline(text) {
 }
 
 // Un texte Markdown léger : des lignes, des titres (#, ##, ###), le reste en paragraphes.
-export function markdown(text, alignment) {
+function markdown(text, alignment) {
   const lines = String(text || '')
     .split(/\r?\n/)
     .filter(l => l.trim() !== '');

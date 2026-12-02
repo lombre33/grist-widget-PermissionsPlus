@@ -35,8 +35,8 @@ export function impactSubjects({ people, publicAccess, groupRole = 'editors' }) 
 }
 
 // La grille montre les types d'utilisateurs, et les personnes (les premières) si on le demande : au-delà, la grille deviendrait trop large pour se lire.
-export const MATRIX_PEOPLE = 30;
-export function matrixSubjects(list, { withPeople = false, max = MATRIX_PEOPLE } = {}) {
+const MATRIX_PEOPLE = 30;
+function matrixSubjects(list, { withPeople = false, max = MATRIX_PEOPLE } = {}) {
   const types = list.filter(s => s.group !== 'person');
   const people = list.filter(s => s.group === 'person');
   return {
@@ -46,13 +46,30 @@ export function matrixSubjects(list, { withPeople = false, max = MATRIX_PEOPLE }
   };
 }
 
+// Un calcul gardé tant que rien de ce dont il dépend ne change : le volet se redessine à chaque geste, et le calcul prend de l'ordre de la seconde sur un gros
+// document. `keyOf()` dit ce qui change dans le brouillon et les réglages ; les règles, le schéma et les lignes lus se comparent par identité.
+function memoized(state, keyOf, compute) {
+  let memo = { key: null, model: null, schema: null, rows: null, result: null };
+  return () => {
+    const key = keyOf();
+    const same = memo.result && memo.key === key && memo.model === state.model && memo.schema === state.schema && memo.rows === state.rows;
+    if (same) return memo.result;
+    const result = compute();
+    memo = { key, model: state.model, schema: state.schema, rows: state.rows, result };
+    return result;
+  };
+}
+
+// Le message d'un calcul qui a échoué, assez court pour la barre.
+const failure = e => String((e && e.message) || e).slice(0, 160);
+
 export function createImpact({ state, people, userOf, effectiveModel, rowsOf, loadAllRows, emit }) {
-  // Ce que « Valider » change pour chacun : les règles du document (avant) contre celles qu'on va appliquer (après).
   // Les lignes ne comptent que si celles de toutes les tables sont chargées : un compte pour une table et pas pour l'autre ferait lire deux fois la même chose de deux façons.
   const rowsLoaded = () => [...state.schema.tables.values()].filter(t => !t.summary).every(t => state.rows.has(t.tableId));
-  // Le volet se redessine à chaque geste, et le calcul prend de l'ordre de la seconde sur un gros document : on le garde tant que rien de ce dont il dépend ne change
-  // (le brouillon, les règles et le schéma lus, le partage public, le rôle des groupes, les lignes chargées).
-  let memo = { key: null, model: null, schema: null, rows: null, result: null };
+  const subjectsOf = () => impactSubjects({ people: people(), publicAccess: state.publicAccess, groupRole: state.groupRole });
+  const withUsers = list => list.map(s => ({ ...s, user: userOf(s.persona) }));
+
+  // Ce que le brouillon, les réglages et les lignes chargées changent au calcul.
   const keyOf = () =>
     JSON.stringify([
       state.draft.choices,
@@ -65,90 +82,62 @@ export function createImpact({ state, people, userOf, effectiveModel, rowsOf, lo
       state.groupRole,
       state.rows.size,
     ]);
-  function impact() {
-    const key = keyOf();
-    if (memo.result && memo.key === key && memo.model === state.model && memo.schema === state.schema && memo.rows === state.rows)
-      return memo.result;
-    const result = compute();
-    memo = { key, model: state.model, schema: state.schema, rows: state.rows, result };
-    return result;
-  }
+
+  // Ce que « Valider » change pour chacun : les règles du document (avant) contre celles qu'on va appliquer (après).
   // Un calcul qui échoue ne casse pas l'interface : le résultat est alors vide, avec `failed` (la raison), et la personne garde la liste des changements.
-  function compute() {
+  const impact = memoized(state, keyOf, () => {
     try {
-      const subjects = impactSubjects({ people: people(), publicAccess: state.publicAccess, groupRole: state.groupRole }).map(s => ({
-        ...s,
-        user: userOf(s.persona),
-      }));
       return impactOf({
         before: state.model,
         after: effectiveModel(),
         schema: state.schema,
-        subjects,
+        subjects: withUsers(subjectsOf()),
         rowsOf: rowsLoaded() ? rowsOf : () => [],
         pages: state.schema.pages,
       });
     } catch (e) {
       const none = { total: 0, touched: [], untouched: [] };
-      return {
-        entries: [],
-        opens: 0,
-        closes: 0,
-        types: none,
-        people: { ...none, capped: false },
-        failed: String((e && e.message) || e).slice(0, 160),
-      };
+      return { entries: [], opens: 0, closes: 0, types: none, people: { ...none, capped: false }, failed: failure(e) };
     }
-  }
+  });
+
+  // La grille « qui voit quoi » : un seul jeu de règles (celles du document avec le brouillon), tous les types d'utilisateurs d'un coup.
+  const matrix = memoized(
+    state,
+    () => `${keyOf()}|${state.matrixPeople}`,
+    () => {
+      try {
+        const { subjects, peopleTotal, peopleShown } = matrixSubjects(subjectsOf(), { withPeople: state.matrixPeople });
+        const grid = matrixOf({
+          model: effectiveModel(),
+          schema: state.schema,
+          subjects: withUsers(subjects),
+          rowsOf: rowsLoaded() ? rowsOf : () => [],
+          pages: state.schema.pages,
+        });
+        return { ...grid, peopleTotal, peopleShown, rowsCounted: rowsLoaded() };
+      } catch (e) {
+        return {
+          subjects: [],
+          tables: [],
+          pages: [],
+          structure: [],
+          peopleTotal: 0,
+          peopleShown: 0,
+          rowsCounted: false,
+          failed: failure(e),
+        };
+      }
+    },
+  );
+
   // L'accès élargi doit être relu avant d'appliquer ; la relecture ne vaut que pour ce qui s'ouvre à ce moment-là.
   const impactAcknowledged = result => result.opens === 0 || state.impactAck === opensKey(result);
   const acknowledgeImpact = (result, yes) => {
     state.impactAck = yes ? opensKey(result) : null;
     emit();
   };
-  // La grille « qui voit quoi » : un seul jeu de règles (celles du document avec le brouillon), tous les types d'utilisateurs d'un coup. Mise en mémoire comme l'impact.
-  let gridMemo = { key: null, model: null, schema: null, rows: null, result: null };
-  function matrix() {
-    const key = `${keyOf()}|${state.matrixPeople}`;
-    if (
-      gridMemo.result &&
-      gridMemo.key === key &&
-      gridMemo.model === state.model &&
-      gridMemo.schema === state.schema &&
-      gridMemo.rows === state.rows
-    )
-      return gridMemo.result;
-    let result;
-    try {
-      const list = impactSubjects({ people: people(), publicAccess: state.publicAccess, groupRole: state.groupRole });
-      const { subjects, peopleTotal, peopleShown } = matrixSubjects(list, { withPeople: state.matrixPeople });
-      result = {
-        ...matrixOf({
-          model: effectiveModel(),
-          schema: state.schema,
-          subjects: subjects.map(s => ({ ...s, user: userOf(s.persona) })),
-          rowsOf: rowsLoaded() ? rowsOf : () => [],
-          pages: state.schema.pages,
-        }),
-        peopleTotal,
-        peopleShown,
-        rowsCounted: rowsLoaded(),
-      };
-    } catch (e) {
-      result = {
-        subjects: [],
-        tables: [],
-        pages: [],
-        structure: [],
-        peopleTotal: 0,
-        peopleShown: 0,
-        rowsCounted: false,
-        failed: String((e && e.message) || e).slice(0, 160),
-      };
-    }
-    gridMemo = { key, model: state.model, schema: state.schema, rows: state.rows, result };
-    return result;
-  }
+
   // « Compter les lignes » : charge les lignes de toutes les tables (ce que « Données » fait pour les tables montrées), pour dire combien de lignes chacun voit en plus ou en moins.
   async function countRows() {
     state.loading = true;

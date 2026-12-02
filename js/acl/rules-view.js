@@ -33,7 +33,7 @@ const groupLabel = (value, people) =>
   (((people && people.groups) || []).find(g => String(g.value) === String(value)) || { label: String(value) }).label;
 
 // Le nom court d'un public, pour la colonne « Qui ».
-export function whoLabel(audience, people) {
+function whoLabel(audience, people) {
   switch (audience.kind) {
     case 'all':
       return 'Tout le monde';
@@ -99,10 +99,12 @@ function splitEmail(formulaText, people) {
 }
 
 const isEmpty = rule => !rule.aclFormula && !rule.permissionsText;
+// Les règles d'une section qui disent quelque chose, sans celles que le widget pose pour son propre compte (`ignoreMemos`).
+const liveRules = (res, ignoreMemos) => res.rules.filter(rule => !isEmpty(rule) && !ignoreMemos.includes(rule.memo));
 const colsKey = colIds => (colIds === '*' ? '*' : colIds.join(','));
 const sameTarget = (a, b) => a.tableId === b.tableId && colsKey(a.colIds) === colsKey(b.colIds);
 
-export function targetTitle(res) {
+function targetTitle(res) {
   if (res.tableId === '*') return 'Règles par défaut du document';
   if (res.tableId === '*SPECIAL') return 'Règles spéciales';
   if (res.colIds === '*') return `Table ${res.tableId}`;
@@ -155,7 +157,8 @@ const ruleChanged = (prev, rule, res) =>
 // Ce que la règle disait avant d'être modifiée.
 function wasText(prev, rule, res, { people, words }) {
   const was = [];
-  if (prev.rule.permissionsText !== rule.permissionsText) was.push(`refusé avant : ${rightsText(lenientPermissions(prev.rule.permissionsText))}`);
+  if (prev.rule.permissionsText !== rule.permissionsText)
+    was.push(`refusé avant : ${rightsText(lenientPermissions(prev.rule.permissionsText))}`);
   if (prev.rule.aclFormula !== rule.aclFormula)
     was.push(
       `condition avant : ${formulaSentence(prev.rule.aclFormula, prev.res, { people, words }) || prev.rule.aclFormula || 'toujours'}`,
@@ -260,8 +263,7 @@ export function appliedByTable({ next, user, people = null, words = null, choice
     if (res.tableId === '*' || res.tableId === '*SPECIAL') continue;
     const above = []; // les règles du dessus, dans la même liste : une règle qui accorde déjà un droit à cette personne l'emporte sur un refus placé plus bas
     const shield = (only.get(res.tableId) || { shield: new Set() }).shield;
-    for (const rule of res.rules) {
-      if (isEmpty(rule) || ignoreMemos.includes(rule.memo)) continue;
+    for (const rule of liveRules(res, ignoreMemos)) {
       const { flags, items } = ruleDenials(res, rule, {
         user,
         people,
@@ -288,43 +290,43 @@ const COLUMN_RIGHTS = [
   ['read', 'onlyread'],
   ['update', 'onlyupdate'],
 ];
-function columnOnly(next, { user, people, ignoreMemos }) {
+function onlyColumns(res, refused, { user, people, ignoreMemos }) {
+  const found = [];
+  const above = [];
+  for (const rule of liveRules(res, ignoreMemos)) {
+    const split = splitWho(rule.aclFormula, people);
+    const hit = applies(rule, user, split);
+    const decided = decidedAbove(above, user);
+    above.push(prepare(rule));
+    if (!hit) continue;
+    const own = lenientPermissions(rule.permissionsText);
+    for (const [bit, effect] of COLUMN_RIGHTS) {
+      if (own[bit] !== 'allow' || !refused.has(bit) || decided[bit] === 'deny') continue;
+      const rest = refused.get(bit);
+      const source = {
+        choiceId: rule.choiceId || null,
+        ruleId: rule.id || null,
+        origin: rule.origin,
+        baselineRuleId: restIsOurs(rest) ? rest.id : null,
+      };
+      const partial = Boolean(split.cond) || hit === 'maybe';
+      found.push({ bit, items: res.colIds.map(colId => ({ scope: 'column', effect, tableId: res.tableId, colId, partial, ...source })) });
+    }
+  }
+  return found;
+}
+
+function columnOnly(next, options) {
   const out = new Map();
   for (const res of next.resources) {
     if (res.tableId === '*' || res.tableId === '*SPECIAL' || res.colIds === '*') continue;
     const wide = next.resources.find(r => r.tableId === res.tableId && r.colIds === '*');
-    const refused = wide ? refusedEverywhere(wide, { user, people, ignoreMemos }) : new Map();
-    const above = [];
-    for (const rule of res.rules) {
-      if (isEmpty(rule) || ignoreMemos.includes(rule.memo)) continue;
-      const split = splitWho(rule.aclFormula, people);
-      const hit = applies(rule, user, split);
-      const decided = decidedAbove(above, user);
-      above.push(prepare(rule));
-      if (!hit) continue;
-      const own = lenientPermissions(rule.permissionsText);
-      for (const [bit, effect] of COLUMN_RIGHTS) {
-        if (own[bit] !== 'allow' || !refused.has(bit) || decided[bit] === 'deny') continue;
-        const rest = refused.get(bit);
-        if (!out.has(res.tableId)) out.set(res.tableId, { items: [], shield: new Set() });
-        const found = out.get(res.tableId);
-        found.shield.add(bit);
-        const source = {
-          choiceId: rule.choiceId || null,
-          ruleId: rule.id || null,
-          origin: rule.origin,
-          baselineRuleId: restIsOurs(rest) ? rest.id : null,
-        };
-        for (const colId of res.colIds)
-          found.items.push({
-            scope: 'column',
-            effect,
-            tableId: res.tableId,
-            colId,
-            partial: Boolean(split.cond) || hit === 'maybe',
-            ...source,
-          });
-      }
+    const refused = wide ? refusedEverywhere(wide, options) : new Map();
+    for (const { bit, items } of onlyColumns(res, refused, options)) {
+      if (!out.has(res.tableId)) out.set(res.tableId, { items: [], shield: new Set() });
+      const found = out.get(res.tableId);
+      found.shield.add(bit);
+      found.items.push(...items);
     }
   }
   return out;
@@ -339,8 +341,7 @@ const REST_MEMO = "Permissions+ : Rien d'autre sur ";
 function refusedEverywhere(res, { user, people, ignoreMemos }) {
   const decided = new Set();
   const refused = new Map();
-  for (const rule of res.rules) {
-    if (isEmpty(rule) || ignoreMemos.includes(rule.memo)) continue;
+  for (const rule of liveRules(res, ignoreMemos)) {
     const split = splitWho(rule.aclFormula, people);
     if (split.cond || applies(rule, user, split) !== true) continue;
     for (const [bit, value] of Object.entries(lenientPermissions(rule.permissionsText))) {

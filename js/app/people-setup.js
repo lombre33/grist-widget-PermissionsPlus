@@ -3,8 +3,8 @@
 //  - une liste de choix (colonne « Groupes » de type Liste de choix) : la plus simple ;
 //  - des références (une table « Groupes » et une colonne de références multiples) : pour des groupes qui
 //    ont leurs propres informations.
-export const PEOPLE_TABLE = 'Personnes';
-export const GROUPS_TABLE = 'Groupes';
+const PEOPLE_TABLE = 'Personnes';
+const GROUPS_TABLE = 'Groupes';
 
 const choicesOptions = names => JSON.stringify({ choices: names, choiceOptions: {} });
 

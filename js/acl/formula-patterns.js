@@ -95,7 +95,8 @@ export function substringTests(tree, typeOf) {
 export function targetsViewers(tree) {
   if (!Array.isArray(tree)) return false;
   if (tree[0] === 'Eq') return isUserField(tree[1], 'Access') && isViewer(tree[2]);
-  if (tree[0] === 'In') return isUserField(tree[1], 'Access') && Array.isArray(tree[2]) && tree[2][0] === 'List' && nodes(tree[2]).every(isViewer);
+  if (tree[0] === 'In')
+    return isUserField(tree[1], 'Access') && Array.isArray(tree[2]) && tree[2][0] === 'List' && nodes(tree[2]).every(isViewer);
   return false;
 }
 

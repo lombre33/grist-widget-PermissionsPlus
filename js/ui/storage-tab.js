@@ -1,9 +1,9 @@
 // L'onglet « Sauvegardes » : les sauvegardes faites avant chaque application, et les modèles de règles enregistrés.
 import { h } from '../../kit/js/dom.js';
 import { choiceLabel } from '../acl/describe.js';
+import { btn } from './button.js';
 import { helpLink } from './help.js';
 
-const btn = (label, onClick, cls = 'btn link') => h('button', { type: 'button', class: cls, on: { click: onClick } }, label);
 // Les règles d'une sauvegarde : sans la ligne vide que Grist met dans tout document (la règle par défaut, sans formule ni droits).
 const ruleCount = s => s.content.rules.filter(r => r.aclFormula || r.permissionsText).length;
 const dateText = iso => {

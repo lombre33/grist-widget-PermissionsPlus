@@ -63,5 +63,3 @@ function showError(content, text) {
   }
   box.textContent = text;
 }
-
-export const closeWindow = () => current && current.finish(false);

@@ -42,14 +42,14 @@ function effectField(scope) {
 
 // Les fiches qu'une colonne référence, pour les proposer par leur vraie valeur (celle que la référence montre) et non par leur numéro :
 // [{ value: numéro, label }] ; rien si la table visée n'est pas chargée.
-export function refOptions(store, column) {
+function refOptions(store, column) {
   const target = refTarget(column);
   if (!target || !store.state.rows.has(target)) return null;
   return store.rowsOf(target).map(r => ({ value: String(r.id), label: refRowLabel(column, r) }));
 }
 
 // Les valeurs qu'une colonne peut prendre quand la liste est connue : les choix d'une colonne à choix, les fiches d'une référence (par leur vraie valeur). null sinon (saisie libre).
-export function valueOptions(column, refsOf = () => null) {
+function valueOptions(column, refsOf = () => null) {
   const kind = columnKind(column.type);
   if (kind === 'ref' || kind === 'reflist') return refsOf(column);
   if ((kind === 'choice' || kind === 'list') && (column.choices || []).length)
@@ -58,8 +58,7 @@ export function valueOptions(column, refsOf = () => null) {
 }
 
 // La colonne qu'on propose d'abord : la première dont les valeurs se choisissent dans une liste (choix, référence, case à cocher), sinon la première.
-export const defaultColumn = columns =>
-  columns.find(c => ['choice', 'list', 'ref', 'reflist', 'bool'].includes(columnKind(c.type))) || columns[0];
+const defaultColumn = columns => columns.find(c => ['choice', 'list', 'ref', 'reflist', 'bool'].includes(columnKind(c.type))) || columns[0];
 
 // Une ligne de condition : colonne, opérateur, valeur (une liste des valeurs possibles quand on les connaît, sinon une saisie libre).
 function conditionRow(columns, initial, onRemove, refsOf = () => null) {

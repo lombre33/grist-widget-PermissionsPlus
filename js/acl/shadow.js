@@ -159,5 +159,7 @@ export function whoText(affected, subjects, people = null) {
     return mine.some(s => hit.has(s.id)) ? roleParts(word, mine, hit, people) : [];
   });
   if (hit.has('anon')) parts.push('les visiteurs sans compte');
-  return parts.length > MAX_WHO ? `${parts.slice(0, MAX_WHO).join(', ')} et ${plural(parts.length - MAX_WHO, 'autre', 'autres')}` : listed(parts);
+  return parts.length > MAX_WHO
+    ? `${parts.slice(0, MAX_WHO).join(', ')} et ${plural(parts.length - MAX_WHO, 'autre', 'autres')}`
+    : listed(parts);
 }

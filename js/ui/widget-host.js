@@ -44,16 +44,40 @@ function placeFrames(root, frames) {
   }
 }
 
+// Le cadre isolé d'un widget : en bac à sable, avec son canal de messages. `sandbox` d'abord : l'attribut doit être posé avant l'adresse. Aucun `allow-same-origin`.
+function buildFrame({ store, key, widget, url, slot, reload }) {
+  const iframe = h('iframe', {
+    class: 'wframe',
+    sandbox: 'allow-scripts',
+    referrerpolicy: 'no-referrer',
+    title: `Widget personnalisé : ${new URL(url).host}`,
+    src: url,
+  });
+  const send = msg => {
+    const target = iframe.contentWindow;
+    if (target) target.postMessage(msg, '*');
+  };
+  return { slot, reload, iframe, rpc: createRpc({ send, backend: createBackend({ store, key, widget }) }) };
+}
+
+// Un seul écouteur de messages : il ne lit que ceux venus de la fenêtre d'un de nos cadres.
+function listenToFrames(frames) {
+  window.addEventListener('message', event => {
+    if (!event.source) return;
+    const sender = [...frames.values()].find(frame => frame.iframe.contentWindow === event.source);
+    if (sender) sender.rpc.receive(event.data);
+  });
+}
+
 export function createWidgetHost({ store, root }) {
   const frames = new Map();
   let looping = false;
   const layer = h('div', { id: 'pp-frames' });
   document.body.append(layer);
+  listenToFrames(frames);
 
   const widgetOf = key => store.state.schema.widgets.find(w => widgetKey(w) === key);
-  const note = (key, patch) => {
-    store.noteWidget(key, patch);
-  };
+  const isRunning = key => Boolean((store.state.widgetRuns.get(key) || {}).running);
 
   // Ce que le widget lit dépend de la personne regardée et des règles (celles du document et le brouillon) : quand l'une ou les autres changent, le widget est rechargé et relit
   // tout, comme dans Grist, où une autre personne ouvre sa propre page et où changer les règles recharge le document. Beaucoup de widgets ne lisent qu'au démarrage (le widget « Suivi
@@ -61,31 +85,22 @@ export function createWidgetHost({ store, root }) {
   // (le widget les lit lui-même, et la lecture les charge).
   const reloadKey = () => JSON.stringify([store.state.persona, store.state.draft, store.state.rules]);
 
+  function tick() {
+    placeFrames(root, frames);
+    if (frames.size) requestAnimationFrame(tick);
+    else looping = false;
+  }
+
   function create(key, widget, slot) {
     const url = runnableUrl(widget.customView && widget.customView.url);
     if (!url) {
-      note(key, { status: 'refused', reason: 'Seules les adresses en https sont exécutées.' });
+      store.noteWidget(key, { status: 'refused', reason: 'Seules les adresses en https sont exécutées.' });
       return;
     }
-    const frame = { slot, reload: reloadKey(), iframe: null, rpc: null };
-    // `sandbox` d'abord : l'attribut doit être posé avant l'adresse. Aucun `allow-same-origin`.
-    frame.iframe = h('iframe', {
-      class: 'wframe',
-      sandbox: 'allow-scripts',
-      referrerpolicy: 'no-referrer',
-      title: `Widget personnalisé : ${new URL(url).host}`,
-      src: url,
-    });
-    frame.rpc = createRpc({
-      send: msg => {
-        const target = frame.iframe.contentWindow;
-        if (target) target.postMessage(msg, '*');
-      },
-      backend: createBackend({ store, key, widget }),
-    });
+    const frame = buildFrame({ store, key, widget, url, slot, reload: reloadKey() });
     frames.set(key, frame);
     layer.append(frame.iframe);
-    note(key, { status: 'loading' });
+    store.noteWidget(key, { status: 'loading' });
     if (!looping) {
       looping = true;
       requestAnimationFrame(tick);
@@ -100,48 +115,29 @@ export function createWidgetHost({ store, root }) {
     frames.delete(key);
   }
 
-  function tick() {
-    placeFrames(root, frames);
-    if (frames.size) requestAnimationFrame(tick);
-    else looping = false;
-  }
-
-  // Un seul écouteur : il ne lit que les messages venus de la fenêtre d'un de nos cadres.
-  window.addEventListener('message', event => {
-    if (!event.source) return;
-    for (const frame of frames.values()) {
-      if (frame.iframe.contentWindow === event.source) {
-        frame.rpc.receive(event.data);
-        return;
-      }
+  // Le cadre d'un widget lancé : gardé tel quel si la personne regardée et les règles n'ont pas changé, sinon refait (le widget repart de zéro, et ce qu'il a tenté d'écrire pour
+  // la personne précédente n'est plus d'actualité).
+  function keepOrCreate(key, slot) {
+    const existing = frames.get(key);
+    if (existing && existing.reload === reloadKey()) {
+      existing.slot = slot;
+      return;
     }
-  });
+    if (existing) {
+      destroy(key);
+      store.resetWidget(key);
+    }
+    const widget = widgetOf(key);
+    if (widget) create(key, widget, slot);
+  }
 
   return {
     // Après chaque dessin : les cadres des widgets lancés qui ont un emplacement dans la page sont créés ou remis à leur place, les autres sont détruits ; ceux dont la personne
     // regardée ou les règles ont changé sont recréés (le widget se recharge).
     sync() {
       const slots = new Map([...root.querySelectorAll('.wfslot[data-wkey]')].map(el => [el.dataset.wkey, el]));
-      for (const key of [...frames.keys()]) {
-        const run = store.state.widgetRuns.get(key);
-        if (!slots.has(key) || !run || !run.running) destroy(key);
-      }
-      for (const [key, slot] of slots) {
-        const run = store.state.widgetRuns.get(key);
-        if (!run || !run.running) continue;
-        const existing = frames.get(key);
-        if (existing && existing.reload === reloadKey()) {
-          existing.slot = slot;
-          continue;
-        }
-        // La personne regardée ou les règles ont changé : un cadre tout neuf repart de zéro (et ce qu'il a tenté d'écrire pour la personne précédente n'est plus d'actualité).
-        if (existing) {
-          destroy(key);
-          store.resetWidget(key);
-        }
-        const widget = widgetOf(key);
-        if (widget) create(key, widget, slot);
-      }
+      for (const key of [...frames.keys()]) if (!slots.has(key) || !isRunning(key)) destroy(key);
+      for (const [key, slot] of slots) if (isRunning(key)) keepOrCreate(key, slot);
       placeFrames(root, frames);
     },
     running: () => [...frames.keys()],

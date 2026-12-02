@@ -84,7 +84,8 @@ function whoParts(nodes, people) {
 
 // « A ou B » : les groupes se rejoignent (« les personnes du groupe « A » ou du groupe « B » »), le reste se dit côté par côté.
 function anyText(sides) {
-  if (sides.every(side => side.group !== undefined)) return `les personnes ${sides.map(side => `du groupe ${quote(side.group)}`).join(' ou ')}`;
+  if (sides.every(side => side.group !== undefined))
+    return `les personnes ${sides.map(side => `du groupe ${quote(side.group)}`).join(' ou ')}`;
   return sides.map(side => whoText([side]).text).join(' ou ');
 }
 

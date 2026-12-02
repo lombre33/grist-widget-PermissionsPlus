@@ -10,9 +10,6 @@ import { tablesOf, visiblePages } from './nav.js';
 import { kindLabel, widgetBody, widgetState } from './pages-view.js';
 import { renderStrip, tablePills } from './strip.js';
 
-const LEVELS = { tables: 'Tables seules', columns: 'Tables et colonnes', data: 'Tables, colonnes et lignes' };
-export const levelLabel = detail => LEVELS[detail];
-
 // Les tables que les références des tables montrées visent : leurs lignes donnent la valeur que chaque référence montre (« RH », pas « 2 »).
 const linkedTables = (schema, tableIds) =>
   [

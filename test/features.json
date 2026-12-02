@@ -88,7 +88,11 @@
       "titre": "Assistant des personnes et des groupes",
       "code": [
         "js/app/people-setup.js",
-        "js/ui/users-panel.js"
+        "js/ui/users-panel.js",
+        "js/ui/users-source.js",
+        "js/ui/users-groups.js",
+        "js/ui/users-types.js",
+        "js/ui/button.js"
       ],
       "essais": [
         "test/reel/personnes.test.mjs",
@@ -167,6 +171,9 @@
       "code": [
         "js/acl/rules-view.js",
         "js/ui/rules-panel.js",
+        "js/ui/rules-blocks.js",
+        "js/ui/rule-line.js",
+        "js/ui/highlight.js",
         "js/acl/phrase.js",
         "js/acl/ref-labels.js"
       ],
@@ -266,7 +273,10 @@
         "js/acl/wording.js",
         "js/app/store-impact.js",
         "js/app/impact-report.js",
-        "js/ui/impact-panel.js"
+        "js/ui/impact-panel.js",
+        "js/ui/impact-entries.js",
+        "js/ui/export-menu.js",
+        "js/ui/tone-chip.js"
       ],
       "essais": [
         "test/impact.test.mjs",
@@ -284,6 +294,7 @@
         "js/app/store-impact.js",
         "js/app/impact-report.js",
         "js/ui/matrix-panel.js",
+        "js/ui/matrix-grid.js",
         "js/ui/clipboard.js"
       ],
       "essais": [

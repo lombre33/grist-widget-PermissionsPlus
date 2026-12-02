@@ -191,7 +191,8 @@ function storageCheck(ruler, schema, userOf, storage) {
       level: 'danger',
       target: storage,
       title: `Les sauvegardes de règles sont ouvertes (${quote(storage)})`,
-      detail: 'Cette table garde les règles, les modèles et les sauvegardes : elle ne doit être lisible et modifiable que par les propriétaires.',
+      detail:
+        'Cette table garde les règles, les modèles et les sauvegardes : elle ne doit être lisible et modifiable que par les propriétaires.',
       tableId: storage,
       fix: hideTable(storage),
       context: tableContext(storage),
@@ -245,7 +246,11 @@ function shadowChecks(model, { userOf, people, publicAccess, storageTable, words
     if (!hits.length) continue;
     const { res, rule } = found;
     const above = distinct(hits, l => l.by.rule).map(l => l.by.rule);
-    const who = whoText(distinct(hits, l => l.subject.id).map(l => l.subject), subjects, people);
+    const who = whoText(
+      distinct(hits, l => l.subject.id).map(l => l.subject),
+      subjects,
+      people,
+    );
     const what = listed([...new Set(hits.map(l => BIT_WORD[l.bit]))]);
     const top = above.slice(0, 2).map(formulaOf).join(' et ');
     const cause = (r, label) => causeOf({ rule: r, tableId: res.tableId, colIds: res.colIds, label }, { people, words });
@@ -284,7 +289,12 @@ function shadowChecks(model, { userOf, people, publicAccess, storageTable, words
 // « « a », « b », « c » et 2 autres » : les trois premières adresses d'une liste, nettoyées.
 const firstThree = items => {
   const more = items.length > 3 ? ` et ${plural(items.length - 3, 'autre', 'autres')}` : '';
-  return items.slice(0, 3).map(item => quote(item.trim())).join(', ') + more;
+  return (
+    items
+      .slice(0, 3)
+      .map(item => quote(item.trim()))
+      .join(', ') + more
+  );
 };
 
 // Les données de la table des personnes : une adresse deux fois (seule la première ligne compte), une adresse avec une espace (jamais reconnue). Mesuré dans Grist.

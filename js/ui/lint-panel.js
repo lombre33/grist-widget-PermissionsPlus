@@ -7,9 +7,9 @@ import { withTip } from './tips.js';
 const LEVEL_WORD = { danger: 'Danger', warn: 'À vérifier', info: 'Conseil' };
 
 // La gravité la plus haute des points (null s'il n'y en a pas) : la couleur de la pastille.
-export const topLevel = points => ['danger', 'warn', 'info'].find(level => points.some(p => p.level === level)) || null;
+const topLevel = points => ['danger', 'warn', 'info'].find(level => points.some(p => p.level === level)) || null;
 
-export function lintLabel(points) {
+function lintLabel(points) {
   return points.length ? `Points à vérifier (${points.length})` : 'Relecture : rien à signaler';
 }
 
@@ -93,19 +93,22 @@ function hideLine(store, hide, tableId) {
   );
 }
 
-function contextBlock(store, p) {
-  const c = p.context;
-  if (!c || (!c.causes.length && !c.hides.length && !c.tableId)) return null;
-  const lines = [...c.causes.map(cause => causeLine(store, cause, c.tableId)), ...c.hides.map(hide => hideLine(store, hide, c.tableId))];
-  if (c.more)
+function contextBlock(store, point) {
+  const ctx = point.context;
+  if (!ctx || (!ctx.causes.length && !ctx.hides.length && !ctx.tableId)) return null;
+  const lines = [
+    ...ctx.causes.map(cause => causeLine(store, cause, ctx.tableId)),
+    ...ctx.hides.map(hide => hideLine(store, hide, ctx.tableId)),
+  ];
+  if (ctx.more)
     lines.push(
       h(
         'p',
         { class: 'cx-more' },
-        `et ${c.more} autre${c.more > 1 ? 's' : ''} règle${c.more > 1 ? 's' : ''} : voir les règles de la table`,
+        `et ${ctx.more} autre${ctx.more > 1 ? 's' : ''} règle${ctx.more > 1 ? 's' : ''} : voir les règles de la table`,
       ),
     );
-  if (!c.causes.length)
+  if (!ctx.causes.length)
     lines.push(
       h(
         'div',
@@ -119,7 +122,7 @@ function contextBlock(store, p) {
             class: 'lk',
             dataset: { act: 'show-rule' },
             title: "Ouvre les règles d'accès sur cette table",
-            on: { click: () => store.showRule({ rule: null, tableId: c.tableId }) },
+            on: { click: () => store.showRule({ rule: null, tableId: ctx.tableId }) },
           },
           'Voir les règles',
         ),

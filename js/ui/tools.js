@@ -38,7 +38,7 @@ const targetKey = spec => spec.colId ?? spec.rowId ?? (spec.condition ? 'cond' :
 
 // `spec` : { effect, scope, tableId, colId?, rowId?, condition?, conditionText? } ; `opts.fixed` : l'état sans le demander à la simulation
 // (pour une condition de lignes, dont l'état est « au brouillon ou non »).
-export function effectButton(store, sim, spec, opts = {}) {
+function effectButton(store, sim, spec, opts = {}) {
   const chosen = findChoice(store.state.draft, spec, store.audience());
   const lock = lockedEffects(store.state.persona);
   const locked = lock.all || lock.effects.includes(spec.effect);

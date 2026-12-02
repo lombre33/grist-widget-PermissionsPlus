@@ -67,7 +67,7 @@ export function readableTables(schema, sim) {
 // rendues vides (sans erreur) à une personne qu'une règle limite en lecture (table, colonne ou lignes cachées) ; limiter seulement l'écriture n'y change rien.
 export const isSystemTable = tableId => String(tableId).startsWith('_grist_');
 const RULE_TABLES = new Set(['_grist_ACLResources', '_grist_ACLRules']);
-export const limitedToRead = sim => [...sim.tables.values()].some(v => v.hidden || v.hiddenColumns.length || v.removedRows.length);
+const limitedToRead = sim => [...sim.tables.values()].some(v => v.hidden || v.hiddenColumns.length || v.removedRows.length);
 export const needsAllRows = tableId => RULE_TABLES.has(tableId);
 
 export function systemTable(tableId, { meta, sim, user }) {

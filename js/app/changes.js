@@ -7,8 +7,21 @@ import { plural } from '../acl/wording.js';
 
 export const changesText = n => (n ? plural(n, 'changement', 'changements') : 'Aucun changement');
 
+const saidOf = row => row.sentence || row.why || (row.formula ? `selon « ${row.formula} »` : 'pour tout le monde');
+const isStructure = row => row.memo === STRUCTURE_MEMO;
+
+function addedText(row, { choices, people }) {
+  const choice = row.choiceId && choices.get(row.choiceId);
+  if (choice) return choiceLabel(choice, people);
+  return isStructure(row) ? 'Réserver la structure du document aux propriétaires' : `Ajouter une règle (${row.target}) : ${saidOf(row)}`;
+}
+
+const removedText = row =>
+  isStructure(row) ? 'Rouvrir la structure du document aux éditeurs' : `Retirer une règle (${row.target}) : ${saidOf(row)}`;
+
 // Les changements que dit une ligne de la vue des règles : aucun (règle gardée), un, ou un par choix quand une règle en rassemble plusieurs.
-function rowChanges(row, { choices, people }) {
+function rowChanges(row, context) {
+  const { choices, people } = context;
   if (row.status === 'keep') return [];
   // Le refus du reste (« rien sauf ça » sur une colonne) va avec le choix qui l'a posé : le choix le dit déjà, ce n'est pas un changement de plus.
   if (row.baseline && row.status === 'new') return [];
@@ -19,16 +32,9 @@ function rowChanges(row, { choices, people }) {
   if (row.status === 'mod' && gathered.length === 1) {
     return [{ kind: 'mod', text: `${choiceLabel(gathered[0], people)} (en plus de ce que la règle du document gardait déjà)` }];
   }
-  const said = row.sentence || row.why || (row.formula ? `selon « ${row.formula} »` : 'pour tout le monde');
-  if (row.status === 'new') {
-    const choice = row.choiceId && choices.get(row.choiceId);
-    if (choice) return [{ kind: 'new', text: choiceLabel(choice, people) }];
-    const text = row.memo === STRUCTURE_MEMO ? 'Réserver la structure du document aux propriétaires' : `Ajouter une règle (${row.target}) : ${said}`;
-    return [{ kind: 'new', text }];
-  }
-  if (row.status === 'mod') return [{ kind: 'mod', text: `Modifier une règle (${row.target}) : ${row.was || said}` }];
-  const text = row.memo === STRUCTURE_MEMO ? 'Rouvrir la structure du document aux éditeurs' : `Retirer une règle (${row.target}) : ${said}`;
-  return [{ kind: 'del', text }];
+  if (row.status === 'new') return [{ kind: 'new', text: addedText(row, context) }];
+  if (row.status === 'mod') return [{ kind: 'mod', text: `Modifier une règle (${row.target}) : ${row.was || saidOf(row)}` }];
+  return [{ kind: 'del', text: removedText(row) }];
 }
 
 // `view` : store.rulesView() (déjà calculée par l'appelant, qui s'en sert aussi pour ses compteurs).
@@ -40,7 +46,10 @@ export function changeList(store, view = store.rulesView()) {
   const out = [];
   if (draft.restore) out.push({ kind: 'restore', text: `Revenir aux règles de la sauvegarde « ${draft.restore.name} »` });
   if (draft.link) {
-    out.push({ kind: 'link', text: `Relier la table « ${draft.link.tableId} » (colonne ${draft.link.lookupColId}) pour reconnaître les personnes` });
+    out.push({
+      kind: 'link',
+      text: `Relier la table « ${draft.link.tableId} » (colonne ${draft.link.lookupColId}) pour reconnaître les personnes`,
+    });
   }
   for (const row of view.rows) out.push(...rowChanges(row, { choices, people }));
   return out;

@@ -2,42 +2,43 @@
 // widgets personnalisés exécutés dans l'aperçu. Chacun change `state` puis appelle `emit`.
 import { DEFAULT_PERSONA } from './persona.js';
 
-export function createUiActions(state, emit) {
+// Les widgets personnalisés exécutés dans l'aperçu (sur un geste, en mémoire de l'onglet seulement) : { running, status, declared, asked, level, blocked, missing, writes }.
+function widgetActions(state, emit) {
+  const MAX_WRITES = 30; // les écritures tentées qu'on garde pour les montrer
+  const update = (key, patch) => {
+    const run = state.widgetRuns.get(key);
+    if (run) state.widgetRuns.set(key, { ...run, ...patch });
+  };
   return {
-    // Les widgets personnalisés exécutés dans l'aperçu (sur un geste, en mémoire de l'onglet seulement) : { running, status, declared, asked, level, blocked, missing, writes }.
     runWidget(key) {
       state.widgetRuns.set(key, { running: true, status: 'starting', writes: [] });
       emit();
     },
     // Le widget repart de zéro (la personne regardée ou les règles ont changé) : ce qu'il a tenté d'écrire pour la précédente est oublié. Ne redessine pas : l'hôte recrée aussitôt le cadre, ce qui le dit.
     resetWidget(key) {
-      const run = state.widgetRuns.get(key);
-      if (run) state.widgetRuns.set(key, { ...run, running: true, status: 'starting', writes: [] });
+      update(key, { running: true, status: 'starting', writes: [] });
     },
     stopWidget(key) {
-      const run = state.widgetRuns.get(key);
-      if (run) state.widgetRuns.set(key, { ...run, running: false, status: 'stopped' });
+      update(key, { running: false, status: 'stopped' });
       emit();
     },
+    // Ce que le widget dit de lui-même ; ne redessine que si quelque chose a changé.
     noteWidget(key, patch) {
       const run = state.widgetRuns.get(key);
       if (!run) return;
-      const next = { ...run };
-      let changed = false;
-      for (const [k, v] of Object.entries(patch)) {
-        if (k === 'writes') {
-          next.writes = [...(run.writes || []), ...v].slice(-30);
-          changed = true;
-        } else if (JSON.stringify(run[k]) !== JSON.stringify(v)) {
-          next[k] = v;
-          changed = true;
-        }
-      }
-      if (changed) {
-        state.widgetRuns.set(key, next);
-        emit();
-      }
+      const { writes, ...facts } = patch;
+      const changed = Object.entries(facts).filter(([name, value]) => JSON.stringify(run[name]) !== JSON.stringify(value));
+      if (!changed.length && !writes) return;
+      const more = writes ? { writes: [...(run.writes || []), ...writes].slice(-MAX_WRITES) } : {};
+      update(key, { ...Object.fromEntries(changed), ...more });
+      emit();
     },
+  };
+}
+
+export function createUiActions(state, emit) {
+  return {
+    ...widgetActions(state, emit),
     // Les pages repliées du volet de gauche (comme dans Grist, le pli se garde le temps de la session).
     toggleFold(viewId) {
       if (state.collapsed.has(viewId)) state.collapsed.delete(viewId);

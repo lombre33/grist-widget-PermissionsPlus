@@ -16,7 +16,7 @@ const UNCOUNTABLE = 'Grist ne les montre pas non plus à ce widget : on ne peut 
 const labelsOf = table => Object.fromEntries(((table && table.columns) || []).map(c => [c.colId, c.label || c.colId]));
 
 // Le repère d'une règle dans le panneau des règles (le même que `data-rule` d'une ligne du panneau) : son numéro dans le document, sinon celui du choix du brouillon.
-export const ruleRef = (rule, tableId) => ({ rule: rule.id || rule.choiceId ? String(rule.id || rule.choiceId) : null, tableId });
+const ruleRef = (rule, tableId) => ({ rule: rule.id || rule.choiceId ? String(rule.id || rule.choiceId) : null, tableId });
 
 // Une règle dite pour la relecture : sa phrase, sa formule (pour l'info-bulle) et son repère.
 // `words` : les mots des conditions (createWords de ref-labels.js) : libellés des colonnes et valeur des références, jamais un numéro de fiche.
@@ -96,7 +96,15 @@ export function ownersContext({ ruler, table, user, words = null, people, rows, 
   const labels = labelsOf(table);
   const labelOf = colId => labels[colId] || colId;
   const closed = ruler.tableAccess(tableId, { user }).read === 'deny'; // la table entière : le titre du point le dit déjà
-  const hiddenColumns = closed ? [] : viewOfTable(ruler, tableId, table.columns.map(c => c.colId), [], user).hiddenColumns;
+  const hiddenColumns = closed
+    ? []
+    : viewOfTable(
+        ruler,
+        tableId,
+        table.columns.map(c => c.colId),
+        [],
+        user,
+      ).hiddenColumns;
   const partial = closed ? [] : denials.filter(d => d.partial);
   const rowCauses = partial.filter(d => d.colIds === '*');
   const cellCauses = partial.filter(d => d.colIds !== '*');

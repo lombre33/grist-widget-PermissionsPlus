@@ -11,7 +11,7 @@ import { friendlyGristError } from './role.js';
 const fingerprint = (res, rule) =>
   `${res.tableId}|${res.colIds === '*' ? '*' : res.colIds.join(',')}|${rule.aclFormula}|${rule.permissionsText}`;
 
-export function expectedRules(model) {
+function expectedRules(model) {
   return model.resources.flatMap(res => res.rules.filter(r => r.origin === 'draft' || r.origin === 'edited').map(r => fingerprint(res, r)));
 }
 

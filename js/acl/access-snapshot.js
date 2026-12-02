@@ -61,7 +61,11 @@ export function sideOf(s) {
     s.hiddenColumns.length ? plural(s.hiddenColumns.length, 'colonne masquée', 'colonnes masquées') : null,
     ...(edits ? writeLimits(s) : []),
   ];
-  return { tone: edits ? 'edit' : 'read', label: `${edits ? 'Modifie' : 'Lit'}${partial ? ' en partie' : ''}`, sub: sub.filter(Boolean).join(' · ') };
+  return {
+    tone: edits ? 'edit' : 'read',
+    label: `${edits ? 'Modifie' : 'Lit'}${partial ? ' en partie' : ''}`,
+    sub: sub.filter(Boolean).join(' · '),
+  };
 }
 
 // La structure du document (tables, colonnes, pages) pour un accès « deny » / « mixed » / « allow » : { tone, label }.
@@ -81,9 +85,11 @@ export function detailLines(s) {
         : `${plural(s.rows.visible, 'ligne', 'lignes')} sur ${s.rows.total}.`,
     );
   } else lines.push(s.read === 'mixed' ? "Les lignes visibles dépendent d'une condition." : 'Toutes les lignes.');
-  if (s.hiddenColumns.length) lines.push(`${s.hiddenColumns.length > 1 ? 'Colonnes masquées' : 'Colonne masquée'} : ${s.hiddenColumns.join(', ')}.`);
+  if (s.hiddenColumns.length)
+    lines.push(`${s.hiddenColumns.length > 1 ? 'Colonnes masquées' : 'Colonne masquée'} : ${s.hiddenColumns.join(', ')}.`);
   lines.push(...writeDetail(s));
-  if (s.lockedColumns.length) lines.push(`${s.lockedColumns.length > 1 ? 'Colonnes en lecture seule' : 'Colonne en lecture seule'} : ${s.lockedColumns.join(', ')}.`);
+  if (s.lockedColumns.length)
+    lines.push(`${s.lockedColumns.length > 1 ? 'Colonnes en lecture seule' : 'Colonne en lecture seule'} : ${s.lockedColumns.join(', ')}.`);
   return lines;
 }
 

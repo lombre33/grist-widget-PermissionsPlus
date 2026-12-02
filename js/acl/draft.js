@@ -16,7 +16,7 @@ import { lockRule, structureState } from './structure.js';
 
 // Les droits retirés par chaque effet, selon ce qu'il vise. Une colonne n'a que la lecture et la modification : ajouter et
 // supprimer concernent des lignes, donc la table ou des lignes choisies par une condition.
-export const PERMS = {
+const PERMS = {
   hide: { table: '-CRUD', column: '-RU', rows: '-CRUD' },
   readonly: { table: '-CUD', column: '-U', rows: '-UD' },
   nocreate: { table: '-C' },
@@ -72,7 +72,7 @@ function groupTest(value, people) {
   }
 }
 
-export function choiceFormula(choice, people) {
+function choiceFormula(choice, people) {
   if (!choicePermissions(choice)) return null;
   const who = audienceFormula(choice.audience, people);
   if (!who) return null;
@@ -81,7 +81,7 @@ export function choiceFormula(choice, people) {
   return cond ? `(${who}) and (${cond})` : null;
 }
 
-export const choicePermissions = choice => (PERMS[choice.effect] || {})[choice.scope] || null;
+const choicePermissions = choice => (PERMS[choice.effect] || {})[choice.scope] || null;
 
 // Applique le brouillon à une copie du modèle. Les règles du brouillon passent avant les règles
 // existantes de leur ressource (la première règle qui dit un droit décide), dans l'ordre des choix.

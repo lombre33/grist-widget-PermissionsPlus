@@ -5,8 +5,6 @@ import { parseFormula } from './formula-parse.js';
 
 export const MEMO_PREFIX = 'Permissions+';
 
-export const isWidgetRule = rule => String(rule.memo || '').startsWith(MEMO_PREFIX);
-
 // L'arbre d'une formule : celui de Grist s'il est là (règle posée), sinon le nôtre. Une formule que
 // nous ne savons pas lire garde son erreur, que la simulation montre comme Grist le ferait.
 export function treeOf(aclFormula, parsedJson) {
@@ -75,7 +73,7 @@ export function cloneModel(model) {
   };
 }
 
-export function findResource(model, tableId, colIds) {
+function findResource(model, tableId, colIds) {
   const key = resourceKey(tableId, colIds);
   return model.resources.find(r => resourceKey(r.tableId, r.colIds) === key) || null;
 }

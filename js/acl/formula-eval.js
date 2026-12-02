@@ -5,7 +5,7 @@
 const GRIST_CONSTANTS = { EDITOR: 'editors', OWNER: 'owners', VIEWER: 'viewers' };
 const VALID_NAMES = ['newRec', 'rec', 'user'];
 
-export class NeedRowData extends Error {
+class NeedRowData extends Error {
   constructor(name) {
     super(`Missing row data '${name}'`);
     this.code = 'NEED_ROW_DATA';

@@ -58,7 +58,8 @@ function openPanel(state, check, points, impact) {
   if (state.structureOpen) return renderStructurePanel(store);
   if (state.lintOpen && store.lintAvailable()) return renderLintPanel(store, points);
   if (state.matrixOpen) return renderMatrixPanel(store, { matrix: store.matrix(), storageTable: STORAGE_TABLE });
-  if (state.impactOpen) return renderImpactPanel(store, actions, { impact: store.impact(), list: impact.list, check, toCheck: impact.toCheck });
+  if (state.impactOpen)
+    return renderImpactPanel(store, actions, { impact: store.impact(), list: impact.list, check, toCheck: impact.toCheck });
   return state.rulesOpen ? renderRulesPanel(store, actions, check) : null;
 }
 
@@ -158,7 +159,15 @@ function render() {
 }
 
 // Échap referme le panneau de droite ou le menu « Afficher » (sauf si la barre flottante, qui a son propre Échap, est ouverte) ; un clic ailleurs referme « Afficher ».
-const ALL_PANELS_CLOSED = { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: false, matrixCell: null, rulesOpen: false };
+const ALL_PANELS_CLOSED = {
+  usersOpen: false,
+  structureOpen: false,
+  lintOpen: false,
+  impactOpen: false,
+  matrixOpen: false,
+  matrixCell: null,
+  rulesOpen: false,
+};
 root.addEventListener('keydown', e => {
   const { state } = store;
   if (e.key !== 'Escape' || e.defaultPrevented || state.pin || state.cell) return;

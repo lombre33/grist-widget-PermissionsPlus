@@ -64,7 +64,8 @@ function rowLines(before, after) {
     return { lines: [gap > 0 ? opens(text) : closes(text)], implied };
   }
   if (!conditionMoved) return { lines: [], implied };
-  const lines = after.read === 'mixed' ? [closes('ne voit plus que certaines lignes (selon une condition)')] : [opens('voit toutes les lignes')];
+  const lines =
+    after.read === 'mixed' ? [closes('ne voit plus que certaines lignes (selon une condition)')] : [opens('voit toutes les lignes')];
   return { lines, implied };
 }
 
@@ -137,7 +138,8 @@ function entriesOf({ subject, tables, rowsByTable, pages, before, after }) {
     if (was.hidden) hiddenBefore.add(table.tableId);
     if (now.hidden) hiddenAfter.add(table.tableId);
     const lines = tableLines(was, now);
-    if (lines.length) entries.push({ target: { kind: 'table', tableIds: [table.tableId] }, before: sideOf(was), after: sideOf(now), lines });
+    if (lines.length)
+      entries.push({ target: { kind: 'table', tableIds: [table.tableId] }, before: sideOf(was), after: sideOf(now), lines });
   }
   entries.push(pagesEntry(pages, hiddenBefore, hiddenAfter), structureEntry(before, after, subject.user));
   return entries.filter(Boolean).map(e => ({ ...e, kind: kindOf(e.lines) }));
@@ -190,7 +192,8 @@ function distinctEntries({ compared, found, typeIds }) {
       people.get(key).who.names.push(subject.label);
     }
   }
-  for (const { who } of people.values()) who.label = who.names.length > 1 ? `${plural(who.names.length, 'personne', 'personnes')} précises` : who.names[0];
+  for (const { who } of people.values())
+    who.label = who.names.length > 1 ? `${plural(who.names.length, 'personne', 'personnes')} précises` : who.names[0];
   return kept.map((entry, i) => ({ id: `e${i}`, ...entry })).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'opens' ? -1 : 1));
 }
 

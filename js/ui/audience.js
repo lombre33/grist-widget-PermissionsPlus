@@ -5,7 +5,7 @@ const encode = audience => JSON.stringify(audience);
 const decode = text => JSON.parse(text);
 
 // Les options de la liste. `people` : voir store.people() (null tant qu'aucune table de personnes n'est reliée).
-export function audienceOptions(people) {
+function audienceOptions(people) {
   const options = [{ group: null, label: 'Tout le monde (sauf les propriétaires)', audience: { kind: 'all' } }];
   options.push({ group: null, label: 'Les personnes non connectées', audience: { kind: 'anon' } });
   if (people) {
@@ -40,7 +40,7 @@ export function suggestAudience(persona, people, fallback) {
 }
 
 // Les groupes d'une personne, d'après la valeur de sa colonne de groupes.
-export function groupValues(cell, type) {
+function groupValues(cell, type) {
   if (cell === null || cell === undefined || cell === '' || cell === 0) return [];
   if (Array.isArray(cell)) return cell.slice(1);
   return [cell];

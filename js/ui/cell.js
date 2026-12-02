@@ -35,7 +35,7 @@ const PERCENT = 'percent';
 
 // Un nombre comme Grist l'écrit : le mode de la colonne (devise, décimal avec séparateur de milliers, pourcentage, scientifique, ou brut), ses décimales, et la langue et la
 // devise du document (`settings` : { locale, currency }, lus dans _grist_DocInfo ; en-US et USD à défaut, comme Grist). Un nombre qu'on ne sait pas écrire reste tel quel.
-export function numberText(value, options = {}, settings = {}) {
+function numberText(value, options = {}, settings = {}) {
   if (typeof value !== 'number') return String(value);
   const min = Number.isInteger(options.decimals) ? options.decimals : undefined;
   const max = Number.isInteger(options.maxDecimals) ? options.maxDecimals : undefined;

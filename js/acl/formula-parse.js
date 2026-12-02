@@ -12,7 +12,7 @@ const CONSTANTS = { None: null, True: true, False: false };
 const COMPARE = { '==': 'Eq', '!=': 'NotEq', '<': 'Lt', '<=': 'LtE', '>': 'Gt', '>=': 'GtE' };
 const ARITH = { '+': 'Add', '-': 'Sub', '*': 'Mult', '/': 'Div', '%': 'Mod' };
 
-export class FormulaError extends Error {
+class FormulaError extends Error {
   constructor(message, pos) {
     super(message);
     this.pos = pos;
@@ -38,7 +38,7 @@ function readString(src, i) {
 }
 
 // Découpe la formule en jetons : { t: 'name'|'num'|'str'|'op'|'kw', v, pos }. Rend aussi le commentaire.
-export function tokenize(src) {
+function tokenize(src) {
   const tokens = [];
   let comment = null;
   let i = 0;
@@ -239,20 +239,6 @@ export function parseFormula(text) {
     throw new FormulaError(`« ${tok.v} » inattendu`, tok.pos);
   }
   return comment ? ['Comment', tree, comment] : tree;
-}
-
-// Noms de colonnes lus par `rec.` ou `newRec.` (et `$`), comme getRecColIds de Grist.
-export function recColumns(tree) {
-  const out = new Set();
-  const walk = node => {
-    if (!Array.isArray(node)) return;
-    if (node[0] === 'Attr' && Array.isArray(node[1]) && node[1][0] === 'Name' && (node[1][1] === 'rec' || node[1][1] === 'newRec')) {
-      out.add(String(node[2]));
-    }
-    node.forEach(walk);
-  };
-  walk(tree);
-  return [...out];
 }
 
 // Écrit une valeur comme une constante Python que Grist relira à l'identique.

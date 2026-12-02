@@ -15,15 +15,15 @@ const VERIFY_MAX_AGE = 10 * 60 * 1000; // une application dont la page a été r
 // Le nombre de changements d'un ancien enregistrement : un nombre, ou { new, mod, del } (ou { added, changed, removed }).
 const countChanges = saved => {
   if (typeof saved === 'number') return saved;
-  const c = saved || {};
-  return (c.new || c.added || 0) + (c.mod || c.changed || 0) + (c.del || c.removed || 0);
+  const counts = saved || {};
+  return (counts.new || counts.added || 0) + (counts.mod || counts.changed || 0) + (counts.del || counts.removed || 0);
 };
 
-export function createActions({ store, port }) {
-  const say = (kind, text, extra = {}) => ({ notice: { kind, text, ...extra } }); // le message de la barre du bas, à poser avec store.set
-  const warn = text => store.set(say('warn', text));
-  const fail = e => warn(`Grist a refusé : ${friendlyGristError(String((e && e.message) || e))}`);
+// Le message de la barre du bas, à poser avec store.set.
+const say = (kind, text, extra = {}) => ({ notice: { kind, text, ...extra } });
 
+// Valider, appliquer, et reprendre une application que le rechargement de la page a interrompue.
+function applyActions({ store, port, warn }) {
   // Après l'application : Grist a rechargé le document, on relit ce qu'il a rangé, puis une ligne courte avec le geste « revenir en arrière ».
   async function finishApply(expected, saved, backup = true) {
     const check = await verifyApplied(port, expected);
@@ -32,7 +32,9 @@ export function createActions({ store, port }) {
     keep('draft', null);
     await store.load();
     const total = countChanges(saved);
-    const actions = backup ? [{ label: 'Revenir en arrière', run: () => store.set({ panelTab: 'saves', rulesOpen: true, notice: null }) }] : [];
+    const actions = backup
+      ? [{ label: 'Revenir en arrière', run: () => store.set({ panelTab: 'saves', rulesOpen: true, notice: null }) }]
+      : [];
     const missing = `${check.missing.length} manquante${check.missing.length > 1 ? 's' : ''}`;
     store.set(
       check.ok
@@ -50,9 +52,97 @@ export function createActions({ store, port }) {
     return true;
   }
 
-  const actions = {
-    discard: () => store.discard(),
+  // Applique le brouillon, avec ou sans sauvegarde des règles actuelles.
+  async function apply(backup = true) {
+    if (!store.canApply()) return warn(ONLY_OWNERS);
+    const list = changeList(store);
+    store.set({ busy: true });
+    const result = await validate(store, port, {
+      backup,
+      label: 'Avant application',
+      persist: v => keep('verify', v && { ...v, counts: list.length, backup, data: store.state.detail === 'data' }),
+    });
+    store.set({ busy: false });
+    if (!result.ok) return warn(`Rien n'a été appliqué : ${result.error}`);
+    store.set({ impactOpen: false, impactText: null });
+    await finishApply(result.expected, list.length, backup);
+  }
 
+  return {
+    resumePendingApply,
+    apply,
+
+    // « Valider » ouvre l'impact avant validation (ce qui change pour qui) ; c'est son bouton « Appliquer » qui applique.
+    validate() {
+      if (!store.canApply()) return warn(ONLY_OWNERS);
+      store.set({ impactOpen: true, impactText: null });
+    },
+
+    // « Autres options… » : appliquer sans sauvegarde, après une confirmation qui dit ce qu'on perd.
+    async applyOptions() {
+      const other = await Dialogs.choose({
+        title: 'Appliquer sans sauvegarde ?',
+        message:
+          "Vos règles actuelles ne seraient pas sauvegardées : vous ne pourriez pas revenir en arrière d'un clic. Une sauvegarde reste recommandée.",
+        choices: [{ value: 'no-backup', label: 'Appliquer sans sauvegarde' }],
+        cancelLabel: 'Retour',
+      });
+      if (other === 'no-backup') await apply(false);
+    },
+  };
+}
+
+// Les modèles et les sauvegardes que le widget range dans le document.
+function itemActions({ store, port, fail }) {
+  return {
+    async saveModel() {
+      const name = await Dialogs.prompt({ title: 'Enregistrer comme modèle', label: 'Nom du modèle', confirmLabel: 'Enregistrer' });
+      if (!name || !name.trim()) return;
+      const content = {
+        choices: store.state.draft.choices.map(({ id, ...choice }) => choice),
+        people: store.people() ? { attrName: store.people().attrName } : null,
+      };
+      try {
+        await saveItem(store, port, { type: 'modele', name: name.trim(), content });
+      } catch (e) {
+        return fail(e);
+      }
+      await store.load();
+      store.set({ panelTab: 'saves', rulesOpen: true, ...say('good', `Modèle « ${name.trim()} » enregistré.`) });
+    },
+
+    applyModel(item) {
+      const { keep: usable, skipped } = usableChoices(store.state, item.content.choices);
+      usable.forEach(choice => store.addChoice({ ...choice, id: newChoiceId() }));
+      const ignored = skipped.length ? `, ${skipped.length} ignoré(s) (table ou colonne absente)` : '';
+      store.set({
+        panelTab: 'rules',
+        ...say(skipped.length ? 'warn' : 'good', `${usable.length} choix ajouté(s) au brouillon${ignored}.`),
+      });
+    },
+
+    restoreBackup(item) {
+      store.state.draft.restore = { name: item.name, resources: item.content.resources, rules: item.content.rules };
+      store.set({ panelTab: 'rules', rulesOpen: true });
+    },
+
+    async removeItem(item) {
+      const ok = await Dialogs.confirm({
+        title: 'Supprimer ?',
+        message: `« ${item.name} » sera supprimé définitivement.`,
+        confirmLabel: 'Supprimer',
+        danger: true,
+      });
+      if (!ok) return;
+      await store.storage.remove(item.id);
+      await store.load();
+    },
+  };
+}
+
+// Le partage public, la colonne des groupes, les écritures de données et le décompte des lignes.
+function documentActions({ store, port, fail }) {
+  return {
     // Le partage public du document, lu comme le voit un visiteur sans compte (js/app/public-probe.js, page partage/) : ce qui est lu remplace ce qui avait été dit ;
     // si rien ne peut être lu (réseau, serveur qui refuse), on garde ce que la personne a indiqué et on le dit.
     async readSharing() {
@@ -79,55 +169,11 @@ export function createActions({ store, port }) {
       try {
         await port.apply(list);
       } catch (e) {
-        fail(e);
-        return;
+        return fail(e);
       }
       await store.load();
       if (link) await store.setLink(link);
       store.emit();
-    },
-
-    // « Valider » ouvre l'impact avant validation (ce qui change pour qui) ; c'est son bouton « Appliquer » qui applique.
-    validate() {
-      if (!store.canApply()) {
-        warn(ONLY_OWNERS);
-        return;
-      }
-      store.set({ impactOpen: true, impactText: null });
-    },
-
-    // Applique le brouillon, avec ou sans sauvegarde des règles actuelles.
-    async apply(backup = true) {
-      if (!store.canApply()) {
-        warn(ONLY_OWNERS);
-        return;
-      }
-      const list = changeList(store);
-      store.set({ busy: true });
-      const result = await validate(store, port, {
-        backup,
-        label: 'Avant application',
-        persist: v => keep('verify', v && { ...v, counts: list.length, backup, data: store.state.detail === 'data' }),
-      });
-      store.set({ busy: false });
-      if (!result.ok) {
-        warn(`Rien n'a été appliqué : ${result.error}`);
-        return;
-      }
-      store.set({ impactOpen: false, impactText: null });
-      await finishApply(result.expected, list.length, backup);
-    },
-
-    // « Autres options… » : appliquer sans sauvegarde, après une confirmation qui dit ce qu'on perd.
-    async applyOptions() {
-      const other = await Dialogs.choose({
-        title: 'Appliquer sans sauvegarde ?',
-        message:
-          "Vos règles actuelles ne seraient pas sauvegardées : vous ne pourriez pas revenir en arrière d'un clic. Une sauvegarde reste recommandée.",
-        choices: [{ value: 'no-backup', label: 'Appliquer sans sauvegarde' }],
-        cancelLabel: 'Retour',
-      });
-      if (other === 'no-backup') await actions.apply(false);
     },
 
     async countRows() {
@@ -137,48 +183,18 @@ export function createActions({ store, port }) {
         fail(e);
       }
     },
-
-    async saveModel() {
-      const name = await Dialogs.prompt({ title: 'Enregistrer comme modèle', label: 'Nom du modèle', confirmLabel: 'Enregistrer' });
-      if (!name || !name.trim()) return;
-      const content = {
-        choices: store.state.draft.choices.map(({ id, ...choice }) => choice),
-        people: store.people() ? { attrName: store.people().attrName } : null,
-      };
-      try {
-        await saveItem(store, port, { type: 'modele', name: name.trim(), content });
-      } catch (e) {
-        fail(e);
-        return;
-      }
-      await store.load();
-      store.set({ panelTab: 'saves', rulesOpen: true, ...say('good', `Modèle « ${name.trim()} » enregistré.`) });
-    },
-
-    applyModel(item) {
-      const { keep: usable, skipped } = usableChoices(store.state, item.content.choices);
-      usable.forEach(choice => store.addChoice({ ...choice, id: newChoiceId() }));
-      const ignored = skipped.length ? `, ${skipped.length} ignoré(s) (table ou colonne absente)` : '';
-      store.set({ panelTab: 'rules', ...say(skipped.length ? 'warn' : 'good', `${usable.length} choix ajouté(s) au brouillon${ignored}.`) });
-    },
-
-    restoreBackup(item) {
-      store.state.draft.restore = { name: item.name, resources: item.content.resources, rules: item.content.rules };
-      store.set({ panelTab: 'rules', rulesOpen: true });
-    },
-
-    async removeItem(item) {
-      const ok = await Dialogs.confirm({
-        title: 'Supprimer ?',
-        message: `« ${item.name} » sera supprimé définitivement.`,
-        confirmLabel: 'Supprimer',
-        danger: true,
-      });
-      if (!ok) return;
-      await store.storage.remove(item.id);
-      await store.load();
-    },
   };
+}
 
+export function createActions({ store, port }) {
+  const warn = text => store.set(say('warn', text));
+  const fail = e => warn(`Grist a refusé : ${friendlyGristError(String((e && e.message) || e))}`);
+  const { resumePendingApply, ...applying } = applyActions({ store, port, warn });
+  const actions = {
+    discard: () => store.discard(),
+    ...documentActions({ store, port, fail }),
+    ...applying,
+    ...itemActions({ store, port, fail }),
+  };
   return { actions, fail, resumePendingApply, publicUnreadable: PUBLIC_UNREADABLE };
 }
