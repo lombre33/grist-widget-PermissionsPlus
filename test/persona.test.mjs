@@ -4,19 +4,39 @@ import { audienceOf, groupMember, hasRoleChoice, personaFromValue, personaLabel,
 import { EFFECTS_OF, effectState, findChoice } from '../js/app/effects.js';
 
 const people = {
-  lookupColId: 'Email', groupsColId: 'Groupes', column: { colId: 'Groupes', type: 'ChoiceList' },
-  groups: [{ value: 'RH', label: 'RH' }, { value: 'Stagiaires', label: 'Stagiaires' }],
-  rows: [{ id: 1, values: { Email: 'Sam@Exemple.fr' } }, { id: 2, values: { Email: '' } }],
+  lookupColId: 'Email',
+  groupsColId: 'Groupes',
+  column: { colId: 'Groupes', type: 'ChoiceList' },
+  groups: [
+    { value: 'RH', label: 'RH' },
+    { value: 'Stagiaires', label: 'Stagiaires' },
+  ],
+  rows: [
+    { id: 1, values: { Email: 'Sam@Exemple.fr' } },
+    { id: 2, values: { Email: '' } },
+  ],
 };
 
-test('les types d\'utilisateur de la liste, avec ou sans table de personnes', () => {
+test("les types d'utilisateur de la liste, avec ou sans table de personnes", () => {
   const without = personaOptions(null).map(o => o.value);
   assert.deepEqual(without, ['all', 'anon', 'role:editors', 'role:viewers', 'email', 'owner']);
   const withPeople = personaOptions(people).map(o => o.value);
-  assert.deepEqual(withPeople, ['all', 'anon', 'outsider', 'group:RH', 'group:Stagiaires', 'role:editors', 'role:viewers', 'person:1', 'person:2', 'email', 'owner']);
+  assert.deepEqual(withPeople, [
+    'all',
+    'anon',
+    'outsider',
+    'group:RH',
+    'group:Stagiaires',
+    'role:editors',
+    'role:viewers',
+    'person:1',
+    'person:2',
+    'email',
+    'owner',
+  ]);
 });
 
-test('valeur de la liste <-> type d\'utilisateur', () => {
+test("valeur de la liste <-> type d'utilisateur", () => {
   for (const value of ['all', 'anon', 'outsider', 'group:RH', 'role:viewers', 'person:1', 'email', 'owner']) {
     assert.equal(personaValue(personaFromValue(value, people)), value);
   }
@@ -24,7 +44,7 @@ test('valeur de la liste <-> type d\'utilisateur', () => {
   assert.equal(personaFromValue('group:RH', people, { role: 'viewers' }).role, 'viewers', 'le rôle choisi est gardé');
 });
 
-test('le public des règles posées = le type d\'utilisateur regardé', () => {
+test("le public des règles posées = le type d'utilisateur regardé", () => {
   assert.deepEqual(audienceOf({ kind: 'all' }, people), { kind: 'all' });
   assert.deepEqual(audienceOf({ kind: 'anon' }, people), { kind: 'anon' });
   assert.deepEqual(audienceOf({ kind: 'outsider' }, people), { kind: 'outsider' });
@@ -46,22 +66,54 @@ test('rôle, étiquette, personne inventée pour un groupe', () => {
   assert.match(member.email, /@exemple\.invalid$/);
 });
 
-test('l\'état d\'une icône : allumée, partielle ou éteinte', () => {
-  const view = (o = {}) => ({ hidden: false, table: { read: 'allow', create: 'allow', update: 'allow', delete: 'allow' }, colState: { A: { read: 'allow', update: 'allow' } }, hiddenColumns: [], removedRows: [], rowAccess: { 1: { update: 'allow', delete: 'allow' } }, ...o });
+test("l'état d'une icône : allumée, partielle ou éteinte", () => {
+  const view = (o = {}) => ({
+    hidden: false,
+    table: { read: 'allow', create: 'allow', update: 'allow', delete: 'allow' },
+    colState: { A: { read: 'allow', update: 'allow' } },
+    hiddenColumns: [],
+    removedRows: [],
+    rowAccess: { 1: { update: 'allow', delete: 'allow' } },
+    ...o,
+  });
   const sim = v => ({ tables: new Map([['T', v]]) });
   assert.equal(effectState(sim(view()), { effect: 'hide', scope: 'table', tableId: 'T' }), 'off');
   assert.equal(effectState(sim(view({ hidden: true })), { effect: 'nodelete', scope: 'table', tableId: 'T' }), 'on');
-  assert.equal(effectState(sim(view({ table: { read: 'allow', create: 'deny', update: 'mixedColumns', delete: 'allow' } })), { effect: 'nocreate', scope: 'table', tableId: 'T' }), 'on');
-  assert.equal(effectState(sim(view({ table: { read: 'allow', create: 'allow', update: 'mixedColumns', delete: 'allow' } })), { effect: 'noupdate', scope: 'table', tableId: 'T' }), 'mixed');
-  assert.equal(effectState(sim(view({ hiddenColumns: ['A'], colState: { A: { read: 'deny', update: 'deny' } } })), { effect: 'noupdate', scope: 'column', tableId: 'T', colId: 'A' }), 'on');
+  assert.equal(
+    effectState(sim(view({ table: { read: 'allow', create: 'deny', update: 'mixedColumns', delete: 'allow' } })), {
+      effect: 'nocreate',
+      scope: 'table',
+      tableId: 'T',
+    }),
+    'on',
+  );
+  assert.equal(
+    effectState(sim(view({ table: { read: 'allow', create: 'allow', update: 'mixedColumns', delete: 'allow' } })), {
+      effect: 'noupdate',
+      scope: 'table',
+      tableId: 'T',
+    }),
+    'mixed',
+  );
+  assert.equal(
+    effectState(sim(view({ hiddenColumns: ['A'], colState: { A: { read: 'deny', update: 'deny' } } })), {
+      effect: 'noupdate',
+      scope: 'column',
+      tableId: 'T',
+      colId: 'A',
+    }),
+    'on',
+  );
   assert.equal(effectState(sim(view({ removedRows: [1] })), { effect: 'nodelete', scope: 'rows', tableId: 'T', rowId: 1 }), 'on');
   assert.equal(effectState(sim(view()), { effect: 'hide', scope: 'rows', tableId: 'T', rowId: 1 }), 'off');
   assert.equal(effectState(sim(view()), { effect: 'hide', scope: 'table', tableId: 'Absente' }), 'off');
-  assert.deepEqual(EFFECTS_OF.column, ['hide', 'noupdate'], 'une colonne n\'a ni ajout ni suppression');
+  assert.deepEqual(EFFECTS_OF.column, ['hide', 'noupdate'], "une colonne n'a ni ajout ni suppression");
 });
 
 test('retrouver le choix du brouillon qui correspond à une icône', () => {
-  const draft = { choices: [{ id: 'a', effect: 'hide', scope: 'column', tableId: 'T', colId: 'A', audience: { kind: 'group', value: 'RH' } }] };
+  const draft = {
+    choices: [{ id: 'a', effect: 'hide', scope: 'column', tableId: 'T', colId: 'A', audience: { kind: 'group', value: 'RH' } }],
+  };
   const spec = { effect: 'hide', scope: 'column', tableId: 'T', colId: 'A' };
   assert.equal(findChoice(draft, spec, { kind: 'group', value: 'RH' }).id, 'a');
   assert.equal(findChoice(draft, spec, { kind: 'group', value: 'Stagiaires' }), undefined, 'un autre public : un autre choix');

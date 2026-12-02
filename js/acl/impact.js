@@ -20,7 +20,11 @@ function listed(items, joiner = 'et') {
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
 // ---- Ce que voit un type d'utilisateur d'une table : un instantané ----
-const WRITES = [['create', 'ajouter'], ['update', 'modifier'], ['delete', 'supprimer']];
+const WRITES = [
+  ['create', 'ajouter'],
+  ['update', 'modifier'],
+  ['delete', 'supprimer'],
+];
 // « mixedColumns » (le droit dépend de la colonne) n'est pas une condition sur les lignes : les colonnes concernées sont dites à part (masquées, en lecture seule).
 const norm = value => (value === 'mixedColumns' ? 'allow' : value);
 
@@ -28,10 +32,16 @@ function snapshot(ruler, table, rows, user) {
   const columns = table.columns.map(c => c.colId);
   const view = viewOfTable(ruler, table.tableId, columns, rows, user);
   const access = view.table;
-  const locked = norm(access.update) === 'deny' ? [] : columns.filter(c => !view.hiddenColumns.includes(c) && view.colState[c].update === 'deny');
+  const locked =
+    norm(access.update) === 'deny' ? [] : columns.filter(c => !view.hiddenColumns.includes(c) && view.colState[c].update === 'deny');
   return {
-    hidden: view.hidden, read: norm(access.read), create: norm(access.create), update: norm(access.update), delete: norm(access.delete),
-    hiddenColumns: view.hiddenColumns, lockedColumns: view.hidden ? [] : locked,
+    hidden: view.hidden,
+    read: norm(access.read),
+    create: norm(access.create),
+    update: norm(access.update),
+    delete: norm(access.delete),
+    hiddenColumns: view.hiddenColumns,
+    lockedColumns: view.hidden ? [] : locked,
     rows: rows.length ? { visible: view.visibleRows.length, total: rows.length } : null,
   };
 }
@@ -42,14 +52,25 @@ function sideOf(s) {
   const writes = [s.create, s.update, s.delete];
   const edits = writes.some(v => v !== 'deny');
   const partial = s.read !== 'allow' || s.hiddenColumns.length > 0 || (edits && writes.some(v => v !== 'allow'));
-  const label = edits ? (partial ? 'Modifie en partie' : 'Modifie') : (partial ? 'Lit en partie' : 'Lit');
+  const label = edits ? (partial ? 'Modifie en partie' : 'Modifie') : partial ? 'Lit en partie' : 'Lit';
   const sub = [];
-  if (s.rows) sub.push(s.rows.visible === s.rows.total ? plural(s.rows.visible, 'ligne', 'lignes') : `${plural(s.rows.visible, 'ligne', 'lignes')} sur ${s.rows.total}`);
+  if (s.rows)
+    sub.push(
+      s.rows.visible === s.rows.total
+        ? plural(s.rows.visible, 'ligne', 'lignes')
+        : `${plural(s.rows.visible, 'ligne', 'lignes')} sur ${s.rows.total}`,
+    );
   else if (s.read === 'mixed') sub.push(ROWS_UNKNOWN);
   if (s.hiddenColumns.length) sub.push(plural(s.hiddenColumns.length, 'colonne masquée', 'colonnes masquées'));
   if (edits) {
     const no = WRITES.filter(([k]) => s[k] === 'deny').map(([, verb]) => verb);
-    if (no.length) sub.push(`sans ${listed(no.map(v => ({ ajouter: 'ajout', modifier: 'modification', supprimer: 'suppression' }[v])), 'ni')}`);
+    if (no.length)
+      sub.push(
+        `sans ${listed(
+          no.map(v => ({ ajouter: 'ajout', modifier: 'modification', supprimer: 'suppression' })[v]),
+          'ni',
+        )}`,
+      );
     else if (writes.some(v => v !== 'allow') && s.read !== 'mixed') sub.push('sous condition');
     if (s.lockedColumns.length) sub.push(plural(s.lockedColumns.length, 'colonne en lecture seule', 'colonnes en lecture seule'));
   }
@@ -94,19 +115,47 @@ function tableLines(before, after) {
   const rowsMoved = (before.read === 'mixed') !== (after.read === 'mixed');
   if (rowsKnown && before.rows.visible !== after.rows.visible) {
     const gap = after.rows.visible - before.rows.visible;
-    lines.push({ kind: gap > 0 ? 'opens' : 'closes', text: `voit ${plural(Math.abs(gap), 'ligne', 'lignes')} de ${gap > 0 ? 'plus' : 'moins'}` });
+    lines.push({
+      kind: gap > 0 ? 'opens' : 'closes',
+      text: `voit ${plural(Math.abs(gap), 'ligne', 'lignes')} de ${gap > 0 ? 'plus' : 'moins'}`,
+    });
   } else if (rowsMoved) {
-    lines.push(after.read === 'mixed' ? { kind: 'closes', text: 'ne voit plus que certaines lignes (selon une condition)' } : { kind: 'opens', text: 'voit toutes les lignes' });
+    lines.push(
+      after.read === 'mixed'
+        ? { kind: 'closes', text: 'ne voit plus que certaines lignes (selon une condition)' }
+        : { kind: 'opens', text: 'voit toutes les lignes' },
+    );
   }
   const newlyHidden = without(after.hiddenColumns, before.hiddenColumns);
   const newlyShown = without(before.hiddenColumns, after.hiddenColumns);
-  if (newlyHidden.length) lines.push({ kind: 'closes', text: `ne voit plus ${newlyHidden.length > 1 ? 'les colonnes' : 'la colonne'} ${listed(quoted(newlyHidden))}` });
-  if (newlyShown.length) lines.push({ kind: 'opens', text: `voit ${newlyShown.length > 1 ? 'les colonnes' : 'la colonne'} ${listed(quoted(newlyShown))}` });
-  lines.push(...writeLines(before, after, rowsMoved || (rowsKnown && before.rows.visible !== after.rows.visible) ? `${before.read === 'mixed' ? 1 : 2}>${after.read === 'mixed' ? 1 : 2}` : null));
+  if (newlyHidden.length)
+    lines.push({
+      kind: 'closes',
+      text: `ne voit plus ${newlyHidden.length > 1 ? 'les colonnes' : 'la colonne'} ${listed(quoted(newlyHidden))}`,
+    });
+  if (newlyShown.length)
+    lines.push({ kind: 'opens', text: `voit ${newlyShown.length > 1 ? 'les colonnes' : 'la colonne'} ${listed(quoted(newlyShown))}` });
+  lines.push(
+    ...writeLines(
+      before,
+      after,
+      rowsMoved || (rowsKnown && before.rows.visible !== after.rows.visible)
+        ? `${before.read === 'mixed' ? 1 : 2}>${after.read === 'mixed' ? 1 : 2}`
+        : null,
+    ),
+  );
   const newlyLocked = without(after.lockedColumns, before.lockedColumns);
   const newlyFree = without(before.lockedColumns, after.lockedColumns);
-  if (newlyLocked.length) lines.push({ kind: 'closes', text: `ne peut plus modifier ${newlyLocked.length > 1 ? 'les colonnes' : 'la colonne'} ${listed(quoted(newlyLocked))}` });
-  if (newlyFree.length) lines.push({ kind: 'opens', text: `peut modifier ${newlyFree.length > 1 ? 'les colonnes' : 'la colonne'} ${listed(quoted(newlyFree))}` });
+  if (newlyLocked.length)
+    lines.push({
+      kind: 'closes',
+      text: `ne peut plus modifier ${newlyLocked.length > 1 ? 'les colonnes' : 'la colonne'} ${listed(quoted(newlyLocked))}`,
+    });
+  if (newlyFree.length)
+    lines.push({
+      kind: 'opens',
+      text: `peut modifier ${newlyFree.length > 1 ? 'les colonnes' : 'la colonne'} ${listed(quoted(newlyFree))}`,
+    });
   return lines;
 }
 
@@ -139,9 +188,23 @@ function structureEntry(rulerBefore, rulerAfter, user) {
   const was = rulerBefore.schemaAccess({ user });
   const now = rulerAfter.schemaAccess({ user });
   if (rank(was) === rank(now)) return null;
-  const side = v => ({ tone: v === 'deny' ? 'none' : 'edit', label: v === 'deny' ? 'Réservée' : v === 'allow' ? 'Ouverte' : 'En partie', sub: '' });
+  const side = v => ({
+    tone: v === 'deny' ? 'none' : 'edit',
+    label: v === 'deny' ? 'Réservée' : v === 'allow' ? 'Ouverte' : 'En partie',
+    sub: '',
+  });
   const opens = rank(now) > rank(was);
-  return { target: { kind: 'structure' }, before: side(was), after: side(now), lines: [{ kind: opens ? 'opens' : 'closes', text: opens ? 'peut modifier la structure du document (tables, colonnes, pages)' : 'ne peut plus modifier la structure du document' }] };
+  return {
+    target: { kind: 'structure' },
+    before: side(was),
+    after: side(now),
+    lines: [
+      {
+        kind: opens ? 'opens' : 'closes',
+        text: opens ? 'peut modifier la structure du document (tables, colonnes, pages)' : 'ne peut plus modifier la structure du document',
+      },
+    ],
+  };
 }
 
 // Les entrées d'un sujet (un type d'utilisateur ou une personne), table par table puis pages et structure.
@@ -167,11 +230,18 @@ function mergeTables(entries) {
   const merged = [];
   const bySignature = new Map();
   for (const e of entries) {
-    if (e.target.kind !== 'table') { merged.push(e); continue; }
+    if (e.target.kind !== 'table') {
+      merged.push(e);
+      continue;
+    }
     const signature = JSON.stringify([e.before, e.after, e.lines]);
     const same = bySignature.get(signature);
     if (same) same.target.tableIds.push(...e.target.tableIds);
-    else { const copy = { ...e, target: { ...e.target, tableIds: [...e.target.tableIds] } }; bySignature.set(signature, copy); merged.push(copy); }
+    else {
+      const copy = { ...e, target: { ...e.target, tableIds: [...e.target.tableIds] } };
+      bySignature.set(signature, copy);
+      merged.push(copy);
+    }
   }
   return merged;
 }
@@ -195,7 +265,12 @@ export function impactOf({ before, after, schema, subjects, rowsOf = () => [], p
   const compared = [...types, ...allPeople.slice(0, MAX_PEOPLE)];
 
   // Ce qui change pour chaque sujet, avant de retirer ce qu'un autre sujet dit déjà.
-  const found = new Map(compared.map(subject => [subject.id, mergeTables(entriesOf({ subject, tables, rowsByTable, pages, before: rulerBefore, after: rulerAfter }))]));
+  const found = new Map(
+    compared.map(subject => [
+      subject.id,
+      mergeTables(entriesOf({ subject, tables, rowsByTable, pages, before: rulerBefore, after: rulerAfter })),
+    ]),
+  );
   const signaturesOf = ids => new Set(ids.flatMap(id => (found.get(id) || []).map(signatureOf)));
   const typeIds = types.map(s => s.id);
 
@@ -204,23 +279,41 @@ export function impactOf({ before, after, schema, subjects, rowsOf = () => [], p
   for (const subject of compared) {
     const covered = signaturesOf((subject.coveredBy || (subject.group === 'person' ? typeIds : [])).filter(id => id !== subject.id));
     for (const e of found.get(subject.id).filter(e => !covered.has(signatureOf(e)))) {
-      if (subject.group !== 'person') { kept.push({ ...e, who: { label: subject.label, names: [subject.label] }, public: Boolean(subject.public) }); continue; }
+      if (subject.group !== 'person') {
+        kept.push({ ...e, who: { label: subject.label, names: [subject.label] }, public: Boolean(subject.public) });
+        continue;
+      }
       const key = signatureOf(e);
       if (people.has(key)) people.get(key).who.names.push(subject.label);
-      else { people.set(key, { ...e, who: { names: [subject.label] }, public: false }); kept.push(people.get(key)); }
+      else {
+        people.set(key, { ...e, who: { names: [subject.label] }, public: false });
+        kept.push(people.get(key));
+      }
     }
   }
-  for (const e of people.values()) e.who.label = e.who.names.length > 1 ? `${plural(e.who.names.length, 'personne', 'personnes')} précises` : e.who.names[0];
+  for (const e of people.values())
+    e.who.label = e.who.names.length > 1 ? `${plural(e.who.names.length, 'personne', 'personnes')} précises` : e.who.names[0];
   const entries = kept.map((e, i) => ({ id: `e${i}`, ...e }));
   entries.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'opens' ? -1 : 1));
 
   const touched = list => new Set(list.filter(s => found.get(s.id).length).map(s => s.id));
-  const split = list => { const ids = touched(list); return { total: list.length, touched: list.filter(s => ids.has(s.id)).map(s => s.label), untouched: list.filter(s => !ids.has(s.id)).map(s => s.label) }; };
+  const split = list => {
+    const ids = touched(list);
+    return {
+      total: list.length,
+      touched: list.filter(s => ids.has(s.id)).map(s => s.label),
+      untouched: list.filter(s => !ids.has(s.id)).map(s => s.label),
+    };
+  };
   // « selon les lignes » : une table dont l'accès dépend des lignes, sans les lignes pour les compter.
   const rowsUnknown = entries.some(e => [e.before, e.after].some(side => side.sub.includes(ROWS_UNKNOWN)));
   return {
-    entries, rowsUnknown, opens: entries.filter(e => e.kind === 'opens' && !isDerived(e)).length, closes: entries.filter(e => e.kind === 'closes' && !isDerived(e)).length,
-    types: split(types), people: { ...split(compared.filter(s => s.group === 'person')), total: allPeople.length, capped: allPeople.length > MAX_PEOPLE },
+    entries,
+    rowsUnknown,
+    opens: entries.filter(e => e.kind === 'opens' && !isDerived(e)).length,
+    closes: entries.filter(e => e.kind === 'closes' && !isDerived(e)).length,
+    types: split(types),
+    people: { ...split(compared.filter(s => s.group === 'person')), total: allPeople.length, capped: allPeople.length > MAX_PEOPLE },
   };
 }
 
@@ -234,7 +327,8 @@ export function targetText(target) {
 }
 
 // Une empreinte de ce qui s'ouvre : « J'ai relu l'accès élargi » ne vaut que pour ces entrées-là (si le brouillon change et que l'accès élargi n'est plus le même, il faut relire).
-export const opensKey = result => JSON.stringify(result.entries.filter(e => e.kind === 'opens').map(e => [e.who.names, e.target, e.lines.map(l => l.text)]));
+export const opensKey = result =>
+  JSON.stringify(result.entries.filter(e => e.kind === 'opens').map(e => [e.who.names, e.target, e.lines.map(l => l.text)]));
 
 // ---- La grille « qui voit quoi » : ce que chaque sujet obtient de chaque table, des pages et de la structure, avec un seul jeu de règles ----
 
@@ -242,9 +336,15 @@ export const opensKey = result => JSON.stringify(result.entries.filter(e => e.ki
 function detailLines(s) {
   if (s.hidden) return ['La table est cachée.'];
   const lines = [];
-  if (s.rows) lines.push(s.rows.visible === s.rows.total ? `Toutes les lignes (${s.rows.total}).` : `${plural(s.rows.visible, 'ligne', 'lignes')} sur ${s.rows.total}.`);
-  else lines.push(s.read === 'mixed' ? 'Les lignes visibles dépendent d\'une condition.' : 'Toutes les lignes.');
-  if (s.hiddenColumns.length) lines.push(`${s.hiddenColumns.length > 1 ? 'Colonnes masquées' : 'Colonne masquée'} : ${s.hiddenColumns.join(', ')}.`);
+  if (s.rows)
+    lines.push(
+      s.rows.visible === s.rows.total
+        ? `Toutes les lignes (${s.rows.total}).`
+        : `${plural(s.rows.visible, 'ligne', 'lignes')} sur ${s.rows.total}.`,
+    );
+  else lines.push(s.read === 'mixed' ? "Les lignes visibles dépendent d'une condition." : 'Toutes les lignes.');
+  if (s.hiddenColumns.length)
+    lines.push(`${s.hiddenColumns.length > 1 ? 'Colonnes masquées' : 'Colonne masquée'} : ${s.hiddenColumns.join(', ')}.`);
   const verbs = state => WRITES.filter(([key]) => s[key] === state).map(([, verb]) => verb);
   const can = verbs('allow');
   const maybe = verbs('mixed');
@@ -255,7 +355,8 @@ function detailLines(s) {
     if (maybe.length) lines.push(`Peut ${listed(maybe)} sous condition.`);
     if (no.length) lines.push(`Ne peut pas ${listed(no, 'ni')}.`);
   }
-  if (s.lockedColumns.length) lines.push(`${s.lockedColumns.length > 1 ? 'Colonnes en lecture seule' : 'Colonne en lecture seule'} : ${s.lockedColumns.join(', ')}.`);
+  if (s.lockedColumns.length)
+    lines.push(`${s.lockedColumns.length > 1 ? 'Colonnes en lecture seule' : 'Colonne en lecture seule'} : ${s.lockedColumns.join(', ')}.`);
   return lines;
 }
 
@@ -278,12 +379,25 @@ export function matrixOf({ model, schema, subjects, rowsOf = () => [], pages = [
     };
   });
   const pageRows = pages.map(page => ({
-    viewId: page.viewId, name: page.name || 'Sans titre', indentation: page.indentation || 0,
-    cells: subjects.map((_, i) => { const because = page.widgets.map(w => w.tableId).find(id => hiddenFor[i].has(id)); return because ? { visible: false, because } : { visible: true }; }),
+    viewId: page.viewId,
+    name: page.name || 'Sans titre',
+    indentation: page.indentation || 0,
+    cells: subjects.map((_, i) => {
+      const because = page.widgets.map(w => w.tableId).find(id => hiddenFor[i].has(id));
+      return because ? { visible: false, because } : { visible: true };
+    }),
   }));
   const structure = subjects.map(subject => {
     const access = ruler.schemaAccess({ user: subject.user });
-    return { tone: access === 'deny' ? 'none' : 'edit', label: access === 'deny' ? 'Réservée' : access === 'allow' ? 'Ouverte' : 'En partie' };
+    return {
+      tone: access === 'deny' ? 'none' : 'edit',
+      label: access === 'deny' ? 'Réservée' : access === 'allow' ? 'Ouverte' : 'En partie',
+    };
   });
-  return { subjects: subjects.map(({ id, label, group, public: open, persona }) => ({ id, label, group, public: Boolean(open), persona })), tables: rows, pages: pageRows, structure };
+  return {
+    subjects: subjects.map(({ id, label, group, public: open, persona }) => ({ id, label, group, public: Boolean(open), persona })),
+    tables: rows,
+    pages: pageRows,
+    structure,
+  };
 }

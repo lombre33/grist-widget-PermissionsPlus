@@ -8,7 +8,7 @@ import { serve } from './serveur.mjs';
 
 const run = newRun();
 
-test('aide : le lien « Tutoriels » du widget s\'ouvre dans un autre onglet sur le tutoriel', { skip, timeout: 120000 }, async () => {
+test("aide : le lien « Tutoriels » du widget s'ouvre dans un autre onglet sur le tutoriel", { skip, timeout: 120000 }, async () => {
   const owner = await lab.person(`o-aide-${run}@example.com`);
   const doc = await lab.newDoc(owner, `aide-${run}`);
   await lab.apply(owner, doc, [['AddTable', 'Projets', [{ id: 'Nom', type: 'Text' }]]]);
@@ -31,7 +31,7 @@ test('aide : le lien « Tutoriels » du widget s\'ouvre dans un autre onglet sur
     await popup.waitForLoadState();
     assert.equal(popup.url(), `${server.url}/tuto/index.html`);
     assert.match(await popup.title(), /Tutoriels/);
-    assert.equal(await popup.evaluate(() => window.opener), null, 'la page ouverte n\'a pas de lien vers Grist (opener)');
+    assert.equal(await popup.evaluate(() => window.opener), null, "la page ouverte n'a pas de lien vers Grist (opener)");
     await popup.close();
 
     // Les liens des panneaux : la structure, les types d'utilisateurs.

@@ -15,22 +15,50 @@ export function createLint({ state, link, people, effectiveModel, addChoice, set
   };
   function points() {
     const ppl = people();
-    return lintRules({ model: effectiveModel(), schema: state.schema, people: ppl, userOf: persona => userForPersona(persona, link(), ppl), publicAccess: state.publicAccess, storageTable: STORAGE_TABLE,
-      rowsOf: tableId => (state.rows.has(tableId) ? state.rows.get(tableId) : null), rowsComplete: tableId => ownerSeesAllRows(ppl, tableId) });
+    return lintRules({
+      model: effectiveModel(),
+      schema: state.schema,
+      people: ppl,
+      userOf: persona => userForPersona(persona, link(), ppl),
+      publicAccess: state.publicAccess,
+      storageTable: STORAGE_TABLE,
+      rowsOf: tableId => (state.rows.has(tableId) ? state.rows.get(tableId) : null),
+      rowsComplete: tableId => ownerSeesAllRows(ppl, tableId),
+    });
   }
-  const failure = e => ({ id: 'lint-failed', code: 'lint-failed', level: 'info', title: 'La relecture n\'a pas pu se faire', detail: `Une règle du document n'a pas pu être lue : ${String((e && e.message) || e).slice(0, 200)}` });
+  const failure = e => ({
+    id: 'lint-failed',
+    code: 'lint-failed',
+    level: 'info',
+    title: "La relecture n'a pas pu se faire",
+    detail: `Une règle du document n'a pas pu être lue : ${String((e && e.message) || e).slice(0, 200)}`,
+  });
   // Un éditeur ne lit pas les règles du document (voir role.js) : relire ce qu'il voit ne dirait rien de vrai, la relecture n'est alors pas proposée.
   const lintAvailable = () => canReadRules(state.role);
-  const lint = () => { if (!lintAvailable()) return []; try { return points(); } catch (e) { return [failure(e)]; } };
+  const lint = () => {
+    if (!lintAvailable()) return [];
+    try {
+      return points();
+    } catch (e) {
+      return [failure(e)];
+    }
+  };
   // Le correctif d'un point : son choix s'ajoute au brouillon (rien n'est appliqué avant « Valider »).
-  const fixPoint = point => { if (point.fix) addChoice(point.fix.choice); };
+  const fixPoint = point => {
+    if (point.fix) addChoice(point.fix.choice);
+  };
   // « Voir la règle » : le panneau des règles s'ouvre sur la règle en cause (ou sur les règles de sa table), tous les types affichés.
   const showRule = ref => set({ rulesOpen: true, panelTab: 'rules', rulesFilter: 'all', rulesStatus: null, ruleFocus: { ...ref } });
   // Les lignes d'une table, chargées pour dire combien de lignes un point cache (la relecture se recalcule à la fin).
   async function countLintRows(tableId) {
     state.loading = true;
     emit();
-    try { await loadRows(tableId); } finally { state.loading = false; emit(); }
+    try {
+      await loadRows(tableId);
+    } finally {
+      state.loading = false;
+      emit();
+    }
   }
   return { lint, lintAvailable, fixPoint, showRule, countLintRows };
 }

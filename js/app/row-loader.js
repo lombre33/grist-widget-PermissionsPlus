@@ -9,7 +9,13 @@ export function createRowLoader(state, port, emit) {
   function loadRows(tableId) {
     if (state.rows.has(tableId)) return Promise.resolve(state.rows.get(tableId));
     if (!reading.has(tableId)) {
-      const read = port.fetchRows(tableId).then(rows => { const kept = rows.slice(0, ROW_LIMIT); state.rows.set(tableId, kept); return kept; })
+      const read = port
+        .fetchRows(tableId)
+        .then(rows => {
+          const kept = rows.slice(0, ROW_LIMIT);
+          state.rows.set(tableId, kept);
+          return kept;
+        })
         .finally(() => reading.delete(tableId));
       reading.set(tableId, read);
     }
@@ -18,7 +24,9 @@ export function createRowLoader(state, port, emit) {
 
   return {
     loadRows,
-    async loadAllRows() { for (const t of state.schema.tables.keys()) await loadRows(t); },
+    async loadAllRows() {
+      for (const t of state.schema.tables.keys()) await loadRows(t);
+    },
     // Les lignes à la demande : seulement celles des tables que le centre montre, et seulement quand « Données » est coché (charger un
     // gros document peut ralentir). Rend vrai si quelque chose a été chargé (l'interface se redessine alors).
     // Une demande faite pendant qu'une autre lit encore ne rend jamais « rien à lire » : elle attend ses propres tables. Un widget lancé dans l'aperçu lit toutes ses
@@ -27,7 +35,10 @@ export function createRowLoader(state, port, emit) {
       const missing = [...new Set(tableIds)].filter(t => state.schema.tables.has(t) && !state.rows.has(t));
       if (!missing.length) return false;
       const started = missing.some(t => !reading.has(t)); // cette demande lance une lecture (sinon elle n'en attend que d'autres, qui redessinent)
-      if (busy++ === 0) { state.loading = true; emit(); }
+      if (busy++ === 0) {
+        state.loading = true;
+        emit();
+      }
       try {
         for (const t of missing) await loadRows(t);
       } catch (e) {

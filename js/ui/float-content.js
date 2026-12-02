@@ -14,7 +14,9 @@ export function floatContent(store, sim, key) {
   if (kind === 't') return { nodes: effectButtons(store, sim, 'table', { tableId }, { what: `La table « ${tableId} »` }) };
   if (kind === 'c') {
     const target = { tableId, colId: a };
-    return { nodes: [onlySwitch(store, sim, 'column', target), ...effectButtons(store, sim, 'column', target, { what: `La colonne « ${a} »` })] };
+    return {
+      nodes: [onlySwitch(store, sim, 'column', target), ...effectButtons(store, sim, 'column', target, { what: `La colonne « ${a} »` })],
+    };
   }
   if (kind === 'r') return rowContent(store, sim, tableId, Number(a));
   return cellContent(store, sim, table, a, b);
@@ -33,7 +35,14 @@ function shownValue(col, row) {
   return shown.chips ? shown.chips[0] : shown.text;
 }
 
-const caption = (text, ids) => h('div', { class: 'fcap' }, 'Toutes les lignes où ', h('strong', {}, text), ids ? h('span', {}, `${ids.length} ligne${ids.length > 1 ? 's' : ''}`) : null);
+const caption = (text, ids) =>
+  h(
+    'div',
+    { class: 'fcap' },
+    'Toutes les lignes où ',
+    h('strong', {}, text),
+    ids ? h('span', {}, `${ids.length} ligne${ids.length > 1 ? 's' : ''}`) : null,
+  );
 
 // La case choisie : les lignes où la colonne vaut comme dans cette case (`colId` et `rowKey` viennent de la clé).
 function cellContent(store, sim, table, colId, rowKey) {

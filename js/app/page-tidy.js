@@ -13,7 +13,9 @@ export function sameWidgetUrl(a, b) {
     try {
       const url = new URL(String(text || ''));
       return `${url.protocol}//${url.host.toLowerCase()}${url.pathname.replace(SERVE_INDEX, '').replace(/\/+$/, '')}`;
-    } catch (e) { return null; }
+    } catch (e) {
+      return null;
+    }
   };
   const left = norm(a);
   return left !== null && left === norm(b);
@@ -25,7 +27,9 @@ function urlOfSection(section) {
     const options = JSON.parse(section.options || '{}');
     const custom = typeof options.customView === 'string' ? JSON.parse(options.customView) : options.customView;
     return custom && custom.url ? String(custom.url) : '';
-  } catch (e) { return ''; }
+  } catch (e) {
+    return '';
+  }
 }
 
 // La page où tourne ce widget : celle dont une section personnalisée a l'adresse du widget (et, s'il y en a plusieurs, la table du widget). null quand ce n'est pas certain :
@@ -65,7 +69,12 @@ const pagesOfViews = (pages, viewRefs) => viewRefs.flatMap(ref => pages.filter(p
 // Range les pages des tables qui viennent d'être créées. `created` : les numéros de vue (`viewRef`) de leurs pages, tels que Grist les rend à la création.
 export async function tidyPages(port, created) {
   if (!created.length || !port.ownSpot) return false;
-  const [pages, sections, tables, spot] = await Promise.all([port.fetchRows('_grist_Pages'), port.fetchRows('_grist_Views_section'), port.fetchRows('_grist_Tables'), port.ownSpot()]);
+  const [pages, sections, tables, spot] = await Promise.all([
+    port.fetchRows('_grist_Pages'),
+    port.fetchRows('_grist_Views_section'),
+    port.fetchRows('_grist_Tables'),
+    port.ownSpot(),
+  ]);
   const own = ownPage({ sections, tables, pages, url: spot.url, tableId: spot.tableId });
   if (!own) return false;
   const moving = pagesOfViews(pages, created).filter(id => id !== own.id);
@@ -91,7 +100,13 @@ export function withTidyPages(port) {
     async apply(actions) {
       const result = await port.apply(actions);
       const views = createdViews(actions, result);
-      if (views.length) { try { await tidyPages(port, views); } catch (e) { console.warn('Rangement des pages :', e); } }
+      if (views.length) {
+        try {
+          await tidyPages(port, views);
+        } catch (e) {
+          console.warn('Rangement des pages :', e);
+        }
+      }
       return result;
     },
   };

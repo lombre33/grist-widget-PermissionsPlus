@@ -13,7 +13,15 @@ function ensure() {
 
 // open({ title, content, okLabel, cancelLabel, size, onOk }) -> Promise<boolean>.
 // `onOk()` rend true pour fermer, ou un texte d'erreur à montrer sans fermer (la saisie reste).
-export function openWindow({ title, content, okLabel = 'Valider', cancelLabel = 'Annuler', size = 'md', onOk = () => true, hideOk = false }) {
+export function openWindow({
+  title,
+  content,
+  okLabel = 'Valider',
+  cancelLabel = 'Annuler',
+  size = 'md',
+  onOk = () => true,
+  hideOk = false,
+}) {
   ensure();
   if (current) current.finish(false);
   win.title.textContent = title;
@@ -35,7 +43,10 @@ export function openWindow({ title, content, okLabel = 'Valider', cancelLabel = 
     buttons.cancel.onclick = () => finish(false);
     buttons.ok.onclick = async () => {
       const result = await onOk();
-      if (result === true) { finish(true); return; }
+      if (result === true) {
+        finish(true);
+        return;
+      }
       showError(content, typeof result === 'string' ? result : '');
     };
     win.show();

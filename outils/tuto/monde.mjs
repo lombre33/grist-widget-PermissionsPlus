@@ -27,28 +27,58 @@ export async function creer({ widgetUrl, nom = 'Suivi des projets', avecWidget =
   const doc = await lab.newDoc(owner, nom);
   const names = Object.values(PEOPLE).filter(p => p.role !== 'owner');
   await lab.apply(owner, doc, [
-    ['AddTable', 'Projets', [
-      { id: 'Nom', type: 'Text' },
-      { id: 'Service', type: 'Choice', widgetOptions: JSON.stringify({ choices: ['Numérique', 'Juridique', 'RH'] }) },
-      { id: 'Budget', type: 'Numeric', widgetOptions: JSON.stringify({ numMode: 'currency', currency: 'EUR', decimals: 0 }) },
-      { id: 'Statut', type: 'Choice', widgetOptions: JSON.stringify({ choices: ['Ouvert', 'Confidentiel'] }) },
-      { id: 'Responsable', type: 'Text' },
-    ]],
-    ['AddTable', 'Personnes', [
-      { id: 'Email', type: 'Text' }, { id: 'Nom', type: 'Text' },
-      { id: 'Groupes', type: 'ChoiceList', widgetOptions: JSON.stringify({ choices: ['RH', 'Chefs de projet', 'Stagiaires'] }) },
-    ]],
-    ['BulkAddRecord', 'Personnes', Object.values(PEOPLE).map(() => null), {
-      Email: Object.values(PEOPLE).map(p => p.email),
-      Nom: Object.values(PEOPLE).map(p => p.nom),
-      Groupes: Object.values(PEOPLE).map(p => (p.groupes ? ['L', ...p.groupes] : null)),
-    }],
-    ['BulkAddRecord', 'Projets', PROJETS.map(() => null), {
-      Nom: PROJETS.map(p => p[0]), Service: PROJETS.map(p => p[1]), Budget: PROJETS.map(p => p[2]), Statut: PROJETS.map(p => p[3]), Responsable: PROJETS.map(p => p[4]),
-    }],
+    [
+      'AddTable',
+      'Projets',
+      [
+        { id: 'Nom', type: 'Text' },
+        { id: 'Service', type: 'Choice', widgetOptions: JSON.stringify({ choices: ['Numérique', 'Juridique', 'RH'] }) },
+        { id: 'Budget', type: 'Numeric', widgetOptions: JSON.stringify({ numMode: 'currency', currency: 'EUR', decimals: 0 }) },
+        { id: 'Statut', type: 'Choice', widgetOptions: JSON.stringify({ choices: ['Ouvert', 'Confidentiel'] }) },
+        { id: 'Responsable', type: 'Text' },
+      ],
+    ],
+    [
+      'AddTable',
+      'Personnes',
+      [
+        { id: 'Email', type: 'Text' },
+        { id: 'Nom', type: 'Text' },
+        { id: 'Groupes', type: 'ChoiceList', widgetOptions: JSON.stringify({ choices: ['RH', 'Chefs de projet', 'Stagiaires'] }) },
+      ],
+    ],
+    [
+      'BulkAddRecord',
+      'Personnes',
+      Object.values(PEOPLE).map(() => null),
+      {
+        Email: Object.values(PEOPLE).map(p => p.email),
+        Nom: Object.values(PEOPLE).map(p => p.nom),
+        Groupes: Object.values(PEOPLE).map(p => (p.groupes ? ['L', ...p.groupes] : null)),
+      },
+    ],
+    [
+      'BulkAddRecord',
+      'Projets',
+      PROJETS.map(() => null),
+      {
+        Nom: PROJETS.map(p => p[0]),
+        Service: PROJETS.map(p => p[1]),
+        Budget: PROJETS.map(p => p[2]),
+        Statut: PROJETS.map(p => p[3]),
+        Responsable: PROJETS.map(p => p[4]),
+      },
+    ],
   ]);
   // Le document est en euros ; pour les captures françaises Grist écrit « 42 000 € », pour les anglaises « €42,000 ». Ses tables et ses groupes restent en français dans les deux cas (voir captures.mjs).
-  await lab.apply(owner, doc, [['UpdateRecord', '_grist_DocInfo', 1, { documentSettings: JSON.stringify({ locale: config.lang === 'en' ? 'en-US' : 'fr-FR', currency: 'EUR' }) }]]);
+  await lab.apply(owner, doc, [
+    [
+      'UpdateRecord',
+      '_grist_DocInfo',
+      1,
+      { documentSettings: JSON.stringify({ locale: config.lang === 'en' ? 'en-US' : 'fr-FR', currency: 'EUR' }) },
+    ],
+  ]);
   // On retire la « Table1 » vide que Grist crée avec le document, pour ne montrer que les tables du scénario.
   const t = (await owner.get(`/api/docs/${doc}/tables`)).json.tables.map(x => x.id);
   if (t.includes('Table1')) await lab.apply(owner, doc, [['RemoveTable', 'Table1']]);
@@ -64,7 +94,14 @@ export async function creer({ widgetUrl, nom = 'Suivi des projets', avecWidget =
     const tableRef = tables.id[tables.tableId.indexOf('Projets')];
     const r = await lab.apply(owner, doc, [['CreateViewSection', tableRef, 0, 'custom', null, null]]);
     pages.widget = r.json.retValues[0];
-    const customView = JSON.stringify({ mode: 'url', url: widgetUrl, access: 'full', pluginId: '', sectionId: '', renderAfterReady: false });
+    const customView = JSON.stringify({
+      mode: 'url',
+      url: widgetUrl,
+      access: 'full',
+      pluginId: '',
+      sectionId: '',
+      renderAfterReady: false,
+    });
     await lab.apply(owner, doc, [
       ['UpdateRecord', '_grist_Views_section', pages.widget.sectionRef, { options: JSON.stringify({ customView }) }],
       ['UpdateRecord', '_grist_Views', pages.widget.viewRef, { name: 'Permissions+' }],

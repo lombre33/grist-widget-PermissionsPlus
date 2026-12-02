@@ -10,12 +10,18 @@ Theme.init({ storageKey: 'pp_theme' });
 const TEXTS = {
   fr: {
     theme: { system: 'Thème : celui de votre système', light: 'Thème : clair', dark: 'Thème : sombre' },
-    change: 'cliquer pour changer', play: '▶ Lancer l\'animation', stop: '⏸ Arrêter l\'animation', running: 'Animation en cours (elle se répète).',
+    change: 'cliquer pour changer',
+    play: "▶ Lancer l'animation",
+    stop: "⏸ Arrêter l'animation",
+    running: 'Animation en cours (elle se répète).',
     size: size => `Animation de ${size}, chargée seulement à votre demande.`,
   },
   en: {
-    theme: { system: 'Theme: your system\'s', light: 'Theme: light', dark: 'Theme: dark' },
-    change: 'click to change', play: '▶ Play the animation', stop: '⏸ Stop the animation', running: 'Animation playing (it loops).',
+    theme: { system: "Theme: your system's", light: 'Theme: light', dark: 'Theme: dark' },
+    change: 'click to change',
+    play: '▶ Play the animation',
+    stop: '⏸ Stop the animation',
+    running: 'Animation playing (it loops).',
     size: size => `Animation of ${size}, loaded only when you ask.`,
   },
 };
@@ -28,8 +34,15 @@ function themeButton() {
   if (!slot) return;
   let current = Theme.choice;
   const button = h('button', { type: 'button', class: 'theme-btn' });
-  const paint = () => { button.textContent = LABELS[current]; button.setAttribute('aria-label', `${LABELS[current]} (${TX.change})`); };
-  button.addEventListener('click', () => { current = ORDER[(ORDER.indexOf(current) + 1) % ORDER.length]; Theme.set(current); paint(); });
+  const paint = () => {
+    button.textContent = LABELS[current];
+    button.setAttribute('aria-label', `${LABELS[current]} (${TX.change})`);
+  };
+  button.addEventListener('click', () => {
+    current = ORDER[(ORDER.indexOf(current) + 1) % ORDER.length];
+    Theme.set(current);
+    paint();
+  });
   paint();
   slot.replaceChildren(button);
 }
@@ -49,7 +62,7 @@ function animations() {
       img.setAttribute('src', on ? gif : poster);
       button.setAttribute('aria-pressed', String(on));
       button.textContent = on ? TX.stop : TX.play;
-      status.textContent = on ? TX.running : (figure.dataset.size ? TX.size(figure.dataset.size) : '');
+      status.textContent = on ? TX.running : figure.dataset.size ? TX.size(figure.dataset.size) : '';
     };
     button.addEventListener('click', () => set(!playing));
     figure.querySelector('.anim-bar')?.prepend(button, status);

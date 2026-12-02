@@ -5,18 +5,34 @@
 import { compileFormula } from './formula-eval.js';
 import { PROPS, emptySet, parsePermissions } from './permissions.js';
 
-const permsOf = text => { try { return parsePermissions(text); } catch (e) { return emptySet(); } };
+const permsOf = text => {
+  try {
+    return parsePermissions(text);
+  } catch (e) {
+    return emptySet();
+  }
+};
 
 // Une règle prête à être évaluée : sa condition compilée et ses droits. Une formule illisible ne vise jamais personne (la simulation la rend prudente, ici on ne dit rien d'elle).
 export function prepare(rule) {
   let match;
-  try { match = compileFormula(rule.tree); } catch (e) { match = () => { throw e; }; }
+  try {
+    match = compileFormula(rule.tree);
+  } catch (e) {
+    match = () => {
+      throw e;
+    };
+  }
   return { rule, match, perms: permsOf(rule.permissionsText) };
 }
 
 // Ce que la règle fait à cette personne : 'yes' (elle la vise, quelle que soit la ligne), 'row' (selon la ligne), 'no' (elle ne la vise pas), 'error' (formule illisible).
 export function verdict(prepared, user) {
-  try { return prepared.match({ user }) ? 'yes' : 'no'; } catch (e) { return e && e.code === 'NEED_ROW_DATA' ? 'row' : 'error'; }
+  try {
+    return prepared.match({ user }) ? 'yes' : 'no';
+  } catch (e) {
+    return e && e.code === 'NEED_ROW_DATA' ? 'row' : 'error';
+  }
 }
 
 // Ce que décident les règles du dessus, droit par droit : pour chaque droit, le sens ('allow' ou 'deny') de la première règle qui vise sûrement cette personne et le dit.
@@ -31,24 +47,55 @@ export function decidedAbove(above, user) {
 }
 
 // ---- Qui on compare ----
-const ROLES = [['owners', 'propriétaires'], ['editors', 'éditeurs'], ['viewers', 'lecteurs']];
+const ROLES = [
+  ['owners', 'propriétaires'],
+  ['editors', 'éditeurs'],
+  ['viewers', 'lecteurs'],
+];
 const MAX_PEOPLE = 200; // au-delà, seules les premières personnes servent d'exemples (les types et les groupes couvrent le reste)
 
 // Les types d'utilisateurs à comparer, chacun avec son rôle : les rôles seuls (une personne absente de la table des personnes), les visiteurs d'un document public, chaque groupe
 // dans chaque rôle, puis les premières personnes de la table des personnes dans chaque rôle (une personne dans deux groupes n'est vue que comme elle-même).
 // Chaque sujet : { id, kind: 'role' | 'anon' | 'group' | 'person', role, label, persona }.
 export function subjectsOf({ people = null, publicAccess = 'none', maxPeople = MAX_PEOPLE } = {}) {
-  const out = ROLES.map(([role, word]) => ({ id: role, kind: 'role', role, label: `les ${word}`, persona: role === 'owners' ? { kind: 'owner', role } : { kind: 'role', value: role, role } }));
-  if (publicAccess === 'viewers' || publicAccess === 'editors') out.push({ id: 'anon', kind: 'anon', role: publicAccess, label: 'les visiteurs sans compte', persona: { kind: 'anon', role: publicAccess } });
+  const out = ROLES.map(([role, word]) => ({
+    id: role,
+    kind: 'role',
+    role,
+    label: `les ${word}`,
+    persona: role === 'owners' ? { kind: 'owner', role } : { kind: 'role', value: role, role },
+  }));
+  if (publicAccess === 'viewers' || publicAccess === 'editors')
+    out.push({
+      id: 'anon',
+      kind: 'anon',
+      role: publicAccess,
+      label: 'les visiteurs sans compte',
+      persona: { kind: 'anon', role: publicAccess },
+    });
   if (!people) return out;
   for (const [role, word] of ROLES) {
-    for (const g of people.groups || []) out.push({ id: `${role}:group:${g.value}`, kind: 'group', role, group: String(g.label), label: `les ${word} du groupe « ${g.label} »`, persona: { kind: 'group', value: g.value, role } });
+    for (const g of people.groups || [])
+      out.push({
+        id: `${role}:group:${g.value}`,
+        kind: 'group',
+        role,
+        group: String(g.label),
+        label: `les ${word} du groupe « ${g.label} »`,
+        persona: { kind: 'group', value: g.value, role },
+      });
   }
   const rows = (people.rows || []).slice(0, maxPeople);
   for (const [role, word] of ROLES) {
     for (const row of rows) {
       const mail = String(row.values[people.lookupColId] || `#${row.id}`);
-      out.push({ id: `${role}:person:${row.id}`, kind: 'person', role, label: `${mail} (${word.replace(/s$/, '')})`, persona: { kind: 'person', personId: row.id, role } });
+      out.push({
+        id: `${role}:person:${row.id}`,
+        kind: 'person',
+        role,
+        label: `${mail} (${word.replace(/s$/, '')})`,
+        persona: { kind: 'person', personId: row.id, role },
+      });
     }
   }
   return out;
@@ -65,7 +112,10 @@ export function shadowFindings(model, subjects, { skipTables = [] } = {}) {
   const findings = [];
   for (const res of model.resources) {
     if (res.tableId === '*SPECIAL' || skipTables.includes(res.tableId)) continue;
-    const list = res.rules.filter(r => !r.disabled && (r.aclFormula || r.permissionsText)).map(prepare).filter(p => PROPS.some(bit => p.perms[bit]));
+    const list = res.rules
+      .filter(r => !r.disabled && (r.aclFormula || r.permissionsText))
+      .map(prepare)
+      .filter(p => PROPS.some(bit => p.perms[bit]));
     if (list.length < 2) continue;
     const verdicts = subjects.map(s => list.map(p => verdict(p, s.user)));
     list.forEach((x, i) => {
@@ -102,14 +152,20 @@ export function whoText(affected, subjects, people = null) {
   for (const [role, word] of ROLES) {
     const mine = subjects.filter(s => s.role === role && s.kind !== 'anon');
     if (!mine.some(s => hit.has(s.id))) continue;
-    if (mine.every(s => hit.has(s.id))) { parts.push(`les ${word}`); continue; }
+    if (mine.every(s => hit.has(s.id))) {
+      parts.push(`les ${word}`);
+      continue;
+    }
     const base = mine.find(s => s.kind === 'role');
     const groups = mine.filter(s => s.kind === 'group' && hit.has(s.id));
     if (base && hit.has(base.id)) parts.push(`les ${word} absents de la table « ${(people && people.tableId) || 'des personnes'} »`);
     if (groups.length === 1) parts.push(groups[0].label);
     else if (groups.length) parts.push(`les ${word} des groupes ${joined(groups.map(g => `« ${g.group} »`))}`);
-    if (!groups.length && !(base && hit.has(base.id))) parts.push(...mine.filter(s => s.kind === 'person' && hit.has(s.id)).map(s => s.label));
+    if (!groups.length && !(base && hit.has(base.id)))
+      parts.push(...mine.filter(s => s.kind === 'person' && hit.has(s.id)).map(s => s.label));
   }
   if (hit.has('anon')) parts.push('les visiteurs sans compte');
-  return parts.length > MAX_WHO ? `${parts.slice(0, MAX_WHO).join(', ')} et ${parts.length - MAX_WHO} autre${parts.length - MAX_WHO > 1 ? 's' : ''}` : joined(parts);
+  return parts.length > MAX_WHO
+    ? `${parts.slice(0, MAX_WHO).join(', ')} et ${parts.length - MAX_WHO} autre${parts.length - MAX_WHO > 1 ? 's' : ''}`
+    : joined(parts);
 }

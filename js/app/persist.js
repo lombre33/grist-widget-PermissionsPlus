@@ -7,7 +7,9 @@ const PER_DOC = new Set(['draft', 'view']);
 let scope = 'doc';
 
 // Le nom du document : deux documents ne partagent pas leur brouillon.
-export function setScope(name) { scope = String(name || 'doc').slice(0, 200); }
+export function setScope(name) {
+  scope = String(name || 'doc').slice(0, 200);
+}
 
 const where = () => window.sessionStorage;
 const nameOf = key => `${PREFIX}${PER_DOC.has(key) ? `${scope}.` : ''}${key}`;
@@ -16,7 +18,9 @@ export function keep(key, value) {
   try {
     if (value === null || value === undefined) where().removeItem(nameOf(key));
     else where().setItem(nameOf(key), JSON.stringify(value));
-  } catch (e) { /* stockage refusé : le widget marche sans */ }
+  } catch (e) {
+    /* stockage refusé : le widget marche sans */
+  }
 }
 
 export function recall(key) {

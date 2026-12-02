@@ -12,7 +12,10 @@ export const ACCESS = { owners: 'owners', editors: 'editors', viewers: 'viewers'
 export const ANONYMOUS = { email: 'anon@getgrist.com', name: 'Anonymous' };
 
 export function buildUser({ access, email = null, name = null, loggedIn = true }, link, rowsOf) {
-  if (!loggedIn) { email = email || ANONYMOUS.email; name = name || ANONYMOUS.name; }
+  if (!loggedIn) {
+    email = email || ANONYMOUS.email;
+    name = name || ANONYMOUS.name;
+  }
   if (name === null && email) name = String(email).split('@')[0]; // le nom du profil n'est pas connu : l'adresse en tient lieu
   const user = { Access: access, Email: email, Name: name, IsLoggedIn: loggedIn, UserID: loggedIn ? 1 : null, LinkKey: {}, Origin: null };
   if (!link) return user;
@@ -29,4 +32,5 @@ export function buildUser({ access, email = null, name = null, loggedIn = true }
 
 // Les trois profils particuliers que la personne veut pouvoir essayer, plus une personne de la table.
 export const anonymousUser = (link, rowsOf) => buildUser({ access: null, loggedIn: false }, link, rowsOf);
-export const outsiderUser = (link, rowsOf) => buildUser({ access: 'editors', email: 'inconnu@exemple.invalid', name: 'Personne inconnue' }, link, rowsOf);
+export const outsiderUser = (link, rowsOf) =>
+  buildUser({ access: 'editors', email: 'inconnu@exemple.invalid', name: 'Personne inconnue' }, link, rowsOf);

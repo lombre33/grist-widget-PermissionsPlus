@@ -33,7 +33,15 @@ export function createSimulation({ state, people, userOf, rowsOf }) {
       const rows = rowsOf(table.tableId).map(r => ({ id: r.id, view: new RowView(r) }));
       tables.set(table.tableId, viewOfTable(ruler, table.tableId, cols, rows, user));
     }
-    return { next, ruler, user, tables, structure: ruler.schemaAccess({ user }), errors: ruler.errors, applied: appliedByTable({ next, user, people: people(), words, choices: state.draft.choices, ignoreMemos: TECHNICAL_MEMOS }) };
+    return {
+      next,
+      ruler,
+      user,
+      tables,
+      structure: ruler.schemaAccess({ user }),
+      errors: ruler.errors,
+      applied: appliedByTable({ next, user, people: people(), words, choices: state.draft.choices, ignoreMemos: TECHNICAL_MEMOS }),
+    };
   }
 
   const pending = () => {
@@ -44,7 +52,16 @@ export function createSimulation({ state, people, userOf, rowsOf }) {
 
   // Les règles que la personne regardée subit, table par table (pastilles, tables cachées) et la comparaison avec le document (panneau).
   const applied = () => simulate().applied;
-  const rulesView = () => ruleRows({ base: state.model, next: effectiveModel(), choices: state.draft.choices, people: people(), words, tableOrder: [...state.schema.tables.keys()], ignoreMemos: TECHNICAL_MEMOS });
+  const rulesView = () =>
+    ruleRows({
+      base: state.model,
+      next: effectiveModel(),
+      choices: state.draft.choices,
+      people: people(),
+      words,
+      tableOrder: [...state.schema.tables.keys()],
+      ignoreMemos: TECHNICAL_MEMOS,
+    });
   // Les tables dont les lignes servent à dire les références que les règles (document et brouillon) lisent : à charger pour que les phrases disent la valeur.
   const refTables = () => refTablesOfRules(effectiveModel(), state.schema);
   return { effectiveModel, simulate, pending, applied, rulesView, words, refTables };

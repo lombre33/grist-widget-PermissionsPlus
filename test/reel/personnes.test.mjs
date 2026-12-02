@@ -4,7 +4,14 @@ import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/store.js';
-import { addGroupActions, addPersonActions, createPeopleActions, groupsOfCell, linkFor, setGroupsActions } from '../../js/app/people-setup.js';
+import {
+  addGroupActions,
+  addPersonActions,
+  createPeopleActions,
+  groupsOfCell,
+  linkFor,
+  setGroupsActions,
+} from '../../js/app/people-setup.js';
 
 const skip = !lab.enabled();
 const run = Date.now().toString(36);
@@ -22,24 +29,33 @@ for (const mode of ['choice', 'reflist']) {
     await store.setLink(linkFor());
     let ppl = store.people();
     assert.equal(ppl.groupsColId, 'Groupes');
-    assert.deepEqual(ppl.groups.map(g => g.label), ['RH', 'Stagiaires']);
+    assert.deepEqual(
+      ppl.groups.map(g => g.label),
+      ['RH', 'Stagiaires'],
+    );
     assert.equal(ppl.groupsType, mode === 'choice' ? 'ChoiceList' : 'RefList');
 
     await port.apply(addGroupActions(ppl, ppl.column, 'Compta'));
-    await store.load(); await store.setLink(linkFor());
+    await store.load();
+    await store.setLink(linkFor());
     ppl = store.people();
-    assert.deepEqual(ppl.groups.map(g => g.label), ['RH', 'Stagiaires', 'Compta']);
+    assert.deepEqual(
+      ppl.groups.map(g => g.label),
+      ['RH', 'Stagiaires', 'Compta'],
+    );
 
     const compta = ppl.groups.find(g => g.label === 'Compta').value;
     const rh = ppl.groups.find(g => g.label === 'RH').value;
     await port.apply(addPersonActions(ppl, ppl.column, { email: 'a@exemple.fr', name: 'A', groups: [compta, rh] }));
-    await store.load(); await store.setLink(linkFor());
+    await store.load();
+    await store.setLink(linkFor());
     ppl = store.people();
     const a = ppl.rows.find(r => r.values.Email === 'a@exemple.fr');
     assert.deepEqual(groupsOfCell(a.values.Groupes).map(String).sort(), [String(compta), String(rh)].sort());
 
     await port.apply(setGroupsActions(ppl, ppl.column, a.id, [rh]));
-    await store.load(); await store.setLink(linkFor());
+    await store.load();
+    await store.setLink(linkFor());
     ppl = store.people();
     assert.deepEqual(groupsOfCell(ppl.rows.find(r => r.id === a.id).values.Groupes).map(String), [String(rh)]);
   });

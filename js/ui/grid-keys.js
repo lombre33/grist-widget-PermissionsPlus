@@ -23,7 +23,11 @@ export function installGridKeys(root) {
   root.addEventListener('keydown', e => {
     const cell = e.target.closest ? e.target.closest('td.cell[tabindex]') : null;
     if (!cell || e.target !== cell) return;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cell.click(); return; }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      cell.click();
+      return;
+    }
     const next = neighbour(cell, e.key);
     if (!next) return;
     e.preventDefault();

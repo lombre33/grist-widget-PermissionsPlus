@@ -8,7 +8,8 @@ import { STORAGE_TABLE } from './storage.js';
 import { friendlyGristError } from './role.js';
 
 // Une règle du brouillon, en une ligne comparable à ce que Grist rendra.
-const fingerprint = (res, rule) => `${res.tableId}|${res.colIds === '*' ? '*' : res.colIds.join(',')}|${rule.aclFormula}|${rule.permissionsText}`;
+const fingerprint = (res, rule) =>
+  `${res.tableId}|${res.colIds === '*' ? '*' : res.colIds.join(',')}|${rule.aclFormula}|${rule.permissionsText}`;
 
 export function expectedRules(model) {
   return model.resources.flatMap(res => res.rules.filter(r => r.origin === 'draft' || r.origin === 'edited').map(r => fingerprint(res, r)));
@@ -22,19 +23,23 @@ export function checkBeforeApply(store) {
   const warnings = [];
   for (const res of next.resources) {
     for (const rule of res.rules) {
-      if (rule.tree && rule.tree[0] === 'Error') errors.push(`La formule « ${rule.aclFormula} » (${res.tableId}) n'est pas valide : ${rule.tree[1]}`);
+      if (rule.tree && rule.tree[0] === 'Error')
+        errors.push(`La formule « ${rule.aclFormula} » (${res.tableId}) n'est pas valide : ${rule.tree[1]}`);
     }
   }
-  const stale = state.problems.filter(p => !(p.resource.rules.every(r => r.id && state.draft.removed.includes(r.id))));
+  const stale = state.problems.filter(p => !p.resource.rules.every(r => r.id && state.draft.removed.includes(r.id)));
   for (const p of stale) {
-    errors.push(p.kind === 'table'
-      ? `Une règle existante vise la table « ${p.tableId} » qui n'existe plus${state.schema.tables.has('') ? ' ou que les propriétaires ne peuvent plus lire (voir « Points à vérifier »)' : ''} : Grist refuserait tout changement. Retirez-la d'abord (bouton « Réparer »).`
-      : `Une règle existante vise la colonne « ${p.colId} » de « ${p.tableId} » qui n'existe plus : Grist refuserait tout changement. Retirez-la d'abord (bouton « Réparer »).`);
+    errors.push(
+      p.kind === 'table'
+        ? `Une règle existante vise la table « ${p.tableId} » qui n'existe plus${state.schema.tables.has('') ? ' ou que les propriétaires ne peuvent plus lire (voir « Points à vérifier »)' : ''} : Grist refuserait tout changement. Retirez-la d'abord (bouton « Réparer »).`
+        : `Une règle existante vise la colonne « ${p.colId} » de « ${p.tableId} » qui n'existe plus : Grist refuserait tout changement. Retirez-la d'abord (bouton « Réparer »).`,
+    );
   }
   const ruler = new Ruler(next);
   const owner = store.userOf({ kind: 'owner' });
   const locked = [...state.schema.tables.keys()].filter(t => viewOfTable(ruler, t, [], [], owner).hidden);
-  if (locked.length) errors.push(`Ces règles empêcheraient les propriétaires de lire : ${locked.join(', ')}. Un propriétaire doit toujours garder la main.`);
+  if (locked.length)
+    errors.push(`Ces règles empêcheraient les propriétaires de lire : ${locked.join(', ')}. Un propriétaire doit toujours garder la main.`);
   if (!store.pending().actions.length && !store.isDirty()) warnings.push('Aucun changement à appliquer.');
   return { errors, warnings };
 }
@@ -44,8 +49,14 @@ export function snapshot(state) {
   return {
     resources: state.rules.resources.map(r => ({ id: r.id, tableId: r.tableId, colIds: r.colIds })),
     rules: state.rules.rules.map(r => ({
-      id: r.id, resource: r.resource, aclFormula: r.aclFormula, aclFormulaParsed: r.aclFormulaParsed, permissionsText: r.permissionsText,
-      rulePos: r.rulePos, userAttributes: r.userAttributes, memo: r.memo,
+      id: r.id,
+      resource: r.resource,
+      aclFormula: r.aclFormula,
+      aclFormulaParsed: r.aclFormulaParsed,
+      permissionsText: r.permissionsText,
+      rulePos: r.rulePos,
+      userAttributes: r.userAttributes,
+      memo: r.memo,
     })),
   };
 }
@@ -63,9 +74,24 @@ export async function validate(store, port, { backup = true, label = '', persist
   const aclActions = diffActions(state.rules, model);
   if (!aclActions.length && !needsStorage) return { ok: false, error: 'Aucun changement à appliquer.' };
   const actions = [];
-  if (needsStorage && !storage.exists) actions.push(['AddTable', STORAGE_TABLE, [{ id: 'Type', type: 'Text' }, { id: 'Nom', type: 'Text' }, { id: 'Date', type: 'Text' }, { id: 'Contenu', type: 'Text' }]]);
+  if (needsStorage && !storage.exists)
+    actions.push([
+      'AddTable',
+      STORAGE_TABLE,
+      [
+        { id: 'Type', type: 'Text' },
+        { id: 'Nom', type: 'Text' },
+        { id: 'Date', type: 'Text' },
+        { id: 'Contenu', type: 'Text' },
+      ],
+    ]);
   if (needsStorage) {
-    actions.push(['AddRecord', STORAGE_TABLE, null, { Type: 'sauvegarde', Nom: label || 'Avant application', Date: new Date().toISOString(), Contenu: JSON.stringify(before) }]);
+    actions.push([
+      'AddRecord',
+      STORAGE_TABLE,
+      null,
+      { Type: 'sauvegarde', Nom: label || 'Avant application', Date: new Date().toISOString(), Contenu: JSON.stringify(before) },
+    ]);
   }
   actions.push(...aclActions);
   const expected = expectedRules(model);
@@ -105,8 +131,23 @@ function friendlyError(e) {
 export async function saveItem(store, port, { type, name, content }) {
   const { state, storage } = store;
   const actions = [];
-  if (!storage.exists) actions.push(['AddTable', STORAGE_TABLE, [{ id: 'Type', type: 'Text' }, { id: 'Nom', type: 'Text' }, { id: 'Date', type: 'Text' }, { id: 'Contenu', type: 'Text' }]]);
-  actions.push(['AddRecord', STORAGE_TABLE, null, { Type: type, Nom: name, Date: new Date().toISOString(), Contenu: JSON.stringify(content) }]);
+  if (!storage.exists)
+    actions.push([
+      'AddTable',
+      STORAGE_TABLE,
+      [
+        { id: 'Type', type: 'Text' },
+        { id: 'Nom', type: 'Text' },
+        { id: 'Date', type: 'Text' },
+        { id: 'Contenu', type: 'Text' },
+      ],
+    ]);
+  actions.push([
+    'AddRecord',
+    STORAGE_TABLE,
+    null,
+    { Type: type, Nom: name, Date: new Date().toISOString(), Contenu: JSON.stringify(content) },
+  ]);
   if (!storage.isProtected) actions.push(...diffActions(state.rules, storage.withProtection(state.model)));
   await port.apply(actions);
 }

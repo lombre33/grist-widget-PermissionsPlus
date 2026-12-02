@@ -9,15 +9,23 @@ export function markTarget(root, key, el, built) {
   if (el) el.classList.add('is-cur');
   if (kind === 't') markTable(root, tableId);
   if (kind === 'r' && el) el.closest('tr').classList.add('cur-row');
-  if (kind === 'c') root.querySelectorAll('td[data-cc]').forEach(td => { if (td.dataset.cc === `${tableId}|${a}`) td.classList.add('cur-col'); });
+  if (kind === 'c')
+    root.querySelectorAll('td[data-cc]').forEach(td => {
+      if (td.dataset.cc === `${tableId}|${a}`) td.classList.add('cur-col');
+    });
   if (kind === 'q' && built && built.ids) markRows(root, tableId, new Set(built.ids.map(String)));
 }
 
 // La table réglée est cernée partout où elle apparaît : ses sections au centre, ses pastilles sous les pages du volet de gauche.
 function markTable(root, tableId) {
   const stage = root.querySelector('.stage');
-  if (stage) stage.querySelectorAll('.wg').forEach(w => { if (w.dataset.table === tableId) w.classList.add('cur-t'); });
-  root.querySelectorAll('.tchip').forEach(c => { if (c.dataset.table === tableId) c.classList.add('cur-t'); });
+  if (stage)
+    stage.querySelectorAll('.wg').forEach(w => {
+      if (w.dataset.table === tableId) w.classList.add('cur-t');
+    });
+  root.querySelectorAll('.tchip').forEach(c => {
+    if (c.dataset.table === tableId) c.classList.add('cur-t');
+  });
 }
 
 // Les lignes de la table qu'une condition retient.

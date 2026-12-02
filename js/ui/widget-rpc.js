@@ -11,8 +11,14 @@ const DATA_DELAY = 30; // le widget dit « prêt » puis « configure » : on at
 
 // Ce que le widget lit de sa vue : la table ou la fiche sélectionnée. Il ne choisit rien dans la page : les réglages de sélection sont acceptés et ignorés.
 const viewApi = (backend, denied) => ({
-  fetchSelectedTable(args) { denied('read table'); return backend.selectedTable(args[0] || {}); },
-  fetchSelectedRecord(args) { denied('read table'); return backend.selectedRecord(args[0], args[1] || {}); },
+  fetchSelectedTable(args) {
+    denied('read table');
+    return backend.selectedTable(args[0] || {});
+  },
+  fetchSelectedRecord(args) {
+    denied('read table');
+    return backend.selectedRecord(args[0], args[1] || {});
+  },
   allowSelectBy: () => null,
   setSelectedRows: () => null,
   setCursorPos: () => null,
@@ -20,21 +26,44 @@ const viewApi = (backend, denied) => ({
 
 // L'API du document : tout demande l'accès complet.
 const docApi = (backend, denied) => ({
-  getDocName() { denied('full'); return backend.docName(); },
-  listTables() { denied('full'); return backend.listTables(); },
-  fetchTable(args) { denied('full'); return backend.fetchTable(args[0]); },
-  applyUserActions(args) { denied('full'); return backend.applyUserActions(args[0] || []); },
+  getDocName() {
+    denied('full');
+    return backend.docName();
+  },
+  listTables() {
+    denied('full');
+    return backend.listTables();
+  },
+  fetchTable(args) {
+    denied('full');
+    return backend.fetchTable(args[0]);
+  },
+  applyUserActions(args) {
+    denied('full');
+    return backend.applyUserActions(args[0] || []);
+  },
   // Un jeton d'accès permettrait au widget d'agir au nom de la personne qui regarde l'aperçu : jamais.
-  getAccessToken() { throw new Error('Aucun jeton d\'accès dans l\'aperçu de Permissions+'); },
+  getAccessToken() {
+    throw new Error("Aucun jeton d'accès dans l'aperçu de Permissions+");
+  },
 });
 
 // Les options du widget : gardées le temps de l'exécution seulement, jamais écrites dans le document.
 const optionsApi = options => ({
   getOption: args => (Object.hasOwn(options, args[0]) && options[args[0]] !== undefined ? options[args[0]] : null),
   getOptions: () => (Object.keys(options).length ? { ...options } : null),
-  setOption(args) { options[args[0]] = args[1]; return null; },
-  setOptions(args) { Object.assign(options, args[0] || {}); return null; },
-  clearOptions() { for (const key of Object.keys(options)) delete options[key]; return null; },
+  setOption(args) {
+    options[args[0]] = args[1];
+    return null;
+  },
+  setOptions(args) {
+    Object.assign(options, args[0] || {});
+    return null;
+  },
+  clearOptions() {
+    for (const key of Object.keys(options)) delete options[key];
+    return null;
+  },
 });
 
 // L'appel d'une méthode d'une interface. Seuls les noms propres du tableau sont des appels : un widget ne peut pas atteindre `constructor` ou `__proto__` par le nom d'une interface ou d'une méthode.
@@ -82,7 +111,10 @@ export function createRpc({ send, backend }) {
         if (ready) await sendData();
         return null;
       },
-      mappings() { denied('read table'); return backend.mappings(); },
+      mappings() {
+        denied('read table');
+        return backend.mappings();
+      },
     },
     GristView: viewApi(backend, denied),
     GristDocAPI: docApi(backend, denied),
@@ -110,7 +142,10 @@ export function createRpc({ send, backend }) {
         timer = setTimeout(sendData, DATA_DELAY);
       } else if (msg.mtype === MSG.call) call(msg);
     },
-    stop() { clearTimeout(timer); ready = false; },
+    stop() {
+      clearTimeout(timer);
+      ready = false;
+    },
     state: () => ({ ready, blocked, declared }),
   };
 }

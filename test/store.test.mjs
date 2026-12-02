@@ -14,7 +14,10 @@ test('historique du brouillon : annuler, rétablir, un nouveau changement efface
   let emitted = 0;
   const history = createHistory(state, () => emitted++);
   assert.deepEqual([history.canUndo(), history.canRedo(), history.undo(), history.redo()], [false, false, false, false]);
-  const change = value => { history.record(); state.draft = { ...state.draft, removed: [value] }; };
+  const change = value => {
+    history.record();
+    state.draft = { ...state.draft, removed: [value] };
+  };
   change(1);
   change(2);
   assert.equal(history.undo(), true);
@@ -34,15 +37,32 @@ test('historique du brouillon : annuler, rétablir, un nouveau changement efface
 });
 
 test('lignes à la demande : une lecture par table, deux mille lignes au plus, et une demande faite pendant une autre lecture reçoit quand même ses lignes', async () => {
-  const state = { rows: new Map(), schema: { tables: new Map([['A', {}], ['B', {}], ['C', {}], ['D', {}]]) }, loading: false };
+  const state = {
+    rows: new Map(),
+    schema: {
+      tables: new Map([
+        ['A', {}],
+        ['B', {}],
+        ['C', {}],
+        ['D', {}],
+      ]),
+    },
+    loading: false,
+  };
   const reads = [];
   let emitted = 0;
-  const port = { fetchRows: async id => { reads.push(id); await new Promise(r => setTimeout(r, 5)); return Array.from({ length: id === 'A' ? 2500 : 3 }, (_, i) => ({ id: i + 1 })); } };
+  const port = {
+    fetchRows: async id => {
+      reads.push(id);
+      await new Promise(r => setTimeout(r, 5));
+      return Array.from({ length: id === 'A' ? 2500 : 3 }, (_, i) => ({ id: i + 1 }));
+    },
+  };
   const loader = createRowLoader(state, port, () => emitted++);
-  assert.deepEqual(loader.rowsOf('A'), [], 'rien n\'est lu tant qu\'on ne le demande pas');
+  assert.deepEqual(loader.rowsOf('A'), [], "rien n'est lu tant qu'on ne le demande pas");
   assert.equal((await loader.loadRows('A')).length, 2000, 'deux mille lignes au plus');
   await loader.loadRows('A');
-  assert.deepEqual(reads, ['A'], 'une table déjà lue n\'est pas relue');
+  assert.deepEqual(reads, ['A'], "une table déjà lue n'est pas relue");
   const first = loader.wantRows(['A', 'B', 'Inconnue']);
   // Une demande faite pendant la lecture de B ne repart pas « sans rien » : elle attend B, qui n\'est lue qu\'une fois.
   assert.equal(await loader.wantRows(['B']), true, 'la table demandée pendant sa lecture est attendue, pas ignorée');
@@ -50,33 +70,73 @@ test('lignes à la demande : une lecture par table, deux mille lignes au plus, e
   assert.equal(await first, true);
   assert.deepEqual([state.loading, loader.rowsOf('B').length, emitted >= 2], [false, 3, true]);
   assert.equal(await loader.wantRows(['A', 'B']), false, 'tout est déjà là');
-  assert.deepEqual(reads, ['A', 'B'], 'chaque table n\'a été lue qu\'une fois');
+  assert.deepEqual(reads, ['A', 'B'], "chaque table n'a été lue qu'une fois");
   // Un widget lancé dans l\'aperçu demande toutes ses tables d\'un coup : chacune arrive avec ses lignes, lue une seule fois.
   const burst = await Promise.all(['C', 'D', 'C', 'D'].map(async t => [await loader.wantRows([t]), loader.rowsOf(t).length]));
-  assert.deepEqual(burst, [[true, 3], [true, 3], [true, 3], [true, 3]], 'chaque demande rend la main avec les lignes de sa table');
+  assert.deepEqual(
+    burst,
+    [
+      [true, 3],
+      [true, 3],
+      [true, 3],
+      [true, 3],
+    ],
+    'chaque demande rend la main avec les lignes de sa table',
+  );
   assert.deepEqual(reads, ['A', 'B', 'C', 'D']);
-  assert.equal(state.loading, false, 'plus rien à attendre : l\'interface n\'est plus en « Lecture… »');
+  assert.equal(state.loading, false, "plus rien à attendre : l'interface n'est plus en « Lecture… »");
   await loader.loadAllRows();
   assert.deepEqual(reads, ['A', 'B', 'C', 'D'], 'tout lire ne relit rien');
 });
 
-test('lignes à la demande : une lecture qui échoue le dit à qui l\'attendait, ne laisse pas l\'interface en « Lecture… », et pourra être refaite', async () => {
-  const state = { rows: new Map(), schema: { tables: new Map([['A', {}], ['B', {}]]) }, loading: false };
+test("lignes à la demande : une lecture qui échoue le dit à qui l'attendait, ne laisse pas l'interface en « Lecture… », et pourra être refaite", async () => {
+  const state = {
+    rows: new Map(),
+    schema: {
+      tables: new Map([
+        ['A', {}],
+        ['B', {}],
+      ]),
+    },
+    loading: false,
+  };
   let broken = true;
   const reads = [];
-  const port = { fetchRows: async id => { reads.push(id); await new Promise(r => setTimeout(r, 5)); if (id === 'A' && broken) throw new Error('refusée'); return [{ id: 1 }]; } };
+  const port = {
+    fetchRows: async id => {
+      reads.push(id);
+      await new Promise(r => setTimeout(r, 5));
+      if (id === 'A' && broken) throw new Error('refusée');
+      return [{ id: 1 }];
+    },
+  };
   const loader = createRowLoader(state, port, () => {});
   const both = await Promise.allSettled([loader.wantRows(['A']), loader.wantRows(['A', 'B'])]);
-  assert.deepEqual(both.map(r => r.status), ['rejected', 'rejected'], 'les deux qui attendaient A le savent');
+  assert.deepEqual(
+    both.map(r => r.status),
+    ['rejected', 'rejected'],
+    'les deux qui attendaient A le savent',
+  );
   assert.equal(state.loading, false);
-  assert.equal(state.rows.has('A'), false, 'rien n\'est gardé pour une table non lue');
+  assert.equal(state.rows.has('A'), false, "rien n'est gardé pour une table non lue");
   broken = false;
   assert.equal(await loader.wantRows(['A']), true, 'la table sera relue à la prochaine demande');
   assert.equal(loader.rowsOf('A').length, 1);
 });
 
-test('gestes de l\'interface : la barre épinglée, la cellule, le partage dit, les widgets exécutés', () => {
-  const state = { pin: null, cell: null, selected: { kind: 'raw' }, collapsed: new Set(), widgetRuns: new Map(), persona: { kind: 'anon', role: 'viewers' }, publicAccess: 'viewers', publicSource: null, publicNote: 'x', detail: 'columns' };
+test("gestes de l'interface : la barre épinglée, la cellule, le partage dit, les widgets exécutés", () => {
+  const state = {
+    pin: null,
+    cell: null,
+    selected: { kind: 'raw' },
+    collapsed: new Set(),
+    widgetRuns: new Map(),
+    persona: { kind: 'anon', role: 'viewers' },
+    publicAccess: 'viewers',
+    publicSource: null,
+    publicNote: 'x',
+    detail: 'columns',
+  };
   let emitted = 0;
   const ui = createUiActions(state, () => emitted++);
   ui.togglePin('a');
@@ -99,9 +159,16 @@ test('gestes de l\'interface : la barre épinglée, la cellule, le partage dit, 
   ui.toggleFold(7);
   assert.equal(state.collapsed.has(7), false);
   ui.setPublicAccess('editors', 'lu');
-  assert.deepEqual([state.publicAccess, state.publicSource, state.publicNote, state.persona], ['editors', 'lu', '', { kind: 'anon', role: 'editors' }]);
+  assert.deepEqual(
+    [state.publicAccess, state.publicSource, state.publicNote, state.persona],
+    ['editors', 'lu', '', { kind: 'anon', role: 'editors' }],
+  );
   ui.setPublicAccess('autre chose');
-  assert.deepEqual([state.publicAccess, state.publicSource, state.persona], ['none', 'dit', { ...DEFAULT_PERSONA }], 'plus de visiteurs sans compte : on regarde comme par défaut');
+  assert.deepEqual(
+    [state.publicAccess, state.publicSource, state.persona],
+    ['none', 'dit', { ...DEFAULT_PERSONA }],
+    'plus de visiteurs sans compte : on regarde comme par défaut',
+  );
   ui.runWidget('w');
   assert.deepEqual(state.widgetRuns.get('w'), { running: true, status: 'starting', writes: [] });
   const changes = emitted;
@@ -109,11 +176,18 @@ test('gestes de l\'interface : la barre épinglée, la cellule, le partage dit, 
   assert.equal(emitted, changes, 'rien de changé : on ne redessine pas');
   ui.noteWidget('w', { status: 'ready', writes: [{ ok: true }] });
   ui.noteWidget('absent', { status: 'x' });
-  assert.deepEqual([state.widgetRuns.get('w').status, state.widgetRuns.get('w').writes.length, state.widgetRuns.has('absent')], ['ready', 1, false]);
+  assert.deepEqual(
+    [state.widgetRuns.get('w').status, state.widgetRuns.get('w').writes.length, state.widgetRuns.has('absent')],
+    ['ready', 1, false],
+  );
   const beforeReset = emitted;
   ui.resetWidget('w');
-  assert.deepEqual([state.widgetRuns.get('w').running, state.widgetRuns.get('w').status, state.widgetRuns.get('w').writes], [true, 'starting', []], 'le widget repart de zéro : ses écritures jugées pour la personne précédente sont oubliées');
-  assert.equal(emitted, beforeReset, 'sans redessiner : l\'hôte recrée le cadre aussitôt');
+  assert.deepEqual(
+    [state.widgetRuns.get('w').running, state.widgetRuns.get('w').status, state.widgetRuns.get('w').writes],
+    [true, 'starting', []],
+    'le widget repart de zéro : ses écritures jugées pour la personne précédente sont oubliées',
+  );
+  assert.equal(emitted, beforeReset, "sans redessiner : l'hôte recrée le cadre aussitôt");
   ui.resetWidget('absent');
   assert.equal(state.widgetRuns.has('absent'), false);
   ui.stopWidget('w');
@@ -122,27 +196,72 @@ test('gestes de l\'interface : la barre épinglée, la cellule, le partage dit, 
 
 test('la personne que les règles voient : rôle, visiteur, personne de la table, adresse, groupe, inconnu', () => {
   const link = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
-  const people = { tableId: 'Personnes', lookupColId: 'Email', rows: [{ id: 1, values: { id: 1, Email: 'a@x.fr', Nom: 'Alice', Groupes: ['L', 'RH'] } }], groups: [{ value: 'RH', label: 'RH' }], groupsColId: 'Groupes', groupsType: 'ChoiceList', column: { colId: 'Groupes', type: 'ChoiceList' } };
+  const people = {
+    tableId: 'Personnes',
+    lookupColId: 'Email',
+    rows: [{ id: 1, values: { id: 1, Email: 'a@x.fr', Nom: 'Alice', Groupes: ['L', 'RH'] } }],
+    groups: [{ value: 'RH', label: 'RH' }],
+    groupsColId: 'Groupes',
+    groupsType: 'ChoiceList',
+    column: { colId: 'Groupes', type: 'ChoiceList' },
+  };
   const user = persona => userForPersona(persona, link, people);
   assert.equal(user({ kind: 'owner' }).Access, 'owners');
-  assert.deepEqual([user({ kind: 'anon', role: 'viewers' }).Access, user({ kind: 'anon', role: 'viewers' }).IsLoggedIn], ['viewers', false]);
-  assert.deepEqual([user({ kind: 'role', value: 'viewers' }).Access, user({ kind: 'role', value: 'editors' }).Access], ['viewers', 'editors']);
+  assert.deepEqual(
+    [user({ kind: 'anon', role: 'viewers' }).Access, user({ kind: 'anon', role: 'viewers' }).IsLoggedIn],
+    ['viewers', false],
+  );
+  assert.deepEqual(
+    [user({ kind: 'role', value: 'viewers' }).Access, user({ kind: 'role', value: 'editors' }).Access],
+    ['viewers', 'editors'],
+  );
   const alice = user({ kind: 'person', personId: 1, role: 'editors' });
   assert.deepEqual([alice.Email, alice.Name, alice.Access], ['a@x.fr', 'Alice', 'editors']);
-  assert.equal(user({ kind: 'person', personId: 99, role: 'editors' }).Email, null, 'une personne qui n\'existe plus : sans adresse');
+  assert.equal(user({ kind: 'person', personId: 99, role: 'editors' }).Email, null, "une personne qui n'existe plus : sans adresse");
   assert.equal(user({ kind: 'email', email: 'z@x.fr', role: 'viewers' }).Email, 'z@x.fr');
-  assert.equal(user({ kind: 'outsider', role: 'editors' }).Email, 'inconnu@exemple.invalid', 'connectée mais absente de la table des personnes');
-  assert.equal(user({ kind: 'n\'importe quoi' }).Email, 'inconnu@exemple.invalid');
+  assert.equal(
+    user({ kind: 'outsider', role: 'editors' }).Email,
+    'inconnu@exemple.invalid',
+    'connectée mais absente de la table des personnes',
+  );
+  assert.equal(user({ kind: "n'importe quoi" }).Email, 'inconnu@exemple.invalid');
   assert.equal(userForPersona({ kind: 'outsider' }, null, null).Access, 'editors', 'sans table de personnes non plus, rien ne casse');
 });
 
 test('panneaux de droite : un seul à la fois, le dernier ouvert ; fermer ne touche pas aux autres', async () => {
   const { onePanelAtATime } = await import('../js/app/store.js');
-  assert.deepEqual(onePanelAtATime({ usersOpen: true }), { usersOpen: true, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: false, rulesOpen: false });
-  assert.deepEqual(onePanelAtATime({ rulesOpen: true, panelTab: 'saves' }), { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: false, rulesOpen: true, panelTab: 'saves' });
-  assert.deepEqual(onePanelAtATime({ structureOpen: true, rulesOpen: true }), { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: false, rulesOpen: true }, 'deux ouverts d\'un coup : un seul reste');
-  assert.deepEqual(onePanelAtATime({ rulesOpen: false }), { rulesOpen: false }, 'fermer : rien d\'autre ne bouge');
+  assert.deepEqual(onePanelAtATime({ usersOpen: true }), {
+    usersOpen: true,
+    structureOpen: false,
+    lintOpen: false,
+    impactOpen: false,
+    matrixOpen: false,
+    rulesOpen: false,
+  });
+  assert.deepEqual(onePanelAtATime({ rulesOpen: true, panelTab: 'saves' }), {
+    usersOpen: false,
+    structureOpen: false,
+    lintOpen: false,
+    impactOpen: false,
+    matrixOpen: false,
+    rulesOpen: true,
+    panelTab: 'saves',
+  });
+  assert.deepEqual(
+    onePanelAtATime({ structureOpen: true, rulesOpen: true }),
+    { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: false, rulesOpen: true },
+    "deux ouverts d'un coup : un seul reste",
+  );
+  assert.deepEqual(onePanelAtATime({ rulesOpen: false }), { rulesOpen: false }, "fermer : rien d'autre ne bouge");
   assert.deepEqual(onePanelAtATime({ persona: 1 }), { persona: 1 });
-  assert.deepEqual(onePanelAtATime({ matrixOpen: true }), { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: true, rulesOpen: false }, '« Qui voit quoi » aussi');
-  assert.deepEqual(onePanelAtATime({ impactOpen: true }), { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: true, matrixOpen: false, rulesOpen: false }, 'l\'impact avant validation est un panneau comme les autres');
+  assert.deepEqual(
+    onePanelAtATime({ matrixOpen: true }),
+    { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, matrixOpen: true, rulesOpen: false },
+    '« Qui voit quoi » aussi',
+  );
+  assert.deepEqual(
+    onePanelAtATime({ impactOpen: true }),
+    { usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: true, matrixOpen: false, rulesOpen: false },
+    "l'impact avant validation est un panneau comme les autres",
+  );
 });

@@ -20,12 +20,57 @@ import { canApplyRules, canReadRules } from './role.js';
 
 function initialState() {
   return {
-    loaded: false, schema: null, rules: { resources: [], rules: [] }, model: null, link: null, groupsColId: null,
-    rows: new Map(), meta: new Map(), draft: emptyDraft(), persona: { ...DEFAULT_PERSONA }, detail: 'columns', selected: { kind: 'raw' }, collapsed: new Set(), foldsRead: false, widgetRuns: new Map(), widgetHelp: new Set(), cell: null,
-    problems: [], notice: null, busy: false, lastAudience: null, role: null, // role : le rôle de la personne dans le document (js/app/role.js), lu une fois à l'ouverture
+    loaded: false,
+    schema: null,
+    rules: { resources: [], rules: [] },
+    model: null,
+    link: null,
+    groupsColId: null,
+    rows: new Map(),
+    meta: new Map(),
+    draft: emptyDraft(),
+    persona: { ...DEFAULT_PERSONA },
+    detail: 'columns',
+    selected: { kind: 'raw' },
+    collapsed: new Set(),
+    foldsRead: false,
+    widgetRuns: new Map(),
+    widgetHelp: new Set(),
+    cell: null,
+    problems: [],
+    notice: null,
+    busy: false,
+    lastAudience: null,
+    role: null, // role : le rôle de la personne dans le document (js/app/role.js), lu une fois à l'ouverture
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
-    docSettings: {}, rowsShown: new Map(), rowFilters: new Map(), // la langue et la devise du document ; par table : combien de lignes on montre, le filtre
-    pin: null, rulesStatus: null, usersOpen: false, structureOpen: false, lintOpen: false, impactOpen: false, impactAck: null, impactText: null, matrixOpen: false, matrixPeople: false, matrixCell: null, onlyMode: false, rulesOpen: false, showOpen: false, panelTab: 'rules', ruleFocus: null, types: { ...DEFAULT_TYPES }, groupRole: 'editors', publicAccess: 'none', publicSource: null, publicNote: '', usersSource: null, usersChange: false, usersError: '', loading: false,
+    docSettings: {},
+    rowsShown: new Map(),
+    rowFilters: new Map(), // la langue et la devise du document ; par table : combien de lignes on montre, le filtre
+    pin: null,
+    rulesStatus: null,
+    usersOpen: false,
+    structureOpen: false,
+    lintOpen: false,
+    impactOpen: false,
+    impactAck: null,
+    impactText: null,
+    matrixOpen: false,
+    matrixPeople: false,
+    matrixCell: null,
+    onlyMode: false,
+    rulesOpen: false,
+    showOpen: false,
+    panelTab: 'rules',
+    ruleFocus: null,
+    types: { ...DEFAULT_TYPES },
+    groupRole: 'editors',
+    publicAccess: 'none',
+    publicSource: null,
+    publicNote: '',
+    usersSource: null,
+    usersChange: false,
+    usersError: '',
+    loading: false,
   };
 }
 
@@ -35,30 +80,69 @@ export function onePanelAtATime(patch) {
   const opened = PANELS.filter(key => patch[key] === true);
   if (!opened.length) return patch;
   const keep = opened[opened.length - 1];
-  return { ...Object.fromEntries(PANELS.map(key => [key, key === keep])), ...patch, ...Object.fromEntries(opened.filter(key => key !== keep).map(key => [key, false])) };
+  return {
+    ...Object.fromEntries(PANELS.map(key => [key, key === keep])),
+    ...patch,
+    ...Object.fromEntries(opened.filter(key => key !== keep).map(key => [key, false])),
+  };
 }
 
 export function createStore(port) {
   const state = initialState();
   const listeners = new Set();
   const emit = () => listeners.forEach(fn => fn(state));
-  const set = patch => { Object.assign(state, onePanelAtATime(patch)); emit(); };
+  const set = patch => {
+    Object.assign(state, onePanelAtATime(patch));
+    emit();
+  };
   const history = createHistory(state, emit);
   const { loadRows, loadAllRows, wantRows, rowsOf } = createRowLoader(state, port, emit);
   const storage = createStorage(port, state);
   const { link, people, userOf } = createPeopleView(state, rowsOf);
   const simulation = createSimulation({ state, people, userOf, rowsOf });
   const { load, loadLinked } = createLoader({ state, port, emit, storage, loadRows, link });
-  const drafting = createDraftActions({ state, emit, set, record: history.record, people, simulate: simulation.simulate, effectiveModel: simulation.effectiveModel, loadLinked });
-  const reading = createLint({ state, link, people, effectiveModel: simulation.effectiveModel, addChoice: drafting.addChoice, set, emit, loadRows });
+  const drafting = createDraftActions({
+    state,
+    emit,
+    set,
+    record: history.record,
+    people,
+    simulate: simulation.simulate,
+    effectiveModel: simulation.effectiveModel,
+    loadLinked,
+  });
+  const reading = createLint({
+    state,
+    link,
+    people,
+    effectiveModel: simulation.effectiveModel,
+    addChoice: drafting.addChoice,
+    set,
+    emit,
+    loadRows,
+  });
   const impacting = createImpact({ state, people, userOf, effectiveModel: simulation.effectiveModel, rowsOf, loadAllRows, emit });
   return {
-    state, storage, load, loadRows, loadAllRows, rowsOf, people, userOf, wantRows, set, emit, MEMO_PREFIX,
+    state,
+    storage,
+    load,
+    loadRows,
+    loadAllRows,
+    rowsOf,
+    people,
+    userOf,
+    wantRows,
+    set,
+    emit,
+    MEMO_PREFIX,
     audience: () => audienceOf(state.persona, people()),
     // Seul un propriétaire applique des règles ; un éditeur ne les lit même pas (Grist les lui rend absentes).
     canApply: () => canApplyRules(state.role),
     rulesReadable: () => canReadRules(state.role),
-    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
     ...simulation,
     ...drafting,
     ...reading,

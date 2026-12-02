@@ -26,11 +26,17 @@ test('règles par défaut de Grist', () => {
   assert.equal(r.tableAccess('T', { user: user({ Access: null }) }).read, 'deny');
 });
 
-test('un lecteur n\'écrit jamais, quoi que disent les règles (mesuré dans Grist)', () => {
-  const rulesFor = (formula, text) => readModel([{ id: 1, tableId: 'T', colIds: '*' }], [{ id: 1, resource: 1, aclFormula: formula, permissionsText: text, rulePos: 1 }]);
+test("un lecteur n'écrit jamais, quoi que disent les règles (mesuré dans Grist)", () => {
+  const rulesFor = (formula, text) =>
+    readModel([{ id: 1, tableId: 'T', colIds: '*' }], [{ id: 1, resource: 1, aclFormula: formula, permissionsText: text, rulePos: 1 }]);
   const viewer = user({ Access: 'viewers' });
   const editor = user({ Access: 'editors' });
-  for (const [formula, text] of [['user.Access == VIEWER', '+U'], ['', '+CUD'], ['user.Access == VIEWER', '+CRUD'], ['', '+CRUDS']]) {
+  for (const [formula, text] of [
+    ['user.Access == VIEWER', '+U'],
+    ['', '+CUD'],
+    ['user.Access == VIEWER', '+CRUD'],
+    ['', '+CRUDS'],
+  ]) {
     const r = new Ruler(rulesFor(formula, text));
     const t = r.tableAccess('T', { user: viewer });
     assert.deepEqual([t.create, t.update, t.delete], ['deny', 'deny', 'deny'], `lecteur, ${formula || 'sans condition'} → ${text}`);
@@ -48,7 +54,12 @@ test('un lecteur n\'écrit jamais, quoi que disent les règles (mesuré dans Gri
 test('masquer une colonne à un groupe, puis le diff', () => {
   const people = { attrName: 'Personne', lookupColId: 'Email', groupsColId: 'Groupes', groupsType: 'ChoiceList' };
   const model = readModel([], []);
-  const draft = { removed: [], choices: [{ id: 'c1', effect: 'hide', scope: 'column', tableId: 'T', colId: 'Salaire', audience: { kind: 'group', value: 'Stagiaires' } }] };
+  const draft = {
+    removed: [],
+    choices: [
+      { id: 'c1', effect: 'hide', scope: 'column', tableId: 'T', colId: 'Salaire', audience: { kind: 'group', value: 'Stagiaires' } },
+    ],
+  };
   const next = applyDraft(model, draft, { people, memoOf: () => 'test' });
   const ruler = new Ruler(next);
   const rows = [{ id: 1, view: new RowView({ Nom: 'x', Salaire: 1 }) }];
@@ -62,9 +73,19 @@ test('masquer une colonne à un groupe, puis le diff', () => {
 });
 
 test('masquer des lignes par condition', () => {
-  const model = applyDraft(readModel([], []), { removed: [], choices: [{ id: 'c', effect: 'hide', scope: 'rows', tableId: 'T', condition: '$Statut == "Secret"', audience: { kind: 'anon' } }] }, { people: null });
+  const model = applyDraft(
+    readModel([], []),
+    {
+      removed: [],
+      choices: [{ id: 'c', effect: 'hide', scope: 'rows', tableId: 'T', condition: '$Statut == "Secret"', audience: { kind: 'anon' } }],
+    },
+    { people: null },
+  );
   const ruler = new Ruler(model);
-  const rows = [{ id: 1, view: new RowView({ Statut: 'Secret' }) }, { id: 2, view: new RowView({ Statut: 'Ok' }) }];
+  const rows = [
+    { id: 1, view: new RowView({ Statut: 'Secret' }) },
+    { id: 2, view: new RowView({ Statut: 'Ok' }) },
+  ];
   const v = viewOfTable(ruler, 'T', ['Statut'], rows, user({ IsLoggedIn: false, Access: 'viewers' }));
   assert.deepEqual(v.visibleRows, [2]);
 });

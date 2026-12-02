@@ -20,13 +20,22 @@ const isDocument = (url, doc) => new RegExp(`^/api/docs/${doc.slice(0, 8)}[^/]*$
 // Ce que chaque cadre dit de lui-même : écrit dans la page de test par une fonction que l'essai expose (même un cadre retiré ensuite a le temps de parler).
 function listen() {
   (() => {
-    const say = (kind, text) => { try { window.__ppSaid(JSON.stringify({ frame: location.href.replace(/#.*/, ''), kind, text: String(text).slice(0, 300) })); } catch (e) { /* page sans la fonction */ } };
+    const say = (kind, text) => {
+      try {
+        window.__ppSaid(JSON.stringify({ frame: location.href.replace(/#.*/, ''), kind, text: String(text).slice(0, 300) }));
+      } catch (e) {
+        /* page sans la fonction */
+      }
+    };
     document.addEventListener('securitypolicyviolation', e => say('csp', `${e.violatedDirective} ${e.blockedURI} ${e.sourceFile || ''}`));
     addEventListener('error', e => say('error', e.message));
     addEventListener('unhandledrejection', e => say('rejection', (e.reason && e.reason.message) || e.reason));
     for (const level of ['error', 'warn']) {
       const original = console[level];
-      console[level] = (...args) => { say(level, args.join(' ')); return original.apply(console, args); };
+      console[level] = (...args) => {
+        say(level, args.join(' '));
+        return original.apply(console, args);
+      };
     }
   })();
 }
@@ -35,7 +44,14 @@ async function newWorld(tag) {
   const { owner } = await people(`cs-${tag}-${run}`, ['owner']);
   const doc = await lab.newDoc(owner, `console-${tag}-${run}`);
   await lab.apply(owner, doc, [
-    ['AddTable', 'Personnes', [{ id: 'Email', type: 'Text' }, { id: 'Groupes', type: 'ChoiceList' }]],
+    [
+      'AddTable',
+      'Personnes',
+      [
+        { id: 'Email', type: 'Text' },
+        { id: 'Groupes', type: 'ChoiceList' },
+      ],
+    ],
     ['AddTable', 'Projets', [{ id: 'Nom', type: 'Text' }]],
     ['AddRecord', 'Personnes', null, { Email: 'a@example.com', Groupes: ['RH'] }],
   ]);
@@ -48,9 +64,17 @@ async function openWidget({ browser, server, owner, doc }) {
   const ctx = await contextAs(browser, owner, { width: 1500, height: 1000 });
   const said = [];
   const bad = [];
-  await ctx.exposeFunction('__ppSaid', text => { said.push(JSON.parse(text)); });
+  await ctx.exposeFunction('__ppSaid', text => {
+    said.push(JSON.parse(text));
+  });
   await ctx.addInitScript(listen);
-  const ours = frame => { try { return frame.url().startsWith(server.url); } catch (e) { return false; } };
+  const ours = frame => {
+    try {
+      return frame.url().startsWith(server.url);
+    } catch (e) {
+      return false;
+    }
+  };
   ctx.on('response', response => {
     if (response.status() >= 400 && ours(response.frame())) bad.push({ status: response.status(), url: response.url() });
   });
@@ -71,21 +95,45 @@ async function openWidget({ browser, server, owner, doc }) {
 }
 
 // Ce qui ne doit jamais arriver : tout ce que dit un cadre du widget, sauf les deux refus de style du script d'API de Grist.
-const unknown = said => said.filter(s => !(s.kind === 'csp' && /^style-src-elem inline https:\/\/docs\.getgrist\.com\/grist-plugin-api\.js$/.test(s.text.replace(/:\d+:\d+$/, '').replace(/:\d+$/, ''))));
+const unknown = said =>
+  said.filter(
+    s =>
+      !(
+        s.kind === 'csp' &&
+        /^style-src-elem inline https:\/\/docs\.getgrist\.com\/grist-plugin-api\.js$/.test(
+          s.text.replace(/:\d+:\d+$/, '').replace(/:\d+$/, ''),
+        )
+      ),
+  );
 
-test('console, document privé : rien ne vient de notre code, seuls le script d\'API de Grist (2 styles) et la lecture du partage (403) parlent', { skip, timeout: 120000 }, async () => {
-  const world = await newWorld('prive');
-  const server = await serve(root);
-  const browser = await chromium.launch();
-  try {
-    const { said, bad, probeStatus, shown } = await openWidget({ browser, server, ...world });
-    assert.ok(shown > 0, 'le widget est dessiné');
-    assert.equal(probeStatus, 403, 'le document est privé : la lecture du partage reçoit 403');
-    assert.deepEqual(unknown(said), [], `aucun refus de politique, erreur ni avertissement venant de notre code : ${JSON.stringify(unknown(said))}`);
-    assert.ok(said.filter(s => s.kind === 'csp').length <= 2, 'au plus les deux refus de style du script d\'API');
-    assert.deepEqual(bad.map(b => `${b.status} ${isDocument(b.url, world.doc) ? 'document' : b.url}`), ['403 document'], `un seul 403 (la lecture du partage), aucun fichier du widget introuvable ni requête abandonnée : ${JSON.stringify(bad)}`);
-  } finally { await browser.close(); server.close(); }
-});
+test(
+  "console, document privé : rien ne vient de notre code, seuls le script d'API de Grist (2 styles) et la lecture du partage (403) parlent",
+  { skip, timeout: 120000 },
+  async () => {
+    const world = await newWorld('prive');
+    const server = await serve(root);
+    const browser = await chromium.launch();
+    try {
+      const { said, bad, probeStatus, shown } = await openWidget({ browser, server, ...world });
+      assert.ok(shown > 0, 'le widget est dessiné');
+      assert.equal(probeStatus, 403, 'le document est privé : la lecture du partage reçoit 403');
+      assert.deepEqual(
+        unknown(said),
+        [],
+        `aucun refus de politique, erreur ni avertissement venant de notre code : ${JSON.stringify(unknown(said))}`,
+      );
+      assert.ok(said.filter(s => s.kind === 'csp').length <= 2, "au plus les deux refus de style du script d'API");
+      assert.deepEqual(
+        bad.map(b => `${b.status} ${isDocument(b.url, world.doc) ? 'document' : b.url}`),
+        ['403 document'],
+        `un seul 403 (la lecture du partage), aucun fichier du widget introuvable ni requête abandonnée : ${JSON.stringify(bad)}`,
+      );
+    } finally {
+      await browser.close();
+      server.close();
+    }
+  },
+);
 
 test('console, document public : la lecture du partage reçoit 200, plus aucune réponse en erreur', { skip, timeout: 120000 }, async () => {
   const world = await newWorld('public');
@@ -96,7 +144,14 @@ test('console, document public : la lecture du partage reçoit 200, plus aucune 
     const { said, bad, probeStatus, shown } = await openWidget({ browser, server, ...world });
     assert.ok(shown > 0, 'le widget est dessiné');
     assert.equal(probeStatus, 200, 'le document est public : la lecture du partage reçoit 200');
-    assert.deepEqual(unknown(said), [], `aucun refus de politique, erreur ni avertissement venant de notre code : ${JSON.stringify(unknown(said))}`);
+    assert.deepEqual(
+      unknown(said),
+      [],
+      `aucun refus de politique, erreur ni avertissement venant de notre code : ${JSON.stringify(unknown(said))}`,
+    );
     assert.deepEqual(bad, [], `aucune réponse en erreur, aucune requête abandonnée : ${JSON.stringify(bad)}`);
-  } finally { await browser.close(); server.close(); }
+  } finally {
+    await browser.close();
+    server.close();
+  }
 });

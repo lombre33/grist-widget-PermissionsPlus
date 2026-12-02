@@ -6,7 +6,12 @@ import { diffActions } from '../acl/diff.js';
 
 export const STORAGE_TABLE = 'PermissionsPlus';
 export const STORAGE_MEMO = 'Permissions+ : sauvegardes et modèles réservés aux propriétaires';
-const COLUMNS = [{ id: 'Type', type: 'Text' }, { id: 'Nom', type: 'Text' }, { id: 'Date', type: 'Text' }, { id: 'Contenu', type: 'Text' }];
+const COLUMNS = [
+  { id: 'Type', type: 'Text' },
+  { id: 'Nom', type: 'Text' },
+  { id: 'Date', type: 'Text' },
+  { id: 'Contenu', type: 'Text' },
+];
 
 export function createStorage(port, state) {
   const api = { items: [], exists: false, isProtected: false };
@@ -17,38 +22,50 @@ export function createStorage(port, state) {
     api.items = [];
     if (!api.exists) return;
     const rows = await port.fetchRows(STORAGE_TABLE);
-    api.items = rows.map(r => ({ id: r.id, type: r.Type, name: r.Nom, date: r.Date, content: safeParse(r.Contenu) })).filter(r => r.content);
+    api.items = rows
+      .map(r => ({ id: r.id, type: r.Type, name: r.Nom, date: r.Date, content: safeParse(r.Contenu) }))
+      .filter(r => r.content);
   };
 
   // Les actions qui créent la table (si besoin) et la protègent (si besoin), à joindre à un lot de règles.
-  api.setupActions = (extraModel) => {
+  api.setupActions = extraModel => {
     const actions = [];
     if (!api.exists) actions.push(['AddTable', STORAGE_TABLE, COLUMNS]);
     return { create: actions, needsRule: !api.isProtected, extraModel };
   };
 
   // Le modèle de règles avec la protection de la table des sauvegardes.
-  api.withProtection = (model) => {
+  api.withProtection = model => {
     if (api.isProtected) return model;
     const out = cloneModel(model);
     ensureResource(out, STORAGE_TABLE, '*').rules.unshift({
-      id: null, aclFormula: 'user.Access != OWNER', permissionsText: '-CRUDS', memo: STORAGE_MEMO, origin: 'draft',
+      id: null,
+      aclFormula: 'user.Access != OWNER',
+      permissionsText: '-CRUDS',
+      memo: STORAGE_MEMO,
+      origin: 'draft',
       tree: ['Not', ['Eq', ['Attr', ['Name', 'user'], 'Access'], ['Name', 'OWNER']]],
     });
     return out;
   };
 
-  api.protectionActions = (model) => diffActions(state.rules, api.withProtection(model));
+  api.protectionActions = model => diffActions(state.rules, api.withProtection(model));
 
   api.add = async ({ type, name, content }) => {
     const row = { Type: type, Nom: name, Date: new Date().toISOString(), Contenu: JSON.stringify(content) };
     await port.apply([['AddRecord', STORAGE_TABLE, null, row]]);
   };
 
-  api.remove = async (id) => { await port.apply([['RemoveRecord', STORAGE_TABLE, id]]); };
+  api.remove = async id => {
+    await port.apply([['RemoveRecord', STORAGE_TABLE, id]]);
+  };
   return api;
 }
 
 function safeParse(text) {
-  try { return JSON.parse(text); } catch (e) { return null; }
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    return null;
+  }
 }

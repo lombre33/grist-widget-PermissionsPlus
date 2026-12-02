@@ -31,10 +31,18 @@ export const emptyDraft = () => ({ choices: [], removed: [], edits: {}, link: nu
 export function audienceFormula(audience, people) {
   const attr = people && people.attrName;
   switch (audience.kind) {
-    case 'all': return 'user.Access != OWNER';
-    case 'anon': return 'not user.IsLoggedIn';
-    case 'role': return `user.Access == ${audience.value === 'editors' ? 'EDITOR' : 'VIEWER'}`;
-    case 'email': return `user.Access != OWNER and user.Email.lower() == ${pyLiteral(String(audience.value || '').trim().toLowerCase())}`;
+    case 'all':
+      return 'user.Access != OWNER';
+    case 'anon':
+      return 'not user.IsLoggedIn';
+    case 'role':
+      return `user.Access == ${audience.value === 'editors' ? 'EDITOR' : 'VIEWER'}`;
+    case 'email':
+      return `user.Access != OWNER and user.Email.lower() == ${pyLiteral(
+        String(audience.value || '')
+          .trim()
+          .toLowerCase(),
+      )}`;
     case 'outsider':
       if (!attr) return null;
       return `user.Access != OWNER and user.IsLoggedIn and user.${attr}.${people.lookupColId} is None`;
@@ -44,7 +52,8 @@ export function audienceFormula(audience, people) {
       const member = groupTest(audience.value, people);
       return audience.kind === 'group' ? `user.Access != OWNER and ${member}` : `user.Access != OWNER and not (${member})`;
     }
-    default: return null;
+    default:
+      return null;
   }
 }
 
@@ -52,10 +61,14 @@ export function audienceFormula(audience, people) {
 function groupTest(value, people) {
   const field = `user.${people.attrName}.${people.groupsColId}`;
   switch (people.groupsType) {
-    case 'Choice': return `${field} == ${pyLiteral(value)}`;
-    case 'Ref': return `${field} == ${Number(value)}`;
-    case 'RefList': return `${Number(value)} in ${field}`;
-    default: return `${pyLiteral(value)} in ${field}`; // ChoiceList
+    case 'Choice':
+      return `${field} == ${pyLiteral(value)}`;
+    case 'Ref':
+      return `${field} == ${Number(value)}`;
+    case 'RefList':
+      return `${Number(value)} in ${field}`;
+    default:
+      return `${pyLiteral(value)} in ${field}`; // ChoiceList
   }
 }
 
@@ -92,7 +105,10 @@ function applyUserAttributes(out, draft, removed) {
   if (!draft.link) return;
   const spec = { name: draft.link.attrName, tableId: draft.link.tableId, lookupColId: draft.link.lookupColId, charId: draft.link.charId };
   const at = out.userAttributes.findIndex(u => u.name === spec.name);
-  if (at < 0) { out.userAttributes.push({ id: null, ...spec }); return; }
+  if (at < 0) {
+    out.userAttributes.push({ id: null, ...spec });
+    return;
+  }
   const current = out.userAttributes[at];
   if (current.tableId !== spec.tableId || current.lookupColId !== spec.lookupColId || current.broken) {
     out.userAttributes[at] = { id: current.id, rulePos: current.rulePos, ...spec };
@@ -103,8 +119,13 @@ function applyUserAttributes(out, draft, removed) {
 function applyRemovalsAndEdits(out, draft, removed) {
   const edits = draft.edits || {};
   for (const res of out.resources) {
-    res.rules = res.rules.filter(r => !(r.id && removed.has(r.id)))
-      .map(r => (r.id && edits[r.id] !== undefined && edits[r.id] !== r.permissionsText ? { ...r, permissionsText: edits[r.id], origin: 'edited' } : r));
+    res.rules = res.rules
+      .filter(r => !(r.id && removed.has(r.id)))
+      .map(r =>
+        r.id && edits[r.id] !== undefined && edits[r.id] !== r.permissionsText
+          ? { ...r, permissionsText: edits[r.id], origin: 'edited' }
+          : r,
+      );
   }
 }
 
@@ -122,10 +143,16 @@ function draftAdditions(out, draft, { people, memoOf, extraRules }) {
     if (isOnlyChoice(choice)) continue;
     const aclFormula = choiceFormula(choice, people);
     if (!aclFormula) continue;
-    const res = choice.scope === 'column'
-      ? columnResource(out, choice.tableId, choice.colId)
-      : ensureResource(out, choice.tableId, '*');
-    add(res, { id: null, aclFormula, permissionsText: choicePermissions(choice), tree: treeOf(aclFormula), memo: label(choice), origin: 'draft', choiceId: choice.id });
+    const res = choice.scope === 'column' ? columnResource(out, choice.tableId, choice.colId) : ensureResource(out, choice.tableId, '*');
+    add(res, {
+      id: null,
+      aclFormula,
+      permissionsText: choicePermissions(choice),
+      tree: treeOf(aclFormula),
+      memo: label(choice),
+      origin: 'draft',
+      choiceId: choice.id,
+    });
   }
   onlyAdditions(out, draft.choices.filter(isOnlyChoice), { people, label, add, append: (res, rule) => put(after, res, rule) });
   for (const extra of extraRules) {
@@ -139,8 +166,12 @@ function draftAdditions(out, draft, { people, memoOf, extraRules }) {
 }
 
 // Une règle du document qui est déjà « rien sauf ça » sur des lignes pour ce public et ce droit : `(qui) and not (…)` avec les droits que ce choix refuse.
-const sameOnlyRule = (rule, who, effect) => Boolean(rule.id) && rule.origin === 'existing' && rule.permissionsText === ONLY[effect].rows
-  && rule.aclFormula.startsWith(`(${who}) and `) && unwrapNot(rule.aclFormula.slice(`(${who}) and `.length)) !== null;
+const sameOnlyRule = (rule, who, effect) =>
+  Boolean(rule.id) &&
+  rule.origin === 'existing' &&
+  rule.permissionsText === ONLY[effect].rows &&
+  rule.aclFormula.startsWith(`(${who}) and `) &&
+  unwrapNot(rule.aclFormula.slice(`(${who}) and `.length)) !== null;
 
 // Le texte de droits `have` refuse-t-il tout ce que refuse `wanted` ?
 function deniesAll(have, wanted) {
@@ -178,16 +209,34 @@ function onlyAdditions(out, choices, { people, label, add, append }) {
     if (old) res.rules = res.rules.filter(rule => rule !== old);
     const kept = old ? unwrapNot(old.aclFormula.slice(`(${who}) and `.length)) : null;
     const aclFormula = `(${who}) and ${complementOf([...(kept === null ? [] : [kept]), ...group.map(x => x.choice.condition)])}`;
-    const said = { ...choice, conditionText: group.map(x => x.choice.conditionText).filter(Boolean).join(' ou ') };
+    const said = {
+      ...choice,
+      conditionText: group
+        .map(x => x.choice.conditionText)
+        .filter(Boolean)
+        .join(' ou '),
+    };
     add(res, {
-      id: old ? old.id : null, aclFormula, permissionsText: ONLY[choice.effect].rows, tree: treeOf(aclFormula), memo: label(said), origin: 'draft',
-      choiceId: choice.id, choiceIds: group.map(x => x.choice.id),
+      id: old ? old.id : null,
+      aclFormula,
+      permissionsText: ONLY[choice.effect].rows,
+      tree: treeOf(aclFormula),
+      memo: label(said),
+      origin: 'draft',
+      choiceId: choice.id,
+      choiceIds: group.map(x => x.choice.id),
     });
   }
   const columns = usable.filter(({ choice }) => choice.scope === 'column');
   for (const { choice, who } of columns) {
     append(columnResource(out, choice.tableId, choice.colId), {
-      id: null, aclFormula: who, permissionsText: `+${ONLY[choice.effect].letter}`, tree: treeOf(who), memo: label(choice), origin: 'draft', choiceId: choice.id,
+      id: null,
+      aclFormula: who,
+      permissionsText: `+${ONLY[choice.effect].letter}`,
+      tree: treeOf(who),
+      memo: label(choice),
+      origin: 'draft',
+      choiceId: choice.id,
     });
   }
   for (const group of groupBy(columns, publicOf)) {
@@ -196,8 +245,14 @@ function onlyAdditions(out, choices, { people, label, add, append }) {
     const text = baselinePermissions(group.map(x => x.choice));
     if (res.rules.some(rule => rule.aclFormula === who && deniesAll(rule.permissionsText, text))) continue; // le document refuse déjà tout cela à ce public, sans condition
     add(res, {
-      id: null, aclFormula: who, permissionsText: text, tree: treeOf(who),
-      memo: label({ effect: 'rest', scope: 'table', tableId: choice.tableId, audience: choice.audience }), origin: 'draft', baseline: true, choiceIds: group.map(x => x.choice.id),
+      id: null,
+      aclFormula: who,
+      permissionsText: text,
+      tree: treeOf(who),
+      memo: label({ effect: 'rest', scope: 'table', tableId: choice.tableId, audience: choice.audience }),
+      origin: 'draft',
+      baseline: true,
+      choiceIds: group.map(x => x.choice.id),
     });
   }
 }

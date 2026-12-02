@@ -23,7 +23,15 @@ export const ruleRef = (rule, tableId) => ({ rule: rule.id || rule.choiceId ? St
 // `words` : les mots des conditions (createWords de ref-labels.js) : libellés des colonnes et valeur des références, jamais un numéro de fiche.
 export function causeOf({ rule, tableId, colIds = '*', partial = false, label = '' }, { people = null, words = null } = {}) {
   const said = ruleSentence(rule, { tableId, colIds }, { people, words });
-  return { sentence: said.text, understood: said.understood, formula: rule.aclFormula || '', partial, ref: ruleRef(rule, tableId), status: rule.id ? 'existing' : 'new', ...(label ? { label } : {}) };
+  return {
+    sentence: said.text,
+    understood: said.understood,
+    formula: rule.aclFormula || '',
+    partial,
+    ref: ruleRef(rule, tableId),
+    status: rule.id ? 'existing' : 'new',
+    ...(label ? { label } : {}),
+  };
 }
 
 // « #2 Alpha » : le numéro de la ligne et sa première valeur de texte, pour la reconnaître.
@@ -35,7 +43,13 @@ function rowLabel(row, columns) {
 // Ce que les règles font aux lignes de la table pour cette personne, quand on a les lignes : { total, hidden: [ids], censored: [ids], examples }.
 function rowsFacts({ ruler, table, user, rows }) {
   const list = rows.map(r => ({ id: r.id, view: new RowView(r) }));
-  const view = viewOfTable(ruler, table.tableId, table.columns.map(c => c.colId), list, user);
+  const view = viewOfTable(
+    ruler,
+    table.tableId,
+    table.columns.map(c => c.colId),
+    list,
+    user,
+  );
   const byId = new Map(rows.map(r => [r.id, r]));
   const hidden = view.removedRows;
   const censored = Object.keys(view.censored).map(Number);
@@ -43,9 +57,12 @@ function rowsFacts({ ruler, table, user, rows }) {
   return { total: rows.length, hidden, censored, examples: ids.slice(0, MAX_EXAMPLES).map(id => rowLabel(byId.get(id), table.columns)) };
 }
 
-const countText = (n, total, examples) => `${n} sur ${total}${n && examples.length ? ` (${examples.join(', ')}${n > examples.length ? '…' : ''})` : ''}`;
+const countText = (n, total, examples) =>
+  `${n} sur ${total}${n && examples.length ? ` (${examples.join(', ')}${n > examples.length ? '…' : ''})` : ''}`;
 const conditionOf = (causes, words, tableId) => {
-  const parts = causes.map(c => rowConditionText(c.rule, words && words.colLabels(tableId), words && ((colId, value) => words.refText(tableId, colId, value))));
+  const parts = causes.map(c =>
+    rowConditionText(c.rule, words && words.colLabels(tableId), words && ((colId, value) => words.refText(tableId, colId, value))),
+  );
   return parts.length && parts.every(Boolean) ? [...new Set(parts)].join(' ou ') : null;
 };
 
@@ -59,21 +76,33 @@ export function ownersContext({ ruler, table, user, words = null, people, rows, 
   const columns = table.columns.map(c => c.colId);
   const closed = ruler.tableAccess(table.tableId, { user }).read === 'deny'; // la table entière : le titre du point le dit déjà
   const hiddenColumns = closed ? [] : viewOfTable(ruler, table.tableId, columns, [], user).hiddenColumns;
-  if (hiddenColumns.length) hides.push({ kind: 'columns', label: 'Colonnes cachées', text: quoted(hiddenColumns.map(c => labels[c] || c)) });
+  if (hiddenColumns.length)
+    hides.push({ kind: 'columns', label: 'Colonnes cachées', text: quoted(hiddenColumns.map(c => labels[c] || c)) });
   const rowCauses = closed ? [] : denials.filter(d => d.partial && d.colIds === '*');
   const cellCauses = closed ? [] : denials.filter(d => d.partial && d.colIds !== '*');
   const facts = rows && complete && (rowCauses.length || cellCauses.length) ? rowsFacts({ ruler, table, user, rows }) : null;
   const countable = { needsRows: !facts && complete, note: complete ? null : UNCOUNTABLE };
   if (rowCauses.length) {
     const condition = conditionOf(rowCauses, words, table.tableId);
-    hides.push({ kind: 'rows', label: 'Lignes cachées', text: condition ? `celles où ${condition}` : 'selon la formule de la règle',
-      stat: facts ? countText(facts.hidden.length, facts.total, facts.examples) : null, ...countable });
+    hides.push({
+      kind: 'rows',
+      label: 'Lignes cachées',
+      text: condition ? `celles où ${condition}` : 'selon la formule de la règle',
+      stat: facts ? countText(facts.hidden.length, facts.total, facts.examples) : null,
+      ...countable,
+    });
   }
   if (cellCauses.length) {
     const condition = conditionOf(cellCauses, words, table.tableId);
     const names = [...new Set(cellCauses.flatMap(d => d.colIds))].map(c => labels[c] || c);
-    hides.push({ kind: 'cells', label: 'Cases vides', text: `${names.length > 1 ? 'colonnes' : 'colonne'} ${quoted(names)}${condition ? ` sur les lignes où ${condition}` : ''}`,
-      stat: facts ? countText(facts.censored.length, facts.total, facts.examples) : null, ...countable, needsRows: countable.needsRows && !rowCauses.length });
+    hides.push({
+      kind: 'cells',
+      label: 'Cases vides',
+      text: `${names.length > 1 ? 'colonnes' : 'colonne'} ${quoted(names)}${condition ? ` sur les lignes où ${condition}` : ''}`,
+      stat: facts ? countText(facts.censored.length, facts.total, facts.examples) : null,
+      ...countable,
+      needsRows: countable.needsRows && !rowCauses.length,
+    });
   }
   const shown = denials.slice(0, MAX_CAUSES).map(d => causeOf(d, { people, words }));
   return { tableId: table.tableId, causes: shown, more: Math.max(0, denials.length - shown.length), hides };
@@ -82,7 +111,12 @@ export function ownersContext({ ruler, table, user, words = null, people, rows, 
 // La règle qui a déclenché un point lu dans une formule : elle est elle-même la cause.
 export function ruleContext(entry, { people, words }) {
   const { res, rule } = entry;
-  return { tableId: res.tableId, causes: [causeOf({ rule, tableId: res.tableId, colIds: res.colIds }, { people, words })], more: 0, hides: [] };
+  return {
+    tableId: res.tableId,
+    causes: [causeOf({ rule, tableId: res.tableId, colIds: res.colIds }, { people, words })],
+    more: 0,
+    hides: [],
+  };
 }
 
 // Un point qui ne tient pas à une règle (une table laissée ouverte) : on ne peut que renvoyer vers les règles de la table.

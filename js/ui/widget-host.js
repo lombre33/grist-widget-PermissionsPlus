@@ -15,7 +15,12 @@ export const widgetKey = widget => `${widget.viewId}:${widget.id}`;
 
 // L'adresse du widget n'est suivie que si elle est en https : pas de javascript:, data:, http: ni adresse relative.
 export function runnableUrl(url) {
-  try { const u = new URL(url); return u.protocol === 'https:' && u.host ? u.href : null; } catch (e) { return null; }
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && u.host ? u.href : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 // Les cadres se posent sur leur emplacement dans la page, rognés par la zone qui défile.
@@ -24,7 +29,10 @@ function placeFrames(root, frames) {
   const clip = stage ? stage.getBoundingClientRect() : { top: 0, left: 0, right: innerWidth, bottom: innerHeight };
   for (const frame of frames.values()) {
     const style = frame.iframe.style;
-    if (!frame.slot.isConnected) { style.visibility = 'hidden'; continue; }
+    if (!frame.slot.isConnected) {
+      style.visibility = 'hidden';
+      continue;
+    }
     const r = frame.slot.getBoundingClientRect();
     const out = r.bottom <= clip.top || r.top >= clip.bottom || r.right <= clip.left || r.left >= clip.right;
     style.visibility = out ? 'hidden' : 'visible';
@@ -43,7 +51,9 @@ export function createWidgetHost({ store, root }) {
   document.body.append(layer);
 
   const widgetOf = key => store.state.schema.widgets.find(w => widgetKey(w) === key);
-  const note = (key, patch) => { store.noteWidget(key, patch); };
+  const note = (key, patch) => {
+    store.noteWidget(key, patch);
+  };
 
   // Ce que le widget lit dépend de la personne regardée et des règles (celles du document et le brouillon) : quand l'une ou les autres changent, le widget est rechargé et relit
   // tout, comme dans Grist, où une autre personne ouvre sa propre page et où changer les règles recharge le document. Beaucoup de widgets ne lisent qu'au démarrage (le widget « Suivi
@@ -53,18 +63,33 @@ export function createWidgetHost({ store, root }) {
 
   function create(key, widget, slot) {
     const url = runnableUrl(widget.customView && widget.customView.url);
-    if (!url) { note(key, { status: 'refused', reason: 'Seules les adresses en https sont exécutées.' }); return; }
+    if (!url) {
+      note(key, { status: 'refused', reason: 'Seules les adresses en https sont exécutées.' });
+      return;
+    }
     const frame = { slot, reload: reloadKey(), iframe: null, rpc: null };
     // `sandbox` d'abord : l'attribut doit être posé avant l'adresse. Aucun `allow-same-origin`.
-    frame.iframe = h('iframe', { class: 'wframe', sandbox: 'allow-scripts', referrerpolicy: 'no-referrer', title: `Widget personnalisé : ${new URL(url).host}`, src: url });
+    frame.iframe = h('iframe', {
+      class: 'wframe',
+      sandbox: 'allow-scripts',
+      referrerpolicy: 'no-referrer',
+      title: `Widget personnalisé : ${new URL(url).host}`,
+      src: url,
+    });
     frame.rpc = createRpc({
-      send: msg => { const target = frame.iframe.contentWindow; if (target) target.postMessage(msg, '*'); },
+      send: msg => {
+        const target = frame.iframe.contentWindow;
+        if (target) target.postMessage(msg, '*');
+      },
       backend: createBackend({ store, key, widget }),
     });
     frames.set(key, frame);
     layer.append(frame.iframe);
     note(key, { status: 'loading' });
-    if (!looping) { looping = true; requestAnimationFrame(tick); }
+    if (!looping) {
+      looping = true;
+      requestAnimationFrame(tick);
+    }
   }
 
   function destroy(key) {
@@ -77,14 +102,18 @@ export function createWidgetHost({ store, root }) {
 
   function tick() {
     placeFrames(root, frames);
-    if (frames.size) requestAnimationFrame(tick); else looping = false;
+    if (frames.size) requestAnimationFrame(tick);
+    else looping = false;
   }
 
   // Un seul écouteur : il ne lit que les messages venus de la fenêtre d'un de nos cadres.
   window.addEventListener('message', event => {
     if (!event.source) return;
     for (const frame of frames.values()) {
-      if (frame.iframe.contentWindow === event.source) { frame.rpc.receive(event.data); return; }
+      if (frame.iframe.contentWindow === event.source) {
+        frame.rpc.receive(event.data);
+        return;
+      }
     }
   });
 
@@ -101,9 +130,15 @@ export function createWidgetHost({ store, root }) {
         const run = store.state.widgetRuns.get(key);
         if (!run || !run.running) continue;
         const existing = frames.get(key);
-        if (existing && existing.reload === reloadKey()) { existing.slot = slot; continue; }
+        if (existing && existing.reload === reloadKey()) {
+          existing.slot = slot;
+          continue;
+        }
         // La personne regardée ou les règles ont changé : un cadre tout neuf repart de zéro (et ce qu'il a tenté d'écrire pour la personne précédente n'est plus d'actualité).
-        if (existing) { destroy(key); store.resetWidget(key); }
+        if (existing) {
+          destroy(key);
+          store.resetWidget(key);
+        }
         const widget = widgetOf(key);
         if (widget) create(key, widget, slot);
       }

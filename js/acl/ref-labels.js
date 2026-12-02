@@ -5,7 +5,10 @@
 import { decodeCell } from './formula-eval.js';
 
 // La table qu'une colonne Référence ou Référence multiple désigne, ou null pour une autre colonne.
-export const refTarget = column => { const m = /^Ref(?:List)?:(.+)$/.exec(String((column && column.type) || '')); return m ? m[1] : null; };
+export const refTarget = column => {
+  const m = /^Ref(?:List)?:(.+)$/.exec(String((column && column.type) || ''));
+  return m ? m[1] : null;
+};
 
 // Ce que la référence montre d'une fiche de la table désignée (la colonne « à afficher » de la référence), à défaut son numéro.
 export function refRowLabel(column, row) {
@@ -34,7 +37,10 @@ export function refTablesOfRules(model, schema) {
 //   colLabels(tableId) -> { colId: libellé }
 //   refText(tableId, colId, value) -> « Direction » (entre guillemets), « vide » pour 0, « la fiche n° 7 » si la fiche n'est pas (encore) lue ; null si la colonne n'est pas une référence.
 export function createWords({ schema, rowsOf }) {
-  const columnOf = (tableId, colId) => { const t = schema().tables.get(tableId); return t ? t.columns.find(c => c.colId === colId) : null; };
+  const columnOf = (tableId, colId) => {
+    const t = schema().tables.get(tableId);
+    return t ? t.columns.find(c => c.colId === colId) : null;
+  };
   return {
     colLabels: tableId => Object.fromEntries(((schema().tables.get(tableId) || {}).columns || []).map(c => [c.colId, c.label || c.colId])),
     refText(tableId, colId, value) {

@@ -4,6 +4,6 @@
 import { h } from '../../kit/js/dom.js';
 
 // `page` : un fichier de tuto/ avec son ancre éventuelle (« widget.html#valider »).
-export function helpLink(label, page, { id = null, title = 'Le tutoriel s\'ouvre dans un nouvel onglet' } = {}) {
+export function helpLink(label, page, { id = null, title = "Le tutoriel s'ouvre dans un nouvel onglet" } = {}) {
   return h('a', { class: 'lk help', href: `tuto/${page}`, target: '_blank', rel: 'noopener noreferrer', id, title }, label);
 }

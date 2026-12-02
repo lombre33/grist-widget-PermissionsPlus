@@ -22,7 +22,9 @@ export function documentBase(baseUrl) {
     if (!(url.protocol === 'https:' || (url.protocol === 'http:' && local)) || url.username || url.password) return null;
     if (!/\/api\/docs\/[^/]+$/.test(url.pathname)) return null;
     return `${url.origin}${url.pathname}`;
-  } catch (e) { return null; }
+  } catch (e) {
+    return null;
+  }
 }
 
 // Lit le partage public : `base` est l'adresse de l'API du document. Rend { state, role } ; { state: 'unknown' } si rien n'a pu être lu (cadre bloqué, délai dépassé).
@@ -33,7 +35,13 @@ export function readPublicAccess(base, { src = new URL('../../partage/index.html
   return new Promise(resolve => {
     const id = Math.random().toString(36).slice(2);
     const request = new URLSearchParams({ id, base: target, from: location.origin });
-    const frame = h('iframe', { sandbox: 'allow-scripts', referrerpolicy: 'no-referrer', title: 'Lecture du partage public', hidden: true, src: `${src}#${request}` });
+    const frame = h('iframe', {
+      sandbox: 'allow-scripts',
+      referrerpolicy: 'no-referrer',
+      title: 'Lecture du partage public',
+      hidden: true,
+      src: `${src}#${request}`,
+    });
     let done = false;
     const listener = new AbortController();
     const finish = result => {
@@ -46,10 +54,14 @@ export function readPublicAccess(base, { src = new URL('../../partage/index.html
     };
     const timer = setTimeout(() => finish({ state: 'unknown', role: null }), WAIT_MS);
     // Un seul écouteur, gardé par `event.source` (le cadre créé ci-dessus) et par l'origine « null » que porte tout cadre en bac à sable sans `allow-same-origin`.
-    addEventListener('message', event => {
-      if (event.source !== frame.contentWindow || event.origin !== 'null' || !event.data || typeof event.data !== 'object') return;
-      if (event.data.id === id) finish(publicFromAnonymous(event.data.status, event.data.access));
-    }, { signal: listener.signal });
+    addEventListener(
+      'message',
+      event => {
+        if (event.source !== frame.contentWindow || event.origin !== 'null' || !event.data || typeof event.data !== 'object') return;
+        if (event.data.id === id) finish(publicFromAnonymous(event.data.status, event.data.access));
+      },
+      { signal: listener.signal },
+    );
     document.body.append(frame);
   });
 }

@@ -9,10 +9,22 @@ import { floatPosition, markTarget, MARKS } from './float-place.js';
 const HIDE_DELAY = 220;
 
 // Les clés des éléments qui portent la barre : t|Table (titre), t|Table|nav|page (pastille de table sous une page du volet de gauche), c|Table|Col, r|Table|id ; q|Table|Col|id : une case.
-export const keyOf = { table: t => `t|${t}`, nav: (t, viewId) => `t|${t}|nav|${viewId}`, column: (t, c) => `c|${t}|${c}`, row: (t, id) => `r|${t}|${id}`, cell: ({ tableId, colId, rowId }) => `q|${tableId}|${colId}|${rowId}` };
+export const keyOf = {
+  table: t => `t|${t}`,
+  nav: (t, viewId) => `t|${t}|nav|${viewId}`,
+  column: (t, c) => `c|${t}|${c}`,
+  row: (t, id) => `r|${t}|${id}`,
+  cell: ({ tableId, colId, rowId }) => `q|${tableId}|${colId}|${rowId}`,
+};
 
 // Un élément qui porte la barre flottante : on y arrive au clavier, Entrée la garde ouverte.
-export const focusable = (props, key, label) => ({ ...props, tabindex: 0, role: 'button', 'aria-label': label, dataset: { ...(props.dataset || {}), fk: key } });
+export const focusable = (props, key, label) => ({
+  ...props,
+  tabindex: 0,
+  role: 'button',
+  'aria-label': label,
+  dataset: { ...(props.dataset || {}), fk: key },
+});
 
 // L'élément qui porte la barre le plus près de la cible d'un événement.
 const keyTarget = e => (e.target.closest ? e.target.closest('[data-fk]') : null);
@@ -41,16 +53,34 @@ const areaBox = (root, inNav) => {
 //   pointer : la dernière position de la souris (la barre ne se pose pas dessous) ; intoBar : ouverte au clavier, le focus y entre dès qu'elle est dessinée ;
 //   origin : la clé de l'élément d'où l'on est parti au clavier (Échap y ramène le focus) ; sim : la simulation à montrer ; timer, frame : les délais en cours ;
 //   placed : la clé et la place de l'élément pour lesquelles la barre est posée (un nouveau dessin au même endroit ne la déplace pas : un bouton cliqué reste sous le pointeur) ; reflow : un défilement ou un redimensionnement la fait replacer.
-const initialState = () => ({ hover: null, timer: 0, sim: null, frame: 0, menu: null, pointer: null, intoBar: false, origin: null, placed: null, reflow: false });
+const initialState = () => ({
+  hover: null,
+  timer: 0,
+  sim: null,
+  frame: 0,
+  menu: null,
+  pointer: null,
+  intoBar: false,
+  origin: null,
+  placed: null,
+  reflow: false,
+});
 
 // La souris et le toucher : survol, clic droit, clic (qui garde la barre ouverte), focus.
 function bindPointer({ store, root, toolbar, s, setHover, leave, later }) {
   root.addEventListener('mouseover', e => {
     const target = keyTarget(e);
-    if (target) setHover(target.dataset.fk); else if (s.hover) leave();
+    if (target) setHover(target.dataset.fk);
+    else if (s.hover) leave();
   });
   root.addEventListener('mouseleave', leave);
-  root.addEventListener('mousemove', e => { s.pointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
+  root.addEventListener(
+    'mousemove',
+    e => {
+      s.pointer = { x: e.clientX, y: e.clientY };
+    },
+    { passive: true },
+  );
   root.addEventListener('contextmenu', e => {
     const key = contextKey(e.target);
     if (!key) return;
@@ -69,7 +99,10 @@ function bindPointer({ store, root, toolbar, s, setHover, leave, later }) {
   });
   toolbar.addEventListener('mouseover', () => clearTimeout(s.timer));
   toolbar.addEventListener('mouseleave', leave);
-  root.addEventListener('focusin', e => { const target = keyTarget(e); if (target) setHover(target.dataset.fk); });
+  root.addEventListener('focusin', e => {
+    const target = keyTarget(e);
+    if (target) setHover(target.dataset.fk);
+  });
   root.addEventListener('click', e => {
     const target = keyTarget(e);
     if (!target || target.dataset.fk.startsWith('q|') || e.target.closest('button, a, input, select')) return;
@@ -102,27 +135,50 @@ function bindKeyboard({ store, root, toolbar, s, find, later }) {
     if (e.key !== 'Escape' || !(s.menu || s.hover || store.state.pin || store.state.cell)) return;
     const back = s.origin;
     s.origin = null;
-    s.menu = null; s.hover = null; store.closeFloat(); later();
+    s.menu = null;
+    s.hover = null;
+    store.closeFloat();
+    later();
     // Le focus revient là d'où l'on est parti (l'interface se redessine d'abord).
-    if (back) requestAnimationFrame(() => requestAnimationFrame(() => { const el = find(back); if (el) el.focus({ preventScroll: true }); }));
+    if (back)
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const el = find(back);
+          if (el) el.focus({ preventScroll: true });
+        }),
+      );
   });
 }
 
 export function createFloat(store, root) {
-  const toolbar = h('div', { id: 'pp-float', class: 'float', role: 'toolbar', 'aria-label': 'Droits de l\'élément', hidden: true });
+  const toolbar = h('div', { id: 'pp-float', class: 'float', role: 'toolbar', 'aria-label': "Droits de l'élément", hidden: true });
   document.body.append(toolbar);
   const s = initialState();
   const find = key => [...root.querySelectorAll('[data-fk]')].find(el => el.dataset.fk === key) || null;
   const current = () => (s.menu ? s.menu.key : s.hover || (store.state.cell ? keyOf.cell(store.state.cell) : store.state.pin));
   const buttons = () => [...toolbar.querySelectorAll('button:not(:disabled)')];
 
-  function hide() { toolbar.hidden = true; s.placed = null; toolbar.replaceChildren(); root.querySelectorAll('.is-cur,.cur-col,.cur-row,.cur-t').forEach(el => el.classList.remove(...MARKS)); }
+  function hide() {
+    toolbar.hidden = true;
+    s.placed = null;
+    toolbar.replaceChildren();
+    root.querySelectorAll('.is-cur,.cur-col,.cur-row,.cur-t').forEach(el => el.classList.remove(...MARKS));
+  }
 
   // La barre se pose près de l'élément (à la souris pour un clic droit), sans sortir de la fenêtre.
   function place(key, rect, box, inNav) {
     const atMouse = s.menu && s.menu.key === key ? s.menu : null;
     const w = toolbar.offsetWidth;
-    const { x, y } = floatPosition({ kind: key[0], atMouse, side: inNav && !atMouse, rect, box, w, hgt: toolbar.offsetHeight, pointer: s.pointer });
+    const { x, y } = floatPosition({
+      kind: key[0],
+      atMouse,
+      side: inNav && !atMouse,
+      rect,
+      box,
+      w,
+      hgt: toolbar.offsetHeight,
+      pointer: s.pointer,
+    });
     toolbar.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
     toolbar.style.top = `${Math.max(4, y)}px`;
   }
@@ -156,24 +212,54 @@ export function createFloat(store, root) {
     toolbar.replaceChildren(...built.nodes.filter(Boolean));
     toolbar.hidden = false;
     markTarget(root, key, el, built);
-    if (stay) clampLeft(); else place(key, rect, box, inNav);
+    if (stay) clampLeft();
+    else place(key, rect, box, inNav);
     s.placed = spot;
     s.reflow = false;
     restoreFocus(had);
   }
-  const later = () => { if (!s.frame) s.frame = requestAnimationFrame(paint); };
-  function setHover(key) { clearTimeout(s.timer); if (s.hover !== key) { s.hover = key; later(); } }
-  function leave() { clearTimeout(s.timer); s.timer = setTimeout(() => { s.hover = null; later(); }, HIDE_DELAY); }
+  const later = () => {
+    if (!s.frame) s.frame = requestAnimationFrame(paint);
+  };
+  function setHover(key) {
+    clearTimeout(s.timer);
+    if (s.hover !== key) {
+      s.hover = key;
+      later();
+    }
+  }
+  function leave() {
+    clearTimeout(s.timer);
+    s.timer = setTimeout(() => {
+      s.hover = null;
+      later();
+    }, HIDE_DELAY);
+  }
 
   const wiring = { store, root, toolbar, s, find, later, setHover, leave };
   bindPointer(wiring);
   bindKeyboard(wiring);
-  const reflow = () => { s.reflow = true; later(); };
+  const reflow = () => {
+    s.reflow = true;
+    later();
+  };
   addEventListener('scroll', reflow, true);
   addEventListener('resize', reflow);
 
-  return { refresh(next) { s.sim = next; later(); }, hide, paintNow: paint };
+  return {
+    refresh(next) {
+      s.sim = next;
+      later();
+    },
+    hide,
+    paintNow: paint,
+  };
 }
 
 // Une cellule telle qu'on la trouve en cliquant dessus : de quoi dire « toutes les lignes où cette colonne vaut ceci ».
-export const cellTarget = (table, col, row) => ({ tableId: table.tableId, colId: col.colId, rowId: row.id, value: decodeCell(row[col.colId]) });
+export const cellTarget = (table, col, row) => ({
+  tableId: table.tableId,
+  colId: col.colId,
+  rowId: row.id,
+  value: decodeCell(row[col.colId]),
+});

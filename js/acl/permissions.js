@@ -36,8 +36,8 @@ export const makePartial = set => map(set, v => (v === 'allow' ? 'allowSome' : v
 export function combine(a, b) {
   if (!a) return b;
   if (!b) return a;
-  if (a === 'allowSome') return (b === 'allowSome' || b === 'allow') ? b : 'mixed';
-  if (a === 'denySome') return (b === 'denySome' || b === 'deny') ? b : 'mixed';
+  if (a === 'allowSome') return b === 'allowSome' || b === 'allow' ? b : 'mixed';
+  if (a === 'denySome') return b === 'denySome' || b === 'deny' ? b : 'mixed';
   return a;
 }
 

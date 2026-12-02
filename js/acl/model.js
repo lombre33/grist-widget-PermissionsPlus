@@ -11,7 +11,11 @@ export const isWidgetRule = rule => String(rule.memo || '').startsWith(MEMO_PREF
 // nous ne savons pas lire garde son erreur, que la simulation montre comme Grist le ferait.
 export function treeOf(aclFormula, parsedJson) {
   if (parsedJson) {
-    try { return JSON.parse(parsedJson); } catch (e) { /* on relit la formule ci-dessous */ }
+    try {
+      return JSON.parse(parsedJson);
+    } catch (e) {
+      /* on relit la formule ci-dessous */
+    }
   }
   try {
     return parseFormula(aclFormula);
@@ -20,7 +24,13 @@ export function treeOf(aclFormula, parsedJson) {
   }
 }
 
-const colIdsOf = text => (text === '*' ? '*' : String(text || '').split(',').map(s => s.trim()).filter(Boolean));
+const colIdsOf = text =>
+  text === '*'
+    ? '*'
+    : String(text || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
 export const resourceKey = (tableId, colIds) => `${tableId}|${colIds === '*' ? '*' : [...colIds].sort().join(',')}`;
 
 // Lit le modèle. `resources`, `rules` : lignes telles que fetchTable les rend (une ligne = un objet).
@@ -47,8 +57,12 @@ export function readModel(resources, rules) {
     const res = byId.get(rule.resource);
     if (!res) continue;
     res.rules.push({
-      id: rule.id, aclFormula: rule.aclFormula || '', permissionsText: rule.permissionsText || '', memo: rule.memo || '',
-      tree: treeOf(rule.aclFormula, rule.aclFormulaParsed), origin: 'existing',
+      id: rule.id,
+      aclFormula: rule.aclFormula || '',
+      permissionsText: rule.permissionsText || '',
+      memo: rule.memo || '',
+      tree: treeOf(rule.aclFormula, rule.aclFormulaParsed),
+      origin: 'existing',
     });
   }
   return { resources: list, userAttributes };
@@ -101,9 +115,13 @@ export function missingEntities(model, schema) {
   for (const res of model.resources) {
     if (res.tableId === '*' || res.tableId === '*SPECIAL' || !res.rules.length) continue;
     const table = schema.tables.get(res.tableId);
-    if (!table) { problems.push({ kind: 'table', tableId: res.tableId, resource: res }); continue; }
+    if (!table) {
+      problems.push({ kind: 'table', tableId: res.tableId, resource: res });
+      continue;
+    }
     if (res.colIds === '*') continue;
-    for (const colId of res.colIds) if (!table.columns.some(c => c.colId === colId)) problems.push({ kind: 'column', tableId: res.tableId, colId, resource: res });
+    for (const colId of res.colIds)
+      if (!table.columns.some(c => c.colId === colId)) problems.push({ kind: 'column', tableId: res.tableId, colId, resource: res });
   }
   return problems;
 }

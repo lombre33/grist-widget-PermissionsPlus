@@ -7,7 +7,16 @@ import { renderGrid } from './grid.js';
 import { renderForm } from './form-view.js';
 import { renderCustomWidget } from './widget-frame.js';
 
-const KINDS = { record: 'Tableau', single: 'Fiche', detail: 'Fiche', chart: 'Graphique', form: 'Formulaire', custom: 'Widget personnalisé', 'custom.calendar': 'Calendrier', calendar: 'Calendrier' };
+const KINDS = {
+  record: 'Tableau',
+  single: 'Fiche',
+  detail: 'Fiche',
+  chart: 'Graphique',
+  form: 'Formulaire',
+  custom: 'Widget personnalisé',
+  'custom.calendar': 'Calendrier',
+  calendar: 'Calendrier',
+};
 export const kindLabel = kind => KINDS[kind] || String(kind);
 
 // L'état d'une vue pour la personne regardée : { text, cls, notes } (les notes se lisent sous la vue). Un formulaire et un widget personnalisé disent
@@ -43,7 +52,7 @@ function visibilityNotes(widget, view, hiddenCols) {
 // L'état d'un formulaire publié (son lien public ignore les règles) ou inutilisable (pas le droit d'ajouter) ; null sinon.
 function formState(widget, view, notes) {
   if (widget.published) return { text: 'Formulaire publié : le lien public ignore les règles du document', cls: 'warn', notes };
-  if (view.table.create === 'deny') return { text: 'Formulaire inutilisable : pas le droit d\'ajouter', cls: 'bad', notes };
+  if (view.table.create === 'deny') return { text: "Formulaire inutilisable : pas le droit d'ajouter", cls: 'bad', notes };
   return null;
 }
 
@@ -51,16 +60,21 @@ function formState(widget, view, notes) {
 export const pagesOf = schema => schema.pages;
 
 // Les colonnes que montre un widget : celles de ses champs, dans l'ordre ; toutes si la vue n'a pas de champs.
-export const columnsOf = (widget, table) => (widget.fields.length ? widget.fields.map(id => table.columns.find(c => c.colId === id)).filter(Boolean) : table.columns);
+export const columnsOf = (widget, table) =>
+  widget.fields.length ? widget.fields.map(id => table.columns.find(c => c.colId === id)).filter(Boolean) : table.columns;
 
-const placeholder = (glyph, text, note) => h('div', { class: 'placeholder' }, icon(glyph, { size: 22 }), h('div', {}, h('strong', {}, text), note ? h('small', {}, note) : null));
+const placeholder = (glyph, text, note) =>
+  h('div', { class: 'placeholder' }, icon(glyph, { size: 22 }), h('div', {}, h('strong', {}, text), note ? h('small', {}, note) : null));
 
 function fiche(store, table, view, cols, showData) {
   const row = showData ? store.rowsOf(table.tableId).find(r => !view.removedRows.includes(r.id)) : null;
-  return h('dl', { class: 'fiche' }, cols.filter(c => !view.hiddenColumns.includes(c.colId)).map(c => [
-    h('dt', {}, c.label),
-    h('dd', {}, row ? cellView(c, row, store.state.docSettings).text || '' : ''),
-  ]));
+  return h(
+    'dl',
+    { class: 'fiche' },
+    cols
+      .filter(c => !view.hiddenColumns.includes(c.colId))
+      .map(c => [h('dt', {}, c.label), h('dd', {}, row ? cellView(c, row, store.state.docSettings).text || '' : '')]),
+  );
 }
 
 // Le contenu d'un widget de page, selon son genre et le niveau de détail demandé (`level` : 'tables' | 'columns' | 'data').
@@ -69,11 +83,22 @@ export function widgetBody(store, sim, widget, table, view, level) {
   const cols = columnsOf(widget, table);
   const showData = level === 'data';
   switch (widget.kind) {
-    case 'single': case 'detail': return fiche(store, table, view, cols, showData);
-    case 'form': return renderForm(store, sim, widget, table, view);
-    case 'custom': return renderCustomWidget(store, sim, widget, table, view, level);
-    case 'chart': return placeholder('table', `Graphique sur « ${table.tableId} »`, 'Les données qu\'il résume suivent les droits de la personne.');
-    case 'record': return renderGrid(store, sim, table, view, { columns: cols, showData });
-    default: return placeholder('page', kindLabel(widget.kind), widget.custom ? 'Un widget voit ce que son niveau d\'accès lui donne ; les règles s\'appliquent à la personne qui l\'ouvre.' : null);
+    case 'single':
+    case 'detail':
+      return fiche(store, table, view, cols, showData);
+    case 'form':
+      return renderForm(store, sim, widget, table, view);
+    case 'custom':
+      return renderCustomWidget(store, sim, widget, table, view, level);
+    case 'chart':
+      return placeholder('table', `Graphique sur « ${table.tableId} »`, "Les données qu'il résume suivent les droits de la personne.");
+    case 'record':
+      return renderGrid(store, sim, table, view, { columns: cols, showData });
+    default:
+      return placeholder(
+        'page',
+        kindLabel(widget.kind),
+        widget.custom ? "Un widget voit ce que son niveau d'accès lui donne ; les règles s'appliquent à la personne qui l'ouvre." : null,
+      );
   }
 }

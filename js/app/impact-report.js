@@ -8,7 +8,10 @@ const HEADER = ['Qui', 'Où', 'Avant', 'Après', 'Effet', 'Détail'];
 const sideText = side => (side.sub ? `${side.label} (${side.sub})` : side.label);
 const oneLine = text => String(text).replace(/\s+/g, ' ').trim();
 // Un tableur lit « =… », « +… », « -… » et « @… » comme une formule : une apostrophe devant la neutralise.
-const safe = text => { const t = oneLine(text); return /^[=+\-@]/.test(t) ? `'${t}` : t; };
+const safe = text => {
+  const t = oneLine(text);
+  return /^[=+\-@]/.test(t) ? `'${t}` : t;
+};
 
 // Les phrases d'une entrée ; quand elle ouvre et ferme à la fois, chaque phrase dit lequel.
 const detailOf = e => {
@@ -19,8 +22,12 @@ const detailOf = e => {
 // Les lignes du rapport : [[Qui, Où, Avant, Après, Effet, Détail], …], en-tête compris.
 export function reportRows(result) {
   const rows = result.entries.map(e => [
-    e.who.names.length > 1 ? e.who.names.join(', ') : e.who.label, targetText(e.target), sideText(e.before), sideText(e.after),
-    e.kind === 'opens' ? 'ouvre' : 'ferme', detailOf(e),
+    e.who.names.length > 1 ? e.who.names.join(', ') : e.who.label,
+    targetText(e.target),
+    sideText(e.before),
+    sideText(e.after),
+    e.kind === 'opens' ? 'ouvre' : 'ferme',
+    detailOf(e),
   ]);
   return [HEADER, ...rows];
 }
@@ -40,14 +47,32 @@ export function toMarkdown(result, { changes = [], date = '' } = {}) {
   const rows = reportRows(result).slice(1);
   const section = (title, kind) => {
     const part = rows.filter((_, i) => result.entries[i].kind === kind);
-    return part.length ? [`## ${title} (${part.length})`, '', mdTable([HEADER.filter(h => h !== 'Effet'), ...part.map(r => r.filter((_, i) => i !== 4))]), ''] : [];
+    return part.length
+      ? [
+          `## ${title} (${part.length})`,
+          '',
+          mdTable([HEADER.filter(h => h !== 'Effet'), ...part.map(r => r.filter((_, i) => i !== 4))]),
+          '',
+        ]
+      : [];
   };
-  return [
-    `# Impact des règles d'accès${date ? ` du ${date}` : ''}`, '',
-    `## ${changesText(changes.length)}`, '', ...changes.map(c => `- ${mdCell(c.text)}`), '',
-    ...(result.entries.length ? [...section('Ce qui s\'ouvre', 'opens'), ...section('Ce qui se ferme', 'closes')] : ['Aucun accès ne change pour personne.', '']),
-    untouchedLine(result),
-  ].join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+  return (
+    [
+      `# Impact des règles d'accès${date ? ` du ${date}` : ''}`,
+      '',
+      `## ${changesText(changes.length)}`,
+      '',
+      ...changes.map(c => `- ${mdCell(c.text)}`),
+      '',
+      ...(result.entries.length
+        ? [...section("Ce qui s'ouvre", 'opens'), ...section('Ce qui se ferme', 'closes')]
+        : ['Aucun accès ne change pour personne.', '']),
+      untouchedLine(result),
+    ]
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim() + '\n'
+  );
 }
 
 // ---- La grille « qui voit quoi » ----

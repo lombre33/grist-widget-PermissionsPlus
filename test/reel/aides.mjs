@@ -8,7 +8,11 @@ import { validate } from '../../js/app/apply.js';
 
 const require = createRequire(import.meta.url);
 export let chromium = null;
-try { ({ chromium } = require('playwright')); } catch (e) { /* pas de Playwright : essai sauté */ }
+try {
+  ({ chromium } = require('playwright'));
+} catch (e) {
+  /* pas de Playwright : essai sauté */
+}
 
 // Sauter les essais « navigateur » sans Grist de test ou sans Playwright ; ceux qui n'ont besoin que de Grist utilisent `lab.enabled()`.
 export const skip = !lab.enabled() || !chromium;
@@ -27,7 +31,10 @@ export async function contextAs(browser, who, viewport = { width: 1200, height: 
 
 // Grist ouvre parfois une invite (choix d'accès du widget, aide) : Échap la referme, trois fois pour celles qui s'enchaînent.
 export async function dismissPrompts(page) {
-  for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+  }
 }
 
 // La sonde (test/reel/sonde/) ouverte par `who` dans la page `viewRef` du document : ce que Grist lui a remis (`#out`, lu en JSON). `serverUrl` : le serveur d'essai qui sert la sonde.
@@ -40,7 +47,9 @@ export async function readProbe(browser, serverUrl, doc, who, viewRef) {
     await dismissPrompts(page);
     await out.waitFor({ timeout: 40000 });
     return JSON.parse(await out.innerText());
-  } finally { await ctx.close(); }
+  } finally {
+    await ctx.close();
+  }
 }
 
 // Valide le brouillon comme le fait le widget (sans sauvegarde), vérifie que Grist l'a pris, et laisse le temps au document de se recharger.
@@ -65,9 +74,35 @@ export async function world(tag) {
 // Le document de départ : les personnes `stag` (Stagiaires) et `rh` (RH) avec leurs groupes, deux projets (le second est « Secret »), et le rôle d'éditeur pour les deux.
 export async function seedPeopleAndProjects(owner, doc, stag, rh) {
   await lab.apply(owner, doc, [
-    ['AddTable', 'Personnes', [{ id: 'Email', type: 'Text' }, { id: 'Groupes', type: 'ChoiceList', widgetOptions: JSON.stringify({ choices: ['RH', 'Stagiaires'] }) }]],
-    ['AddTable', 'Projets', [{ id: 'Nom', type: 'Text' }, { id: 'Salaire', type: 'Numeric' }, { id: 'Statut', type: 'Text' }]],
-    ['BulkAddRecord', 'Personnes', [null, null], { Email: [stag.email, rh.email], Groupes: [['L', 'Stagiaires'], ['L', 'RH']] }],
+    [
+      'AddTable',
+      'Personnes',
+      [
+        { id: 'Email', type: 'Text' },
+        { id: 'Groupes', type: 'ChoiceList', widgetOptions: JSON.stringify({ choices: ['RH', 'Stagiaires'] }) },
+      ],
+    ],
+    [
+      'AddTable',
+      'Projets',
+      [
+        { id: 'Nom', type: 'Text' },
+        { id: 'Salaire', type: 'Numeric' },
+        { id: 'Statut', type: 'Text' },
+      ],
+    ],
+    [
+      'BulkAddRecord',
+      'Personnes',
+      [null, null],
+      {
+        Email: [stag.email, rh.email],
+        Groupes: [
+          ['L', 'Stagiaires'],
+          ['L', 'RH'],
+        ],
+      },
+    ],
     ['BulkAddRecord', 'Projets', [null, null], { Nom: ['a', 'b'], Salaire: [10, 20], Statut: ['Ok', 'Secret'] }],
   ]);
   await lab.share(owner, doc, { [stag.email]: 'editors', [rh.email]: 'editors' });
