@@ -2,9 +2,7 @@
 // qui change le sens de ses boutons (sans les multiplier), un clic pose la pastille « … seulement … » sous la table, « Cacher » et « Voir seulement » se remplacent, le tout au clavier aussi. Le même cas, côté Grist : seulement.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip } from './aides.mjs';
-import { serve } from './serveur.mjs';
+import { lookAsStagiaires, newRun, openWidget, skip, startLab } from './aides.mjs';
 import { MEASURE } from './mesure-accessibilite.mjs';
 
 const run = newRun();
@@ -13,37 +11,10 @@ test(
   "la barre d'une colonne, d'une ligne et d'une case : l'interrupteur « Rien sauf ça » change le sens des boutons, pose une pastille, se parcourt au clavier",
   { skip, timeout: 240000 },
   async () => {
-    const { owner, stag, rh } = await people(`su-${run}`, ['owner', 'stag', 'rh']);
-    const doc = await lab.newDoc(owner, `seulement-ui-${run}`);
-    await seedPeopleAndProjects(owner, doc, stag, rh);
-    const server = await serve(root);
-    const browser = await chromium.launch();
+    const { owner, doc, server, browser } = await startLab(`su-${run}`, `seulement-ui-${run}`);
     try {
-      const { viewRef } = await lab.addWidgetPage(owner, doc, 'Projets', `${server.url}/index.html`);
-      const ctx = await contextAs(browser, owner, { width: 1500, height: 1000 });
-      const page = await ctx.newPage();
-      const errors = [];
-      page.on('pageerror', e => errors.push(String(e)));
-      await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
-      const frame = page.frameLocator(`iframe[src^="${server.url}"]`).first();
-      const $ = (sel, opts) => frame.locator(sel, opts);
-      const shot = async name => {
-        if (process.env.PP_SHOTS_DIR) {
-          await page.waitForTimeout(400);
-          await page.screenshot({ path: `${process.env.PP_SHOTS_DIR}/${name}.png` });
-        }
-      };
-      await $('section.wg').first().waitFor({ timeout: 30000 });
-      await dismissPrompts(page);
-      await $('#pp-users').click();
-      await $('#pp-existing-table').selectOption('Personnes');
-      await $('#pp-existing-col').selectOption('Email');
-      await $('button', { hasText: 'Relier cette table' }).click();
-      await $('button.pc[data-persona="group:Stagiaires"]').waitFor();
-      await $('#pp-users').click();
-      await $('button.pc[data-persona="group:Stagiaires"]').click();
-      await $('#pp-data').check();
-      await $('section[data-table="Projets"] tbody tr.row').first().waitFor();
+      const { ctx, page, $, shot, errors } = await openWidget(browser, { server, doc, who: owner });
+      await lookAsStagiaires($);
       // Relier la table des personnes est un changement du brouillon : « Valider (n) » compte à partir de là.
       const validate = n => $('#pp-validate', { hasText: `Valider (${n + 1})` }).waitFor();
       const effects = () => $('#pp-float .fb:not(.fswitch)').evaluateAll(list => list.map(b => b.dataset.effect));
@@ -163,20 +134,12 @@ test(
       assert.match(labels[0], /^Rien sauf ça : allumé\./, "l'interrupteur est le premier de la barre et dit son état à un lecteur d'écran");
       await $('#pp-float .fb[data-effect="onlyread"]').focus();
       await page.keyboard.press('ArrowLeft');
-      assert.equal(
-        await frame.locator('body').evaluate(() => document.activeElement.dataset.switch),
-        'only',
-        "la flèche mène à l'interrupteur",
-      );
+      assert.equal(await $('body').evaluate(() => document.activeElement.dataset.switch), 'only', "la flèche mène à l'interrupteur");
       await page.keyboard.press('Enter');
       await $('#pp-float .fb[data-effect="hide"]').waitFor();
-      assert.equal(
-        await frame.locator('body').evaluate(() => document.activeElement.dataset.switch),
-        'only',
-        "le focus reste sur l'interrupteur",
-      );
+      assert.equal(await $('body').evaluate(() => document.activeElement.dataset.switch), 'only', "le focus reste sur l'interrupteur");
       await page.keyboard.press('ArrowRight');
-      assert.equal(await frame.locator('body').evaluate(() => document.activeElement.dataset.effect), 'hide');
+      assert.equal(await $('body').evaluate(() => document.activeElement.dataset.effect), 'hide');
       await page.keyboard.press('Enter');
       await validate(4);
       await page.keyboard.press('Escape');

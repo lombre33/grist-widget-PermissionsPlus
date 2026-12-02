@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { newRun, world } from './aides.mjs';
+import { newRun, readings, shareWithEveryone, world } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
@@ -56,13 +56,7 @@ async function build(mode, tag) {
       },
     ],
   ]);
-  await lab.share(owner, doc, {
-    [who.stag.email]: 'editors',
-    [who.rh.email]: 'editors',
-    [who.viewer.email]: 'viewers',
-    [who.dehors.email]: 'editors',
-    'everyone@getgrist.com': 'viewers',
-  });
+  await shareWithEveryone(owner, doc, who);
   await store.load();
   await store.setLink(linkFor());
   return { owner, who, doc, port, store, g };
@@ -108,10 +102,7 @@ for (const [mode, label] of [
       for (const [tableId, cols] of Object.entries(TABLES)) {
         const view = sim.tables.get(tableId);
         const res = await lab.records(real[name], doc, tableId);
-        const realIds = res.status === 200 ? res.json.records.map(r => r.id) : [];
-        const simIds = view.hidden ? [] : view.visibleRows;
-        const realCols = new Set(res.status === 200 ? res.json.records.flatMap(r => Object.keys(r.fields)) : []);
-        const simCols = cols.filter(c => !view.hiddenColumns.includes(c));
+        const { realIds, simIds, realCols, simCols } = readings(res, view, cols);
         if (JSON.stringify(realIds) !== JSON.stringify(simIds))
           problems.push(`${name}/${tableId} lignes Grist ${realIds} ≠ simulation ${simIds}`);
         else if (realIds.length && JSON.stringify(cols.filter(c => realCols.has(c))) !== JSON.stringify(simCols))

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
+import { seedSalaryTable } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
@@ -17,18 +18,7 @@ test(
   async () => {
     const owner = await lab.person(`o-sr-${run}@example.com`);
     const ed = await lab.person(`e-sr-${run}@example.com`);
-    const doc = await lab.newDoc(owner, `structure-${run}`);
-    await lab.apply(owner, doc, [
-      [
-        'AddTable',
-        'T',
-        [
-          { id: 'Nom', type: 'Text' },
-          { id: 'Salaire', type: 'Numeric' },
-        ],
-      ],
-      ['AddRecord', 'T', null, { Nom: 'a', Salaire: 100 }],
-    ]);
+    const doc = await seedSalaryTable(owner, `structure-${run}`, 100);
     await lab.share(owner, doc, { [ed.email]: 'editors' });
     const port = await restPort(owner, doc);
     const store = createStore(port);

@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, skip } from './aides.mjs';
+import { chromium, newRun, openWidget, people, root, skip } from './aides.mjs';
 import { serve } from './serveur.mjs';
 import { MEASURE } from './mesure-accessibilite.mjs';
 
@@ -43,25 +43,6 @@ async function seed(owner, tag, permissions) {
   return doc;
 }
 
-async function open(browser, server, owner, doc) {
-  const { viewRef } = await lab.addWidgetPage(owner, doc, 'Projets', `${server.url}/index.html`);
-  const ctx = await contextAs(browser, owner, { width: 1500, height: 1000 });
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
-  await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
-  const $ = (sel, opts) => page.frameLocator(`iframe[src^="${server.url}"]`).first().locator(sel, opts);
-  const shot = async name => {
-    if (process.env.PP_SHOTS_DIR) {
-      await page.waitForTimeout(400);
-      await page.screenshot({ path: `${process.env.PP_SHOTS_DIR}/${name}.png` });
-    }
-  };
-  await $('section.wg').first().waitFor({ timeout: 30000 });
-  await dismissPrompts(page);
-  return { page, $, shot, errors };
-}
-
 test(
   'une règle du document qui cache des lignes aux propriétaires : la règle, le type de lignes, pourquoi on ne les compte pas, un clic vers la règle',
   { skip, timeout: 180000 },
@@ -76,7 +57,7 @@ test(
     const server = await serve(root);
     const browser = await chromium.launch();
     try {
-      const { $, shot, errors } = await open(browser, server, owner, doc);
+      const { $, shot, errors } = await openWidget(browser, { server, doc, who: owner });
       assert.match(await $('#pp-open-lint').innerText(), /Points à vérifier \(1\)/);
       await $('#pp-open-lint').click();
       await $('#pp-lint').waitFor();
@@ -143,7 +124,7 @@ test(
     const server = await serve(root);
     const browser = await chromium.launch();
     try {
-      const { page, $, errors } = await open(browser, server, owner, doc);
+      const { page, $, errors } = await openWidget(browser, { server, doc, who: owner });
       assert.match(await $('#pp-open-lint').innerText(), /rien à signaler/);
       // Un clic sur l'œil de la règle (non défini → refusé) : le brouillon la fait cacher ces lignes à tout le monde, propriétaires compris.
       await $('#pp-open-rules').click();

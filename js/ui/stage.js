@@ -227,7 +227,7 @@ export function renderWindow(store, sim, nav, stage, tone) {
   const people = store.people();
   return h(
     'div',
-    { class: `gwin tone-${tone}`, role: 'group', 'aria-label': 'Aperçu du document' },
+    { class: `gwin tone-${tone}` },
     h(
       'div',
       {

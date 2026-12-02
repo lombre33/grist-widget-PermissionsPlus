@@ -1,11 +1,11 @@
 // L'impact des règles (js/acl/impact.js) : ce qui change, pour qui, entre les règles du document et celles qu'on va appliquer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readModel } from '../js/acl/model.js';
 import { applyDraft } from '../js/acl/draft.js';
 import { impactOf, targetText } from '../js/acl/impact.js';
 import { matrixOf } from '../js/acl/matrix.js';
 import { userForPersona } from '../js/app/simulated-user.js';
+import { modelOfRules } from './modele-de-regles.mjs';
 
 const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
 const TABLES = [
@@ -39,19 +39,7 @@ const PAGES = [
 ];
 
 // Les règles du document : `rules` = [tableId, colIds, aclFormula, permissionsText] dans l'ordre.
-function model(rules = []) {
-  const keys = [...new Set(rules.map(r => `${r[0]}|${r[1]}`))];
-  const resources = keys.map((k, i) => ({ id: i + 1, tableId: k.split('|')[0], colIds: k.split('|')[1] }));
-  const rows = rules.map(([t, c, f, p], i) => ({
-    id: i + 1,
-    resource: keys.indexOf(`${t}|${c}`) + 1,
-    aclFormula: f,
-    permissionsText: p,
-    rulePos: i + 2,
-  }));
-  rows.push({ id: 99, rulePos: 1, userAttributes: JSON.stringify(LINK) });
-  return readModel(resources, rows);
-}
+const model = (rules = []) => modelOfRules(rules, LINK);
 const choice = (id, extra) => ({ id, audience: { kind: 'role', value: 'editors' }, ...extra });
 const withDraft = (base, choices) =>
   applyDraft(base, { choices, removed: [], edits: {}, structure: null }, { people: PEOPLE, memoOf: () => 'test' });

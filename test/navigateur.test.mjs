@@ -3,11 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './reel/lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip } from './reel/aides.mjs';
-import { serve } from './reel/serveur.mjs';
+import { newRun, openWidget, skip, startLab } from './reel/aides.mjs';
 
 const run = newRun();
-const mail = n => `${n}-${run}@example.com`;
 
 // Réessaie une mesure jusqu'à ce que l'interface (qui se redessine à la prochaine image) soit à jour.
 async function eventually(measure, expected, label) {
@@ -21,39 +19,20 @@ async function eventually(measure, expected, label) {
 }
 
 test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { skip, timeout: 120000 }, async () => {
-  const { owner, stag, rh } = await people(run, ['owner', 'stag', 'rh']);
-  const doc = await lab.newDoc(owner, `nav-${run}`);
-  await seedPeopleAndProjects(owner, doc, stag, rh);
-  const server = await serve(root);
-  const browser = await chromium.launch();
+  const { owner, stag, rh, doc, server, browser } = await startLab(run, `nav-${run}`);
   try {
     await lab.addPage(owner, doc, 'Projets', 'form'); // un formulaire (« Projets (form) »), pour le voir dans le faux Grist
-    const { viewRef } = await lab.addWidgetPage(owner, doc, 'Projets', `${server.url}/index.html`);
-    const ctx = await contextAs(browser, owner, { width: 1500, height: 1000 });
-    const page = await ctx.newPage();
-    const errors = [];
-    page.on('pageerror', e => errors.push(String(e)));
     // La console du widget (pas celle de Grist) : une erreur ou une violation de la politique de sécurité fait échouer l'essai.
     // Seuls les deux refus de style du script d'API de Grist lui-même (sa feuille de thème, posée en ligne) sont connus et sans effet (consignes 3.4).
     const ownMessage = m => !(m.location().url.endsWith('/grist-plugin-api.js') && /Applying inline style violates/.test(m.text()));
-    page.on('console', m => {
-      if (m.type() === 'error' && ownMessage(m) && (m.location().url.startsWith(server.url) || /Content Security Policy/i.test(m.text())))
-        errors.push(`console : ${m.text().slice(0, 200)} @ ${m.location().url}:${m.location().lineNumber}`);
-    });
-    await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
-    const frame = () => page.frameLocator(`iframe[src^="${server.url}"]`).first();
-    const $ = (sel, opts) => frame().locator(sel, opts);
+    const listen = (page, errors) =>
+      page.on('console', m => {
+        if (m.type() === 'error' && ownMessage(m) && (m.location().url.startsWith(server.url) || /Content Security Policy/i.test(m.text())))
+          errors.push(`console : ${m.text().slice(0, 200)} @ ${m.location().url}:${m.location().lineNumber}`);
+      });
     // PP_SHOTS_DIR : captures de la relecture (jamais en temps normal).
-    const shot = async name => {
-      if (process.env.PP_SHOTS_DIR) {
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: `${process.env.PP_SHOTS_DIR}/${name}.png` });
-      }
-    };
-
-    await $('section.wg').first().waitFor({ timeout: 30000 });
-    // La visite guidée d'accueil de Grist (nouvel utilisateur) couvre la page : on la ferme.
-    await dismissPrompts(page);
+    const { page, $, shot, errors } = await openWidget(browser, { server, doc, who: owner, listen });
+    const frame = () => page.frameLocator(`iframe[src^="${server.url}"]`).first();
     assert.equal(await $('section.wg').count(), 3, 'Table1, Personnes et Projets sont montrées (toutes les tables, par défaut)');
     assert.equal(await $('tbody tr.row:not(.newrow)').count(), 0, 'par défaut : les tables et leurs colonnes, sans les lignes');
     assert.equal(await $('#pp-cols').isChecked(), true, '« Colonnes » est cochée au départ');

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, skip } from './aides.mjs';
+import { chromium, contextAs, newRun, openWidgetPage, people, root, skip } from './aides.mjs';
 import { serve } from './serveur.mjs';
 
 const run = newRun();
@@ -72,12 +72,7 @@ test(
       const browser = await chromium.launch();
       try {
         const ctx = await contextAs(browser, owner, { width: 1500, height: 1000 });
-        const page = await ctx.newPage();
-        await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
-        const frame = page.frameLocator(`iframe[src^="${server.url}"]`).first();
-        const $ = (selector, options) => frame.locator(selector, options);
-        await $('section.wg').first().waitFor({ timeout: 40000 });
-        await dismissPrompts(page);
+        const { $ } = await openWidgetPage(ctx, { server, doc, viewRef });
 
         // Une règle nouvelle : cacher la colonne Service à l'éditeur regardé.
         const header = $('section[data-table="Projets"] th[data-col="Service"]');

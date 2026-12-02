@@ -3,11 +3,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, skip } from './aides.mjs';
+import {
+  chromium,
+  contextAs,
+  dismissPrompts,
+  newRun,
+  openWidgetPage,
+  people,
+  root,
+  seedOpenAndClosed,
+  simulatePages,
+  skip,
+} from './aides.mjs';
 import { serve } from './serveur.mjs';
-import { readModel } from '../../js/acl/model.js';
-import { Ruler, viewOfTable } from '../../js/acl/ruler.js';
-import { buildSchema } from '../../js/grist/schema.js';
 import { hiddenPages, pageRows } from '../../js/ui/nav.js';
 
 const run = newRun();
@@ -27,14 +35,7 @@ test(
   { skip: skip || !chromium, timeout: 240000 },
   async () => {
     const { owner, editor } = await people(`pc-${run}`, ['owner', 'editor']);
-    const doc = await lab.newDoc(owner, `pages-cachees-${run}`);
-    await lab.apply(owner, doc, [
-      ['AddTable', 'Ouverte', [{ id: 'Nom', type: 'Text' }]],
-      ['AddTable', 'Fermee', [{ id: 'Nom', type: 'Text' }]],
-      ['BulkAddRecord', 'Ouverte', [null], { Nom: ['a'] }],
-      ['BulkAddRecord', 'Fermee', [null], { Nom: ['x'] }],
-    ]);
-    await lab.share(owner, doc, { [editor.email]: 'editors' });
+    const doc = await seedOpenAndClosed(owner, editor, `pages-cachees-${run}`);
     const made = [];
     for (const [name, indentation, table] of PAGES) {
       const { viewRef } = await lab.addPage(owner, doc, table, 'record');
@@ -90,21 +91,7 @@ test(
         assert.ok(!names.includes(gone), `${gone} n'est pas dans le volet de l'éditeur : ${names}`);
 
       // La simulation, sur les mêmes règles.
-      const meta = {};
-      for (const [key, table] of Object.entries({
-        tables: '_grist_Tables',
-        columns: '_grist_Tables_column',
-        views: '_grist_Views',
-        sections: '_grist_Views_section',
-        fields: '_grist_Views_section_field',
-        pages: '_grist_Pages',
-      }))
-        meta[key] = await lab.metaTable(owner, doc, table);
-      const schema = buildSchema(meta);
-      const model = readModel(await lab.metaTable(owner, doc, '_grist_ACLResources'), await lab.metaTable(owner, doc, '_grist_ACLRules'));
-      const ruler = new Ruler(model);
-      const user = { Access: 'editors', Email: editor.email, IsLoggedIn: true };
-      const sim = { tables: new Map([...schema.tables.keys()].map(t => [t, { hidden: viewOfTable(ruler, t, [], [], user).hidden }])) };
+      const { schema, sim } = await simulatePages(owner, doc, editor);
       const store = { state: { schema, collapsed: new Set() } };
       const simulated = pageRows(store, sim).map(r => [r.page.name, r.depth]);
       const expected = real.filter(([name]) => schema.pages.some(p => p.name === name));
@@ -124,12 +111,7 @@ test(
 
       // Le widget, en éditeur : les pages absentes sont dites, avec leur raison.
       const ownerCtx = await contextAs(browser, owner, { width: 1500, height: 1000 });
-      const page = await ownerCtx.newPage();
-      await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${widgetPage}`);
-      const frame = page.frameLocator(`iframe[src^="${server.url}"]`).first();
-      const $ = (sel, opts) => frame.locator(sel, opts);
-      await $('section.wg').first().waitFor({ timeout: 30000 });
-      await dismissPrompts(page);
+      const { $ } = await openWidgetPage(ownerCtx, { server, doc, viewRef: widgetPage });
       await $('.gnav li.pg').first().waitFor();
       // Au départ le widget regarde le rôle Éditeur : les pages cachées sont déjà dites. Le propriétaire, lui, voit tout.
       await $('.gnav li.hid[data-hidden-page]').first().waitFor();

@@ -4,8 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip } from './aides.mjs';
-import { serve } from './serveur.mjs';
+import { contextAs, dismissPrompts, newRun, skip, startLab } from './aides.mjs';
 
 const run = newRun();
 // [nom, retrait, table, repliée par défaut]
@@ -129,11 +128,7 @@ test(
   'volet de gauche : le même arbre que Grist, mesuré dans un vrai Grist (tuiles, retraits, flèches, replis, géométrie, couleurs)',
   { skip, timeout: 300000 },
   async () => {
-    const { owner, stag, rh } = await people(run, ['owner', 'stag', 'rh']);
-    const doc = await lab.newDoc(owner, `volet-${run}`);
-    await seedPeopleAndProjects(owner, doc, stag, rh);
-    const server = await serve(root);
-    const browser = await chromium.launch();
+    const { owner, doc, server, browser } = await startLab(run, `volet-${run}`);
     try {
       const { ctx, made, widgetViewRef } = await openDocument(owner, doc, browser, server);
       // Le vrai Grist, sur la première page créée (la page « Bienvenue » est celle qui est sélectionnée).
@@ -293,11 +288,7 @@ function assertTree(rows, where) {
 }
 
 test('volet de gauche : une page par ligne et sous-pages indentées, avec ou sans panneau à droite', { skip, timeout: 240000 }, async () => {
-  const { owner, stag, rh } = await people(`${run}-b`, ['owner', 'stag', 'rh']);
-  const doc = await lab.newDoc(owner, `volet-b-${run}`);
-  await seedPeopleAndProjects(owner, doc, stag, rh);
-  const server = await serve(root);
-  const browser = await chromium.launch();
+  const { owner, doc, server, browser } = await startLab(`${run}-b`, `volet-b-${run}`);
   try {
     const { ctx, widgetViewRef } = await openDocument(owner, doc, browser, server);
     const page = await ctx.newPage();

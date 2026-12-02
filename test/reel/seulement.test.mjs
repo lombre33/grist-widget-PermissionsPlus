@@ -3,10 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { newRun, people, validateAndSettle, wait } from './aides.mjs';
-import { restPort } from './rest-port.mjs';
+import { loadedStore, newRun, people, validateAndSettle, wait } from './aides.mjs';
 import { createStore } from '../../js/app/store.js';
-import { linkFor } from '../../js/app/people-setup.js';
 import { changeList } from '../../js/app/changes.js';
 import { effectState } from '../../js/app/effects.js';
 import { cellCondition, conditionFormula } from '../../js/acl/condition.js';
@@ -58,11 +56,7 @@ async function build(tag) {
     ],
   ]);
   await lab.share(owner, doc, { [stag.email]: 'editors', [rh.email]: 'editors', [dehors.email]: 'editors' });
-  const port = await restPort(owner, doc);
-  const store = createStore(port);
-  await store.load();
-  await store.setLink(linkFor());
-  await store.loadAllRows();
+  const { port, store } = await loadedStore(owner, doc);
   store.set({ persona: { ...STAG } });
   return { owner, stag, rh, dehors, doc, port, store };
 }

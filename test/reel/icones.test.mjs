@@ -3,11 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { newRun, people } from './aides.mjs';
-import { restPort } from './rest-port.mjs';
+import { loadedStore, newRun, people } from './aides.mjs';
 import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
-import { linkFor } from '../../js/app/people-setup.js';
 import { effectState } from '../../js/app/effects.js';
 
 const skip = !lab.enabled();
@@ -53,11 +51,7 @@ test("icônes : cacher, empêcher d'ajouter, de modifier, de supprimer — table
     ['AddRecord', 'Interne', null, { Note: 'n' }],
   ]);
   await lab.share(owner, doc, { [stag.email]: 'editors', [rh.email]: 'editors', [dehors.email]: 'editors' });
-  const port = await restPort(owner, doc);
-  const store = createStore(port);
-  await store.load();
-  await store.setLink(linkFor());
-  await store.loadAllRows();
+  const { port, store } = await loadedStore(owner, doc);
 
   // Regarder comme le groupe « Stagiaires », puis cliquer les icônes.
   store.set({ persona: { kind: 'group', value: 'Stagiaires', role: 'editors' } });

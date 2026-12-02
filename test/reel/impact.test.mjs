@@ -10,21 +10,6 @@ import { newRun, people, wait } from './aides.mjs';
 
 const skip = !lab.enabled();
 const run = newRun();
-const ATTR = { name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
-
-// Pose les règles données (dans l'ordre de Grist) à la main, comme ferait une personne dans la page « Règles d'accès » de Grist.
-async function setRules(owner, doc, rules) {
-  await lab.clearRules(owner, doc);
-  const keys = [...new Set(['*|*', ...rules.map(r => `${r[0]}|${r[1]}`)])];
-  const actions = keys.map((k, i) => ['AddRecord', '_grist_ACLResources', -(i + 1), { tableId: k.split('|')[0], colIds: k.split('|')[1] }]);
-  const idx = (t, c) => -(keys.indexOf(`${t}|${c}`) + 1);
-  let pos = 1;
-  actions.push(['AddRecord', '_grist_ACLRules', null, { resource: idx('*', '*'), rulePos: pos++, userAttributes: JSON.stringify(ATTR) }]);
-  for (const [t, c, f, perm] of rules)
-    actions.push(['AddRecord', '_grist_ACLRules', null, { resource: idx(t, c), rulePos: pos++, aclFormula: f, permissionsText: perm }]);
-  const r = await lab.apply(owner, doc, actions);
-  assert.equal(r.status, 200, r.text);
-}
 
 async function seed(tag) {
   const { owner, rh, it } = await people(tag, ['owner', 'rh', 'it']);
@@ -85,7 +70,7 @@ test(
   { skip, timeout: 240000 },
   async () => {
     const { owner, rh, it, doc } = await seed(`ferme-${run}`);
-    await setRules(owner, doc, []); // aucune règle, mais le lien aux personnes (« user.Personne ») : les groupes se lisent
+    await lab.setRules(owner, doc, []); // aucune règle, mais le lien aux personnes (« user.Personne ») : les groupes se lisent
     assert.ok('Budget' in (await lab.records(rh, doc, 'Projets')).json.records[0].fields, 'au départ, le groupe RH lit la colonne Budget');
     const store = await open(owner, doc);
     store.addChoice({ effect: 'hide', scope: 'column', tableId: 'Projets', colId: 'Budget', audience: { kind: 'group', value: 'RH' } });
@@ -132,7 +117,7 @@ test(
 
 test("ce qui est annoncé s'ouvre vraiment : retirer une règle qui fermait une table", { skip, timeout: 240000 }, async () => {
   const { owner, rh, doc } = await seed(`ouvre-${run}`);
-  await setRules(owner, doc, [OWNER, ['Projets', '*', '', '-R']]);
+  await lab.setRules(owner, doc, [OWNER, ['Projets', '*', '', '-R']]);
   assert.equal((await lab.records(rh, doc, 'Projets')).status, 403, 'au départ, la table est fermée aux éditeurs');
   const store = await open(owner, doc);
   const closing = store.state.model.resources.flatMap(r => r.rules).find(r => r.permissionsText === '-R');
@@ -173,7 +158,7 @@ test(
   { skip, timeout: 240000 },
   async () => {
     const { owner, doc } = await seed(`relu-${run}`);
-    await setRules(owner, doc, [
+    await lab.setRules(owner, doc, [
       OWNER,
       ['Projets', '*', '', '-R'],
       ['Personnes', '*', 'user.Access == OWNER', '+R'],

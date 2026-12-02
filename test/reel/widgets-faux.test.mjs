@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as lab from './lab.mjs';
-import { chromium, root, skip, world } from './aides.mjs';
+import { chromium, root, shareWithEveryone, skip, world } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { serve } from './serveur.mjs';
 import { createStore } from '../../js/app/store.js';
@@ -93,13 +93,7 @@ test(
         { Email: [who.stag.email, who.rh.email], Groupes: [groupCell(column, [g('Stagiaires')]), groupCell(column, [g('RH')])] },
       ],
     ]);
-    await lab.share(owner, doc, {
-      [who.stag.email]: 'editors',
-      [who.rh.email]: 'editors',
-      [who.viewer.email]: 'viewers',
-      [who.dehors.email]: 'editors',
-      'everyone@getgrist.com': 'viewers',
-    });
+    await shareWithEveryone(owner, doc, who);
     await store.load();
     await store.setLink(linkFor());
     // Les règles : Salaire caché aux Stagiaires, Statut caché à qui n'est pas RH, la table Autre cachée aux connectés inconnus, les lignes « Secret » cachées aux visiteurs,

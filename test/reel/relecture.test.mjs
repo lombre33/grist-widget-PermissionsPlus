@@ -12,21 +12,6 @@ const skip = !lab.enabled();
 const run = newRun();
 // Les propriétaires ne sont pas exemptés des règles de Grist : une règle qui ferme une table doit les nommer, sinon le widget (ouvert par un propriétaire) ne lit même plus son nom.
 const OWNER = ['Projets', '*', 'user.Access == OWNER', '+R'];
-const ATTR = { name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
-
-// Pose les règles données (dans l'ordre de Grist) à la main, comme le ferait une personne dans la page « Règles d'accès » de Grist.
-async function setRules(owner, doc, rules) {
-  await lab.clearRules(owner, doc);
-  const keys = [...new Set(['*|*', ...rules.map(r => `${r[0]}|${r[1]}`)])];
-  const actions = keys.map((k, i) => ['AddRecord', '_grist_ACLResources', -(i + 1), { tableId: k.split('|')[0], colIds: k.split('|')[1] }]);
-  const idx = (t, c) => -(keys.indexOf(`${t}|${c}`) + 1);
-  let pos = 1;
-  actions.push(['AddRecord', '_grist_ACLRules', null, { resource: idx('*', '*'), rulePos: pos++, userAttributes: JSON.stringify(ATTR) }]);
-  for (const [t, c, f, perm] of rules)
-    actions.push(['AddRecord', '_grist_ACLRules', null, { resource: idx(t, c), rulePos: pos++, aclFormula: f, permissionsText: perm }]);
-  const r = await lab.apply(owner, doc, actions);
-  assert.equal(r.status, 200, r.text);
-}
 
 const lintOf = async (owner, doc, publicAccess = 'none') => {
   const store = createStore(await restPort(owner, doc));
@@ -80,7 +65,7 @@ test(
   async () => {
     const { owner, rh, vide, doc } = await seed(`rv-${run}`);
     const protectPeople = ['Personnes', '*', 'user.Access != OWNER', '-CRUD'];
-    await setRules(owner, doc, [
+    await lab.setRules(owner, doc, [
       protectPeople,
       OWNER,
       ['Projets', '*', 'rec.Service == user.Personne.Service', '+R'],
@@ -93,7 +78,7 @@ test(
       'la personne sans service lit les lignes sans service : la fuite est réelle',
     );
     assert.ok(has((await lintOf(owner, doc)).points, 'empty-equal', 'Projets'), 'la relecture le dit');
-    await setRules(owner, doc, [
+    await lab.setRules(owner, doc, [
       protectPeople,
       OWNER,
       ['Projets', '*', 'rec.Service and user.Personne.Service and rec.Service == user.Personne.Service', '+R'],
@@ -107,7 +92,7 @@ test(
 
 test("table des personnes : un éditeur s'ajoute à un groupe, le correctif du widget l'en empêche", { skip, timeout: 180000 }, async () => {
   const { owner, rh, vide, doc } = await seed(`rp-${run}`);
-  await setRules(owner, doc, [OWNER, ['Projets', '*', '"RH" in user.Personne.Groupes', '+R'], ['Projets', '*', '', '-R']]);
+  await lab.setRules(owner, doc, [OWNER, ['Projets', '*', '"RH" in user.Personne.Groupes', '+R'], ['Projets', '*', '', '-R']]);
   assert.deepEqual(await names(vide, doc), 403, 'sans groupe : rien');
   const { store, points } = await lintOf(owner, doc);
   const point = points.find(p => p.code === 'people-open');
@@ -170,11 +155,11 @@ test('sauvegardes de règles : une table lisible par les éditeurs, le correctif
 
 test("propriétaires : une règle sans « user.Access != OWNER » cache aussi à l'ouvreur du document", { skip, timeout: 120000 }, async () => {
   const { owner, doc } = await seed(`ro-${run}`);
-  await setRules(owner, doc, [['Projets', 'Nom', 'user.Access == EDITOR or user.Access == OWNER', '-R']]);
+  await lab.setRules(owner, doc, [['Projets', 'Nom', 'user.Access == EDITOR or user.Access == OWNER', '-R']]);
   const row = async () => Object.keys((await lab.records(owner, doc, 'Projets')).json.records[0].fields);
   assert.ok(!(await row()).includes('Nom'), 'le propriétaire ne voit plus la colonne : propriétaires non exemptés');
   assert.ok(has((await lintOf(owner, doc)).points, 'owners-limited', 'Projets'));
-  await setRules(owner, doc, [['Projets', 'Nom', 'user.Access == EDITOR', '-R']]);
+  await lab.setRules(owner, doc, [['Projets', 'Nom', 'user.Access == EDITOR', '-R']]);
   assert.ok((await row()).includes('Nom'));
   assert.ok(!has((await lintOf(owner, doc)).points, 'owners-limited', 'Projets'));
 });
@@ -184,7 +169,7 @@ test(
   { skip, timeout: 120000 },
   async () => {
     const { owner, doc } = await seed(`rc-${run}`);
-    await setRules(owner, doc, [['Projets', '*', '', '-R']]);
+    await lab.setRules(owner, doc, [['Projets', '*', '', '-R']]);
     const meta = (await owner.get(`/api/docs/${doc}/tables/_grist_Tables/data`)).json.tableId;
     assert.ok(meta.includes(''), 'Grist rend un nom vide pour la table que le propriétaire ne lit plus');
     const { store, points } = await lintOf(owner, doc);
@@ -201,18 +186,18 @@ test(
 test('« in » sur du texte et faute de frappe : ce que Grist fait vraiment', { skip, timeout: 120000 }, async () => {
   const { owner, editor, doc } = await seed(`rt-${run}`);
   const protectPeople = ['Personnes', '*', 'user.Access != OWNER', '-CRUD'];
-  await setRules(owner, doc, [protectPeople, OWNER, ['Projets', '*', 'user.Email in rec.Emails', '+R'], ['Projets', '*', '', '-R']]);
+  await lab.setRules(owner, doc, [protectPeople, OWNER, ['Projets', '*', 'user.Email in rec.Emails', '+R'], ['Projets', '*', '', '-R']]);
   assert.deepEqual(
     await names(editor, doc),
     ['sans-service'],
     "l'adresse n'est qu'une partie du texte de la ligne : Grist l'ouvre quand même",
   );
   assert.ok(has((await lintOf(owner, doc)).points, 'substring', 'Projets'));
-  await setRules(owner, doc, [protectPeople, OWNER, ['Projets', '*', 'user.Acces == EDITOR', '+R'], ['Projets', '*', '', '-R']]);
+  await lab.setRules(owner, doc, [protectPeople, OWNER, ['Projets', '*', 'user.Acces == EDITOR', '+R'], ['Projets', '*', '', '-R']]);
   assert.deepEqual(await names(editor, doc), 403, "user.Acces n'existe pas : la règle ne s'applique jamais, l'éditeur ne lit rien");
   const typo = (await lintOf(owner, doc)).points.find(p => p.code === 'unknown-names');
   assert.ok(typo && /user\.Acces/.test(typo.title));
-  await setRules(owner, doc, [protectPeople, OWNER, ['Projets', '*', 'user.Access == EDITOR', '+R'], ['Projets', '*', '', '-R']]);
+  await lab.setRules(owner, doc, [protectPeople, OWNER, ['Projets', '*', 'user.Access == EDITOR', '+R'], ['Projets', '*', '', '-R']]);
   assert.deepEqual(await names(editor, doc), ['rh', 'it', 'sans-service']);
   assert.ok(!(await lintOf(owner, doc)).points.some(p => p.code === 'unknown-names'));
 });
@@ -221,7 +206,7 @@ test('document public : un visiteur lit une table que les règles limitent aux a
   const { owner, doc } = await seed(`rpub-${run}`);
   await lab.share(owner, doc, { 'everyone@getgrist.com': 'viewers' });
   const protectPeople = ['Personnes', '*', 'user.Access != OWNER', '-CRUD'];
-  await setRules(owner, doc, [protectPeople, ['Projets', 'Nom', 'user.Access == EDITOR', '-R']]);
+  await lab.setRules(owner, doc, [protectPeople, ['Projets', 'Nom', 'user.Access == EDITOR', '-R']]);
   assert.ok(
     (await lab.records(lab.anonymous, doc, 'Projets')).json.records.every(r => 'Nom' in r.fields),
     'le visiteur lit la colonne que les éditeurs ne lisent pas',
@@ -231,7 +216,7 @@ test('document public : un visiteur lit une table que les règles limitent aux a
     'la relecture le dit quand le document est public',
   );
   assert.ok(!has((await lintOf(owner, doc, 'none')).points, 'open-public'), "et se tait quand il ne l'est pas");
-  await setRules(owner, doc, [protectPeople, ['Projets', 'Nom', 'user.Access == EDITOR or not user.IsLoggedIn', '-R']]);
+  await lab.setRules(owner, doc, [protectPeople, ['Projets', 'Nom', 'user.Access == EDITOR or not user.IsLoggedIn', '-R']]);
   assert.ok(
     (await lab.records(lab.anonymous, doc, 'Projets')).json.records.every(r => !('Nom' in r.fields)),
     'une règle pour les visiteurs ferme la colonne',
@@ -253,7 +238,7 @@ test(
       { fields: { Email: `${spaced.email} `, Groupes: ['L', 'RH'] } },
     ]);
     const protectPeople = ['Personnes', '*', 'user.Access != OWNER', '-CRUD'];
-    await setRules(owner, doc, [
+    await lab.setRules(owner, doc, [
       protectPeople,
       OWNER,
       ['Projets', '*', '"PREMIER" in user.Personne.Groupes', '+R'],
@@ -262,14 +247,19 @@ test(
       ['Projets', '*', '', '-R'],
     ]);
     assert.equal(typeof (await names(dup, doc)), 'object', 'la première ligne compte (sans tenir compte de la casse)');
-    await setRules(owner, doc, [
+    await lab.setRules(owner, doc, [
       protectPeople,
       OWNER,
       ['Projets', '*', '"SECOND" in user.Personne.Groupes', '+R'],
       ['Projets', '*', '', '-R'],
     ]);
     assert.deepEqual(await names(dup, doc), 403, 'la seconde ligne est ignorée');
-    await setRules(owner, doc, [protectPeople, OWNER, ['Projets', '*', '"RH" in user.Personne.Groupes', '+R'], ['Projets', '*', '', '-R']]);
+    await lab.setRules(owner, doc, [
+      protectPeople,
+      OWNER,
+      ['Projets', '*', '"RH" in user.Personne.Groupes', '+R'],
+      ['Projets', '*', '', '-R'],
+    ]);
     assert.deepEqual(await names(spaced, doc), 403, "une adresse avec une espace n'est jamais reconnue");
     const found = (await lintOf(owner, doc)).points.map(p => p.code);
     assert.ok(found.includes('people-duplicates') && found.includes('people-spaces'));

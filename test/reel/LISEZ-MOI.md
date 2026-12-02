@@ -11,6 +11,10 @@ GRIST_URL=http://localhost:8484 node outils/essais.mjs
 
 Ce que ces essais ont déjà montré : `username` de `/test/login` est l'adresse complète ; une personne absente de la table des personnes reçoit une fiche vide dont toute colonne vaut `None` (`js/acl/people.js`).
 
+## Ce que les essais ont en commun (`aides.mjs`, `lab.mjs`)
+
+Les essais du navigateur démarrent pareil, et ne l'écrivent qu'une fois : `startLab` (personnes, document de départ, serveur du widget, navigateur), `openWidget` (le widget ouvert par une personne dans le vrai Grist : page Playwright, `$` pour chercher dans son cadre, `shot` pour les captures, `errors`), `lookAsStagiaires` (relier la table des personnes puis regarder comme un stagiaire), `loadedStore` et `storeSimulating` (le store du widget sur le document), `lab.setRules` (poser des règles à la main, comme dans la page des règles de Grist) et `shareWithEveryone`. Un essai qui a besoin d'autre chose l'écrit dans son fichier ; deux essais qui écrivent la même chose la mettent dans `aides.mjs`.
+
 ## Formulaires et widgets personnalisés
 
 - `formulaires.test.mjs` : un formulaire publié reçoit une ligne par son lien public malgré une règle `-C` du document, un éditeur qui l'envoie depuis le document est refusé (403), le lien ne lit ni les autres tables ni les lignes de la table du formulaire, et dépublié il ne reçoit plus rien. La **clé du lien public** est tirée au hasard par Grist : elle est lue dans la base du serveur de test par `docker exec grist python3 …` (le conteneur doit s'appeler `grist`). Sans Docker, la partie « lien public » est sautée et le dit en message de l'essai ; le reste tourne.

@@ -4,11 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people } from './aides.mjs';
+import { chromium, contextAs, dismissPrompts, newRun, people, seedOpenAndClosed, simulatePages } from './aides.mjs';
 import { readModel } from '../../js/acl/model.js';
 import { Ruler, viewOfTable } from '../../js/acl/ruler.js';
 import { RowView } from '../../js/acl/formula-eval.js';
-import { buildSchema } from '../../js/grist/schema.js';
 import { pageRows } from '../../js/ui/nav.js';
 
 const run = newRun();
@@ -61,14 +60,7 @@ test(
   { skip: !lab.enabled() || !chromium, timeout: 180000 },
   async () => {
     const { owner, editor } = await people(`ep-${run}`, ['owner', 'editor']);
-    const doc = await lab.newDoc(owner, `ecart-page-${run}`);
-    await lab.apply(owner, doc, [
-      ['AddTable', 'Ouverte', [{ id: 'Nom', type: 'Text' }]],
-      ['AddTable', 'Fermee', [{ id: 'Nom', type: 'Text' }]],
-      ['BulkAddRecord', 'Ouverte', [null], { Nom: ['a'] }],
-      ['BulkAddRecord', 'Fermee', [null], { Nom: ['x'] }],
-    ]);
-    await lab.share(owner, doc, { [editor.email]: 'editors' });
+    const doc = await seedOpenAndClosed(owner, editor, `ecart-page-${run}`);
     const tabs = (await owner.get(`/api/docs/${doc}/tables/_grist_Tables/data`)).json;
     const ref = id => tabs.id[tabs.tableId.indexOf(id)];
     const made = await lab.apply(owner, doc, [['CreateViewSection', ref('Ouverte'), 0, 'record', null, null]]);
@@ -99,21 +91,7 @@ test(
         `l'éditeur ne voit ni la page à deux vues ni la page de la table fermée : ${real}`,
       );
 
-      const meta = {};
-      for (const [key, table] of Object.entries({
-        tables: '_grist_Tables',
-        columns: '_grist_Tables_column',
-        views: '_grist_Views',
-        sections: '_grist_Views_section',
-        fields: '_grist_Views_section_field',
-        pages: '_grist_Pages',
-      }))
-        meta[key] = await lab.metaTable(owner, doc, table);
-      const schema = buildSchema(meta);
-      const model = readModel(await lab.metaTable(owner, doc, '_grist_ACLResources'), await lab.metaTable(owner, doc, '_grist_ACLRules'));
-      const ruler = new Ruler(model);
-      const user = { Access: 'editors', Email: editor.email, IsLoggedIn: true };
-      const sim = { tables: new Map([...schema.tables.keys()].map(t => [t, { hidden: viewOfTable(ruler, t, [], [], user).hidden }])) };
+      const { schema, sim } = await simulatePages(owner, doc, editor);
       const simulated = pageRows({ state: { schema, collapsed: new Set() } }, sim).map(r => r.page.name);
       const expected = real.filter(n => schema.pages.some(p => p.name === n));
       assert.deepEqual(simulated, expected, "la simulation montre les mêmes pages que Grist à l'éditeur");

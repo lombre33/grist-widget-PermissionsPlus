@@ -1,7 +1,6 @@
 // La relecture de sécurité (js/acl/lint.js) : chaque contrôle s'allume sur le piège et reste éteint sur la forme sûre.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readModel } from '../js/acl/model.js';
 import { applyDraft } from '../js/acl/draft.js';
 import { parseFormula } from '../js/acl/formula-parse.js';
 import { emptyComparisons, substringTests, targetsViewers, unknownNames } from '../js/acl/formula-patterns.js';
@@ -9,6 +8,7 @@ import { lintRules } from '../js/acl/lint.js';
 import { userForPersona } from '../js/app/simulated-user.js';
 import { causeOf } from '../js/acl/lint-context.js';
 import { Ruler } from '../js/acl/ruler.js';
+import { modelOfRules } from './modele-de-regles.mjs';
 
 const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
 const ATTRS = new Set(['Personne']);
@@ -39,17 +39,7 @@ const PEOPLE_ROWS = [
 
 // Un contexte de relecture : `rules` = [tableId, colIds, aclFormula, permissionsText] dans l'ordre ; le lien « Personne » est posé sauf `link: false`.
 function context({ rules = [], link = true, rows = PEOPLE_ROWS, publicAccess = 'none', tables = TABLES, draft = null } = {}) {
-  const keys = [...new Set(rules.map(r => `${r[0]}|${r[1]}`))];
-  const resources = keys.map((k, i) => ({ id: i + 1, tableId: k.split('|')[0], colIds: k.split('|')[1] }));
-  const rows2 = rules.map(([t, c, f, p], i) => ({
-    id: i + 1,
-    resource: keys.indexOf(`${t}|${c}`) + 1,
-    aclFormula: f,
-    permissionsText: p,
-    rulePos: i + 2,
-  }));
-  if (link) rows2.push({ id: 99, rulePos: 1, userAttributes: JSON.stringify(LINK) });
-  let model = readModel(resources, rows2);
+  let model = modelOfRules(rules, link ? LINK : null);
   const schema = { tables: new Map(tables.map(t => [t.tableId, { ...t, summary: false }])) };
   const people = link
     ? {

@@ -96,13 +96,15 @@ node outils/essais.mjs --orphelins    # fichiers de js/ qu'aucune fonction ne no
 
 Sans framework, sans dépendance, sans étape de construction : HTML, CSS et modules ES. Le kit commun Grist Factory est en sous-module (`kit/`).
 
+La mise en forme est celle de Prettier (`.prettierrc.json` : 140 colonnes, guillemets simples ; `.editorconfig`). Prettier n'est pas une dépendance du dépôt : `npx prettier@3.3.3 --check js test outils` vérifie, `--write` corrige. Un fichier garde une idée, une fonction aussi (moins de 80 lignes) : les commentaires disent pourquoi, jamais ce que le code dit déjà.
+
 ## Carte du code (par où commencer)
 
-- `index.html` (la page du widget), `js/main.js` (démarrage et actions), `js/boot.js` (message clair si un fichier ne se charge pas).
+- `index.html` (la page du widget), `js/main.js` (démarrage et dessin de la page), `js/app/actions.js` (les gestes de la personne), `js/boot.js` (message clair si un fichier ne se charge pas).
 - `js/grist/` : **le seul endroit qui parle à Grist** (`port.js`, accès Complet) et la lecture de la structure du document (`schema.js`).
 - `js/acl/` : le **moteur de règles**, sans interface : lire les règles de Grist (`model.js`, `formula-parse.js`), les évaluer (`formula-eval.js`, `ruler.js`), fabriquer les actions à appliquer (`draft.js`, `diff.js`, `condition.js`), les dire avec des mots (`describe.js`, `rules-view.js`).
 - `js/app/` : **l'état et ses actions**, sans DOM (`store.js`), valider et sauvegarder (`apply.js`, `storage.js`), ce qui survit au rechargement (`persist.js`), le type d'utilisateur regardé (`persona.js`), la lecture du partage public (`public-probe.js`).
-- `js/ui/` : le dessin du faux Grist (volet `nav.js`, centre `stage.js`, tableau `grid.js`, barres `topbar.js` et `bottombar.js`, panneaux `rules-panel.js` et `users-panel.js`) et l'exécution d'un widget personnalisé dans l'aperçu (`widget-host.js`, `widget-rpc.js`, `widget-data.js`).
+- `js/ui/` : le dessin du faux Grist (volet `nav.js`, centre `stage.js`, tableau `grid.js`, barres `topbar.js` et `bottombar.js`, panneaux `rules-panel.js`, `users-panel.js`, `impact-panel.js` et `matrix-panel.js`) et l'exécution d'un widget personnalisé dans l'aperçu (`widget-host.js`, `widget-rpc.js`, `widget-data.js`).
 - `partage/` : la petite page isolée qui lit le partage public (`sonde.js`). `kit/` : le kit commun Grist Factory (sous-module). `tuto/` : les tutoriels. `test/` et `outils/` : les essais et leur lanceur.
 
 ## Sécurité

@@ -2,12 +2,12 @@
 // et les pastilles des éléments cachés suivent l'ordre. Le même cas est mesuré dans un vrai Grist par test/reel/ordre.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readModel } from '../js/acl/model.js';
 import { applyDraft } from '../js/acl/draft.js';
 import { lintRules } from '../js/acl/lint.js';
 import { appliedByTable } from '../js/acl/rules-view.js';
 import { decidedAbove, prepare, shadowFindings, subjectsOf, whoText } from '../js/acl/shadow.js';
 import { userForPersona } from '../js/app/simulated-user.js';
+import { modelOfRules } from './modele-de-regles.mjs';
 
 const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
 const TABLES = [
@@ -52,17 +52,7 @@ const RH = '"RH" in user.Personne.Groupes';
 
 // `rules` = [tableId, colIds, aclFormula, permissionsText] dans l'ordre du document.
 function build(rules, { people = PEOPLE, publicAccess = 'none', draft = null } = {}) {
-  const keys = [...new Set(rules.map(r => `${r[0]}|${r[1]}`))];
-  const resources = keys.map((k, i) => ({ id: i + 1, tableId: k.split('|')[0], colIds: k.split('|')[1] }));
-  const rows = rules.map(([t, c, f, p], i) => ({
-    id: i + 1,
-    resource: keys.indexOf(`${t}|${c}`) + 1,
-    aclFormula: f,
-    permissionsText: p,
-    rulePos: i + 2,
-  }));
-  rows.push({ id: 99, rulePos: 1, userAttributes: JSON.stringify(LINK) });
-  let model = readModel(resources, rows);
+  let model = modelOfRules(rules, LINK);
   if (draft) model = applyDraft(model, { choices: draft, removed: [], edits: {} }, { people, memoOf: () => 'test' });
   const userOf = persona => userForPersona(persona, people ? LINK : null, people);
   return {

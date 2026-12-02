@@ -8,8 +8,7 @@ import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
 import { personaChips } from '../../js/app/persona.js';
 import { publicFromAnonymous } from '../../js/app/public-probe.js';
-import { chromium, newRun, root, wait } from './aides.mjs';
-import { serve } from './serveur.mjs';
+import { chromium, newRun, startOneTableLab, wait } from './aides.mjs';
 
 // Sans Playwright, la lecture dans le navigateur est sautée (la suite de l'essai tourne sans).
 const skip = !lab.enabled();
@@ -125,11 +124,10 @@ test(
   'la page de lecture du partage rend privé, public en lecture, public en modification, comme Grist',
   { skip: skip || !chromium, timeout: 180000 },
   async () => {
-    const owner = await lab.person(`o-lp-${run}@example.com`);
-    const doc = await lab.newDoc(owner, `lecture-partage-${run}`);
-    await lab.apply(owner, doc, [['AddTable', 'T', [{ id: 'A', type: 'Text' }]]]);
-    const server = await serve(root);
-    const browser = await chromium.launch();
+    const { owner, doc, server, browser } = await startOneTableLab(`lecture-partage-${run}`, `o-lp-${run}@example.com`, {
+      table: 'T',
+      column: 'A',
+    });
     try {
       const page = await browser.newPage();
       // Une page du même serveur (pas about:blank, que Chromium empêche d'ouvrir une adresse locale) joue le rôle de la page du widget : elle crée le cadre en bac à sable et met dans l'ancre de son adresse

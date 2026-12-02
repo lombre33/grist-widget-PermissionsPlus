@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip } from './aides.mjs';
+import { chromium, newRun, openWidget, people, root, seedPeopleAndProjects, skip } from './aides.mjs';
 import { serve } from './serveur.mjs';
 
 const run = newRun();
@@ -42,14 +42,7 @@ test(
     const server = await serve(root);
     const browser = await chromium.launch();
     try {
-      const { viewRef } = await lab.addWidgetPage(owner, doc, 'Projets', `${server.url}/index.html`);
-      const ctx = await contextAs(browser, owner, { width: 1500, height: 1000 });
-      const page = await ctx.newPage();
-      await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
-      const frame = page.frameLocator(`iframe[src^="${server.url}"]`).first();
-      const $ = (sel, opts) => frame.locator(sel, opts);
-      await $('section.wg').first().waitFor({ timeout: 30000 });
-      await dismissPrompts(page);
+      const { ctx, $ } = await openWidget(browser, { server, doc, who: owner });
       await $('#pp-data').check();
       const projets = 'section[data-table="Projets"]';
       await $(`${projets} tbody tr.row`).first().waitFor();

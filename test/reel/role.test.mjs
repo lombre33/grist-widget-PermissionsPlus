@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
+import { seedSalaryTable, storeSimulating } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/store.js';
 import { PROBE_ACTION } from '../../js/app/role.js';
@@ -15,24 +16,10 @@ test('rôle : propriétaire, éditeur et lecteur se distinguent sans rien écrir
   const owner = await lab.person(`o-ro-${run}@example.com`);
   const ed = await lab.person(`e-ro-${run}@example.com`);
   const vw = await lab.person(`v-ro-${run}@example.com`);
-  const doc = await lab.newDoc(owner, `role-${run}`);
-  await lab.apply(owner, doc, [
-    [
-      'AddTable',
-      'T',
-      [
-        { id: 'Nom', type: 'Text' },
-        { id: 'Salaire', type: 'Numeric' },
-      ],
-    ],
-    ['AddRecord', 'T', null, { Nom: 'a', Salaire: 10 }],
-  ]);
+  const doc = await seedSalaryTable(owner, `role-${run}`, 10);
   await lab.share(owner, doc, { [ed.email]: 'editors', [vw.email]: 'viewers' });
   // Le document a des règles : Salaire caché aux éditeurs. Grist cache alors ses tables de règles aux éditeurs.
-  const base = await restPort(owner, doc);
-  const setup = createStore(base);
-  await setup.load();
-  setup.set({ persona: { kind: 'role', value: 'editors', role: 'editors' } });
+  const { port: base, store: setup } = await storeSimulating(owner, doc);
   setup.toggle({ effect: 'hide', scope: 'column', tableId: 'T', colId: 'Salaire' });
   const { validate } = await import('../../js/app/apply.js');
   assert.equal((await validate(setup, base, { backup: false })).ok, true);

@@ -2,9 +2,7 @@
 // déroulante, « Afficher » en menu), le faux Grist garde sa hauteur quand un panneau s'ouvre (il se glisse à sa droite, un seul à la fois), « Valider » reste à l'écran, Échap ferme.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip } from './aides.mjs';
-import { serve } from './serveur.mjs';
+import { newRun, openWidget, skip, startLab } from './aides.mjs';
 
 const run = newRun();
 
@@ -12,22 +10,11 @@ test(
   'portable : une rangée en haut, panneau à droite sans écraser le faux Grist, « Valider » visible',
   { skip, timeout: 240000 },
   async () => {
-    const { owner, stag, rh } = await people(run, ['owner', 'stag', 'rh']);
-    const doc = await lab.newDoc(owner, `portable-${run}`);
-    await seedPeopleAndProjects(owner, doc, stag, rh);
-    const server = await serve(root);
-    const browser = await chromium.launch();
+    const { owner, doc, server, browser } = await startLab(run, `portable-${run}`);
     try {
-      const { viewRef } = await lab.addWidgetPage(owner, doc, 'Projets', `${server.url}/index.html`);
-      const ctx = await contextAs(browser, owner, { width: 1500, height: 640 });
-      const page = await ctx.newPage();
-      await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
-      const frame = page.frameLocator(`iframe[src^="${server.url}"]`).first();
-      const $ = (sel, opts) => frame.locator(sel, opts);
-      await $('section.wg').first().waitFor({ timeout: 30000 });
-      await dismissPrompts(page);
+      const { ctx, page, $ } = await openWidget(browser, { server, doc, who: owner, viewport: { width: 1500, height: 640 } });
       const box = async sel => $(sel).first().boundingBox();
-      const innerHeight = await frame.locator('body').evaluate(() => window.innerHeight);
+      const innerHeight = await $('body').evaluate(() => window.innerHeight);
       assert.ok(innerHeight < 700, `la zone du widget est basse (${innerHeight} px)`);
 
       // La barre : une rangée, la liste déroulante à la place des pastilles, « Afficher » en menu.

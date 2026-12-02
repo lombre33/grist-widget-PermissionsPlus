@@ -1,6 +1,8 @@
 // Petit laboratoire « vrai Grist » : un Grist de test (GRIST_URL, lancé avec GRIST_TEST_LOGIN=1) où l'on
 // crée des personnes, un document, des tables, et où l'on lit comme chaque personne. Aucun faux Grist :
 // les essais comparent la simulation du widget à ce que Grist rend vraiment.
+import assert from 'node:assert/strict';
+
 const base = () => process.env.GRIST_URL;
 export const enabled = () => Boolean(process.env.GRIST_URL);
 
@@ -107,6 +109,24 @@ export async function clearRules(owner, docId) {
       ['BulkRemoveRecord', '_grist_ACLRules', rules],
       ['BulkRemoveRecord', '_grist_ACLResources', resources],
     ]);
+}
+
+// La table des personnes que les essais relient aux règles : l'attribut `user.Personne`, trouvé par l'adresse e-mail.
+export const PEOPLE_LINK = { name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
+
+// Pose les règles données ([table, colonnes, condition, droits], dans l'ordre de Grist) à la main, comme ferait une personne dans la page « Règles d'accès » de Grist,
+// et relie l'attribut `user.Personne` à la table des personnes. Les règles en place sont remplacées.
+export async function setRules(owner, docId, rules, link = PEOPLE_LINK) {
+  await clearRules(owner, docId);
+  const keys = [...new Set(['*|*', ...rules.map(r => `${r[0]}|${r[1]}`)])];
+  const actions = keys.map((k, i) => ['AddRecord', '_grist_ACLResources', -(i + 1), { tableId: k.split('|')[0], colIds: k.split('|')[1] }]);
+  const idx = (t, c) => -(keys.indexOf(`${t}|${c}`) + 1);
+  let pos = 1;
+  actions.push(['AddRecord', '_grist_ACLRules', null, { resource: idx('*', '*'), rulePos: pos++, userAttributes: JSON.stringify(link) }]);
+  for (const [t, c, f, perm] of rules)
+    actions.push(['AddRecord', '_grist_ACLRules', null, { resource: idx(t, c), rulePos: pos++, aclFormula: f, permissionsText: perm }]);
+  const r = await apply(owner, docId, actions);
+  assert.equal(r.status, 200, r.text);
 }
 
 export const patchRecords = (who, docId, table, records) => who.patch(`/api/docs/${docId}/tables/${table}/records`, { records });

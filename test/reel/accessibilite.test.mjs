@@ -4,9 +4,7 @@
 // purement décorative, le nom de la page est écrit à côté ; elle prend le gris du thème de Grist, qui n'atteint pas 4,5:1).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip } from './aides.mjs';
-import { serve } from './serveur.mjs';
+import { lookAsStagiaires, newRun, openWidget, skip, startLab } from './aides.mjs';
 import { MEASURE } from './mesure-accessibilite.mjs';
 
 const run = newRun();
@@ -15,29 +13,10 @@ test(
   "accessibilité : texte, contraste, cibles et noms mesurés écran par écran, barre d'icônes au clavier",
   { skip, timeout: 240000 },
   async () => {
-    const { owner, stag, rh } = await people(run, ['owner', 'stag', 'rh']);
-    const doc = await lab.newDoc(owner, `a11y-${run}`);
-    await seedPeopleAndProjects(owner, doc, stag, rh);
-    const server = await serve(root);
-    const browser = await chromium.launch();
+    const { owner, doc, server, browser } = await startLab(run, `a11y-${run}`);
     try {
-      const { viewRef } = await lab.addWidgetPage(owner, doc, 'Projets', `${server.url}/index.html`);
-      const ctx = await contextAs(browser, owner, { width: 1500, height: 1000 });
-      const page = await ctx.newPage();
-      await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
-      const frame = page.frameLocator(`iframe[src^="${server.url}"]`).first();
-      const $ = (sel, opts) => frame.locator(sel, opts);
-      await $('section.wg').first().waitFor({ timeout: 30000 });
-      await dismissPrompts(page);
-      await $('#pp-users').click();
-      await $('#pp-existing-table').selectOption('Personnes');
-      await $('#pp-existing-col').selectOption('Email');
-      await $('button', { hasText: 'Relier cette table' }).click();
-      await $('button.pc[data-persona="group:Stagiaires"]').waitFor();
-      await $('#pp-users').click();
-      await $('button.pc[data-persona="group:Stagiaires"]').click();
-      await $('#pp-data').check();
-      await $('section[data-table="Projets"] tbody tr.row').first().waitFor();
+      const { ctx, page, $ } = await openWidget(browser, { server, doc, who: owner });
+      await lookAsStagiaires($);
 
       const problems = [];
       const measure = async step => {
@@ -46,7 +25,7 @@ test(
         let found;
         for (let attempt = 0; attempt < 2; attempt++) {
           await page.waitForTimeout(400);
-          found = await frame.locator('body').evaluate(MEASURE);
+          found = await $('body').evaluate(MEASURE);
           if (!Object.values(found).some(list => list.length)) break;
         }
         for (const [kind, list] of Object.entries(found)) for (const item of list) problems.push(`${step} · ${kind} : ${item}`);
@@ -96,7 +75,7 @@ test(
 
       // Au clavier : Entrée sur un en-tête de colonne ouvre la barre d'icônes et le focus y entre ; les flèches passent d'un bouton à l'autre ; Échap ramène sur l'en-tête.
       const active = () =>
-        frame.locator('body').evaluate(() => {
+        $('body').evaluate(() => {
           const a = document.activeElement;
           return {
             inBar: Boolean(a.closest && a.closest('#pp-float')),

@@ -3,9 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, newRun, readProbe, root, skip, validateAndSettle } from './aides.mjs';
+import { chromium, newRun, readProbe, root, skip, storeSimulating, validateAndSettle } from './aides.mjs';
 import { serve } from './serveur.mjs';
-import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/store.js';
 import { systemTable } from '../../js/ui/widget-data.js';
 
@@ -42,10 +41,7 @@ test('tables système lues par un widget à accès complet : propriétaire, édi
   ]);
   await lab.share(owner, doc, { [ed.email]: 'editors', [vw.email]: 'viewers' });
   // Le document a des règles : Salaire caché aux éditeurs, la table Autre cachée à tous sauf aux propriétaires (posé par les icônes, validé comme le fait le widget).
-  const port = await restPort(owner, doc);
-  const store = createStore(port);
-  await store.load();
-  store.set({ persona: { kind: 'role', value: 'editors', role: 'editors' } });
+  const { port, store } = await storeSimulating(owner, doc);
   assert.equal(store.toggle({ effect: 'hide', scope: 'column', tableId: 'Projets', colId: 'Salaire' }), 'added');
   assert.equal(store.toggle({ effect: 'hide', scope: 'table', tableId: 'Autre' }), 'added');
   await validateAndSettle(store, port);

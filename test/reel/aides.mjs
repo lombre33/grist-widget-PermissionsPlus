@@ -5,6 +5,12 @@ import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
+import { restPort } from './rest-port.mjs';
+import { serve } from './serveur.mjs';
+import { linkFor } from '../../js/app/people-setup.js';
+import { readModel } from '../../js/acl/model.js';
+import { Ruler, viewOfTable } from '../../js/acl/ruler.js';
+import { buildSchema } from '../../js/grist/schema.js';
 
 const require = createRequire(import.meta.url);
 export let chromium = null;
@@ -35,6 +41,163 @@ export async function dismissPrompts(page) {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
   }
+}
+
+// Le widget, déjà posé sur la page `viewRef` du document, ouvert dans le contexte de navigateur `ctx` : ses invites de Grist refermées. `server` : le serveur d'essai qui le sert.
+// Rend la page Playwright, `$` (un sélecteur dans le cadre du widget), `shot(nom)` (une capture quand PP_SHOTS_DIR est posé) et `errors` (les erreurs JavaScript de la page).
+export async function openWidgetPage(ctx, { server, doc, viewRef, listen = null }) {
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  if (listen) listen(page, errors);
+  await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
+  const $ = (sel, opts) => page.frameLocator(`iframe[src^="${server.url}"]`).first().locator(sel, opts);
+  const shot = async name => {
+    if (process.env.PP_SHOTS_DIR) {
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${process.env.PP_SHOTS_DIR}/${name}.png` });
+    }
+  };
+  await $('section.wg').first().waitFor({ timeout: 30000 });
+  await dismissPrompts(page);
+  return { page, $, shot, errors };
+}
+
+// Le widget ouvert par `who` dans un vrai Grist, comme le fait une personne : une page du widget est ajoutée au document (sur `table`), ouverte en 1500×1000 (ou `viewport`) ; `ctx` est le
+// contexte du navigateur, à fermer. `clipboard` : autorise la lecture et l'écriture du presse-papiers. Pour le reste, voir `openWidgetPage`.
+export async function openWidget(
+  browser,
+  { server, doc, who, table = 'Projets', viewport = { width: 1500, height: 1000 }, clipboard = false, listen = null },
+) {
+  const { viewRef } = await lab.addWidgetPage(who, doc, table, `${server.url}/index.html`);
+  const ctx = await contextAs(browser, who, viewport);
+  if (clipboard) await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(process.env.GRIST_URL).origin });
+  return { ctx, viewRef, ...(await openWidgetPage(ctx, { server, doc, viewRef, listen })) };
+}
+
+// Un document de deux tables d'une ligne, « Ouverte » et « Fermee » (les essais de pages en ferment une), partagé en édition avec `editor`.
+export async function seedOpenAndClosed(owner, editor, name) {
+  const doc = await lab.newDoc(owner, name);
+  await lab.apply(owner, doc, [
+    ['AddTable', 'Ouverte', [{ id: 'Nom', type: 'Text' }]],
+    ['AddTable', 'Fermee', [{ id: 'Nom', type: 'Text' }]],
+    ['BulkAddRecord', 'Ouverte', [null], { Nom: ['a'] }],
+    ['BulkAddRecord', 'Fermee', [null], { Nom: ['x'] }],
+  ]);
+  await lab.share(owner, doc, { [editor.email]: 'editors' });
+  return doc;
+}
+
+const META_TABLES = {
+  tables: '_grist_Tables',
+  columns: '_grist_Tables_column',
+  views: '_grist_Views',
+  sections: '_grist_Views_section',
+  fields: '_grist_Views_section_field',
+  pages: '_grist_Pages',
+};
+
+// Ce que le widget simule des pages du document pour `editor` : le schéma lu dans le document, et, par table, si les règles la lui cachent.
+export async function simulatePages(owner, doc, editor) {
+  const meta = {};
+  for (const [key, table] of Object.entries(META_TABLES)) meta[key] = await lab.metaTable(owner, doc, table);
+  const schema = buildSchema(meta);
+  const model = readModel(await lab.metaTable(owner, doc, '_grist_ACLResources'), await lab.metaTable(owner, doc, '_grist_ACLRules'));
+  const ruler = new Ruler(model);
+  const user = { Access: 'editors', Email: editor.email, IsLoggedIn: true };
+  const sim = { tables: new Map([...schema.tables.keys()].map(t => [t, { hidden: viewOfTable(ruler, t, [], [], user).hidden }])) };
+  return { schema, sim };
+}
+
+// Le départ de presque tous les essais du navigateur : trois personnes (le propriétaire, un stagiaire, quelqu'un des RH), le document de départ (voir `seedPeopleAndProjects`),
+// le serveur qui sert le widget et le navigateur (à fermer).
+export async function startLab(tag, docName) {
+  const { owner, stag, rh } = await people(tag, ['owner', 'stag', 'rh']);
+  const doc = await lab.newDoc(owner, docName);
+  await seedPeopleAndProjects(owner, doc, stag, rh);
+  const server = await serve(root);
+  const browser = await chromium.launch();
+  return { owner, stag, rh, doc, server, browser };
+}
+
+// Relie la table « Personnes » depuis le widget ouvert, puis regarde le groupe « Stagiaires » avec « Données » cochée : le point de départ des essais de la barre d'icônes.
+export async function lookAsStagiaires($) {
+  await $('#pp-users').click();
+  await $('#pp-existing-table').selectOption('Personnes');
+  await $('#pp-existing-col').selectOption('Email');
+  await $('button', { hasText: 'Relier cette table' }).click();
+  await $('button.pc[data-persona="group:Stagiaires"]').waitFor();
+  await $('#pp-users').click();
+  await $('button.pc[data-persona="group:Stagiaires"]').click();
+  await $('#pp-data').check();
+  await $('section[data-table="Projets"] tbody tr.row').first().waitFor();
+}
+
+// Un document d'une table « T » (un nom et un salaire, une seule ligne) : le point de départ des essais des rôles et de la structure.
+export async function seedSalaryTable(owner, name, salary) {
+  const doc = await lab.newDoc(owner, name);
+  await lab.apply(owner, doc, [
+    [
+      'AddTable',
+      'T',
+      [
+        { id: 'Nom', type: 'Text' },
+        { id: 'Salaire', type: 'Numeric' },
+      ],
+    ],
+    ['AddRecord', 'T', null, { Nom: 'a', Salaire: salary }],
+  ]);
+  return doc;
+}
+
+// Le store du widget sur ce document, lu comme le fait le widget : la table des personnes reliée par l'e-mail (`linkFor`), et les lignes de toutes les tables chargées.
+export async function loadedStore(owner, doc) {
+  const port = await restPort(owner, doc);
+  const store = createStore(port);
+  await store.load();
+  await store.setLink(linkFor());
+  await store.loadAllRows();
+  return { port, store };
+}
+
+// Un document d'une seule table `table` (une colonne `column`, de texte), avec le serveur du widget et le navigateur (à fermer) : le départ des essais qui n'ont besoin de rien d'autre.
+export async function startOneTableLab(docName, ownerEmail, { table, column }) {
+  const owner = await lab.person(ownerEmail);
+  const doc = await lab.newDoc(owner, docName);
+  await lab.apply(owner, doc, [['AddTable', table, [{ id: column, type: 'Text' }]]]);
+  const server = await serve(root);
+  const browser = await chromium.launch();
+  return { owner, doc, server, browser };
+}
+
+// Partage le document avec le stagiaire, la personne des RH, le lecteur et la personne extérieure de `who` (voir `people`), et avec tout le monde en lecture : le départ des essais de comparaison avec les visiteurs.
+export const shareWithEveryone = (owner, doc, who) =>
+  lab.share(owner, doc, {
+    [who.stag.email]: 'editors',
+    [who.rh.email]: 'editors',
+    [who.viewer.email]: 'viewers',
+    [who.dehors.email]: 'editors',
+    'everyone@getgrist.com': 'viewers',
+  });
+
+// Le store du widget sur ce document, lu comme `persona` (par défaut un éditeur) : le même que `loadedStore` sans la table des personnes, avec ce que `persona` regarde déjà posé.
+export async function storeSimulating(owner, doc, persona = EDITORS) {
+  const port = await restPort(owner, doc);
+  const store = createStore(port);
+  await store.load();
+  store.set({ persona: { ...persona } });
+  return { port, store };
+}
+
+// Ce que Grist rend vraiment (`res`, la réponse de la lecture des lignes) et ce que la simulation annonce (`view`) d'une table : les lignes vues et les colonnes lues.
+export function readings(res, view, cols) {
+  const ok = res.status === 200;
+  return {
+    realIds: ok ? res.json.records.map(r => r.id) : [],
+    simIds: view.hidden ? [] : view.visibleRows,
+    realCols: new Set(ok ? res.json.records.flatMap(r => Object.keys(r.fields)) : []),
+    simCols: cols.filter(c => !view.hiddenColumns.includes(c)),
+  };
 }
 
 // La sonde (test/reel/sonde/) ouverte par `who` dans la page `viewRef` du document : ce que Grist lui a remis (`#out`, lu en JSON). `serverUrl` : le serveur d'essai qui sert la sonde.

@@ -3,10 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip } from './aides.mjs';
+import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip, storeSimulating } from './aides.mjs';
 import { serve } from './serveur.mjs';
-import { restPort } from './rest-port.mjs';
-import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
 
 const run = newRun();
@@ -28,10 +26,7 @@ test('non-propriétaire : bandeau, « Valider » éteint, règles non lisibles, 
   await seedPeopleAndProjects(owner, doc, stag, rh);
   await lab.share(owner, doc, { [viewer.email]: 'viewers' });
   // Le document a une règle (Salaire caché aux éditeurs) : Grist la cache aux éditeurs.
-  const port = await restPort(owner, doc);
-  const store = createStore(port);
-  await store.load();
-  store.set({ persona: { kind: 'role', value: 'editors', role: 'editors' } });
+  const { port, store } = await storeSimulating(owner, doc);
   store.toggle({ effect: 'hide', scope: 'column', tableId: 'Projets', colId: 'Salaire' });
   assert.equal((await validate(store, port, { backup: false })).ok, true);
   await new Promise(r => setTimeout(r, 2500));
