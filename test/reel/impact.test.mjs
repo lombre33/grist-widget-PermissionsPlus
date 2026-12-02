@@ -4,8 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { restPort } from './rest-port.mjs';
-import { createStore } from '../../js/app/store.js';
-import { validate } from '../../js/app/apply.js';
+import { createStore } from '../../js/app/state/store.js';
+import { validate } from '../../js/app/actions/apply.js';
 import { newRun, people, wait } from './aides.mjs';
 
 const skip = !lab.enabled();

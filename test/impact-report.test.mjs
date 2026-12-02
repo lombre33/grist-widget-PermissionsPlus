@@ -1,8 +1,8 @@
-// Le rapport d'impact (js/app/impact-report.js) : le tableau à copier (tabulations ou Markdown), sans rien qu'un tableur lise comme une formule ni qu'une page Markdown interprète.
+// Le rapport d'impact (js/app/actions/impact-report.js) : le tableau à copier (tabulations ou Markdown), sans rien qu'un tableur lise comme une formule ni qu'une page Markdown interprète.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reportRows, toMarkdown, toTsv } from '../js/app/impact-report.js';
-import { impactSubjects } from '../js/app/store-impact.js';
+import { reportRows, toMarkdown, toTsv } from '../js/app/actions/impact-report.js';
+import { impactSubjects } from '../js/app/state/store-impact.js';
 
 const side = (label, sub = '') => ({ tone: 'read', label, sub });
 const entry = (over = {}) => ({

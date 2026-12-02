@@ -2,16 +2,16 @@
 // par rapport au document, et ce que le brouillon (annuler, rétablir, droits d'une règle existante changés) en fait. Sans navigateur.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDraft, emptyDraft } from '../js/acl/draft.js';
-import { RowView } from '../js/acl/formula-eval.js';
-import { readModel } from '../js/acl/model.js';
-import { appliedByTable, itemText } from '../js/acl/rules-applied.js';
-import { ruleRows } from '../js/acl/rules-view.js';
-import { splitWho } from '../js/acl/rules-who.js';
-import { diffActions } from '../js/acl/diff.js';
-import { lockedEffects, toneOf, viewTitle } from '../js/app/persona.js';
-import { personaChips } from '../js/app/persona-chips.js';
-import { createStore } from '../js/app/store.js';
+import { applyDraft, emptyDraft } from '../js/acl/rules/draft.js';
+import { RowView } from '../js/acl/formula/formula-eval.js';
+import { readModel } from '../js/acl/rules/model.js';
+import { appliedByTable, itemText } from '../js/acl/simulate/rules-applied.js';
+import { ruleRows } from '../js/acl/words/rules-view.js';
+import { splitWho } from '../js/acl/words/rules-who.js';
+import { diffActions } from '../js/acl/rules/diff.js';
+import { lockedEffects, toneOf, viewTitle } from '../js/app/state/persona.js';
+import { personaChips } from '../js/app/state/persona-chips.js';
+import { createStore } from '../js/app/state/store.js';
 
 const people = {
   attrName: 'Personne',

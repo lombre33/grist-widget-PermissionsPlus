@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { audienceOf, groupMember, hasRoleChoice, personaFromValue, personaLabel, personaOptions, personaValue } from '../js/app/persona.js';
-import { EFFECTS_OF, effectState, findChoice } from '../js/app/effects.js';
+import {
+  audienceOf,
+  groupMember,
+  hasRoleChoice,
+  personaFromValue,
+  personaLabel,
+  personaOptions,
+  personaValue,
+} from '../js/app/state/persona.js';
+import { EFFECTS_OF, effectState, findChoice } from '../js/app/actions/effects.js';
 
 const people = {
   lookupColId: 'Email',

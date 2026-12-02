@@ -10,9 +10,9 @@ import * as lab from './lab.mjs';
 import { chromium, root, shareWithEveryone, skip, world } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { serve } from './serveur.mjs';
-import { createStore } from '../../js/app/store.js';
-import { validate } from '../../js/app/apply.js';
-import { createPeopleActions, groupCell, linkFor } from '../../js/app/people-setup.js';
+import { createStore } from '../../js/app/state/store.js';
+import { validate } from '../../js/app/actions/apply.js';
+import { createPeopleActions, groupCell, linkFor } from '../../js/app/actions/people-setup.js';
 
 const run = Date.now().toString(36);
 const SONDE = 'https://sonde.test/index.html';

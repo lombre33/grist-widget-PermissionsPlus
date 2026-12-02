@@ -4,10 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { restPort } from './rest-port.mjs';
-import { createStore } from '../../js/app/store.js';
-import { validate } from '../../js/app/apply.js';
-import { personaChips } from '../../js/app/persona-chips.js';
-import { publicFromAnonymous } from '../../js/app/public-probe.js';
+import { createStore } from '../../js/app/state/store.js';
+import { validate } from '../../js/app/actions/apply.js';
+import { personaChips } from '../../js/app/state/persona-chips.js';
+import { publicFromAnonymous } from '../../js/app/actions/public-probe.js';
 import { chromium, newRun, startOneTableLab, wait } from './aides.mjs';
 
 // Sans Playwright, la lecture dans le navigateur est sautée (la suite de l'essai tourne sans).
@@ -131,7 +131,7 @@ test(
     try {
       const page = await browser.newPage();
       // Une page du même serveur (pas about:blank, que Chromium empêche d'ouvrir une adresse locale) joue le rôle de la page du widget : elle crée le cadre en bac à sable et met dans l'ancre de son adresse
-      // celle de l'API du document, un identifiant et son origine (c'est ce que fait js/app/public-probe.js). `from` : l'origine à qui le cadre répond.
+      // celle de l'API du document, un identifiant et son origine (c'est ce que fait js/app/actions/public-probe.js). `from` : l'origine à qui le cadre répond.
       await page.goto(`${server.url}/css/app.css`);
       const read = (base, from) =>
         page.evaluate(
@@ -191,8 +191,9 @@ test(
         "adressée à une autre origine, la réponse n'arrive pas à la page",
       );
       assert.equal((await read(base, 'https://u:p@exemple.fr')).status, -1, "une origine qui n'en est pas une : aucune réponse");
-      // Le vrai code de la page du widget (js/app/public-probe.js), de bout en bout : privé, puis public.
-      const real = () => page.evaluate(async ({ base }) => (await import('/js/app/public-probe.js')).readPublicAccess(base), { base });
+      // Le vrai code de la page du widget (js/app/actions/public-probe.js), de bout en bout : privé, puis public.
+      const real = () =>
+        page.evaluate(async ({ base }) => (await import('/js/app/actions/public-probe.js')).readPublicAccess(base), { base });
       assert.deepEqual(await real(), { state: 'public', role: 'editors' }, 'readPublicAccess lit « public, éditeurs »');
       await lab.share(owner, doc, { 'everyone@getgrist.com': null });
       let again = await real();

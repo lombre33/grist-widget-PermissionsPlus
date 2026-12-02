@@ -50,30 +50,11 @@ test(
     await lab.share(owner, doc, { [stag.email]: 'editors', [rh.email]: 'editors' });
     await lab.addPage(owner, doc, 'Budgets', 'record');
     // « Budgets » est fermée à tout le monde sauf aux propriétaires ; la colonne « Salaire » est cachée aux stagiaires.
-    const ruled = await lab.apply(owner, doc, [
-      ['AddRecord', '_grist_ACLResources', -1, { tableId: '*', colIds: '*' }],
-      ['AddRecord', '_grist_ACLResources', -2, { tableId: 'Budgets', colIds: '*' }],
-      ['AddRecord', '_grist_ACLResources', -3, { tableId: 'Projets', colIds: 'Salaire' }],
-      [
-        'AddRecord',
-        '_grist_ACLRules',
-        null,
-        {
-          resource: -1,
-          rulePos: 1,
-          userAttributes: JSON.stringify({ name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' }),
-        },
-      ],
-      ['AddRecord', '_grist_ACLRules', null, { resource: -2, rulePos: 2, aclFormula: 'user.Access == OWNER', permissionsText: '+R' }],
-      ['AddRecord', '_grist_ACLRules', null, { resource: -2, rulePos: 3, aclFormula: '', permissionsText: '-R' }],
-      [
-        'AddRecord',
-        '_grist_ACLRules',
-        null,
-        { resource: -3, rulePos: 4, aclFormula: 'user.Access != OWNER and "Stagiaires" in user.Personne.Groupes', permissionsText: '-RU' },
-      ],
+    await lab.setRules(owner, doc, [
+      ['Budgets', '*', 'user.Access == OWNER', '+R'],
+      ['Budgets', '*', '', '-R'],
+      ['Projets', 'Salaire', 'user.Access != OWNER and "Stagiaires" in user.Personne.Groupes', '-RU'],
     ]);
-    assert.equal(ruled.status, 200, ruled.text);
     const server = await serve(root);
     const browser = await chromium.launch();
     try {

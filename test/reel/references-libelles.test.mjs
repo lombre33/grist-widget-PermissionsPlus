@@ -7,8 +7,8 @@ import * as lab from './lab.mjs';
 import { chromium, newRun, openWidget, people, root, skip } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { serve } from './serveur.mjs';
-import { createStore } from '../../js/app/store.js';
-import { changeList } from '../../js/app/changes.js';
+import { createStore } from '../../js/app/state/store.js';
+import { changeList } from '../../js/app/actions/changes.js';
 
 const run = newRun();
 const DSI = "Direction des systèmes d'information";
@@ -101,7 +101,7 @@ test(
 
     const items = store.applied().get('Projets').items;
     assert.equal(items.length, 2);
-    const { itemText } = await import('../../js/acl/rules-applied.js');
+    const { itemText } = await import('../../js/acl/simulate/rules-applied.js');
     items.map(itemText).forEach(t => {
       noBareId(t, 'pastille');
       assert.doesNotMatch(t, /\$|==/, 'pastille sans formule');

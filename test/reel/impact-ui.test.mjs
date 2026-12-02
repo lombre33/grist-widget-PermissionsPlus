@@ -31,26 +31,12 @@ test(
     ]);
     await lab.share(owner, doc, { [rh.email]: 'editors' });
     // Deux tables fermées à tout le monde sauf aux propriétaires, par des règles du document : « Fournisseurs » et « Budgets ».
-    const ruled = await lab.apply(owner, doc, [
-      ['AddRecord', '_grist_ACLResources', -1, { tableId: '*', colIds: '*' }],
-      ['AddRecord', '_grist_ACLResources', -2, { tableId: 'Fournisseurs', colIds: '*' }],
-      ['AddRecord', '_grist_ACLResources', -3, { tableId: 'Budgets', colIds: '*' }],
-      [
-        'AddRecord',
-        '_grist_ACLRules',
-        null,
-        {
-          resource: -1,
-          rulePos: 1,
-          userAttributes: JSON.stringify({ name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' }),
-        },
-      ],
-      ['AddRecord', '_grist_ACLRules', null, { resource: -2, rulePos: 2, aclFormula: 'user.Access == OWNER', permissionsText: '+R' }],
-      ['AddRecord', '_grist_ACLRules', null, { resource: -2, rulePos: 3, aclFormula: '', permissionsText: '-R' }],
-      ['AddRecord', '_grist_ACLRules', null, { resource: -3, rulePos: 4, aclFormula: 'user.Access == OWNER', permissionsText: '+R' }],
-      ['AddRecord', '_grist_ACLRules', null, { resource: -3, rulePos: 5, aclFormula: '', permissionsText: '-R' }],
+    await lab.setRules(owner, doc, [
+      ['Fournisseurs', '*', 'user.Access == OWNER', '+R'],
+      ['Fournisseurs', '*', '', '-R'],
+      ['Budgets', '*', 'user.Access == OWNER', '+R'],
+      ['Budgets', '*', '', '-R'],
     ]);
-    assert.equal(ruled.status, 200, ruled.text);
     const server = await serve(root);
     const browser = await chromium.launch();
     try {

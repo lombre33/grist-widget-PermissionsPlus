@@ -1,11 +1,11 @@
 // La structure du document : qui peut la changer (droit S), ce que ça change pour les gens, la règle que le widget pose et retire. Sans navigateur ni Grist.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDraft, emptyDraft } from '../js/acl/draft.js';
-import { readModel } from '../js/acl/model.js';
-import { diffActions } from '../js/acl/diff.js';
-import { Ruler } from '../js/acl/ruler.js';
-import { LOCK_FORMULA, hasReadLimits, structureImpacts, structureLabel, structureState } from '../js/acl/structure.js';
+import { applyDraft, emptyDraft } from '../js/acl/rules/draft.js';
+import { readModel } from '../js/acl/rules/model.js';
+import { diffActions } from '../js/acl/rules/diff.js';
+import { Ruler } from '../js/acl/simulate/ruler.js';
+import { LOCK_FORMULA, hasReadLimits, structureImpacts, structureLabel, structureState } from '../js/acl/rules/structure.js';
 
 const lockedModel = () => applyDraft(readModel([], []), { ...emptyDraft(), structure: 'lock' }, { people: null });
 

@@ -5,10 +5,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { chromium, contextAs, dismissPrompts, newRun, people, seedOpenAndClosed, simulatePages } from './aides.mjs';
-import { readModel } from '../../js/acl/model.js';
-import { Ruler, viewOfTable } from '../../js/acl/ruler.js';
-import { RowView } from '../../js/acl/formula-eval.js';
-import { pageRows } from '../../js/app/pages-tree.js';
+import { readModel } from '../../js/acl/rules/model.js';
+import { Ruler, viewOfTable } from '../../js/acl/simulate/ruler.js';
+import { RowView } from '../../js/acl/formula/formula-eval.js';
+import { pageRows } from '../../js/app/state/pages-tree.js';
 
 const run = newRun();
 const rule = async (owner, doc, tableId, formula, perm) => {

@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { newRun, readings, shareWithEveryone, world } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
-import { createStore } from '../../js/app/store.js';
-import { validate } from '../../js/app/apply.js';
-import { createPeopleActions, groupCell, linkFor } from '../../js/app/people-setup.js';
+import { createStore } from '../../js/app/state/store.js';
+import { validate } from '../../js/app/actions/apply.js';
+import { createPeopleActions, groupCell, linkFor } from '../../js/app/actions/people-setup.js';
 
 const skip = !lab.enabled();
 const run = newRun();

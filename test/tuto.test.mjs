@@ -227,7 +227,7 @@ test("widget : chaque lien d'aide du widget mène à un tutoriel et à une ancre
       if (anchor) assert.ok(new RegExp(`\\sid="${anchor}"`).test(pages[name]), `${f} : l'ancre #${anchor} existe dans ${name}`);
     }
   }
-  const help = read('js/ui/basics.js');
+  const help = read('js/ui/parts/basics.js');
   assert.match(help, /target: '_blank'/);
   assert.match(help, /rel: 'noopener noreferrer'/);
   assert.match(help, /href: `tuto\/\$\{page\}`/, "le lien est relatif au widget : il suit le widget, où qu'il soit servi");

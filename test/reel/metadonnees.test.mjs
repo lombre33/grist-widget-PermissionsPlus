@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { chromium, newRun, readProbe, root, skip, storeSimulating, validateAndSettle } from './aides.mjs';
 import { serve } from './serveur.mjs';
-import { createStore } from '../../js/app/store.js';
-import { systemTable } from '../../js/ui/widget-data.js';
+import { createStore } from '../../js/app/state/store.js';
+import { systemTable } from '../../js/ui/widget/widget-data.js';
 
 const run = newRun();
 const META = [

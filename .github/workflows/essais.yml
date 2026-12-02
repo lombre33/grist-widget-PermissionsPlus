@@ -1,0 +1,40 @@
+# Les essais sans Grist, à chaque proposition de changement : mise en forme, ESLint, forme du code, essais du moteur et de la page.
+# Les essais « vrai Grist » (test/reel/) se lancent à la main : voir test/reel/LISEZ-MOI.md.
+# Rien n'est installé dans le dépôt : les outils sont posés dans un dossier temporaire du lanceur.
+name: Essais
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  essais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Poser les outils (Playwright, ESLint, Prettier) hors du dépôt
+        run: |
+          npm install --prefix "$RUNNER_TEMP/outils" --no-audit --no-fund playwright@1.63.0 eslint@9 prettier@3.3.3
+          echo "NODE_PATH=$RUNNER_TEMP/outils/node_modules" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/outils/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Installer Chromium pour les essais de la page
+        run: playwright install --with-deps chromium
+      - name: Mise en forme (Prettier)
+        run: prettier --check "js/**/*.js" "test/**/*.mjs" "outils/**/*.mjs" "partage/*.js"
+      - name: ESLint
+        run: eslint js test outils partage
+      - name: Chaque fichier de js/ nommé dans test/features.json
+        run: node outils/essais.mjs --orphelins
+      - name: Essais (forme du code, moteur, page ; ceux d'un vrai Grist sont sautés)
+        run: node outils/essais.mjs

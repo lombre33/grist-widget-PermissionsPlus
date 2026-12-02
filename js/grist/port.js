@@ -2,7 +2,7 @@
 // table, appliquer des actions, garder un choix de la vue. Tout le reste du widget travaille sur des
 // données simples, ce qui le rend essayable sans Grist. Accès complet requis : le widget lit les règles
 // d'accès (tables _grist_ACL*) et les pose, ce que Grist n'accepte que pour un propriétaire.
-import { PROBE_ACTION, roleFromError } from '../app/role.js';
+import { PROBE_ACTION, roleFromError } from './role-probe.js';
 const api = () => window.grist;
 
 export function start(onReady) {
@@ -10,7 +10,7 @@ export function start(onReady) {
   if (onReady) onReady();
 }
 
-// Le thème de Grist (clair ou sombre, ses couleurs), à chaque fois qu'il change : le faux Grist en prend les couleurs (js/ui/grist-theme.js). Grist l'envoie dans un message { theme } ;
+// Le thème de Grist (clair ou sombre, ses couleurs), à chaque fois qu'il change : le faux Grist en prend les couleurs (js/ui/stage/grist-theme.js). Grist l'envoie dans un message { theme } ;
 // les versions récentes du script d'API l'exposent en `onThemeChange`, les autres seulement par `on('message')`. Sans Grist, rien ne se passe.
 export function onTheme(callback) {
   try {
@@ -59,7 +59,7 @@ export async function setOption(key, value) {
 }
 
 // Où tourne le widget : son adresse (sans paramètres) et la table à laquelle sa section est liée. Grist ne donne pas le numéro de la section au widget : la page se retrouve par
-// cette adresse (voir js/app/page-tidy.js).
+// cette adresse (voir js/app/actions/page-tidy.js).
 export async function ownSpot() {
   let tableId = null;
   try {
@@ -90,7 +90,7 @@ export async function docBase() {
 }
 
 // Le rôle de la personne dans le document ('owner', 'editor', 'viewer', 'none', 'unknown') : une écriture que Grist refuse toujours, et dont la réponse dit qui demande
-// (voir js/app/role.js). Rien n'est écrit.
+// (voir js/app/state/role.js). Rien n'est écrit.
 export async function probeRole() {
   try {
     await api().docApi.applyUserActions([PROBE_ACTION], { desc: "Permissions+ (vérification du rôle, rien n'est écrit)" });

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { restPort } from './rest-port.mjs';
-import { createStore } from '../../js/app/store.js';
+import { createStore } from '../../js/app/state/store.js';
 import {
   addGroupActions,
   addPersonActions,
@@ -11,7 +11,7 @@ import {
   groupsOfCell,
   linkFor,
   setGroupsActions,
-} from '../../js/app/people-setup.js';
+} from '../../js/app/actions/people-setup.js';
 
 const skip = !lab.enabled();
 const run = Date.now().toString(36);

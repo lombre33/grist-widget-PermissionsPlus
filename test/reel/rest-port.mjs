@@ -1,6 +1,6 @@
-// Le port de js/app/store.js par l'API REST d'un vrai Grist : mêmes données que le widget (colonnes encodées).
+// Le port de js/app/state/store.js par l'API REST d'un vrai Grist : mêmes données que le widget (colonnes encodées).
 import { person } from './lab.mjs';
-import { PROBE_ACTION, roleFromError } from '../../js/app/role.js';
+import { PROBE_ACTION, roleFromError } from '../../js/grist/role-probe.js';
 
 export async function restPort(owner, docId) {
   return {

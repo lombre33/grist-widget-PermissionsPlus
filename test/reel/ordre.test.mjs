@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { newRun, world } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
-import { createStore } from '../../js/app/store.js';
-import { validate } from '../../js/app/apply.js';
+import { createStore } from '../../js/app/state/store.js';
+import { validate } from '../../js/app/actions/apply.js';
 
 const skip = !lab.enabled();
 const run = newRun();
@@ -44,24 +44,7 @@ async function build(tag, rules) {
       },
     ],
     ['BulkAddRecord', 'Projets', [null, null], { Nom: ['a', 'b'] }],
-    ['AddRecord', '_grist_ACLResources', -1, { tableId: '*', colIds: '*' }],
-    ['AddRecord', '_grist_ACLResources', -2, { tableId: 'Projets', colIds: '*' }],
-    [
-      'AddRecord',
-      '_grist_ACLRules',
-      null,
-      {
-        resource: -1,
-        rulePos: 1,
-        userAttributes: JSON.stringify({ name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' }),
-      },
-    ],
-    ...rules.map(([aclFormula, permissionsText, memo], i) => [
-      'AddRecord',
-      '_grist_ACLRules',
-      null,
-      { resource: -2, rulePos: 2 + i, aclFormula, permissionsText, memo },
-    ]),
+    ...lab.ruleActions(rules.map(([formula, permissions, memo]) => ['Projets', '*', formula, permissions, memo])),
   ]);
   await lab.share(owner, doc, {
     [who.stag.email]: 'editors',

@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { seedSalaryTable, storeSimulating } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
-import { createStore } from '../../js/app/store.js';
-import { PROBE_ACTION } from '../../js/app/role.js';
+import { createStore } from '../../js/app/state/store.js';
+import { PROBE_ACTION } from '../../js/grist/role-probe.js';
 
 const skip = !lab.enabled();
 const run = Date.now().toString(36);
@@ -21,7 +21,7 @@ test('rôle : propriétaire, éditeur et lecteur se distinguent sans rien écrir
   // Le document a des règles : Salaire caché aux éditeurs. Grist cache alors ses tables de règles aux éditeurs.
   const { port: base, store: setup } = await storeSimulating(owner, doc);
   setup.toggle({ effect: 'hide', scope: 'column', tableId: 'T', colId: 'Salaire' });
-  const { validate } = await import('../../js/app/apply.js');
+  const { validate } = await import('../../js/app/actions/apply.js');
   assert.equal((await validate(setup, base, { backup: false })).ok, true);
   await new Promise(r => setTimeout(r, 2500));
 

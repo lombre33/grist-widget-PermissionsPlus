@@ -66,7 +66,7 @@ if (args.includes('--changes')) {
   const changed = changedFiles();
   const tests = new Set();
   for (const f of Object.values(registry)) {
-    if (f.code.some(c => changed.has(c)) || f.essais.some(t => changed.has(t))) f.essais.forEach(t => tests.add(t));
+    if (f.toujours || f.code.some(c => changed.has(c)) || f.essais.some(t => changed.has(t))) f.essais.forEach(t => tests.add(t));
   }
   process.exit(run([...tests]));
 }

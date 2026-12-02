@@ -2,12 +2,13 @@
 // la liste des changements en phrases (compteur, fenêtre de validation, message final), les messages d'erreur en français, et les règles techniques du widget qu'on ne montre pas.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PROBE_ACTION, canApplyRules, canReadRules, friendlyGristError, loadErrorText, roleBanner, roleFromError } from '../js/app/role.js';
-import { changeLines, changeList, changesText } from '../js/app/changes.js';
-import { createStore } from '../js/app/store.js';
-import { STORAGE_MEMO } from '../js/app/storage.js';
-import { tablesOf } from '../js/app/pages-tree.js';
-import { STRUCTURE_MEMO, structureHeadline } from '../js/acl/structure.js';
+import { PROBE_ACTION, roleFromError } from '../js/grist/role-probe.js';
+import { canApplyRules, canReadRules, friendlyGristError, loadErrorText, roleBanner } from '../js/app/state/role.js';
+import { changeLines, changeList, changesText } from '../js/app/actions/changes.js';
+import { createStore } from '../js/app/state/store.js';
+import { STORAGE_MEMO } from '../js/app/actions/storage.js';
+import { tablesOf } from '../js/app/state/pages-tree.js';
+import { STRUCTURE_MEMO, structureHeadline } from '../js/acl/rules/structure.js';
 
 test("le rôle se lit dans la réponse de Grist à une écriture qu'il refuse toujours", () => {
   assert.equal(roleFromError(new Error('ACLRule 2 refers to an invalid ACLResource 99999')), 'owner');

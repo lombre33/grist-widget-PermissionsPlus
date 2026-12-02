@@ -1,0 +1,143 @@
+// Les gestes qui changent le brouillon : poser ou retirer un choix, retirer ou rétablir une règle du document, changer les droits d'une règle, relier la table des personnes,
+// réserver la structure. Chaque geste garde d'abord l'état pour pouvoir l'annuler (`record`), change `state.draft`, puis prévient l'interface (`emit`). Aucun DOM.
+import { emptyDraft, newChoiceId } from '../../acl/rules/draft.js';
+import { OPPOSITE, isOnly } from '../../acl/rules/only.js';
+import { structureState } from '../../acl/rules/structure.js';
+import { audienceOf } from '../state/persona.js';
+import { effectState, findChoice } from './effects.js';
+
+const NOT_FOR_OWNERS =
+  "Les propriétaires gardent tous les droits : on ne peut pas leur en retirer. Choisissez un autre type d'utilisateur.";
+const PICK_SOMEONE = "Choisissez d'abord, en haut, qui vous voulez regarder : les règles que vous posez visent ce type d'utilisateur.";
+
+// Un clic sur une icône : pose le choix pour le type d'utilisateur regardé, ou le retire s'il est déjà au brouillon.
+// Rend 'added', 'removed' ou 'blocked' (une règle existante, ou un autre choix, le produit déjà : on le dit).
+function toggle({ state, emit, set, record, people, simulate }, spec, label = '') {
+  const warn = text => set({ notice: { kind: 'warn', text } });
+  const audience = audienceOf(state.persona, people());
+  if (!audience) {
+    warn(state.persona.kind === 'owner' ? NOT_FOR_OWNERS : PICK_SOMEONE);
+    return 'blocked';
+  }
+  const found = findChoice(state.draft, spec, audience);
+  if (found) {
+    record();
+    state.draft.choices = state.draft.choices.filter(c => c !== found);
+    emit();
+    return 'removed';
+  }
+  const placed = spec.rowId !== undefined || spec.scope !== 'rows' || (isOnly(spec.effect) && Boolean(spec.condition)); // un endroit que l'état sait situer
+  if (placed && effectState(simulate(), spec) === 'on') {
+    const already = isOnly(spec.effect) ? 'est déjà le seul endroit gardé' : 'est déjà bloqué';
+    warn(
+      `${label || 'Ceci'} ${already} pour cette personne par une règle du document : ` +
+        "touchez la pastille sous la table (ou le panneau « Règles d'accès ») pour la retirer.",
+    );
+    return 'blocked';
+  }
+  const { rowId, ...rest } = spec;
+  record();
+  // « Cacher » et « Voir seulement ici » (et leurs pareils) se contredisent sur le même endroit : le dernier choix remplace l'autre, et on le dit.
+  const clash = OPPOSITE[spec.effect] ? findChoice(state.draft, { ...spec, effect: OPPOSITE[spec.effect] }, audience) : null;
+  if (clash) {
+    state.draft.choices = state.draft.choices.filter(c => c !== clash);
+    const replaced = isOnly(spec.effect) ? 'Le choix précédent sur cet endroit' : 'Le « Rien sauf ça » sur cet endroit';
+    state.notice = { kind: 'good', text: `${replaced} a été remplacé : les deux se contredisent.` };
+  }
+  state.draft.choices.push({ ...rest, audience, id: newChoiceId() });
+  emit();
+  return 'added';
+}
+
+// Une colonne « rien sauf ça » du document qu'on rétablit : le refus du reste que le widget avait posé avec elle part aussi, sauf si une autre colonne en a encore besoin.
+function dropUnneededRests({ state, simulate }, items) {
+  const { removed } = state.draft;
+  const stillNeeded = id =>
+    [...simulate().applied.values()].some(({ items: left }) => left.some(i => i.baselineRuleId === id && !removed.includes(i.ruleId)));
+  for (const id of new Set(items.map(i => i.baselineRuleId).filter(Boolean))) {
+    if (!removed.includes(id) && !stillNeeded(id)) removed.push(id);
+  }
+}
+
+// Rétablit des éléments cachés ou limités : retire le choix du brouillon, ou la règle du document qui les produit.
+function restoreItems(ctx, items) {
+  const { state, emit, record } = ctx;
+  record();
+  for (const item of items) {
+    if (item.choiceId) state.draft.choices = state.draft.choices.filter(c => c.id !== item.choiceId);
+    else if (item.ruleId && !state.draft.removed.includes(item.ruleId)) state.draft.removed.push(item.ruleId);
+  }
+  dropUnneededRests(ctx, items);
+  emit();
+}
+
+export function createDraftActions(ctx) {
+  const { state, emit, record, effectiveModel, loadLinked } = ctx;
+  // Un geste du brouillon : garde l'état pour pouvoir l'annuler, change `state.draft`, puis prévient l'interface.
+  const change = mutate => {
+    record();
+    mutate(state.draft);
+    emit();
+  };
+  const isDirty = () => {
+    const { structure, choices, removed, edits, link, restore } = state.draft;
+    return Boolean(structure || choices.length || removed.length || Object.keys(edits).length || link || restore);
+  };
+
+  return {
+    isDirty,
+    toggle: (spec, label) => toggle(ctx, spec, label),
+    restoreItems: items => restoreItems(ctx, items),
+    restoreItem: item => restoreItems(ctx, [item]),
+    addChoice: choice => change(draft => draft.choices.push({ ...choice, id: choice.id || newChoiceId() })),
+    removeChoice: id => change(draft => (draft.choices = draft.choices.filter(c => c.id !== id))),
+    // Plusieurs choix d'un coup (une règle « rien sauf ça » qui en rassemble plusieurs) : un seul geste à annuler.
+    removeChoices: ids => change(draft => (draft.choices = draft.choices.filter(c => !ids.includes(c.id)))),
+    removeExisting(ruleId) {
+      if (!state.draft.removed.includes(ruleId)) {
+        record();
+        state.draft.removed.push(ruleId);
+      }
+      emit();
+    },
+    keepExisting: ruleId => change(draft => (draft.removed = draft.removed.filter(id => id !== ruleId))),
+    // Change les droits d'une règle du document (« Modifié » dans le panneau) ; remettre les droits d'origine annule le changement.
+    editRule: (ruleId, permissionsText) =>
+      change(draft => {
+        const original = state.model.resources.flatMap(r => r.rules).find(r => r.id === ruleId);
+        if (!original || original.permissionsText === permissionsText) delete draft.edits[ruleId];
+        else draft.edits[ruleId] = permissionsText;
+      }),
+    revertRule: ruleId =>
+      change(draft => {
+        delete draft.edits[ruleId];
+        draft.removed = draft.removed.filter(id => id !== ruleId);
+      }),
+    // Réserver la structure aux propriétaires (true) ou la rouvrir aux éditeurs (false) : le brouillon pose la règle standard, ou retire celle du document.
+    setStructureLock(lock) {
+      const { standard } = structureState(state.model);
+      change(draft => {
+        if (lock && standard) draft.removed = draft.removed.filter(id => id !== standard.id);
+        else if (lock) draft.structure = 'lock';
+        else {
+          draft.structure = null;
+          if (standard && standard.id && !draft.removed.includes(standard.id)) draft.removed.push(standard.id);
+        }
+      });
+    },
+    async setLink(link) {
+      if (state.draft.link !== link) record();
+      state.draft.link = link;
+      state.usersChange = false;
+      await loadLinked();
+      emit();
+    },
+    discard() {
+      if (isDirty()) record();
+      state.draft = emptyDraft();
+      emit();
+    },
+    // La structure : l'état dans le document, et dans le document avec le brouillon.
+    structure: () => ({ saved: structureState(state.model), next: structureState(effectiveModel()) }),
+  };
+}

@@ -1,10 +1,10 @@
 // Une phrase pour chaque règle d'accès, écrite à la main ou posée par le widget : lue comme Grist lit la formule, dite avec des mots, et franche sur ce qu'on ne sait pas dire.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formulaSentence, ruleSentence, whoSentence } from '../js/acl/phrase.js';
-import { applyDraft, emptyDraft } from '../js/acl/draft.js';
-import { readModel } from '../js/acl/model.js';
-import { ruleRows } from '../js/acl/rules-view.js';
+import { formulaSentence, ruleSentence, whoSentence } from '../js/acl/words/phrase.js';
+import { applyDraft, emptyDraft } from '../js/acl/rules/draft.js';
+import { readModel } from '../js/acl/rules/model.js';
+import { ruleRows } from '../js/acl/words/rules-view.js';
 
 const people = {
   attrName: 'Personne',

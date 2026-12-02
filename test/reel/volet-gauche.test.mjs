@@ -194,7 +194,7 @@ test(
         'le thème de Grist est reçu et posé sur la page du widget',
       );
       await $('html').evaluate(async () => {
-        const { applyGristTheme } = await import('./js/ui/grist-theme.js');
+        const { applyGristTheme } = await import('./js/ui/stage/grist-theme.js');
         applyGristTheme({
           colors: {
             'left-panel-active-page-bg': '#ff00ff',
