@@ -24,7 +24,7 @@ Widget autonome pour l'instant ; son intégration à GFS viendra plus tard.
 - Liens qui sortent (navigation seulement, `rel="noopener noreferrer"`, jamais chargés par la page) : la vidéo de la DINUM `https://tube.numerique.gouv.fr/w/3u3QfzMv66euFsa4zQDMhm` et la documentation de Grist `https://support.getgrist.com/access-rules/` (ancres lues sur la page le 29/11/2026). Envoie des données de la personne : non.
 - Stockage du navigateur : `localStorage` `pp_theme` seulement (le thème, par le kit commun), rien dans `sessionStorage`.
 - Deux langues : `tuto/` (français) et `tuto/en/` (anglais), mêmes règles de sécurité, même script (`tuto/tuto.js` choisit ses textes d'après `<html lang>`). Le lien « English » / « Français » est un lien de navigation interne, sans requête.
-- Liens depuis le widget (`js/ui/help.js`) : adresses relatives `tuto/…`, `target="_blank"` et `rel="noopener noreferrer"` (le cadre d'un widget personnalisé de Grist n'a pas d'attribut `sandbox`, vérifié dans un vrai Grist : l'onglet s'ouvre, sans `window.opener`). Aucune requête du widget, aucun nouveau stockage.
+- Liens depuis le widget (`js/ui/parts/basics.js`) : adresses relatives `tuto/…`, `target="_blank"` et `rel="noopener noreferrer"` (le cadre d'un widget personnalisé de Grist n'a pas d'attribut `sandbox`, vérifié dans un vrai Grist : l'onglet s'ouvre, sans `window.opener`). Aucune requête du widget, aucun nouveau stockage.
 - Gardé par `test/tuto.test.mjs` (politique, absence de style/script en ligne, liens sortants nommés, ressources et ancres, images et tailles, parité français / anglais, ancres visées par le widget, page ouverte dans un vrai navigateur sans requête hors du dépôt) et `test/reel/aide.test.mjs` (les liens d'aide dans un vrai Grist).
 
 ## Données du document

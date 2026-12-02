@@ -1,13 +1,13 @@
-// La relecture de sécurité (js/acl/lint.js) : chaque contrôle s'allume sur le piège et reste éteint sur la forme sûre.
+// La relecture de sécurité (js/acl/review/lint.js) : chaque contrôle s'allume sur le piège et reste éteint sur la forme sûre.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDraft } from '../js/acl/draft.js';
-import { parseFormula } from '../js/acl/formula-parse.js';
-import { emptyComparisons, substringTests, targetsViewers, unknownNames } from '../js/acl/formula-patterns.js';
-import { lintRules } from '../js/acl/lint.js';
-import { userForPersona } from '../js/app/simulated-user.js';
-import { causeOf } from '../js/acl/lint-context.js';
-import { Ruler } from '../js/acl/ruler.js';
+import { applyDraft } from '../js/acl/rules/draft.js';
+import { parseFormula } from '../js/acl/formula/formula-parse.js';
+import { emptyComparisons, substringTests, targetsViewers, unknownNames } from '../js/acl/formula/formula-patterns.js';
+import { lintRules } from '../js/acl/review/lint.js';
+import { userForPersona } from '../js/app/state/people-view.js';
+import { causeOf } from '../js/acl/review/lint-context.js';
+import { Ruler } from '../js/acl/simulate/ruler.js';
 import { modelOfRules } from './modele-de-regles.mjs';
 
 const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
@@ -438,7 +438,7 @@ test('les points sont rangés du plus grave au moins grave, chacun avec un titre
 });
 
 test("relecture et rôle : un éditeur ne lit pas les règles, la relecture n'est pas proposée ; une relecture qui échoue devient un point d'information", async () => {
-  const { createLint } = await import('../js/app/store-lint.js');
+  const { createLint } = await import('../js/app/state/store-lint.js');
   const ctx = context({ rules: [] });
   const base = role => ({
     state: { role, schema: ctx.schema, publicAccess: 'none' },

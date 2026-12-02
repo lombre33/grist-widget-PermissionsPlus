@@ -7,10 +7,10 @@ import * as lab from './lab.mjs';
 import { restPort } from './rest-port.mjs';
 import { chromium, contextAs, dismissPrompts, newRun, openWidgetPage, people, root, skip } from './aides.mjs';
 import { serve } from './serveur.mjs';
-import { createStore } from '../../js/app/store.js';
-import { saveItem } from '../../js/app/apply.js';
-import { createPeopleActions } from '../../js/app/people-setup.js';
-import { withTidyPages } from '../../js/app/page-tidy.js';
+import { createStore } from '../../js/app/state/store.js';
+import { saveItem } from '../../js/app/actions/apply.js';
+import { createPeopleActions } from '../../js/app/actions/people-setup.js';
+import { withTidyPages } from '../../js/app/actions/page-tidy.js';
 
 const run = newRun();
 

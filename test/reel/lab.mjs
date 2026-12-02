@@ -114,18 +114,34 @@ export async function clearRules(owner, docId) {
 // La table des personnes que les essais relient aux règles : l'attribut `user.Personne`, trouvé par l'adresse e-mail.
 export const PEOPLE_LINK = { name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
 
-// Pose les règles données ([table, colonnes, condition, droits], dans l'ordre de Grist) à la main, comme ferait une personne dans la page « Règles d'accès » de Grist,
-// et relie l'attribut `user.Personne` à la table des personnes. Les règles en place sont remplacées.
+// Les actions qui posent ces règles ([table, colonnes, condition, droits, mémo?], dans l'ordre de Grist), à la main, comme ferait une personne dans la page « Règles d'accès » de Grist :
+// les ressources, puis l'attribut `user.Personne` qui relie la table des personnes (`link` : un autre lien, ou null pour aucun), puis les règles. À glisser dans un lot d'actions.
+export function ruleActions(rules, link = PEOPLE_LINK) {
+  const keys = [...new Set([...(link ? ['*|*'] : []), ...rules.map(r => `${r[0]}|${r[1]}`)])];
+  const actions = keys.map((k, i) => ['AddRecord', '_grist_ACLResources', -(i + 1), { tableId: k.split('|')[0], colIds: k.split('|')[1] }]);
+  const resourceOf = (t, c) => -(keys.indexOf(`${t}|${c}`) + 1);
+  let pos = 1;
+  if (link)
+    actions.push([
+      'AddRecord',
+      '_grist_ACLRules',
+      null,
+      { resource: resourceOf('*', '*'), rulePos: pos++, userAttributes: JSON.stringify(link) },
+    ]);
+  for (const [t, c, aclFormula, permissionsText, memo] of rules)
+    actions.push([
+      'AddRecord',
+      '_grist_ACLRules',
+      null,
+      { resource: resourceOf(t, c), rulePos: pos++, aclFormula, permissionsText, ...(memo ? { memo } : {}) },
+    ]);
+  return actions;
+}
+
+// Remplace les règles en place par celles-ci.
 export async function setRules(owner, docId, rules, link = PEOPLE_LINK) {
   await clearRules(owner, docId);
-  const keys = [...new Set(['*|*', ...rules.map(r => `${r[0]}|${r[1]}`)])];
-  const actions = keys.map((k, i) => ['AddRecord', '_grist_ACLResources', -(i + 1), { tableId: k.split('|')[0], colIds: k.split('|')[1] }]);
-  const idx = (t, c) => -(keys.indexOf(`${t}|${c}`) + 1);
-  let pos = 1;
-  actions.push(['AddRecord', '_grist_ACLRules', null, { resource: idx('*', '*'), rulePos: pos++, userAttributes: JSON.stringify(link) }]);
-  for (const [t, c, f, perm] of rules)
-    actions.push(['AddRecord', '_grist_ACLRules', null, { resource: idx(t, c), rulePos: pos++, aclFormula: f, permissionsText: perm }]);
-  const r = await apply(owner, docId, actions);
+  const r = await apply(owner, docId, ruleActions(rules, link));
   assert.equal(r.status, 200, r.text);
 }
 

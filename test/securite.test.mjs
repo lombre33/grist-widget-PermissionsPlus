@@ -24,8 +24,8 @@ const widget = listJs('js').map(file => ({
     .replace(/(^|[^:'"`])\/\/.*$/gm, '$1'),
 }));
 
-const WIDGET_HOST = 'js/ui/widget-host.js';
-const PROBE = 'js/app/public-probe.js';
+const WIDGET_HOST = 'js/ui/widget/widget-host.js';
+const PROBE = 'js/app/actions/public-probe.js';
 const html = read('index.html');
 const policy = Object.fromEntries(
   html
@@ -46,7 +46,7 @@ test('la politique de sécurité de la page : fermée par défaut, aucun style n
   assert.deepEqual(policy['connect-src'], ["'self'"]);
   for (const name of ['object-src', 'base-uri', 'form-action', 'worker-src']) assert.deepEqual(policy[name], ["'none'"], name);
   // Exception décidée par Antoine le 29/11/2026 : les widgets personnalisés du document s'exécutent dans l'aperçu, sur un geste, dans un cadre isolé (adresse lue dans le
-  // document, donc inconnue d'avance : seul « https: » la borne). Voir js/ui/widget-host.js et GFS-ETAT.md.
+  // document, donc inconnue d'avance : seul « https: » la borne). Voir js/ui/widget/widget-host.js et GFS-ETAT.md.
   assert.deepEqual(policy['frame-src'], ["'self'", 'https:'], 'nos propres pages (partage/) et https seulement');
   assert.deepEqual(policy['style-src'], ["'self'"]);
   assert.equal(
@@ -99,24 +99,28 @@ test("l'hôte des widgets : écouteur gardé par event.source, cadre en bac à s
     'aucun cadre avec allow-same-origin',
   );
   assert.equal(/postMessage\(msg, '\*'\)/.test(host), true);
-  for (const file of ['js/ui/widget-host.js', 'js/ui/widget-rpc.js', 'js/ui/widget-data.js'])
+  for (const file of ['js/ui/widget/widget-host.js', 'js/ui/widget/widget-rpc.js', 'js/ui/widget/widget-data.js'])
     assert.equal(
       /port\.apply|applyUserActions\(\[|\.apply\(/.test(code[file].replace(/applyUserActions\(actions\)/g, '')),
       false,
       `${file} n'écrit jamais dans le document`,
     );
-  assert.match(code['js/ui/widget-rpc.js'], /getAccessToken\(\)\s*\{\s*throw new Error/, "aucun jeton d'accès n'est donné au widget");
+  assert.match(
+    code['js/ui/widget/widget-rpc.js'],
+    /getAccessToken\(\)\s*\{\s*throw new Error/,
+    "aucun jeton d'accès n'est donné au widget",
+  );
 });
 
 test("le stockage du navigateur n'est touché que par persist.js, et le widget marche s'il est refusé", async () => {
   for (const { file, code } of widget)
-    if (file !== 'js/app/persist.js')
+    if (file !== 'js/app/state/persist.js')
       assert.equal(
         /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/.test(code),
         false,
         `${file} touche le stockage hors de persist.js`,
       );
-  const persistCode = widget.find(w => w.file === 'js/app/persist.js').code;
+  const persistCode = widget.find(w => w.file === 'js/app/state/persist.js').code;
   assert.equal(
     /\blocalStorage\b/.test(persistCode),
     false,
@@ -133,7 +137,7 @@ test("le stockage du navigateur n'est touché que par persist.js, et le widget m
   const before = globalThis.window;
   globalThis.window = refused;
   try {
-    const persist = await import('../js/app/persist.js');
+    const persist = await import('../js/app/state/persist.js');
     persist.setScope('doc');
     assert.doesNotThrow(() => persist.keep('draft', { choices: [] }));
     assert.doesNotThrow(() => persist.keep('verify', { at: 1 }));
@@ -389,7 +393,7 @@ test(
       await page.route('https://docs.getgrist.com/grist-plugin-api.js', route =>
         route.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.grist = { ready() {}, docApi: {} };' }),
       );
-      await page.route('**/js/acl/draft.js', route =>
+      await page.route('**/js/acl/rules/draft.js', route =>
         route.fulfill({ status: 404, contentType: 'text/html', body: '<!doctype html><title>404</title>' }),
       );
       await page.goto(`${server.url}/index.html`);

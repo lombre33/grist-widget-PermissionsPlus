@@ -2,12 +2,12 @@
 // Le parcours entier dans un vrai Grist est dans test/reel/store.test.mjs ; le store lui-même, avec un faux port, dans test/regles-vue.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHistory } from '../js/app/history.js';
-import { createRowLoader } from '../js/app/row-loader.js';
-import { createUiActions } from '../js/app/ui-actions.js';
-import { userForPersona } from '../js/app/simulated-user.js';
-import { emptyDraft } from '../js/acl/draft.js';
-import { DEFAULT_PERSONA } from '../js/app/persona.js';
+import { createHistory } from '../js/app/state/store.js';
+import { createRowLoader } from '../js/app/state/store-load.js';
+import { createUiActions } from '../js/app/actions/ui-actions.js';
+import { userForPersona } from '../js/app/state/people-view.js';
+import { emptyDraft } from '../js/acl/rules/draft.js';
+import { DEFAULT_PERSONA } from '../js/app/state/persona.js';
 
 test('historique du brouillon : annuler, rétablir, un nouveau changement efface le rétablissement, soixante pas au plus', () => {
   const state = { draft: emptyDraft() };
@@ -229,7 +229,7 @@ test('la personne que les règles voient : rôle, visiteur, personne de la table
 });
 
 test('panneaux de droite : un seul à la fois, le dernier ouvert ; fermer ne touche pas aux autres', async () => {
-  const { onePanelAtATime } = await import('../js/app/store.js');
+  const { onePanelAtATime } = await import('../js/app/state/store.js');
   assert.deepEqual(onePanelAtATime({ usersOpen: true }), {
     usersOpen: true,
     structureOpen: false,

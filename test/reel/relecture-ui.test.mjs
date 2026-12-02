@@ -26,21 +26,11 @@ test(
       ['AddRecord', 'Personnes', null, { Email: rh.email, Groupes: ['L', 'RH'] }],
     ]);
     await lab.share(owner, doc, { [rh.email]: 'editors' });
-    const link = JSON.stringify({ name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' });
-    const ruled = await lab.apply(owner, doc, [
-      ['AddRecord', '_grist_ACLResources', -1, { tableId: '*', colIds: '*' }],
-      ['AddRecord', '_grist_ACLResources', -2, { tableId: 'Projets', colIds: '*' }],
-      ['AddRecord', '_grist_ACLRules', null, { resource: -1, rulePos: 1, userAttributes: link }],
-      ['AddRecord', '_grist_ACLRules', null, { resource: -2, rulePos: 2, aclFormula: 'user.Access == OWNER', permissionsText: '+R' }],
-      [
-        'AddRecord',
-        '_grist_ACLRules',
-        null,
-        { resource: -2, rulePos: 3, aclFormula: '"RH" in user.Personne.Groupes', permissionsText: '+R' },
-      ],
-      ['AddRecord', '_grist_ACLRules', null, { resource: -2, rulePos: 4, aclFormula: '', permissionsText: '-R' }],
+    await lab.setRules(owner, doc, [
+      ['Projets', '*', 'user.Access == OWNER', '+R'],
+      ['Projets', '*', '"RH" in user.Personne.Groupes', '+R'],
+      ['Projets', '*', '', '-R'],
     ]);
-    assert.equal(ruled.status, 200, ruled.text);
     const server = await serve(root);
     const browser = await chromium.launch();
     try {

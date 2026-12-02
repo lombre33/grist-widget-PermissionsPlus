@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip, storeSimulating } from './aides.mjs';
 import { serve } from './serveur.mjs';
-import { validate } from '../../js/app/apply.js';
+import { validate } from '../../js/app/actions/apply.js';
 
 const run = newRun();
 

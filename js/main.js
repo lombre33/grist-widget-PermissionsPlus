@@ -1,38 +1,38 @@
 // Démarrage : lie le port de Grist, l'état et l'interface.
 // La page : la barre du haut (types d'utilisateurs), le guide, le faux Grist (volet de gauche, tables), le panneau « Règles d'accès » qui se
-// déplie, et la barre du bas (état, annuler, rétablir, valider). Les actions de la personne sont dans app/actions.js.
+// déplie, et la barre du bas (état, annuler, rétablir, valider). Les actions de la personne sont dans app/actions/actions.js.
 import { h } from '../kit/js/dom.js';
 import { I18n } from '../kit/js/i18n.js';
 import { Theme } from '../kit/js/theme.js';
 import * as gristPort from './grist/port.js';
-import { createActions } from './app/actions.js';
-import { checkBeforeApply } from './app/apply.js';
-import { changeList } from './app/changes.js';
-import { withTidyPages } from './app/page-tidy.js';
-import { loadErrorText, roleBanner } from './app/role.js';
-import { toneOf } from './app/persona.js';
-import { persistWork, resume } from './app/resume.js';
-import { setScope, recall } from './app/persist.js';
-import { STORAGE_TABLE } from './app/storage.js';
-import { createStore } from './app/store.js';
-import { renderBottomBar } from './ui/bottombar.js';
-import { createFloat } from './ui/float.js';
-import { applyGristTheme } from './ui/grist-theme.js';
-import { installGridKeys } from './ui/grid-keys.js';
-import { renderImpactPanel } from './ui/impact-panel.js';
-import { renderLintPanel } from './ui/lint-panel.js';
-import { renderMatrixPanel } from './ui/matrix-panel.js';
-import { renderNav } from './ui/nav.js';
-import { renderRulesPanel, showRule } from './ui/rules-panel.js';
-import { createScreenMemory } from './ui/screen-memory.js';
-import { renderStage, renderWindow, stageView } from './ui/stage.js';
-import { renderStructurePanel } from './ui/structure-panel.js';
-import { installTips, withTip } from './ui/tips.js';
-import { fitTopbar, renderGuide, renderTopbar } from './ui/topbar.js';
-import { renderUsersPanel } from './ui/users-panel.js';
-import { createWidgetHost } from './ui/widget-host.js';
+import { createActions } from './app/actions/actions.js';
+import { checkBeforeApply } from './app/actions/apply.js';
+import { changeList } from './app/actions/changes.js';
+import { withTidyPages } from './app/actions/page-tidy.js';
+import { loadErrorText, roleBanner } from './app/state/role.js';
+import { toneOf } from './app/state/persona.js';
+import { persistWork, resume } from './app/state/resume.js';
+import { recall, setScope } from './app/state/persist.js';
+import { STORAGE_TABLE } from './app/actions/storage.js';
+import { createStore } from './app/state/store.js';
+import { renderBottomBar } from './ui/stage/bottombar.js';
+import { createFloat } from './ui/float/float.js';
+import { applyGristTheme } from './ui/stage/grist-theme.js';
+import { installGridKeys } from './ui/stage/grid-keys.js';
+import { renderImpactPanel } from './ui/review/impact-panel.js';
+import { renderLintPanel } from './ui/review/lint-panel.js';
+import { renderMatrixPanel } from './ui/review/matrix-panel.js';
+import { renderNav } from './ui/stage/nav.js';
+import { renderRulesPanel, showRule } from './ui/panels/rules-panel.js';
+import { createScreenMemory } from './ui/stage/screen-memory.js';
+import { renderStage, renderWindow, stageView } from './ui/stage/stage.js';
+import { renderStructurePanel } from './ui/panels/structure-panel.js';
+import { installTips, withTip } from './ui/parts/tips.js';
+import { fitTopbar, renderGuide, renderTopbar } from './ui/stage/topbar.js';
+import { renderUsersPanel } from './ui/users/users-panel.js';
+import { createWidgetHost } from './ui/widget/widget-host.js';
 
-// Les tables que le widget crée (personnes, groupes, sauvegardes) se rangent en sous-pages de la page du widget (js/app/page-tidy.js).
+// Les tables que le widget crée (personnes, groupes, sauvegardes) se rangent en sous-pages de la page du widget (js/app/actions/page-tidy.js).
 const port = withTidyPages(gristPort);
 
 Theme.init({ storageKey: 'pp_theme' });

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { documentBase, publicFromAnonymous } from '../js/app/public-probe.js';
+import { documentBase, publicFromAnonymous } from '../js/app/actions/public-probe.js';
 
 const root = new URL('..', import.meta.url);
 const read = rel => readFileSync(new URL(rel, root), 'utf8');
@@ -65,7 +65,7 @@ test("la page de lecture : sa politique n'ouvre que https en sortie, elle n'éco
   );
   assert.match(code, /\/api\\\/docs\\\/\[\^\/\]\+\$\/\.test\(url\.pathname\)/, "seule l'adresse d'un document est interrogée");
   assert.equal(/token|auth=|localStorage|sessionStorage|cookie/i.test(code), false, 'ni jeton, ni stockage');
-  const probe = strip(read('js/app/public-probe.js'));
+  const probe = strip(read('js/app/actions/public-probe.js'));
   assert.equal((probe.match(/addEventListener\(\s*['"]message['"]/g) || []).length, 1, 'un seul écouteur de messages côté page');
   assert.match(
     probe,

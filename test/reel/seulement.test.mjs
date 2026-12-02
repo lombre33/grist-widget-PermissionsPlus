@@ -4,10 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { loadedStore, newRun, people, validateAndSettle, wait } from './aides.mjs';
-import { createStore } from '../../js/app/store.js';
-import { changeList } from '../../js/app/changes.js';
-import { effectState } from '../../js/app/effects.js';
-import { cellCondition, conditionFormula } from '../../js/acl/condition.js';
+import { createStore } from '../../js/app/state/store.js';
+import { changeList } from '../../js/app/actions/changes.js';
+import { effectState } from '../../js/app/actions/effects.js';
+import { cellCondition, conditionFormula } from '../../js/acl/formula/condition.js';
 
 const skip = !lab.enabled();
 const run = newRun();

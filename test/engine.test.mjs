@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFormula } from '../js/acl/formula-parse.js';
-import { readModel } from '../js/acl/model.js';
-import { Ruler, viewOfTable } from '../js/acl/ruler.js';
-import { RowView } from '../js/acl/formula-eval.js';
-import { applyDraft } from '../js/acl/draft.js';
-import { diffActions } from '../js/acl/diff.js';
+import { parseFormula } from '../js/acl/formula/formula-parse.js';
+import { readModel } from '../js/acl/rules/model.js';
+import { Ruler, viewOfTable } from '../js/acl/simulate/ruler.js';
+import { RowView } from '../js/acl/formula/formula-eval.js';
+import { applyDraft } from '../js/acl/rules/draft.js';
+import { diffActions } from '../js/acl/rules/diff.js';
 
 const user = (o = {}) => ({ Access: 'editors', Email: 'a@x.fr', IsLoggedIn: true, ...o });
 

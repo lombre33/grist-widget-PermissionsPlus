@@ -4,12 +4,13 @@
 // Sans navigateur ni Grist ; la même chose dans un vrai Grist : test/reel/references-libelles.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDraft, emptyDraft } from '../js/acl/draft.js';
-import { readModel } from '../js/acl/model.js';
-import { appliedByTable, itemText, ruleRows } from '../js/acl/rules-view.js';
-import { formulaSentence, rowConditionSentence, ruleSentence } from '../js/acl/phrase.js';
-import { createWords, refRowLabel, refTablesOfRules, refTarget } from '../js/acl/ref-labels.js';
-import { combineConditions, conditionSentence } from '../js/acl/condition.js';
+import { applyDraft, emptyDraft } from '../js/acl/rules/draft.js';
+import { readModel } from '../js/acl/rules/model.js';
+import { appliedByTable, itemText } from '../js/acl/simulate/rules-applied.js';
+import { ruleRows } from '../js/acl/words/rules-view.js';
+import { formulaSentence, rowConditionSentence, ruleSentence } from '../js/acl/words/phrase.js';
+import { createWords, refRowLabel, refTablesOfRules, refTarget } from '../js/acl/formula/ref-labels.js';
+import { combineConditions, conditionSentence } from '../js/acl/formula/condition.js';
 
 const DSI = "Direction des systèmes d'information";
 const column = (colId, type, extra = {}) => ({ id: colId, colId, label: colId, type, ...extra });

@@ -3,12 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { readModel } from '../../js/acl/model.js';
-import { applyDraft } from '../../js/acl/draft.js';
-import { diffActions } from '../../js/acl/diff.js';
-import { Ruler, viewOfTable } from '../../js/acl/ruler.js';
-import { RowView } from '../../js/acl/formula-eval.js';
-import { buildUser } from '../../js/acl/people.js';
+import { readModel } from '../../js/acl/rules/model.js';
+import { applyDraft } from '../../js/acl/rules/draft.js';
+import { diffActions } from '../../js/acl/rules/diff.js';
+import { Ruler, viewOfTable } from '../../js/acl/simulate/ruler.js';
+import { RowView } from '../../js/acl/formula/formula-eval.js';
+import { buildUser } from '../../js/acl/rules/people.js';
 
 const skip = !lab.enabled();
 const run = Date.now().toString(36);

@@ -30,16 +30,7 @@ async function seed(owner, tag, permissions) {
     ],
     ['BulkAddRecord', 'Projets', [null, null, null, null, null], ROWS],
   ]);
-  const ruled = await lab.apply(owner, doc, [
-    ['AddRecord', '_grist_ACLResources', -1, { tableId: 'Projets', colIds: '*' }],
-    [
-      'AddRecord',
-      '_grist_ACLRules',
-      null,
-      { resource: -1, rulePos: 1, aclFormula: 'rec.Statut == "Secret"', permissionsText: permissions },
-    ],
-  ]);
-  assert.equal(ruled.status, 200, ruled.text);
+  await lab.setRules(owner, doc, [['Projets', '*', 'rec.Statut == "Secret"', permissions]], null);
   return doc;
 }
 

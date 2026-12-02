@@ -28,38 +28,11 @@ test(
       ],
       ['AddTable', 'Projets', [{ id: 'Nom', type: 'Text' }]],
       ['AddRecord', 'Personnes', null, { Email: rh.email, Groupes: ['L', 'RH'] }],
-      ['AddRecord', '_grist_ACLResources', -1, { tableId: '*', colIds: '*' }],
-      ['AddRecord', '_grist_ACLResources', -2, { tableId: 'Projets', colIds: '*' }],
-      ['AddRecord', '_grist_ACLResources', -3, { tableId: 'Personnes', colIds: '*' }],
-      [
-        'AddRecord',
-        '_grist_ACLRules',
-        null,
-        {
-          resource: -1,
-          rulePos: 1,
-          userAttributes: JSON.stringify({ name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' }),
-        },
-      ],
-      [
-        'AddRecord',
-        '_grist_ACLRules',
-        null,
-        { resource: -2, rulePos: 2, aclFormula: EDITORS, permissionsText: '-R', memo: 'les éditeurs ne lisent pas' },
-      ],
-      ['AddRecord', '_grist_ACLRules', null, { resource: -2, rulePos: 3, aclFormula: RH, permissionsText: '+R', memo: 'le groupe RH lit' }],
-      [
-        'AddRecord',
-        '_grist_ACLRules',
-        null,
-        {
-          resource: -3,
-          rulePos: 4,
-          aclFormula: 'user.Access != OWNER',
-          permissionsText: '-CRUD',
-          memo: 'les personnes : propriétaires seulement',
-        },
-      ],
+      ...lab.ruleActions([
+        ['Projets', '*', EDITORS, '-R', 'les éditeurs ne lisent pas'],
+        ['Projets', '*', RH, '+R', 'le groupe RH lit'],
+        ['Personnes', '*', 'user.Access != OWNER', '-CRUD', 'les personnes : propriétaires seulement'],
+      ]),
     ]);
     await lab.share(owner, doc, { [rh.email]: 'editors' });
     assert.equal(

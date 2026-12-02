@@ -1,12 +1,12 @@
-// L'ordre des règles (js/acl/shadow.js) : une règle masquée par celle du dessus est dite par la relecture, une exception placée au-dessus d'un refus ne l'est pas,
+// L'ordre des règles (js/acl/simulate/shadow.js) : une règle masquée par celle du dessus est dite par la relecture, une exception placée au-dessus d'un refus ne l'est pas,
 // et les pastilles des éléments cachés suivent l'ordre. Le même cas est mesuré dans un vrai Grist par test/reel/ordre.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDraft } from '../js/acl/draft.js';
-import { lintRules } from '../js/acl/lint.js';
-import { appliedByTable } from '../js/acl/rules-view.js';
-import { decidedAbove, prepare, shadowFindings, subjectsOf, whoText } from '../js/acl/shadow.js';
-import { userForPersona } from '../js/app/simulated-user.js';
+import { applyDraft } from '../js/acl/rules/draft.js';
+import { lintRules } from '../js/acl/review/lint.js';
+import { appliedByTable } from '../js/acl/simulate/rules-applied.js';
+import { decidedAbove, prepare, shadowFindings, subjectsOf, whoText } from '../js/acl/simulate/shadow.js';
+import { userForPersona } from '../js/app/state/people-view.js';
 import { modelOfRules } from './modele-de-regles.mjs';
 
 const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };

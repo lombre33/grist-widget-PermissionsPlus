@@ -8,8 +8,8 @@ import * as lab from './lab.mjs';
 import { chromium, freshStore, newRun, readProbe, root, skip, validateAndSettle } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { serve } from './serveur.mjs';
-import { createStore } from '../../js/app/store.js';
-import { widgetNotes } from '../../js/ui/widget-frame.js';
+import { createStore } from '../../js/app/state/store.js';
+import { widgetNotes } from '../../js/ui/widget/widget-frame.js';
 
 const run = newRun();
 const idCondition = id => ({ condition: `$id == ${id}`, conditionText: `la ligne n° ${id}` });

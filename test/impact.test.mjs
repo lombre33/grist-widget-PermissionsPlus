@@ -1,10 +1,9 @@
-// L'impact des règles (js/acl/impact.js) : ce qui change, pour qui, entre les règles du document et celles qu'on va appliquer.
+// L'impact des règles (js/acl/simulate/impact.js) : ce qui change, pour qui, entre les règles du document et celles qu'on va appliquer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDraft } from '../js/acl/draft.js';
-import { impactOf, targetText } from '../js/acl/impact.js';
-import { matrixOf } from '../js/acl/matrix.js';
-import { userForPersona } from '../js/app/simulated-user.js';
+import { applyDraft } from '../js/acl/rules/draft.js';
+import { impactOf, matrixOf, targetText } from '../js/acl/simulate/impact.js';
+import { userForPersona } from '../js/app/state/people-view.js';
 import { modelOfRules } from './modele-de-regles.mjs';
 
 const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };

@@ -4,9 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { loadedStore, newRun, people } from './aides.mjs';
-import { createStore } from '../../js/app/store.js';
-import { validate } from '../../js/app/apply.js';
-import { effectState } from '../../js/app/effects.js';
+import { createStore } from '../../js/app/state/store.js';
+import { validate } from '../../js/app/actions/apply.js';
+import { effectState } from '../../js/app/actions/effects.js';
 
 const skip = !lab.enabled();
 const run = newRun();

@@ -1,8 +1,8 @@
-// Les couleurs du volet de gauche viennent du thème de Grist (js/ui/grist-theme.js) : on ne garde que les couleurs voulues et celles auxquelles elles renvoient, jamais une autre valeur.
+// Les couleurs du volet de gauche viennent du thème de Grist (js/ui/stage/grist-theme.js) : on ne garde que les couleurs voulues et celles auxquelles elles renvoient, jamais une autre valeur.
 // Sans navigateur ; le même câblage dans un vrai Grist : test/reel/volet-gauche.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { THEME_KEYS, THEME_PREFIX, applyGristTheme, themeVariables } from '../js/ui/grist-theme.js';
+import { THEME_KEYS, THEME_PREFIX, applyGristTheme, themeVariables } from '../js/ui/stage/grist-theme.js';
 
 // Un thème comme Grist l'envoie : des couleurs, dont certaines renvoient à d'autres variables du thème.
 const theme = () => ({

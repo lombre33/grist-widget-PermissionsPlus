@@ -1,7 +1,7 @@
-// Le rangement des pages des tables créées par le widget (js/app/page-tidy.js) : où est la page du widget, où vont les nouvelles pages, et ce qui se passe quand ça ne va pas.
+// Le rangement des pages des tables créées par le widget (js/app/actions/page-tidy.js) : où est la page du widget, où vont les nouvelles pages, et ce qui se passe quand ça ne va pas.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createdViews, ownPage, sameWidgetUrl, tidyPages, tuckUpdates, withTidyPages } from '../js/app/page-tidy.js';
+import { createdViews, ownPage, sameWidgetUrl, tidyPages, tuckUpdates, withTidyPages } from '../js/app/actions/page-tidy.js';
 
 const URL_ = 'https://lombre33.github.io/grist-widget-PermissionsPlus/';
 const custom = (id, parentId, url, tableRef = 1) => ({

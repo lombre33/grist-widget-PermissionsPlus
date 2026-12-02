@@ -1,19 +1,21 @@
-// « Rien sauf ça » (js/acl/only.js) : sur une colonne ou des lignes, le droit n'existe qu'à cet endroit pour le type d'utilisateur regardé, il est refusé partout ailleurs sur la table.
+// « Rien sauf ça » (js/acl/rules/only.js) : sur une colonne ou des lignes, le droit n'existe qu'à cet endroit pour le type d'utilisateur regardé, il est refusé partout ailleurs sur la table.
 // Les règles écrites, la simulation, les pastilles, les phrases et la relecture, sans navigateur. Le même cas est mesuré dans un vrai Grist par test/reel/seulement.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDraft, emptyDraft } from '../js/acl/draft.js';
-import { choiceLabel } from '../js/acl/describe.js';
-import { lintRules } from '../js/acl/lint.js';
-import { readModel } from '../js/acl/model.js';
-import { ONLY, baselinePermissions, complementOf, isOnlyChoice, unwrapNot } from '../js/acl/only.js';
-import { RowView } from '../js/acl/formula-eval.js';
-import { Ruler, viewOfTable } from '../js/acl/ruler.js';
-import { appliedByTable, itemText, ruleRows, splitWho } from '../js/acl/rules-view.js';
-import { ruleSentence } from '../js/acl/phrase.js';
-import { userForPersona } from '../js/app/simulated-user.js';
-import { effectState } from '../js/app/effects.js';
-import { lockedEffects } from '../js/app/persona.js';
+import { applyDraft, emptyDraft } from '../js/acl/rules/draft.js';
+import { choiceLabel } from '../js/acl/words/wording.js';
+import { lintRules } from '../js/acl/review/lint.js';
+import { readModel } from '../js/acl/rules/model.js';
+import { ONLY, baselinePermissions, complementOf, isOnlyChoice, unwrapNot } from '../js/acl/rules/only.js';
+import { RowView } from '../js/acl/formula/formula-eval.js';
+import { Ruler, viewOfTable } from '../js/acl/simulate/ruler.js';
+import { appliedByTable, itemText } from '../js/acl/simulate/rules-applied.js';
+import { ruleRows } from '../js/acl/words/rules-view.js';
+import { splitWho } from '../js/acl/words/rules-who.js';
+import { ruleSentence } from '../js/acl/words/phrase.js';
+import { userForPersona } from '../js/app/state/people-view.js';
+import { effectState } from '../js/app/actions/effects.js';
+import { lockedEffects } from '../js/app/state/persona.js';
 
 const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
 const PEOPLE = {

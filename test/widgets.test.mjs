@@ -11,11 +11,11 @@ import {
   simulateWrites,
   systemTable,
   unmappedColumns,
-} from '../js/ui/widget-data.js';
-import { MSG, createRpc } from '../js/ui/widget-rpc.js';
-import { runnableUrl } from '../js/ui/widget-host.js';
-import { createBackend } from '../js/ui/widget-backend.js';
-import { createStore } from '../js/app/store.js';
+} from '../js/ui/widget/widget-data.js';
+import { MSG, createRpc } from '../js/ui/widget/widget-rpc.js';
+import { runnableUrl } from '../js/ui/widget/widget-host.js';
+import { createBackend } from '../js/ui/widget/widget-backend.js';
+import { createStore } from '../js/app/state/store.js';
 
 const table = {
   tableId: 'T',

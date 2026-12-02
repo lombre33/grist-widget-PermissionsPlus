@@ -38,23 +38,14 @@ async function seed(owner, stag) {
     ],
     ['BulkAddRecord', 'ACL', [null, null], { email: [stag.email, owner.email], Groupe: ['carnot', 'programmes innovationS'] }],
     ['BulkAddRecord', 'Projets', [null, null], { Nom: ['A', 'B'], Service: ['RH', 'IT'] }],
-    ['AddRecord', '_grist_ACLResources', -1, { tableId: '*', colIds: '*' }],
-    ['AddRecord', '_grist_ACLResources', -2, { tableId: 'Data_Support', colIds: '*' }],
-    ['AddRecord', '_grist_ACLResources', -3, { tableId: 'Data_Support', colIds: 'Budget' }],
-    [
-      'AddRecord',
-      '_grist_ACLRules',
-      null,
-      { resource: -1, rulePos: 1, userAttributes: JSON.stringify({ name: 'acl', tableId: 'ACL', lookupColId: 'email', charId: 'Email' }) },
-    ],
-    [
-      'AddRecord',
-      '_grist_ACLRules',
-      null,
-      { resource: -2, rulePos: 2, aclFormula: OR_RULE, permissionsText: '+RUC-D', memo: 'pas de suppression' },
-    ],
-    ['AddRecord', '_grist_ACLRules', null, { resource: -2, rulePos: 3, aclFormula: 'user.Access == OWNER', permissionsText: '+CRUD' }],
-    ['AddRecord', '_grist_ACLRules', null, { resource: -3, rulePos: 4, aclFormula: 'user.Access != OWNER', permissionsText: '-R' }],
+    ...lab.ruleActions(
+      [
+        ['Data_Support', '*', OR_RULE, '+RUC-D', 'pas de suppression'],
+        ['Data_Support', '*', 'user.Access == OWNER', '+CRUD'],
+        ['Data_Support', 'Budget', 'user.Access != OWNER', '-R'],
+      ],
+      { name: 'acl', tableId: 'ACL', lookupColId: 'email', charId: 'Email' },
+    ),
   ]);
   await lab.share(owner, doc, { [stag.email]: 'editors' });
   return doc;

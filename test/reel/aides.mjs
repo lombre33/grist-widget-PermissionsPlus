@@ -3,13 +3,13 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { createStore } from '../../js/app/store.js';
-import { validate } from '../../js/app/apply.js';
+import { createStore } from '../../js/app/state/store.js';
+import { validate } from '../../js/app/actions/apply.js';
 import { restPort } from './rest-port.mjs';
 import { serve } from './serveur.mjs';
-import { linkFor } from '../../js/app/people-setup.js';
-import { readModel } from '../../js/acl/model.js';
-import { Ruler, viewOfTable } from '../../js/acl/ruler.js';
+import { linkFor } from '../../js/app/actions/people-setup.js';
+import { readModel } from '../../js/acl/rules/model.js';
+import { Ruler, viewOfTable } from '../../js/acl/simulate/ruler.js';
 import { buildSchema } from '../../js/grist/schema.js';
 
 const require = createRequire(import.meta.url);
