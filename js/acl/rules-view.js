@@ -5,7 +5,7 @@ import { audienceFormula } from './draft.js';
 import { RowView, compileFormula } from './formula-eval.js';
 import { parseFormula } from './formula-parse.js';
 import { treeOf } from './model.js';
-import { emptySet, parsePermissions } from './permissions.js';
+import { lenientPermissions } from './permissions.js';
 import { ONLY_OF_DENIAL, unwrapNot } from './only.js';
 import { decidedAbove, prepare } from './shadow.js';
 import { formulaSentence, ruleSentence, rowConditionSentence } from './phrase.js';
@@ -98,13 +98,6 @@ function splitEmail(formulaText, people) {
   return { audience, label: whoLabel(audience, people), cond, who: audienceFormula(audience, people) };
 }
 
-const permsOf = text => {
-  try {
-    return parsePermissions(text);
-  } catch (e) {
-    return emptySet();
-  }
-};
 const isEmpty = rule => !rule.aclFormula && !rule.permissionsText;
 const colsKey = colIds => (colIds === '*' ? '*' : colIds.join(','));
 const sameTarget = (a, b) => a.tableId === b.tableId && colsKey(a.colIds) === colsKey(b.colIds);
@@ -162,7 +155,7 @@ const ruleChanged = (prev, rule, res) =>
 // Ce que la règle disait avant d'être modifiée.
 function wasText(prev, rule, res, { people, words }) {
   const was = [];
-  if (prev.rule.permissionsText !== rule.permissionsText) was.push(`refusé avant : ${rightsText(permsOf(prev.rule.permissionsText))}`);
+  if (prev.rule.permissionsText !== rule.permissionsText) was.push(`refusé avant : ${rightsText(lenientPermissions(prev.rule.permissionsText))}`);
   if (prev.rule.aclFormula !== rule.aclFormula)
     was.push(
       `condition avant : ${formulaSentence(prev.rule.aclFormula, prev.res, { people, words }) || prev.rule.aclFormula || 'toujours'}`,
@@ -184,7 +177,7 @@ function ruleRow(res, rule, status, { prev, people, words, wordsOf, index }) {
     audience: split.audience,
     cond: split.cond,
     condText: wordsOf.get(rule.choiceId) || '',
-    rights: permsOf(rule.permissionsText),
+    rights: lenientPermissions(rule.permissionsText),
     ruleId: rule.id || null,
     choiceId: rule.choiceId || null,
     choiceIds: rule.choiceIds || (rule.choiceId ? [rule.choiceId] : []),
@@ -309,7 +302,7 @@ function columnOnly(next, { user, people, ignoreMemos }) {
       const decided = decidedAbove(above, user);
       above.push(prepare(rule));
       if (!hit) continue;
-      const own = permsOf(rule.permissionsText);
+      const own = lenientPermissions(rule.permissionsText);
       for (const [bit, effect] of COLUMN_RIGHTS) {
         if (own[bit] !== 'allow' || !refused.has(bit) || decided[bit] === 'deny') continue;
         const rest = refused.get(bit);
@@ -350,7 +343,7 @@ function refusedEverywhere(res, { user, people, ignoreMemos }) {
     if (isEmpty(rule) || ignoreMemos.includes(rule.memo)) continue;
     const split = splitWho(rule.aclFormula, people);
     if (split.cond || applies(rule, user, split) !== true) continue;
-    for (const [bit, value] of Object.entries(permsOf(rule.permissionsText))) {
+    for (const [bit, value] of Object.entries(lenientPermissions(rule.permissionsText))) {
       if (!value || decided.has(bit)) continue;
       decided.add(bit);
       if (value === 'deny') refused.set(bit, rule);
@@ -371,7 +364,7 @@ function ruleDenials(res, rule, { user, people, words, wordsOf, choiceOf = new M
   const split = splitWho(rule.aclFormula, people);
   const hit = applies(rule, user, split);
   if (!hit) return { flags: [], items: [] };
-  const own = permsOf(rule.permissionsText);
+  const own = lenientPermissions(rule.permissionsText);
   const rights = Object.fromEntries(
     Object.entries(own).map(([bit, value]) => [bit, value === 'deny' && granted[bit] === 'allow' ? '' : value]),
   );

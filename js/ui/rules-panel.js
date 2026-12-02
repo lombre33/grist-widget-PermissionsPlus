@@ -5,6 +5,7 @@
 import { h } from '../../kit/js/dom.js';
 import { RIGHTS } from '../acl/rules-view.js';
 import { emptySet, permissionsToText } from '../acl/permissions.js';
+import { plural } from '../acl/wording.js';
 import { audienceOf, viewFor } from '../app/persona.js';
 import { icon } from './icons.js';
 import { renderStorage } from './storage-tab.js';
@@ -24,7 +25,6 @@ const DEFAULTS = [
   ['', 'Tous les autres : rien', { read: 'deny', create: 'deny', update: 'deny', delete: 'deny' }],
 ];
 
-const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 export function summaryText(counts) {
   const parts = [];
   if (counts.new) parts.push(plural(counts.new, 'nouvelle', 'nouvelles'));
@@ -553,4 +553,20 @@ export function renderRulesPanel(store, actions, check) {
           ),
         ],
   );
+}
+
+// « Voir la règle » (relecture de sécurité) : le panneau des règles défile jusqu'à la règle en cause et la met en évidence un instant ; sans elle, jusqu'aux règles de sa
+// table, puis aux règles par défaut de Grist (celles qui s'appliquent quand aucune règle ne dit le droit). Le focus y entre : un lecteur d'écran lit la règle.
+const SHOWN_FOR = 2500;
+export function showRule(root, target) {
+  const found =
+    (target.rule && root.querySelector(`[data-rule="${CSS.escape(target.rule)}"]`)) ||
+    (target.tableId && root.querySelector(`[data-section="${CSS.escape(target.tableId)}"]`)) ||
+    root.querySelector('[data-defaults]');
+  if (!found) return;
+  found.setAttribute('tabindex', '-1');
+  found.scrollIntoView({ block: 'center', inline: 'nearest' });
+  found.focus({ preventScroll: true });
+  found.classList.add('is-shown');
+  setTimeout(() => found.classList.remove('is-shown'), SHOWN_FOR);
 }

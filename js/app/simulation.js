@@ -1,7 +1,7 @@
 // Ce que donnent les règles pour la personne regardée : le modèle voulu (document + brouillon), la vue de chaque table, les changements à appliquer et le panneau des règles.
 // Aucun DOM : on lit l'état (`state`), les personnes et les lignes déjà chargées.
 import { Ruler, viewOfTable } from '../acl/ruler.js';
-import { RowView } from '../acl/formula-eval.js';
+import { rowViews } from '../acl/formula-eval.js';
 import { readModel } from '../acl/model.js';
 import { applyDraft } from '../acl/draft.js';
 import { diffActions, summarize } from '../acl/diff.js';
@@ -30,7 +30,7 @@ export function createSimulation({ state, people, userOf, rowsOf }) {
     const tables = new Map();
     for (const table of state.schema.tables.values()) {
       const cols = table.columns.map(c => c.colId);
-      const rows = rowsOf(table.tableId).map(r => ({ id: r.id, view: new RowView(r) }));
+      const rows = rowViews(rowsOf(table.tableId));
       tables.set(table.tableId, viewOfTable(ruler, table.tableId, cols, rows, user));
     }
     return {

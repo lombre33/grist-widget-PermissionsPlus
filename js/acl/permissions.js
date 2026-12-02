@@ -20,6 +20,15 @@ export function parsePermissions(text) {
   return set;
 }
 
+// Des droits mal écrits (Grist les refuse, mais un document ancien peut les garder) valent « rien dit » : les relectures ne s'arrêtent pas pour eux.
+export function lenientPermissions(text) {
+  try {
+    return parsePermissions(text);
+  } catch (e) {
+    return emptySet();
+  }
+}
+
 export function permissionsToText(set) {
   let add = '';
   let remove = '';

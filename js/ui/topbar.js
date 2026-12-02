@@ -215,3 +215,18 @@ export function renderGuide(store, actions, { structureRisk = false } = {}) {
     ),
   );
 }
+
+// La barre du haut est compacte (une rangée : liste déroulante « Voir en tant que », menu « Afficher ») quand la place manque : fenêtre basse (portable : la hauteur est ce
+// qui compte), étroite (téléphone), ou pastilles des types d'utilisateurs sur plus de deux lignes. Sinon, des pastilles à un clic. Mesuré à chaque dessin et à chaque
+// changement de taille, pastilles montrées pour le mesurer (rien n'est peint entre les deux). Le css lit `data-compact`.
+const LOW_WINDOW = 700;
+const NARROW_WINDOW = 640;
+const TWO_ROWS = 80;
+export function fitTopbar(root) {
+  const top = root.querySelector('header.top');
+  const who = top && top.querySelector('.who');
+  if (!who) return;
+  delete top.dataset.compact;
+  const cramped = who.getBoundingClientRect().height > TWO_ROWS || window.innerHeight < LOW_WINDOW || window.innerWidth < NARROW_WINDOW;
+  if (cramped) top.dataset.compact = 'true';
+}

@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readModel } from '../js/acl/model.js';
 import { applyDraft } from '../js/acl/draft.js';
-import { impactOf, matrixOf, targetText } from '../js/acl/impact.js';
+import { impactOf, targetText } from '../js/acl/impact.js';
+import { matrixOf } from '../js/acl/matrix.js';
 import { userForPersona } from '../js/app/simulated-user.js';
 
 const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };

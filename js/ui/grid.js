@@ -4,6 +4,7 @@
 import { h } from '../../kit/js/dom.js';
 import { alignOf, cellView } from './cell.js';
 import { cellTarget, focusable, keyOf } from './float.js';
+import { plural } from '../acl/wording.js';
 import { icon } from './icons.js';
 
 const ROWS_SHOWN = 15;
@@ -124,7 +125,6 @@ const placeholderRow = (cols, note) => h('tr', {}, h('td', { class: 'rn' }), h('
 
 // Combien de lignes on montre sur combien, de quoi en voir plus (« Afficher 50 de plus ») et un filtre simple ; rien quand tout est montré et qu'il n'y en a pas beaucoup.
 // Les lignes cachées sont dites une fois, par la bande rouge sous la table (strip.js).
-const plural = n => `ligne${n > 1 ? 's' : ''}`;
 function rowsInfo(store, table, total, kept, readAll) {
   const { state } = store;
   const shown = Math.min(state.rowsShown.get(table.tableId) || ROWS_SHOWN, kept);
@@ -139,7 +139,7 @@ function rowsInfo(store, table, total, kept, readAll) {
     value: word,
     on: { change: e => store.setRowFilter(table.tableId, e.target.value) },
   });
-  const text = word ? `${kept} ${plural(kept)} sur ${total} contiennent « ${word} »` : `${total} ${plural(total)}`;
+  const text = word ? `${plural(kept, 'ligne', 'lignes')} sur ${total} contiennent « ${word} »` : plural(total, 'ligne', 'lignes');
   const limit = readAll ? '' : ` (les ${total} premières lignes lues)`;
   return h(
     'div',

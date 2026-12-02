@@ -63,6 +63,8 @@
     "parcours": {
       "titre": "État du widget, validation, sauvegarde et retour arrière",
       "code": [
+        "js/app/actions.js",
+        "js/app/resume.js",
         "js/app/store.js",
         "js/app/store-load.js",
         "js/app/people-view.js",
@@ -96,6 +98,7 @@
     "interface": {
       "titre": "Interface : barre des types d'utilisateurs, faux Grist cadré (volet des pages comme celui de Grist, aux couleurs de son thème ; tableaux), barre d'icônes flottante, pastilles des éléments cachés, barre du bas, brouillon enregistré tout seul",
       "code": [
+        "js/ui/screen-memory.js",
         "js/main.js",
         "js/app/persist.js",
         "js/ui/topbar.js",
@@ -259,6 +262,8 @@
       "titre": "Impact avant validation : « Valider » ouvre un volet qui dit, avant → après, ce qui change pour chaque type d'utilisateur et chaque personne (ce qui s'ouvre, ce qui se ferme, pages, structure, lignes comptées à la demande), exige de relire un accès élargi, exporte le rapport (tabulations, Markdown) et applique avec sauvegarde",
       "code": [
         "js/acl/impact.js",
+        "js/acl/access-snapshot.js",
+        "js/acl/wording.js",
         "js/app/store-impact.js",
         "js/app/impact-report.js",
         "js/ui/impact-panel.js"
@@ -274,7 +279,8 @@
     "grille": {
       "titre": "Qui voit quoi : un volet avec une grille (une ligne par table, par page, puis la structure ; une colonne par type d'utilisateur, et par personne si on le demande) calculée avec les règles du document et le brouillon ; une case se touche pour lire le détail et « Voir comme ce type » ramène au faux Grist ; export en tabulations ou en Markdown",
       "code": [
-        "js/acl/impact.js",
+        "js/acl/matrix.js",
+        "js/acl/access-snapshot.js",
         "js/app/store-impact.js",
         "js/app/impact-report.js",
         "js/ui/matrix-panel.js",
@@ -302,6 +308,7 @@
       "titre": "Relecture de sécurité des règles : table des personnes et sauvegardes ouvertes, propriétaires cachés, valeurs vides égales, noms inconnus, « in » sur du texte, document public, données des personnes ; pastille « Points à vérifier », volet et correctifs au brouillon ; pour chaque point, la règle en cause (une phrase, la formule en info-bulle), ce qu'elle cache (colonnes, type de lignes, nombre et exemples quand le widget peut les lire) et un clic vers la règle",
       "code": [
         "js/acl/lint.js",
+        "js/acl/formula-patterns.js",
         "js/acl/lint-context.js",
         "js/ui/lint-panel.js",
         "js/app/store-lint.js"
@@ -330,6 +337,7 @@
       "code": [
         "js/acl/shadow.js",
         "js/acl/lint.js",
+        "js/acl/formula-patterns.js",
         "js/acl/lint-context.js",
         "js/acl/rules-view.js",
         "js/ui/lint-panel.js"

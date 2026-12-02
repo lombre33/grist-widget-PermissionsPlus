@@ -3,15 +3,8 @@
 // de « groupe RH : lecture » refuse l'éditeur du groupe RH, l'ordre inverse le laisse lire ; test/reel/ordre.test.mjs).
 // Ce module dit, sans rien changer, quelles règles sont masquées par celles du dessus et pour qui. Aucun DOM : de simples objets, essayables sans navigateur.
 import { compileFormula } from './formula-eval.js';
-import { PROPS, emptySet, parsePermissions } from './permissions.js';
-
-const permsOf = text => {
-  try {
-    return parsePermissions(text);
-  } catch (e) {
-    return emptySet();
-  }
-};
+import { PROPS, lenientPermissions } from './permissions.js';
+import { listed, plural } from './wording.js';
 
 // Une règle prête à être évaluée : sa condition compilée et ses droits. Une formule illisible ne vise jamais personne (la simulation la rend prudente, ici on ne dit rien d'elle).
 export function prepare(rule) {
@@ -23,7 +16,7 @@ export function prepare(rule) {
       throw e;
     };
   }
-  return { rule, match, perms: permsOf(rule.permissionsText) };
+  return { rule, match, perms: lenientPermissions(rule.permissionsText) };
 }
 
 // Ce que la règle fait à cette personne : 'yes' (elle la vise, quelle que soit la ligne), 'row' (selon la ligne), 'no' (elle ne la vise pas), 'error' (formule illisible).
@@ -141,31 +134,30 @@ export function shadowFindings(model, subjects, { skipTables = [] } = {}) {
 }
 
 // ---- Dire pour qui ----
-const joined = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`);
 const MAX_WHO = 3;
+
+// Les personnes touchées d'un rôle, dites en morceaux. `mine` : les sujets de ce rôle (hors visiteurs) ; `hit` : les identifiants des sujets touchés.
+function roleParts(word, mine, hit, people) {
+  if (mine.every(s => hit.has(s.id))) return [`les ${word}`];
+  const base = mine.find(s => s.kind === 'role');
+  const baseHit = Boolean(base) && hit.has(base.id);
+  const groups = mine.filter(s => s.kind === 'group' && hit.has(s.id));
+  const parts = [];
+  if (baseHit) parts.push(`les ${word} absents de la table « ${(people && people.tableId) || 'des personnes'} »`);
+  if (groups.length === 1) parts.push(groups[0].label);
+  else if (groups.length) parts.push(`les ${word} des groupes ${listed(groups.map(g => `« ${g.group} »`))}`);
+  if (!groups.length && !baseHit) parts.push(...mine.filter(s => s.kind === 'person' && hit.has(s.id)).map(s => s.label));
+  return parts;
+}
 
 // Les personnes touchées, en une phrase : « les éditeurs du groupe « RH » », « les lecteurs », « jean@x.fr (éditeur) »… `affected` : les sujets (de `subjects`) touchés.
 // Un rôle dont tous les sujets sont touchés se dit seul (« les éditeurs ») ; sinon on nomme ses groupes ; une personne n'est nommée que si son rôle n'a ni groupe ni type touché.
 export function whoText(affected, subjects, people = null) {
   const hit = new Set(affected.map(s => s.id));
-  const parts = [];
-  for (const [role, word] of ROLES) {
+  const parts = ROLES.flatMap(([role, word]) => {
     const mine = subjects.filter(s => s.role === role && s.kind !== 'anon');
-    if (!mine.some(s => hit.has(s.id))) continue;
-    if (mine.every(s => hit.has(s.id))) {
-      parts.push(`les ${word}`);
-      continue;
-    }
-    const base = mine.find(s => s.kind === 'role');
-    const groups = mine.filter(s => s.kind === 'group' && hit.has(s.id));
-    if (base && hit.has(base.id)) parts.push(`les ${word} absents de la table « ${(people && people.tableId) || 'des personnes'} »`);
-    if (groups.length === 1) parts.push(groups[0].label);
-    else if (groups.length) parts.push(`les ${word} des groupes ${joined(groups.map(g => `« ${g.group} »`))}`);
-    if (!groups.length && !(base && hit.has(base.id)))
-      parts.push(...mine.filter(s => s.kind === 'person' && hit.has(s.id)).map(s => s.label));
-  }
+    return mine.some(s => hit.has(s.id)) ? roleParts(word, mine, hit, people) : [];
+  });
   if (hit.has('anon')) parts.push('les visiteurs sans compte');
-  return parts.length > MAX_WHO
-    ? `${parts.slice(0, MAX_WHO).join(', ')} et ${parts.length - MAX_WHO} autre${parts.length - MAX_WHO > 1 ? 's' : ''}`
-    : joined(parts);
+  return parts.length > MAX_WHO ? `${parts.slice(0, MAX_WHO).join(', ')} et ${plural(parts.length - MAX_WHO, 'autre', 'autres')}` : listed(parts);
 }

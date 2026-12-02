@@ -3,9 +3,9 @@
 // et on dit les droits. Ce qu'on ne sait pas dire n'est pas inventé : la règle est donnée pour « règle que je ne sais pas expliquer », avec ce qu'elle refuse ou autorise.
 import { parseFormula } from './formula-parse.js';
 import { emptySet, parsePermissions } from './permissions.js';
+import { columnsPhrase, listed, quote } from './wording.js';
 
 const ROLE = { OWNER: ['propriétaires', 'propriétaire'], EDITOR: ['éditeurs', 'éditeur'], VIEWER: ['lecteurs', 'lecteur'] };
-const q = text => `« ${text} »`;
 const cap = text => text.charAt(0).toUpperCase() + text.slice(1);
 
 // ---- Lire un arbre -------------------------------------------------------------------------------------------------------------------------------------------------
@@ -84,7 +84,7 @@ function whoParts(nodes, people) {
 
 // « A ou B » : les groupes se rejoignent (« les personnes du groupe « A » ou du groupe « B » »), le reste se dit côté par côté.
 function anyText(sides) {
-  if (sides.every(side => side.group !== undefined)) return `les personnes ${sides.map(side => `du groupe ${q(side.group)}`).join(' ou ')}`;
+  if (sides.every(side => side.group !== undefined)) return `les personnes ${sides.map(side => `du groupe ${quote(side.group)}`).join(' ou ')}`;
   return sides.map(side => whoText([side]).text).join(' ou ');
 }
 
@@ -127,8 +127,8 @@ function whoText(parts) {
   const mods = [];
   if (has('outsider')) mods.push('connectées mais absentes de la table des personnes');
   else if (has('loggedIn')) mods.push('connectées');
-  if (has('group')) mods.push(`du groupe ${q(has('group').group)}`);
-  if (has('notGroup')) mods.push(`qui ne sont pas dans le groupe ${q(has('notGroup').notGroup)}`);
+  if (has('group')) mods.push(`du groupe ${quote(has('group').group)}`);
+  if (has('notGroup')) mods.push(`qui ne sont pas dans le groupe ${quote(has('notGroup').notGroup)}`);
   if (has('email')) return { text: `la personne ${has('email').email}`, plural: false };
   if (has('anon')) return { text: 'les visiteurs sans compte', plural: true };
   const roles = has('access');
@@ -161,7 +161,7 @@ const colName = (node, cx) => {
   const id = node[2];
   return id === 'id' ? 'le numéro de ligne' : (cx && cx.colLabels && cx.colLabels[id]) || id;
 };
-const constText = node => (node[1] === null ? 'vide' : typeof node[1] === 'string' ? q(node[1]) : String(node[1]));
+const constText = node => (node[1] === null ? 'vide' : typeof node[1] === 'string' ? quote(node[1]) : String(node[1]));
 // La valeur comparée à une colonne : pour une référence, la valeur de la fiche désignée plutôt que son numéro.
 const valueText = (colNode, node, cx) => {
   const said = cx && cx.ref && colNode[2] !== 'id' ? cx.ref(colNode[2], node[1]) : null;
@@ -258,22 +258,18 @@ const SPECIAL = {
 };
 
 // Ce que la règle vise : { object, table, onDoc?, onRows?, onColumns? } ; `table` : comment nommer la table pour « ajouter à… » et « supprimer dans… ».
-const quoted = ids => (ids.length > 1 ? `${ids.slice(0, -1).map(q).join(', ')} et ${q(ids[ids.length - 1])}` : q(ids[0]));
 function objectOf({ tableId, colIds }, condition) {
   if (tableId === '*') return { object: 'les tables du document', table: 'toutes les tables du document', onDoc: true };
   if (tableId === '*SPECIAL') return { object: 'une fonction spéciale', table: 'une fonction spéciale', special: true };
   if (colIds !== '*')
     return {
-      object: `${colIds.length > 1 ? 'les colonnes' : 'la colonne'} ${quoted(colIds)} de ${q(tableId)}${condition ? ` (quand ${condition})` : ''}`,
+      object: `${columnsPhrase(colIds)} de ${quote(tableId)}${condition ? ` (quand ${condition})` : ''}`,
       onColumns: true,
-      table: q(tableId),
+      table: quote(tableId),
     };
-  if (condition) return { object: `les lignes de ${q(tableId)} où ${condition}`, onRows: true, table: q(tableId) };
-  return { object: `la table ${q(tableId)}`, table: q(tableId) };
+  if (condition) return { object: `les lignes de ${quote(tableId)} où ${condition}`, onRows: true, table: quote(tableId) };
+  return { object: `la table ${quote(tableId)}`, table: quote(tableId) };
 }
-
-const listWith = (items, last) =>
-  items.length < 3 ? items.join(` ${last} `) : `${items.slice(0, -1).join(', ')} ${last} ${items[items.length - 1]}`;
 
 // Les verbes qui s'accordent avec le sujet (« les éditeurs ne peuvent pas… », « la personne ne peut pas… »).
 const AGREEMENT = {
@@ -313,7 +309,7 @@ function deniedRights(set, target, w) {
   if (set.update === 'deny') deny.push(`modifier ${target.object}`);
   if (set.create === 'deny' && rowsToo) deny.push(`ajouter des lignes à ${target.table}`);
   if (set.delete === 'deny' && rowsToo) deny.push(`supprimer des lignes de ${target.table}`);
-  return deny.length ? `${w.cannot} ${listWith(deny, 'ni')}` : '';
+  return deny.length ? `${w.cannot} ${listed(deny, 'ni')}` : '';
 }
 
 // Ce qui est permis : « peut voir … et modifier … » ; `denied` : la règle retire déjà autre chose, « peut voir » va alors de soi.
@@ -328,7 +324,7 @@ function allowedRights(set, target, w, denied) {
     ([k]) => set[k] === 'allow' && !(denied && k === 'read') && !(target.onColumns && (k === 'create' || k === 'delete')),
   );
   return allow.length
-    ? `${w.can} ${listWith(
+    ? `${w.can} ${listed(
         allow.map(([, verb, what]) => `${verb} ${what}`),
         'et',
       )}`

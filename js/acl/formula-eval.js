@@ -47,6 +47,8 @@ export class RowView {
     return Object.prototype.hasOwnProperty.call(this.values, colId) ? this.values[colId] : undefined;
   }
 }
+// Des lignes de Grist ({ id, … colonnes }) prêtes pour le simulateur : [{ id, view }].
+export const rowViews = rows => rows.map(row => ({ id: row.id, view: new RowView(row) }));
 export const EMPTY_ROW = new RowView({});
 EMPTY_ROW.get = () => null; // EmptyRecordView de Grist : toute colonne vaut null.
 
