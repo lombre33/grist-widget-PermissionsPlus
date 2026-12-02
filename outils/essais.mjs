@@ -21,12 +21,19 @@ function listJs(dir) {
 function changedFiles() {
   const git = a => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
   let base = [];
-  try { base = git(['diff', '--name-only', 'origin/main...HEAD']); } catch (e) { /* pas de référence distante */ }
+  try {
+    base = git(['diff', '--name-only', 'origin/main...HEAD']);
+  } catch (e) {
+    /* pas de référence distante */
+  }
   return new Set([...base, ...git(['diff', '--name-only', 'HEAD']), ...git(['ls-files', '--others', '--exclude-standard'])]);
 }
 
 function run(files) {
-  if (!files.length) { console.log('Aucun essai à lancer.'); return 0; }
+  if (!files.length) {
+    console.log('Aucun essai à lancer.');
+    return 0;
+  }
   console.log(`Essais : ${files.join(', ')}`);
   return spawnSync(process.execPath, ['--test', ...files], { cwd: root, stdio: 'inherit' }).status;
 }
@@ -35,15 +42,24 @@ const covered = new Set(Object.values(registry).flatMap(f => f.code));
 const orphans = listJs('js').filter(f => !covered.has(f));
 
 if (args.includes('--orphelins')) {
-  if (orphans.length) { console.error(`Fichiers sans fonction dans test/features.json :\n${orphans.join('\n')}`); process.exit(1); }
+  if (orphans.length) {
+    console.error(`Fichiers sans fonction dans test/features.json :\n${orphans.join('\n')}`);
+    process.exit(1);
+  }
   console.log('Tous les fichiers de js/ sont référencés.');
   process.exit(0);
 }
-if (orphans.length) { console.error(`Fichiers sans fonction dans test/features.json :\n${orphans.join('\n')}`); process.exit(1); }
+if (orphans.length) {
+  console.error(`Fichiers sans fonction dans test/features.json :\n${orphans.join('\n')}`);
+  process.exit(1);
+}
 
 if (args[0] === '--feature') {
   const f = registry[args[1]];
-  if (!f) { console.error(`Fonction inconnue : ${args[1]}`); process.exit(1); }
+  if (!f) {
+    console.error(`Fonction inconnue : ${args[1]}`);
+    process.exit(1);
+  }
   process.exit(run(f.essais));
 }
 if (args.includes('--changes')) {
@@ -54,6 +70,10 @@ if (args.includes('--changes')) {
   }
   process.exit(run([...tests]));
 }
-const all = ['test', 'test/reel'].flatMap(d => readdirSync(join(root, d)).filter(n => n.endsWith('.test.mjs')).map(n => `${d}/${n}`));
+const all = ['test', 'test/reel'].flatMap(d =>
+  readdirSync(join(root, d))
+    .filter(n => n.endsWith('.test.mjs'))
+    .map(n => `${d}/${n}`),
+);
 if (!process.env.GRIST_URL) console.log('GRIST_URL absent : les essais « vrai Grist » (test/reel) sont sautés.');
 process.exit(run(all));

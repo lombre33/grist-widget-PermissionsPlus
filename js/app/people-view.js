@@ -15,8 +15,17 @@ export function createPeopleView(state, rowsOf) {
     const column = candidates.find(c => c.colId === state.groupsColId) || candidates[0] || null;
     const { type, groups, labelCol, target } = groupsOf(column, rowsOf);
     return {
-      attrName: l.attrName, tableId: l.tableId, lookupColId: l.lookupColId, groupsColId: column ? column.colId : null, groupsType: type,
-      groups, groupLabelCol: labelCol, groupTable: target, column, candidates, hasName: Boolean(table && table.columns.some(c => c.colId === 'Nom')),
+      attrName: l.attrName,
+      tableId: l.tableId,
+      lookupColId: l.lookupColId,
+      groupsColId: column ? column.colId : null,
+      groupsType: type,
+      groups,
+      groupLabelCol: labelCol,
+      groupTable: target,
+      column,
+      candidates,
+      hasName: Boolean(table && table.columns.some(c => c.colId === 'Nom')),
       rows: rowsOf(l.tableId).map(r => ({ id: r.id, values: r })),
     };
   }

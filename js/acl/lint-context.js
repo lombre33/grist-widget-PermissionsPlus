@@ -5,25 +5,32 @@
 //   (« Règle masquée », « Règle au-dessus »).
 //   hides : [{ kind: 'columns' | 'rows' | 'cells', label, text, stat?, needsRows?, note? }] ; `stat` dit « 2 sur 5 » et quelques lignes quand les lignes sont chargées ; `note` dit pourquoi on ne
 //   peut pas les compter (une règle du document les cache déjà aux propriétaires : Grist ne les montre alors pas non plus au widget, qui lit les lignes comme un propriétaire).
-import { RowView } from './formula-eval.js';
+import { rowViews } from './formula-eval.js';
 import { rowConditionText, ruleSentence } from './phrase.js';
 import { viewOfTable } from './ruler.js';
+import { clip, quoted } from './wording.js';
 
 const MAX_CAUSES = 3;
 const MAX_EXAMPLES = 3;
 const UNCOUNTABLE = 'Grist ne les montre pas non plus à ce widget : on ne peut pas les compter.';
-const quoted = names => names.map(n => `« ${n} »`).join(', ');
-const clip = (text, size) => (text.length > size ? `${text.slice(0, size - 1)}…` : text);
 const labelsOf = table => Object.fromEntries(((table && table.columns) || []).map(c => [c.colId, c.label || c.colId]));
 
 // Le repère d'une règle dans le panneau des règles (le même que `data-rule` d'une ligne du panneau) : son numéro dans le document, sinon celui du choix du brouillon.
-export const ruleRef = (rule, tableId) => ({ rule: rule.id || rule.choiceId ? String(rule.id || rule.choiceId) : null, tableId });
+const ruleRef = (rule, tableId) => ({ rule: rule.id || rule.choiceId ? String(rule.id || rule.choiceId) : null, tableId });
 
 // Une règle dite pour la relecture : sa phrase, sa formule (pour l'info-bulle) et son repère.
 // `words` : les mots des conditions (createWords de ref-labels.js) : libellés des colonnes et valeur des références, jamais un numéro de fiche.
 export function causeOf({ rule, tableId, colIds = '*', partial = false, label = '' }, { people = null, words = null } = {}) {
   const said = ruleSentence(rule, { tableId, colIds }, { people, words });
-  return { sentence: said.text, understood: said.understood, formula: rule.aclFormula || '', partial, ref: ruleRef(rule, tableId), status: rule.id ? 'existing' : 'new', ...(label ? { label } : {}) };
+  return {
+    sentence: said.text,
+    understood: said.understood,
+    formula: rule.aclFormula || '',
+    partial,
+    ref: ruleRef(rule, tableId),
+    status: rule.id ? 'existing' : 'new',
+    ...(label ? { label } : {}),
+  };
 }
 
 // « #2 Alpha » : le numéro de la ligne et sa première valeur de texte, pour la reconnaître.
@@ -34,8 +41,9 @@ function rowLabel(row, columns) {
 
 // Ce que les règles font aux lignes de la table pour cette personne, quand on a les lignes : { total, hidden: [ids], censored: [ids], examples }.
 function rowsFacts({ ruler, table, user, rows }) {
-  const list = rows.map(r => ({ id: r.id, view: new RowView(r) }));
-  const view = viewOfTable(ruler, table.tableId, table.columns.map(c => c.colId), list, user);
+  const list = rowViews(rows);
+  const columns = table.columns.map(c => c.colId);
+  const view = viewOfTable(ruler, table.tableId, columns, list, user);
   const byId = new Map(rows.map(r => [r.id, r]));
   const hidden = view.removedRows;
   const censored = Object.keys(view.censored).map(Number);
@@ -43,46 +51,87 @@ function rowsFacts({ ruler, table, user, rows }) {
   return { total: rows.length, hidden, censored, examples: ids.slice(0, MAX_EXAMPLES).map(id => rowLabel(byId.get(id), table.columns)) };
 }
 
-const countText = (n, total, examples) => `${n} sur ${total}${n && examples.length ? ` (${examples.join(', ')}${n > examples.length ? '…' : ''})` : ''}`;
+const countText = (n, total, examples) =>
+  `${n} sur ${total}${n && examples.length ? ` (${examples.join(', ')}${n > examples.length ? '…' : ''})` : ''}`;
 const conditionOf = (causes, words, tableId) => {
-  const parts = causes.map(c => rowConditionText(c.rule, words && words.colLabels(tableId), words && ((colId, value) => words.refText(tableId, colId, value))));
+  const parts = causes.map(c =>
+    rowConditionText(c.rule, words && words.colLabels(tableId), words && ((colId, value) => words.refText(tableId, colId, value))),
+  );
   return parts.length && parts.every(Boolean) ? [...new Set(parts)].join(' ou ') : null;
 };
+
+// Les trois façons dont une règle cache quelque chose aux propriétaires, chacune dite en une ligne : { kind, label, text, stat?, needsRows?, note? }.
+function columnsHide(names) {
+  return { kind: 'columns', label: 'Colonnes cachées', text: quoted(names).join(', ') };
+}
+
+function rowsHide({ causes, words, tableId, facts, countable }) {
+  const condition = conditionOf(causes, words, tableId);
+  return {
+    kind: 'rows',
+    label: 'Lignes cachées',
+    text: condition ? `celles où ${condition}` : 'selon la formule de la règle',
+    stat: facts ? countText(facts.hidden.length, facts.total, facts.examples) : null,
+    ...countable,
+  };
+}
+
+function cellsHide({ causes, names, words, tableId, facts, countable }) {
+  const condition = conditionOf(causes, words, tableId);
+  return {
+    kind: 'cells',
+    label: 'Cases vides',
+    text: `${names.length > 1 ? 'colonnes' : 'colonne'} ${quoted(names).join(', ')}${condition ? ` sur les lignes où ${condition}` : ''}`,
+    stat: facts ? countText(facts.censored.length, facts.total, facts.examples) : null,
+    ...countable,
+  };
+}
 
 // Pourquoi les propriétaires ne voient pas tout dans une table : les règles qui les visent et ce qu'elles leur cachent.
 // `rows` : les lignes déjà chargées de la table, ou null quand on ne les a pas (on ne les compte alors pas) ; `complete` : faux quand les règles du document cachent déjà des lignes aux
 // propriétaires (celles qu'on a lues sont alors une partie seulement : les compter serait faux).
 export function ownersContext({ ruler, table, user, words = null, people, rows, complete = true }) {
-  const denials = ruler.readDenials(table.tableId, { user });
+  const { tableId } = table;
+  const denials = ruler.readDenials(tableId, { user });
   const labels = labelsOf(table);
-  const hides = [];
-  const columns = table.columns.map(c => c.colId);
-  const closed = ruler.tableAccess(table.tableId, { user }).read === 'deny'; // la table entière : le titre du point le dit déjà
-  const hiddenColumns = closed ? [] : viewOfTable(ruler, table.tableId, columns, [], user).hiddenColumns;
-  if (hiddenColumns.length) hides.push({ kind: 'columns', label: 'Colonnes cachées', text: quoted(hiddenColumns.map(c => labels[c] || c)) });
-  const rowCauses = closed ? [] : denials.filter(d => d.partial && d.colIds === '*');
-  const cellCauses = closed ? [] : denials.filter(d => d.partial && d.colIds !== '*');
-  const facts = rows && complete && (rowCauses.length || cellCauses.length) ? rowsFacts({ ruler, table, user, rows }) : null;
+  const labelOf = colId => labels[colId] || colId;
+  const closed = ruler.tableAccess(tableId, { user }).read === 'deny'; // la table entière : le titre du point le dit déjà
+  const hiddenColumns = closed
+    ? []
+    : viewOfTable(
+        ruler,
+        tableId,
+        table.columns.map(c => c.colId),
+        [],
+        user,
+      ).hiddenColumns;
+  const partial = closed ? [] : denials.filter(d => d.partial);
+  const rowCauses = partial.filter(d => d.colIds === '*');
+  const cellCauses = partial.filter(d => d.colIds !== '*');
+  const facts = rows && complete && partial.length ? rowsFacts({ ruler, table, user, rows }) : null;
   const countable = { needsRows: !facts && complete, note: complete ? null : UNCOUNTABLE };
-  if (rowCauses.length) {
-    const condition = conditionOf(rowCauses, words, table.tableId);
-    hides.push({ kind: 'rows', label: 'Lignes cachées', text: condition ? `celles où ${condition}` : 'selon la formule de la règle',
-      stat: facts ? countText(facts.hidden.length, facts.total, facts.examples) : null, ...countable });
-  }
+
+  const hides = [];
+  if (hiddenColumns.length) hides.push(columnsHide(hiddenColumns.map(labelOf)));
+  if (rowCauses.length) hides.push(rowsHide({ causes: rowCauses, words, tableId, facts, countable }));
   if (cellCauses.length) {
-    const condition = conditionOf(cellCauses, words, table.tableId);
-    const names = [...new Set(cellCauses.flatMap(d => d.colIds))].map(c => labels[c] || c);
-    hides.push({ kind: 'cells', label: 'Cases vides', text: `${names.length > 1 ? 'colonnes' : 'colonne'} ${quoted(names)}${condition ? ` sur les lignes où ${condition}` : ''}`,
-      stat: facts ? countText(facts.censored.length, facts.total, facts.examples) : null, ...countable, needsRows: countable.needsRows && !rowCauses.length });
+    const names = [...new Set(cellCauses.flatMap(d => d.colIds))].map(labelOf);
+    const cells = cellsHide({ causes: cellCauses, names, words, tableId, facts, countable });
+    hides.push({ ...cells, needsRows: countable.needsRows && !rowCauses.length });
   }
   const shown = denials.slice(0, MAX_CAUSES).map(d => causeOf(d, { people, words }));
-  return { tableId: table.tableId, causes: shown, more: Math.max(0, denials.length - shown.length), hides };
+  return { tableId, causes: shown, more: Math.max(0, denials.length - shown.length), hides };
 }
 
 // La règle qui a déclenché un point lu dans une formule : elle est elle-même la cause.
 export function ruleContext(entry, { people, words }) {
   const { res, rule } = entry;
-  return { tableId: res.tableId, causes: [causeOf({ rule, tableId: res.tableId, colIds: res.colIds }, { people, words })], more: 0, hides: [] };
+  return {
+    tableId: res.tableId,
+    causes: [causeOf({ rule, tableId: res.tableId, colIds: res.colIds }, { people, words })],
+    more: 0,
+    hides: [],
+  };
 }
 
 // Un point qui ne tient pas à une règle (une table laissée ouverte) : on ne peut que renvoyer vers les règles de la table.

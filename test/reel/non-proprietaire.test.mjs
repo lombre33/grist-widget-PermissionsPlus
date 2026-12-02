@@ -3,17 +3,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip } from './aides.mjs';
+import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip, storeSimulating } from './aides.mjs';
 import { serve } from './serveur.mjs';
-import { restPort } from './rest-port.mjs';
-import { createStore } from '../../js/app/store.js';
 import { validate } from '../../js/app/apply.js';
 
 const run = newRun();
 
 async function eventually(measure, expected, label) {
   let last;
-  for (let i = 0; i < 40; i++) { last = await measure(); if (last === expected) return; await new Promise(r => setTimeout(r, 150)); }
+  for (let i = 0; i < 40; i++) {
+    last = await measure();
+    if (last === expected) return;
+    await new Promise(r => setTimeout(r, 150));
+  }
   assert.equal(last, expected, label);
 }
 
@@ -24,10 +26,7 @@ test('non-propriétaire : bandeau, « Valider » éteint, règles non lisibles, 
   await seedPeopleAndProjects(owner, doc, stag, rh);
   await lab.share(owner, doc, { [viewer.email]: 'viewers' });
   // Le document a une règle (Salaire caché aux éditeurs) : Grist la cache aux éditeurs.
-  const port = await restPort(owner, doc);
-  const store = createStore(port);
-  await store.load();
-  store.set({ persona: { kind: 'role', value: 'editors', role: 'editors' } });
+  const { port, store } = await storeSimulating(owner, doc);
   store.toggle({ effect: 'hide', scope: 'column', tableId: 'Projets', colId: 'Salaire' });
   assert.equal((await validate(store, port, { backup: false })).ok, true);
   await new Promise(r => setTimeout(r, 2500));
@@ -55,9 +54,12 @@ test('non-propriétaire : bandeau, « Valider » éteint, règles non lisibles, 
     // Un éditeur : le bandeau, une phrase ; un changement préparé ; « Valider » reste éteint ; les règles ne sont pas dites absentes.
     const ed = await open(stag);
     await ed.$('#pp-role-banner').waitFor();
-    assert.match(await ed.$('#pp-role-banner').innerText(), /Seul un propriétaire peut régler les permissions de ce document\. Vous pouvez essayer, pas appliquer\./);
+    assert.match(
+      await ed.$('#pp-role-banner').innerText(),
+      /Seul un propriétaire peut régler les permissions de ce document\. Vous pouvez essayer, pas appliquer\./,
+    );
     assert.match(await ed.$('#pp-role-banner').getAttribute('title'), /ne montre pas les règles d'accès à un éditeur/);
-    assert.equal(await ed.$('#pp-validate').isDisabled(), true, '« Valider » est éteint dès l\'ouverture');
+    assert.equal(await ed.$('#pp-validate').isDisabled(), true, "« Valider » est éteint dès l'ouverture");
     await ed.$('button.pc[data-persona="role:viewers"]').click();
     await hideNom(ed);
     assert.equal(await ed.$('#pp-validate').isDisabled(), true, 'même avec des changements préparés');
@@ -70,10 +72,25 @@ test('non-propriétaire : bandeau, « Valider » éteint, règles non lisibles, 
     assert.doesNotMatch(panel, /0 existante/);
     assert.match(panel, /règles existantes non lisibles/);
     // Si on force quand même (le bouton éteint ne laisse pas faire, on passe par le widget), Grist refuse et le widget le dit en français.
-    const said = await ed.frame().locator('body').evaluate(async () => {
-      const rows = await window.grist.docApi.applyUserActions([['BulkAddRecord', '_grist_ACLRules', [null], { resource: [2147483000], aclFormula: [''], permissionsText: ['+R'], rulePos: [1], memo: [''] }]]).then(() => 'accepté', e => String(e && e.message || e));
-      return rows;
-    });
+    const said = await ed
+      .frame()
+      .locator('body')
+      .evaluate(async () => {
+        const rows = await window.grist.docApi
+          .applyUserActions([
+            [
+              'BulkAddRecord',
+              '_grist_ACLRules',
+              [null],
+              { resource: [2147483000], aclFormula: [''], permissionsText: ['+R'], rulePos: [1], memo: [''] },
+            ],
+          ])
+          .then(
+            () => 'accepté',
+            e => String((e && e.message) || e),
+          );
+        return rows;
+      });
     assert.match(said, /Only owners can modify access rules/, 'Grist refuse, sans rien écrire');
     await ed.ctx.close();
 

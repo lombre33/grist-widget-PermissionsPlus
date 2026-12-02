@@ -8,7 +8,11 @@ import { compileFormula } from './formula-eval.js';
 import { emptySet, makePartial, map, mergePartial, mergeSets, parsePermissions, toMixed } from './permissions.js';
 
 const DEFAULT_BODY = [
-  { aclFormula: 'user.Access in [EDITOR, OWNER]', match: i => ['editors', 'owners'].includes(String(i.user.Access)), permissions: parsePermissions('all') },
+  {
+    aclFormula: 'user.Access in [EDITOR, OWNER]',
+    match: i => ['editors', 'owners'].includes(String(i.user.Access)),
+    permissions: parsePermissions('all'),
+  },
   { aclFormula: 'user.Access in [VIEWER]', match: i => String(i.user.Access) === 'viewers', permissions: parsePermissions('+R-CUDS') },
   { aclFormula: '', match: () => true, permissions: parsePermissions('none') },
 ];
@@ -22,7 +26,9 @@ function compiledRule(rule) {
   try {
     match = compileFormula(rule.tree);
   } catch (e) {
-    match = () => { throw e; };
+    match = () => {
+      throw e;
+    };
   }
   let permissions;
   try {
@@ -35,7 +41,11 @@ function compiledRule(rule) {
 
 // Une ressource du modèle devient un jeu de règles évaluable.
 function ruleSet(resource, extra = []) {
-  return { tableId: resource.tableId, colIds: resource.colIds, body: [...resource.rules.filter(r => !r.disabled).map(compiledRule), ...extra] };
+  return {
+    tableId: resource.tableId,
+    colIds: resource.colIds,
+    body: [...resource.rules.filter(r => !r.disabled).map(compiledRule), ...extra],
+  };
 }
 
 // Évalue les règles d'un jeu pour une entrée { user, rec } (rec absent : « sans ligne »). Les erreurs
@@ -50,7 +60,10 @@ function evaluate(set, input, errors) {
       if (e && e.code === 'NEED_ROW_DATA') {
         out = mergePartial(out, makePartial(rule.permissions));
       } else {
-        out = mergePartial(out, map(rule.permissions, v => (v === 'allow' ? '' : v)));
+        out = mergePartial(
+          out,
+          map(rule.permissions, v => (v === 'allow' ? '' : v)),
+        );
         if (errors) errors.push({ rule, message: String((e && e.message) || e) });
       }
     }
@@ -64,12 +77,18 @@ export class Ruler {
     this.errors = [];
     this.tableSets = new Map();
     this.columnSets = new Map(); // tableId -> [jeu]
-    this.columnMap = new Map();  // 'table:col' -> jeu
+    this.columnMap = new Map(); // 'table:col' -> jeu
     let docDefault = null;
     for (const resource of model.resources) {
       if (resource.tableId === '*SPECIAL') continue;
-      if (resource.tableId === '*') { docDefault = resource; continue; }
-      if (resource.colIds === '*') { this.tableSets.set(resource.tableId, ruleSet(resource)); continue; }
+      if (resource.tableId === '*') {
+        docDefault = resource;
+        continue;
+      }
+      if (resource.colIds === '*') {
+        this.tableSets.set(resource.tableId, ruleSet(resource));
+        continue;
+      }
       const set = ruleSet(resource);
       if (!this.columnSets.has(resource.tableId)) this.columnSets.set(resource.tableId, []);
       this.columnSets.get(resource.tableId).push(set);
@@ -83,14 +102,18 @@ export class Ruler {
     if (fallback) out = mergePartial(out, fallback());
     return toMixed(out);
   }
-  _docDefault(input) { return this._process(this.docDefault, input); }
+  _docDefault(input) {
+    return this._process(this.docDefault, input);
+  }
   _tableDefault(tableId, input) {
     const set = this.tableSets.get(tableId);
     return set ? this._process(set, input, () => this._docDefault(input)) : this._docDefault(input);
   }
 
   // Le droit de changer la structure (colonnes, tables, formules, pages) : 'allow', 'deny' ou 'mixed'. Il ne vient que des règles du document entier.
-  schemaAccess(input) { return capViewer(this._docDefault(input), input).schemaEdit; }
+  schemaAccess(input) {
+    return capViewer(this._docDefault(input), input).schemaEdit;
+  }
 
   // Droits sur une colonne : { read, update, … } valant 'allow', 'deny' ou 'mixed' (sans ligne : dépend des lignes).
   columnAccess(tableId, colId, input) {
@@ -111,10 +134,17 @@ export class Ruler {
       walk: for (const set of chain) {
         for (const rule of set.body) {
           let verdict = 'yes';
-          try { if (!rule.match(input)) continue; } catch (e) { verdict = e && e.code === 'NEED_ROW_DATA' ? 'row' : 'yes'; }
+          try {
+            if (!rule.match(input)) continue;
+          } catch (e) {
+            verdict = e && e.code === 'NEED_ROW_DATA' ? 'row' : 'yes';
+          }
           const read = rule.permissions.read;
           if (!read) continue;
-          if (read === 'deny' && !DEFAULT_BODY.includes(rule) && !seen.has(rule)) { seen.add(rule); out.push({ rule, tableId: set.tableId, colIds: set.colIds, partial: verdict === 'row' }); }
+          if (read === 'deny' && !DEFAULT_BODY.includes(rule) && !seen.has(rule)) {
+            seen.add(rule);
+            out.push({ rule, tableId: set.tableId, colIds: set.colIds, partial: verdict === 'row' });
+          }
           if (verdict === 'yes') break walk;
         }
       }
@@ -128,11 +158,18 @@ export class Ruler {
   tableAccess(tableId, input) {
     const parts = (this.columnSets.get(tableId) || []).map(set => this._process(set, input, () => this._tableDefault(tableId, input)));
     parts.push(this._tableDefault(tableId, input));
-    return capViewer(mergeSets(parts, bits => (
-      bits.every(b => b === 'allow') ? 'allow'
-        : bits.every(b => b === 'deny') ? 'deny'
-          : bits.every(b => b === 'allow' || b === 'deny') ? 'mixedColumns' : 'mixed'
-    )), input);
+    return capViewer(
+      mergeSets(parts, bits =>
+        bits.every(b => b === 'allow')
+          ? 'allow'
+          : bits.every(b => b === 'deny')
+            ? 'deny'
+            : bits.every(b => b === 'allow' || b === 'deny')
+              ? 'mixedColumns'
+              : 'mixed',
+      ),
+      input,
+    );
   }
 }
 
@@ -151,7 +188,10 @@ export function viewOfTable(ruler, tableId, columns, rows, user) {
   for (const row of rows) {
     const input = { user, rec: row.view, newRec: row.view };
     const access = ruler.tableAccess(tableId, input);
-    if (access.read === 'deny') { removedRows.push(row.id); continue; }
+    if (access.read === 'deny') {
+      removedRows.push(row.id);
+      continue;
+    }
     visibleRows.push(row.id);
     rowAccess[row.id] = { update: access.update, delete: access.delete };
     if (access.read !== 'allow') {

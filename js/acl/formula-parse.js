@@ -12,8 +12,12 @@ const CONSTANTS = { None: null, True: true, False: false };
 const COMPARE = { '==': 'Eq', '!=': 'NotEq', '<': 'Lt', '<=': 'LtE', '>': 'Gt', '>=': 'GtE' };
 const ARITH = { '+': 'Add', '-': 'Sub', '*': 'Mult', '/': 'Div', '%': 'Mod' };
 
-export class FormulaError extends Error {
-  constructor(message, pos) { super(message); this.pos = pos; this.code = 'FORMULA'; }
+class FormulaError extends Error {
+  constructor(message, pos) {
+    super(message);
+    this.pos = pos;
+    this.code = 'FORMULA';
+  }
 }
 
 function readString(src, i) {
@@ -34,14 +38,20 @@ function readString(src, i) {
 }
 
 // Découpe la formule en jetons : { t: 'name'|'num'|'str'|'op'|'kw', v, pos }. Rend aussi le commentaire.
-export function tokenize(src) {
+function tokenize(src) {
   const tokens = [];
   let comment = null;
   let i = 0;
   while (i < src.length) {
     const char = src[i];
-    if (/\s/.test(char)) { i++; continue; }
-    if (char === '#') { comment = src.slice(i + 1).trim(); break; }
+    if (/\s/.test(char)) {
+      i++;
+      continue;
+    }
+    if (char === '#') {
+      comment = src.slice(i + 1).trim();
+      break;
+    }
     if (char === '"' || char === "'") {
       const { value, end } = readString(src, i);
       tokens.push({ t: 'str', v: value, pos: i });
@@ -49,7 +59,11 @@ export function tokenize(src) {
       continue;
     }
     const num = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(src.slice(i));
-    if (num) { tokens.push({ t: 'num', v: Number(num[0]), pos: i }); i += num[0].length; continue; }
+    if (num) {
+      tokens.push({ t: 'num', v: Number(num[0]), pos: i });
+      i += num[0].length;
+      continue;
+    }
     const name = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(src.slice(i));
     if (name) {
       const v = name[0];
@@ -66,9 +80,17 @@ export function tokenize(src) {
 }
 
 class Parser {
-  constructor(tokens) { this.tokens = tokens; this.i = 0; }
-  peek(offset = 0) { return this.tokens[this.i + offset]; }
-  is(t, v, offset = 0) { const tok = this.peek(offset); return Boolean(tok && tok.t === t && (v === undefined || tok.v === v)); }
+  constructor(tokens) {
+    this.tokens = tokens;
+    this.i = 0;
+  }
+  peek(offset = 0) {
+    return this.tokens[this.i + offset];
+  }
+  is(t, v, offset = 0) {
+    const tok = this.peek(offset);
+    return Boolean(tok && tok.t === t && (v === undefined || tok.v === v));
+  }
   take(t, v) {
     if (!this.is(t, v)) {
       const tok = this.peek();
@@ -76,29 +98,51 @@ class Parser {
     }
     return this.tokens[this.i++];
   }
-  done() { return this.i >= this.tokens.length; }
+  done() {
+    return this.i >= this.tokens.length;
+  }
 
-  expr() { return this.boolOp('or', 'Or', () => this.boolOp('and', 'And', () => this.notExpr())); }
+  expr() {
+    return this.boolOp('or', 'Or', () => this.boolOp('and', 'And', () => this.notExpr()));
+  }
   boolOp(word, type, next) {
     const first = next();
     if (!this.is('kw', word)) return first;
     const values = [first];
-    while (this.is('kw', word)) { this.i++; values.push(next()); }
+    while (this.is('kw', word)) {
+      this.i++;
+      values.push(next());
+    }
     return [type, ...values];
   }
   notExpr() {
-    if (this.is('kw', 'not')) { this.i++; return ['Not', this.notExpr()]; }
+    if (this.is('kw', 'not')) {
+      this.i++;
+      return ['Not', this.notExpr()];
+    }
     return this.comparison();
   }
   compareOp() {
     const tok = this.peek();
     if (!tok) return null;
-    if (tok.t === 'op' && COMPARE[tok.v]) { this.i++; return COMPARE[tok.v]; }
-    if (tok.t === 'kw' && tok.v === 'in') { this.i++; return 'In'; }
-    if (tok.t === 'kw' && tok.v === 'not' && this.is('kw', 'in', 1)) { this.i += 2; return 'NotIn'; }
+    if (tok.t === 'op' && COMPARE[tok.v]) {
+      this.i++;
+      return COMPARE[tok.v];
+    }
+    if (tok.t === 'kw' && tok.v === 'in') {
+      this.i++;
+      return 'In';
+    }
+    if (tok.t === 'kw' && tok.v === 'not' && this.is('kw', 'in', 1)) {
+      this.i += 2;
+      return 'NotIn';
+    }
     if (tok.t === 'kw' && tok.v === 'is') {
       this.i++;
-      if (this.is('kw', 'not')) { this.i++; return 'IsNot'; }
+      if (this.is('kw', 'not')) {
+        this.i++;
+        return 'IsNot';
+      }
       return 'Is';
     }
     return null;
@@ -123,13 +167,24 @@ class Parser {
   }
   unary() {
     // Python lit « -3 » comme une constante négative dans les versions récentes : on fait de même pour un nombre.
-    if (this.is('op', '-') && this.is('num', undefined, 1)) { this.i++; return ['Const', -this.take('num').v]; }
+    if (this.is('op', '-') && this.is('num', undefined, 1)) {
+      this.i++;
+      return ['Const', -this.take('num').v];
+    }
     return this.postfix(this.atom());
   }
   postfix(node) {
     for (;;) {
-      if (this.is('op', '.')) { this.i++; node = ['Attr', node, this.take('name').v]; continue; }
-      if (this.is('op', '(')) { this.i++; node = ['Call', node, ...this.items(')')]; continue; }
+      if (this.is('op', '.')) {
+        this.i++;
+        node = ['Attr', node, this.take('name').v];
+        continue;
+      }
+      if (this.is('op', '(')) {
+        this.i++;
+        node = ['Call', node, ...this.items(')')];
+        continue;
+      }
       return node;
     }
   }
@@ -146,18 +201,27 @@ class Parser {
   atom() {
     const tok = this.peek();
     if (!tok) throw new FormulaError('Formule incomplète', -1);
-    if (tok.t === 'num' || tok.t === 'str') { this.i++; return ['Const', tok.v]; }
+    if (tok.t === 'num' || tok.t === 'str') {
+      this.i++;
+      return ['Const', tok.v];
+    }
     if (tok.t === 'name') {
       this.i++;
       return Object.prototype.hasOwnProperty.call(CONSTANTS, tok.v) ? ['Const', CONSTANTS[tok.v]] : ['Name', tok.v];
     }
-    if (tok.t === 'op' && tok.v === '$') { this.i++; return ['Attr', ['Name', 'rec'], this.take('name').v]; }
+    if (tok.t === 'op' && tok.v === '$') {
+      this.i++;
+      return ['Attr', ['Name', 'rec'], this.take('name').v];
+    }
     if (tok.t === 'op' && tok.v === '(') {
       this.i++;
       const items = this.items(')');
       return items.length === 1 ? items[0] : ['List', ...items];
     }
-    if (tok.t === 'op' && tok.v === '[') { this.i++; return ['List', ...this.items(']')]; }
+    if (tok.t === 'op' && tok.v === '[') {
+      this.i++;
+      return ['List', ...this.items(']')];
+    }
     throw new FormulaError(`« ${tok.v} » inattendu`, tok.pos);
   }
 }
@@ -175,20 +239,6 @@ export function parseFormula(text) {
     throw new FormulaError(`« ${tok.v} » inattendu`, tok.pos);
   }
   return comment ? ['Comment', tree, comment] : tree;
-}
-
-// Noms de colonnes lus par `rec.` ou `newRec.` (et `$`), comme getRecColIds de Grist.
-export function recColumns(tree) {
-  const out = new Set();
-  const walk = node => {
-    if (!Array.isArray(node)) return;
-    if (node[0] === 'Attr' && Array.isArray(node[1]) && node[1][0] === 'Name' && (node[1][1] === 'rec' || node[1][1] === 'newRec')) {
-      out.add(String(node[2]));
-    }
-    node.forEach(walk);
-  };
-  walk(tree);
-  return [...out];
 }
 
 // Écrit une valeur comme une constante Python que Grist relira à l'identique.

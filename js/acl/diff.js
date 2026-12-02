@@ -25,7 +25,10 @@ function finalResources(model) {
 export function diffActions(allCurrent, model) {
   // Les lignes d'une ressource sans table (documents neufs) restent telles quelles : Grist les lit sans problème.
   const emptyIds = new Set(allCurrent.resources.filter(r => !r.tableId).map(r => r.id));
-  const current = { resources: allCurrent.resources.filter(r => r.tableId), rules: allCurrent.rules.filter(r => !emptyIds.has(r.resource)) };
+  const current = {
+    resources: allCurrent.resources.filter(r => r.tableId),
+    rules: allCurrent.rules.filter(r => !emptyIds.has(r.resource)),
+  };
   const actions = [];
   const resources = finalResources(model);
   if (model.userAttributes.length && !resources.some(r => r.tableId === '*')) {
@@ -49,7 +52,12 @@ export function diffActions(allCurrent, model) {
     }
   }
   if (added.length) {
-    actions.unshift(['BulkAddRecord', RES, added.map(r => r.rowId), { tableId: added.map(r => r.tableId), colIds: added.map(r => colText(r.colIds)) }]);
+    actions.unshift([
+      'BulkAddRecord',
+      RES,
+      added.map(r => r.rowId),
+      { tableId: added.map(r => r.tableId), colIds: added.map(r => colText(r.colIds)) },
+    ]);
   }
   actions.push(...ruleActions(current.rules, resources, model.userAttributes));
   const dropRes = current.resources.filter(r => !keep.has(r.id)).map(r => r.id);
@@ -68,8 +76,12 @@ function wantedRules(resources, userAttributes) {
   for (const res of resources) {
     for (const rule of res.rules) {
       wanted.push({
-        id: rule.id || null, resource: res.rowId, rulePos: ++pos, aclFormula: rule.aclFormula,
-        permissionsText: rule.permissionsText, memo: rule.memo || '',
+        id: rule.id || null,
+        resource: res.rowId,
+        rulePos: ++pos,
+        aclFormula: rule.aclFormula,
+        permissionsText: rule.permissionsText,
+        memo: rule.memo || '',
       });
     }
   }
@@ -102,7 +114,10 @@ function ruleActions(currentRules, resources, userAttributes) {
   const adds = [];
   for (const wanted of wantedRules(resources, userAttributes)) {
     const previous = wanted.id && old.get(wanted.id);
-    if (!previous) { adds.push(wanted); continue; }
+    if (!previous) {
+      adds.push(wanted);
+      continue;
+    }
     kept.add(wanted.id);
     const changes = changedColumns(previous, wanted);
     if (Object.keys(changes).length) actions.push(['UpdateRecord', RULES, wanted.id, changes]);

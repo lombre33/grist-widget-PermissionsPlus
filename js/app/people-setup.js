@@ -3,15 +3,18 @@
 //  - une liste de choix (colonne « Groupes » de type Liste de choix) : la plus simple ;
 //  - des références (une table « Groupes » et une colonne de références multiples) : pour des groupes qui
 //    ont leurs propres informations.
-export const PEOPLE_TABLE = 'Personnes';
-export const GROUPS_TABLE = 'Groupes';
+const PEOPLE_TABLE = 'Personnes';
+const GROUPS_TABLE = 'Groupes';
 
 const choicesOptions = names => JSON.stringify({ choices: names, choiceOptions: {} });
 
 // Crée la table des personnes (et celle des groupes si besoin). `names` : groupes de départ.
 export function createPeopleActions({ mode = 'choice', names = [], tableId = PEOPLE_TABLE } = {}) {
   const actions = [];
-  const personColumns = [{ id: 'Email', type: 'Text' }, { id: 'Nom', type: 'Text' }];
+  const personColumns = [
+    { id: 'Email', type: 'Text' },
+    { id: 'Nom', type: 'Text' },
+  ];
   if (mode === 'reflist') {
     actions.push(['AddTable', GROUPS_TABLE, [{ id: 'Nom', type: 'Text' }]]);
     if (names.length) actions.push(['BulkAddRecord', GROUPS_TABLE, names.map(() => null), { Nom: names }]);
@@ -24,13 +27,22 @@ export function createPeopleActions({ mode = 'choice', names = [], tableId = PEO
 }
 
 // Le lien à poser dans les règles pour cette table (voir draft.link).
-export const linkFor = (tableId = PEOPLE_TABLE, lookupColId = 'Email', attrName = 'Personne') => ({ attrName, tableId, lookupColId, charId: 'Email' });
+export const linkFor = (tableId = PEOPLE_TABLE, lookupColId = 'Email', attrName = 'Personne') => ({
+  attrName,
+  tableId,
+  lookupColId,
+  charId: 'Email',
+});
 
 // Ajoute un groupe à la colonne des groupes de la table des personnes.
 export function addGroupActions(people, column, name) {
   if (column.type === 'Choice' || column.type === 'ChoiceList') {
     let options = {};
-    try { options = JSON.parse(column.widgetOptions || '{}'); } catch (e) { options = {}; }
+    try {
+      options = JSON.parse(column.widgetOptions || '{}');
+    } catch (e) {
+      options = {};
+    }
     options.choices = [...new Set([...column.choices, name])];
     return [['ModifyColumn', people.tableId, column.colId, { widgetOptions: JSON.stringify(options) }]];
   }

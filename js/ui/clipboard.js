@@ -3,12 +3,19 @@
 import { h } from '../../kit/js/dom.js';
 
 export async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
     const area = h('textarea', { 'aria-hidden': 'true', tabindex: -1, class: 'sr' }, text);
     document.body.append(area);
     area.select();
     let ok = false;
-    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    try {
+      ok = document.execCommand('copy');
+    } catch (err) {
+      ok = false;
+    }
     area.remove();
     return ok;
   }

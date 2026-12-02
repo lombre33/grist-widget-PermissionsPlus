@@ -9,7 +9,11 @@ const IDENTITY_OF = {
   anon: ({ persona }) => ({ access: persona.role || 'viewers', email: null, loggedIn: false }),
   person: ({ persona, people, role }) => {
     const row = people && people.rows.find(r => r.id === persona.personId);
-    return { access: role, email: row ? row.values[people.lookupColId] : null, name: row ? (row.values.Nom || row.values.Name || null) : null };
+    return {
+      access: role,
+      email: row ? row.values[people.lookupColId] : null,
+      name: row ? row.values.Nom || row.values.Name || null : null,
+    };
   },
   email: ({ persona, role }) => ({ access: role, email: persona.email }),
   group: ({ member, role, stranger }) => (member ? { access: role, email: member.email } : stranger),

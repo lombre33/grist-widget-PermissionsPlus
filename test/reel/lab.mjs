@@ -1,6 +1,8 @@
 // Petit laboratoire « vrai Grist » : un Grist de test (GRIST_URL, lancé avec GRIST_TEST_LOGIN=1) où l'on
 // crée des personnes, un document, des tables, et où l'on lit comme chaque personne. Aucun faux Grist :
 // les essais comparent la simulation du widget à ce que Grist rend vraiment.
+import assert from 'node:assert/strict';
+
 const base = () => process.env.GRIST_URL;
 export const enabled = () => Boolean(process.env.GRIST_URL);
 
@@ -8,10 +10,19 @@ async function call(method, path, { key, body, cookie, headers = {} } = {}) {
   const h = { 'content-type': 'application/json', 'x-requested-with': 'XMLHttpRequest', ...headers };
   if (key) h.authorization = `Bearer ${key}`;
   if (cookie) h.cookie = cookie;
-  const res = await fetch(base() + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), redirect: 'manual' });
+  const res = await fetch(base() + path, {
+    method,
+    headers: h,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    redirect: 'manual',
+  });
   const text = await res.text();
   let json = null;
-  try { json = JSON.parse(text); } catch (e) { /* pas du JSON */ }
+  try {
+    json = JSON.parse(text);
+  } catch (e) {
+    /* pas du JSON */
+  }
   return { status: res.status, json, text, res };
 }
 
@@ -21,10 +32,21 @@ export async function person(email) {
   const cookie = (login.res.headers.getSetCookie?.() || []).map(c => c.split(';')[0]).join('; ');
   await call('POST', '/api/profile/apikey', { cookie });
   const api = (await call('GET', '/api/profile/apikey', { cookie })).text.replace(/"/g, '').trim();
-  return { email, key: api, get: (p) => call('GET', p, { key: api }), post: (p, b) => call('POST', p, { key: api, body: b }), patch: (p, b) => call('PATCH', p, { key: api, body: b }) };
+  return {
+    email,
+    key: api,
+    get: p => call('GET', p, { key: api }),
+    post: (p, b) => call('POST', p, { key: api, body: b }),
+    patch: (p, b) => call('PATCH', p, { key: api, body: b }),
+  };
 }
 
-export const anonymous = { get: (p) => call('GET', p), post: (p, b) => call('POST', p, { body: b }), patch: (p, b) => call('PATCH', p, { body: b }), email: null };
+export const anonymous = {
+  get: p => call('GET', p),
+  post: (p, b) => call('POST', p, { body: b }),
+  patch: (p, b) => call('PATCH', p, { body: b }),
+  email: null,
+};
 
 export async function newDoc(owner, name) {
   const orgs = (await owner.get('/api/orgs')).json;
@@ -64,7 +86,10 @@ export async function loginCookies(email) {
 
 // Les cookies de connexion de `email`, tels que Playwright les ajoute à un contexte de navigateur.
 export async function browserCookies(email) {
-  return (await loginCookies(email)).map(c => { const [name, ...value] = c.split('='); return { name, value: value.join('='), url: process.env.GRIST_URL }; });
+  return (await loginCookies(email)).map(c => {
+    const [name, ...value] = c.split('=');
+    return { name, value: value.join('='), url: process.env.GRIST_URL };
+  });
 }
 
 // Le script d'API des widgets, servi par le Grist de test à la place de l'adresse officielle (le navigateur de test ne la joint pas).
@@ -79,7 +104,29 @@ export function serveWidgetApi(ctx) {
 export async function clearRules(owner, docId) {
   const rules = (await metaTable(owner, docId, '_grist_ACLRules')).map(r => r.id);
   const resources = (await metaTable(owner, docId, '_grist_ACLResources')).map(r => r.id);
-  if (rules.length) await apply(owner, docId, [['BulkRemoveRecord', '_grist_ACLRules', rules], ['BulkRemoveRecord', '_grist_ACLResources', resources]]);
+  if (rules.length)
+    await apply(owner, docId, [
+      ['BulkRemoveRecord', '_grist_ACLRules', rules],
+      ['BulkRemoveRecord', '_grist_ACLResources', resources],
+    ]);
+}
+
+// La table des personnes que les essais relient aux règles : l'attribut `user.Personne`, trouvé par l'adresse e-mail.
+export const PEOPLE_LINK = { name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
+
+// Pose les règles données ([table, colonnes, condition, droits], dans l'ordre de Grist) à la main, comme ferait une personne dans la page « Règles d'accès » de Grist,
+// et relie l'attribut `user.Personne` à la table des personnes. Les règles en place sont remplacées.
+export async function setRules(owner, docId, rules, link = PEOPLE_LINK) {
+  await clearRules(owner, docId);
+  const keys = [...new Set(['*|*', ...rules.map(r => `${r[0]}|${r[1]}`)])];
+  const actions = keys.map((k, i) => ['AddRecord', '_grist_ACLResources', -(i + 1), { tableId: k.split('|')[0], colIds: k.split('|')[1] }]);
+  const idx = (t, c) => -(keys.indexOf(`${t}|${c}`) + 1);
+  let pos = 1;
+  actions.push(['AddRecord', '_grist_ACLRules', null, { resource: idx('*', '*'), rulePos: pos++, userAttributes: JSON.stringify(link) }]);
+  for (const [t, c, f, perm] of rules)
+    actions.push(['AddRecord', '_grist_ACLRules', null, { resource: idx(t, c), rulePos: pos++, aclFormula: f, permissionsText: perm }]);
+  const r = await apply(owner, docId, actions);
+  assert.equal(r.status, 200, r.text);
 }
 
 export const patchRecords = (who, docId, table, records) => who.patch(`/api/docs/${docId}/tables/${table}/records`, { records });

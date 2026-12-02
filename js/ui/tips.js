@@ -3,12 +3,23 @@
 import { h } from '../../kit/js/dom.js';
 
 // Les propriétés d'un élément qui porte un détail : l'info-bulle de la souris reste, le détail s'obtient aussi au toucher et au clavier.
-export const withTip = (props, text) => ({ ...props, class: `${props.class || ''} tip`.trim(), tabindex: 0, role: props.role || 'note', title: text, dataset: { ...(props.dataset || {}), tip: text } });
+export const withTip = (props, text) => ({
+  ...props,
+  class: `${props.class || ''} tip`.trim(),
+  tabindex: 0,
+  role: props.role || 'note',
+  title: text,
+  dataset: { ...(props.dataset || {}), tip: text },
+});
 
 export function installTips(root) {
   let bubble = null;
   let owner = null;
-  const hide = () => { if (bubble) bubble.remove(); bubble = null; owner = null; };
+  const hide = () => {
+    if (bubble) bubble.remove();
+    bubble = null;
+    owner = null;
+  };
   function show(el) {
     hide();
     owner = el.dataset.tip;
@@ -18,15 +29,23 @@ export function installTips(root) {
     bubble.style.left = `${Math.max(8, Math.min(r.left, innerWidth - bubble.offsetWidth - 8))}px`;
     bubble.style.top = `${r.bottom + 6 + bubble.offsetHeight > innerHeight ? Math.max(8, r.top - bubble.offsetHeight - 6) : r.bottom + 6}px`;
   }
-  const toggle = el => { if (bubble && owner === el.dataset.tip) hide(); else show(el); };
+  const toggle = el => {
+    if (bubble && owner === el.dataset.tip) hide();
+    else show(el);
+  };
   root.addEventListener('click', e => {
     const el = e.target.closest ? e.target.closest('[data-tip]') : null;
-    if (el && !e.target.closest('button, a')) toggle(el); else hide();
+    if (el && !e.target.closest('button, a')) toggle(el);
+    else hide();
   });
   root.addEventListener('keydown', e => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.tip) { e.preventDefault(); toggle(e.target); }
-    else if (e.key === 'Escape' && bubble) hide();
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.tip) {
+      e.preventDefault();
+      toggle(e.target);
+    } else if (e.key === 'Escape' && bubble) hide();
   });
-  document.addEventListener('pointerdown', e => { if (bubble && !(e.target.closest && e.target.closest('[data-tip]'))) hide(); });
+  document.addEventListener('pointerdown', e => {
+    if (bubble && !(e.target.closest && e.target.closest('[data-tip]'))) hide();
+  });
   return { hide };
 }

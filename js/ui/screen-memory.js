@@ -1,0 +1,38 @@
+// Ce qui garde la place de la personne quand tout est redessiné (à chaque clic) : les défilements et l'élément qui avait le focus.
+const SCROLLERS = ['.gnav', '.stage', '.rp', '.up', '.spanel']; // le volet de gauche, le centre, les panneaux
+const FOCUS_KEYS = ['key', 'fk', 'persona', 'restore', 'cell']; // les attributs `data-*` qui reconnaissent un bouton après le redessin
+
+// Comment retrouver l'élément qui a le focus : son identifiant, ou son premier attribut `data-*` connu ; null s'il n'y en a pas.
+function focusSelector() {
+  const el = document.activeElement;
+  if (!el || el === document.body || !el.dataset) return null;
+  if (el.id) return `#${CSS.escape(el.id)}`;
+  const key = FOCUS_KEYS.find(k => el.dataset[k]);
+  return key ? `${el.tagName.toLowerCase()}[data-${key}="${CSS.escape(el.dataset[key])}"]` : null;
+}
+
+const scrollOf = el => (el ? [el.scrollTop, el.scrollLeft] : null);
+function scrollTo(el, position) {
+  if (!el || !position) return;
+  [el.scrollTop, el.scrollLeft] = position;
+}
+
+export function createScreenMemory(root) {
+  return {
+    // À appeler juste avant de redessiner.
+    save() {
+      return {
+        focus: focusSelector(),
+        scrolls: SCROLLERS.map(selector => scrollOf(root.querySelector(selector))),
+        grids: [...root.querySelectorAll('.gridwrap')].map(scrollOf),
+      };
+    },
+    // À appeler juste après : les défilements d'abord, puis le focus (sans que la page défile pour le montrer).
+    restore({ focus, scrolls, grids }) {
+      SCROLLERS.forEach((selector, i) => scrollTo(root.querySelector(selector), scrolls[i]));
+      root.querySelectorAll('.gridwrap').forEach((el, i) => scrollTo(el, grids[i]));
+      const el = focus && root.querySelector(focus);
+      if (el) el.focus({ preventScroll: true });
+    },
+  };
+}

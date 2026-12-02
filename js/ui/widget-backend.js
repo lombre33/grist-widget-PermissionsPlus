@@ -1,12 +1,25 @@
 // Ce que Grist remet à un widget personnalisé qui s'exécute dans le faux Grist (le « fond » du protocole de widget-rpc.js) : sa table, ses colonnes associées, les lignes que le type
 // d'utilisateur regardé peut lire, les tables système, et le jugement de ses écritures. Tout est calculé à l'instant de la demande, pour la personne regardée à ce moment.
-import { accessOf, columnar, isSystemTable, mappingOf, needsAllRows, readableTables, receivedColumns, simulateWrites, systemTable, unmappedColumns } from './widget-data.js';
+import {
+  accessOf,
+  columnar,
+  isSystemTable,
+  mappingOf,
+  needsAllRows,
+  readableTables,
+  receivedColumns,
+  simulateWrites,
+  systemTable,
+  unmappedColumns,
+} from './widget-data.js';
 
 const hiddenError = () => new Error('Blocked by table read access rules');
 
 export function createBackend({ store, key, widget }) {
   const def = widget.customView || {};
-  const note = patch => { store.noteWidget(key, patch); };
+  const note = patch => {
+    store.noteWidget(key, patch);
+  };
   const schema = () => store.state.schema;
   const table = () => schema().tables.get(widget.tableId);
   const viewOf = (sim, id) => sim.tables.get(id);
@@ -19,7 +32,10 @@ export function createBackend({ store, key, widget }) {
     dataState(declared) {
       const sim = store.simulate();
       const view = viewOf(sim, widget.tableId);
-      if (!view || view.hidden) { note({ missing: [], hiddenTable: true }); return { ok: false }; }
+      if (!view || view.hidden) {
+        note({ missing: [], hiddenTable: true });
+        return { ok: false };
+      }
       const missing = unmappedColumns(declared, mappingOf(def, table()));
       note({ missing, hiddenTable: false });
       if (missing.length) return { ok: false };
@@ -32,7 +48,12 @@ export function createBackend({ store, key, widget }) {
       const sim = store.simulate();
       const view = viewOf(sim, widget.tableId);
       if (!view || view.hidden) throw hiddenError();
-      const columns = receivedColumns({ table: table(), view, declared: store.state.widgetRuns.get(key).declared, mapping: mappingOf(def, table()) });
+      const columns = receivedColumns({
+        table: table(),
+        view,
+        declared: store.state.widgetRuns.get(key).declared,
+        mapping: mappingOf(def, table()),
+      });
       return columnar({ rows: store.rowsOf(widget.tableId), view, columns });
     },
     async selectedRecord(rowId) {
@@ -58,7 +79,11 @@ export function createBackend({ store, key, widget }) {
       await store.wantRows([tableId]);
       const view = viewOf(store.simulate(), tableId);
       if (!view || view.hidden) throw hiddenError();
-      return columnar({ rows: store.rowsOf(tableId), view, columns: target.columns.map(c => c.colId).filter(c => !view.hiddenColumns.includes(c)) });
+      return columnar({
+        rows: store.rowsOf(tableId),
+        view,
+        columns: target.columns.map(c => c.colId).filter(c => !view.hiddenColumns.includes(c)),
+      });
     },
     applyUserActions(actions) {
       const sim = store.simulate();

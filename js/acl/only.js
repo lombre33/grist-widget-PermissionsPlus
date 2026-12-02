@@ -19,10 +19,18 @@ export const ONLY = {
 export const isOnly = effect => Object.hasOwn(ONLY, effect);
 
 // Un choix « rien sauf ça » sait-il s'écrire ? (une colonne n'a ni ajout ni suppression : seules les lignes se suppriment)
-export const isOnlyChoice = choice => isOnly(choice.effect) && (choice.scope === 'rows' || choice.scope === 'column') && Boolean(ONLY[choice.effect][choice.scope]);
+export const isOnlyChoice = choice =>
+  isOnly(choice.effect) && (choice.scope === 'rows' || choice.scope === 'column') && Boolean(ONLY[choice.effect][choice.scope]);
 
 // L'effet de refus qui lui répond (« Voir » ↔ « Cacher »…), et l'inverse.
-export const OPPOSITE = { onlyread: 'hide', onlyupdate: 'noupdate', onlydelete: 'nodelete', hide: 'onlyread', noupdate: 'onlyupdate', nodelete: 'onlydelete' };
+export const OPPOSITE = {
+  onlyread: 'hide',
+  onlyupdate: 'noupdate',
+  onlydelete: 'nodelete',
+  hide: 'onlyread',
+  noupdate: 'onlyupdate',
+  nodelete: 'onlydelete',
+};
 export const ONLY_OF_DENIAL = { hide: 'onlyread', noupdate: 'onlyupdate', nodelete: 'onlydelete' };
 
 // Les droits (lettres C R U D) refusés par un texte de droits comme « -CRUD ».
@@ -55,7 +63,7 @@ export function unwrapNot(condition) {
     if (quote) {
       if (ch === '\\') i++;
       else if (ch === quote) quote = '';
-    } else if (ch === '"' || ch === '\'') quote = ch;
+    } else if (ch === '"' || ch === "'") quote = ch;
     else if (ch === '(') depth++;
     else if (ch === ')' && --depth === 0) return i === text.length - 1 ? text.slice(open[0].length, -1) : null;
   }

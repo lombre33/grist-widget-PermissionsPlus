@@ -2,28 +2,19 @@
 // du dépôt, servi à côté du widget. Les adresses relatives et leurs ancres sont gardées sans navigateur par test/tuto.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, root, skip } from './aides.mjs';
-import { serve } from './serveur.mjs';
+import { newRun, openWidget, skip, startOneTableLab } from './aides.mjs';
 
 const run = newRun();
 
-test('aide : le lien « Tutoriels » du widget s\'ouvre dans un autre onglet sur le tutoriel', { skip, timeout: 120000 }, async () => {
-  const owner = await lab.person(`o-aide-${run}@example.com`);
-  const doc = await lab.newDoc(owner, `aide-${run}`);
-  await lab.apply(owner, doc, [['AddTable', 'Projets', [{ id: 'Nom', type: 'Text' }]]]);
-  const server = await serve(root);
-  const browser = await chromium.launch();
+test("aide : le lien « Tutoriels » du widget s'ouvre dans un autre onglet sur le tutoriel", { skip, timeout: 120000 }, async () => {
+  const { owner, doc, server, browser } = await startOneTableLab(`aide-${run}`, `o-aide-${run}@example.com`, {
+    table: 'Projets',
+    column: 'Nom',
+  });
   try {
-    const { viewRef } = await lab.addWidgetPage(owner, doc, 'Projets', `${server.url}/index.html`);
-    const ctx = await contextAs(browser, owner, { width: 1500, height: 1000 });
-    const page = await ctx.newPage();
-    await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${viewRef}`);
-    const frame = page.frameLocator(`iframe[src^="${server.url}"]`).first();
-    await frame.locator('section.wg').first().waitFor({ timeout: 30000 });
-    await dismissPrompts(page);
+    const { ctx, $ } = await openWidget(browser, { server, doc, who: owner });
 
-    const help = frame.locator('#pp-help');
+    const help = $('#pp-help');
     assert.equal(await help.getAttribute('href'), 'tuto/index.html');
     assert.equal(await help.getAttribute('target'), '_blank');
     assert.equal(await help.getAttribute('rel'), 'noopener noreferrer');
@@ -31,14 +22,14 @@ test('aide : le lien « Tutoriels » du widget s\'ouvre dans un autre onglet sur
     await popup.waitForLoadState();
     assert.equal(popup.url(), `${server.url}/tuto/index.html`);
     assert.match(await popup.title(), /Tutoriels/);
-    assert.equal(await popup.evaluate(() => window.opener), null, 'la page ouverte n\'a pas de lien vers Grist (opener)');
+    assert.equal(await popup.evaluate(() => window.opener), null, "la page ouverte n'a pas de lien vers Grist (opener)");
     await popup.close();
 
     // Les liens des panneaux : la structure, les types d'utilisateurs.
-    await frame.locator('#pp-structure').click();
-    assert.equal(await frame.locator('#pp-structure-panel a.help').getAttribute('href'), 'tuto/permissions.html#pieges');
-    await frame.locator('#pp-users').click();
-    assert.equal(await frame.locator('.up a.help').getAttribute('href'), 'tuto/widget.html#qui');
+    await $('#pp-structure').click();
+    assert.equal(await $('#pp-structure-panel a.help').getAttribute('href'), 'tuto/permissions.html#pieges');
+    await $('#pp-users').click();
+    assert.equal(await $('.up a.help').getAttribute('href'), 'tuto/widget.html#qui');
   } finally {
     await browser.close();
     server.close();

@@ -22,10 +22,25 @@ test('parcours complet : choisir, simuler, valider, vérifier, revenir', { skip 
   assert.ok(store.state.schema.tables.has('Projets'));
 
   await store.setLink({ attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' });
-  assert.deepEqual(store.people().groups.map(g => g.value), ['RH', 'Stagiaires']);
+  assert.deepEqual(
+    store.people().groups.map(g => g.value),
+    ['RH', 'Stagiaires'],
+  );
   const stagRow = store.people().rows.find(r => r.values.Email === stag.email);
-  store.addChoice({ effect: 'hide', scope: 'column', tableId: 'Projets', colId: 'Salaire', audience: { kind: 'group', value: 'Stagiaires' } });
-  store.addChoice({ effect: 'hide', scope: 'rows', tableId: 'Projets', condition: '$Statut == "Secret"', audience: { kind: 'group', value: 'Stagiaires' } });
+  store.addChoice({
+    effect: 'hide',
+    scope: 'column',
+    tableId: 'Projets',
+    colId: 'Salaire',
+    audience: { kind: 'group', value: 'Stagiaires' },
+  });
+  store.addChoice({
+    effect: 'hide',
+    scope: 'rows',
+    tableId: 'Projets',
+    condition: '$Statut == "Secret"',
+    audience: { kind: 'group', value: 'Stagiaires' },
+  });
 
   await store.loadRows('Projets');
   store.set({ persona: { kind: 'person', personId: stagRow.id, role: 'editors' } });
@@ -48,11 +63,21 @@ test('parcours complet : choisir, simuler, valider, vérifier, revenir', { skip 
 
   // Ce que Grist rend, vraiment.
   const asStag = await lab.records(stag, doc, 'Projets');
-  assert.deepEqual(asStag.json.records.map(r => r.id), [1]);
+  assert.deepEqual(
+    asStag.json.records.map(r => r.id),
+    [1],
+  );
   assert.ok(!('Salaire' in asStag.json.records[0].fields));
   const asRh = await lab.records(rh, doc, 'Projets');
-  assert.deepEqual(asRh.json.records.map(r => r.id), [1, 2]);
-  assert.equal((await lab.records(stag, doc, STORAGE_TABLE)).status === 200 && (await lab.records(stag, doc, STORAGE_TABLE)).json.records.length > 0, false, 'la table des sauvegardes est réservée aux propriétaires');
+  assert.deepEqual(
+    asRh.json.records.map(r => r.id),
+    [1, 2],
+  );
+  assert.equal(
+    (await lab.records(stag, doc, STORAGE_TABLE)).status === 200 && (await lab.records(stag, doc, STORAGE_TABLE)).json.records.length > 0,
+    false,
+    'la table des sauvegardes est réservée aux propriétaires',
+  );
 
   // Recharger : les règles du widget sont relues, le brouillon est vide, la sauvegarde est là.
   const store2 = createStore(port);
@@ -66,6 +91,9 @@ test('parcours complet : choisir, simuler, valider, vérifier, revenir', { skip 
   const undo = restoreActions(store2.state, backup);
   await port.apply(undo);
   const back = await lab.records(stag, doc, 'Projets');
-  assert.deepEqual(back.json.records.map(r => r.id), [1, 2]);
+  assert.deepEqual(
+    back.json.records.map(r => r.id),
+    [1, 2],
+  );
   assert.ok('Salaire' in back.json.records[0].fields);
 });

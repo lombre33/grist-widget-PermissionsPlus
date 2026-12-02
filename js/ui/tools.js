@@ -7,7 +7,15 @@ import { isOnly } from '../acl/only.js';
 import { lockedEffects } from '../app/persona.js';
 import { icon } from './icons.js';
 
-const GLYPH = { hide: 'eye', nocreate: 'plus', noupdate: 'pencil', nodelete: 'trash', onlyread: 'eye', onlyupdate: 'pencil', onlydelete: 'trash' };
+const GLYPH = {
+  hide: 'eye',
+  nocreate: 'plus',
+  noupdate: 'pencil',
+  nodelete: 'trash',
+  onlyread: 'eye',
+  onlyupdate: 'pencil',
+  onlydelete: 'trash',
+};
 const infoOf = effect => [...EFFECTS, ...ONLY_EFFECTS].find(e => e.effect === effect);
 
 // L'infobulle d'un bouton : le droit, puis ce que dit son état (bloqué par le rôle, choisi au brouillon, déjà imposé par une règle du document).
@@ -30,18 +38,33 @@ const targetKey = spec => spec.colId ?? spec.rowId ?? (spec.condition ? 'cond' :
 
 // `spec` : { effect, scope, tableId, colId?, rowId?, condition?, conditionText? } ; `opts.fixed` : l'état sans le demander à la simulation
 // (pour une condition de lignes, dont l'état est « au brouillon ou non »).
-export function effectButton(store, sim, spec, opts = {}) {
+function effectButton(store, sim, spec, opts = {}) {
   const chosen = findChoice(store.state.draft, spec, store.audience());
   const lock = lockedEffects(store.state.persona);
   const locked = lock.all || lock.effects.includes(spec.effect);
-  const level = chosen ? 'on' : (opts.fixed || effectState(sim, spec));
+  const level = chosen ? 'on' : opts.fixed || effectState(sim, spec);
   const info = infoOf(spec.effect);
   const tip = tipOf(info.tip[spec.scope] || info.label, { locked, lock, chosen, level });
-  return h('button', {
-    type: 'button', class: classOf({ locked, chosen, level, only: isOnly(spec.effect) }), title: tip, 'aria-label': `${info.short} : ${tip}`, 'aria-pressed': String(locked && !lock.all ? true : level === 'on'), disabled: locked,
-    dataset: { effect: spec.effect, scope: spec.scope, key: ['fb', spec.scope, spec.tableId, targetKey(spec), spec.effect].join('|') },
-    on: { click: ev => { ev.stopPropagation(); store.toggle(spec, opts.what || ''); } },
-  }, icon(GLYPH[spec.effect], isOnly(spec.effect) ? { tick: true } : { slash: true }), h('span', {}, info.short));
+  return h(
+    'button',
+    {
+      type: 'button',
+      class: classOf({ locked, chosen, level, only: isOnly(spec.effect) }),
+      title: tip,
+      'aria-label': `${info.short} : ${tip}`,
+      'aria-pressed': String(locked && !lock.all ? true : level === 'on'),
+      disabled: locked,
+      dataset: { effect: spec.effect, scope: spec.scope, key: ['fb', spec.scope, spec.tableId, targetKey(spec), spec.effect].join('|') },
+      on: {
+        click: ev => {
+          ev.stopPropagation();
+          store.toggle(spec, opts.what || '');
+        },
+      },
+    },
+    icon(GLYPH[spec.effect], isOnly(spec.effect) ? { tick: true } : { slash: true }),
+    h('span', {}, info.short),
+  );
 }
 
 // Les boutons d'un niveau, dans l'ordre des droits. Quand l'interrupteur « Rien sauf ça » est allumé (store.state.onlyMode), les mêmes boutons gardent le droit ici au lieu de le retirer
@@ -57,11 +80,30 @@ export function onlySwitch(store, sim, scope, target) {
   if (!effects) return null;
   const on = Boolean(store.state.onlyMode);
   const lock = lockedEffects(store.state.persona);
-  const here = effects.some(effect => findChoice(store.state.draft, { effect, scope, ...target }, store.audience()) || effectState(sim, { effect, scope, ...target }) === 'on');
+  const here = effects.some(
+    effect =>
+      findChoice(store.state.draft, { effect, scope, ...target }, store.audience()) ||
+      effectState(sim, { effect, scope, ...target }) === 'on',
+  );
   const tip = `Rien sauf ça : les boutons gardent le droit ici et le retirent partout ailleurs sur la table, au lieu de le retirer ici${here && !on ? ' (un « Rien sauf ça » est déjà posé ici)' : ''}`;
-  return h('button', {
-    type: 'button', class: ['fb', 'fswitch', on ? 'is-on' : '', here && !on ? 'has-only' : ''].filter(Boolean).join(' '), title: tip, 'aria-label': `Rien sauf ça : ${on ? 'allumé' : 'éteint'}. ${tip}`, 'aria-pressed': String(on), disabled: lock.all,
-    dataset: { switch: 'only' },
-    on: { click: ev => { ev.stopPropagation(); store.set({ onlyMode: !on }); } },
-  }, icon('check', { size: 14 }), h('span', {}, 'Rien sauf ça'));
+  return h(
+    'button',
+    {
+      type: 'button',
+      class: ['fb', 'fswitch', on ? 'is-on' : '', here && !on ? 'has-only' : ''].filter(Boolean).join(' '),
+      title: tip,
+      'aria-label': `Rien sauf ça : ${on ? 'allumé' : 'éteint'}. ${tip}`,
+      'aria-pressed': String(on),
+      disabled: lock.all,
+      dataset: { switch: 'only' },
+      on: {
+        click: ev => {
+          ev.stopPropagation();
+          store.set({ onlyMode: !on });
+        },
+      },
+    },
+    icon('check', { size: 14 }),
+    h('span', {}, 'Rien sauf ça'),
+  );
 }

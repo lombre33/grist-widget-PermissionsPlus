@@ -67,8 +67,17 @@ export function combineConditions(group, attrName) {
 
 // Une condition dite avec des mots : « Statut est égal à « Secret » ».
 const OP_TEXT = {
-  eq: 'est égal à', ne: 'est différent de', contains: 'contient', notcontains: 'ne contient pas', gt: 'est supérieur à', lt: 'est inférieur à',
-  empty: 'est vide', filled: 'est rempli', true: 'est coché', false: 'n\'est pas coché', mine: 'est l\'adresse de la personne connectée',
+  eq: 'est égal à',
+  ne: 'est différent de',
+  contains: 'contient',
+  notcontains: 'ne contient pas',
+  gt: 'est supérieur à',
+  lt: 'est inférieur à',
+  empty: 'est vide',
+  filled: 'est rempli',
+  true: 'est coché',
+  false: "n'est pas coché",
+  mine: "est l'adresse de la personne connectée",
   mineRef: 'désigne la personne connectée',
 };
 export const operatorLabel = op => OP_TEXT[op] || op;

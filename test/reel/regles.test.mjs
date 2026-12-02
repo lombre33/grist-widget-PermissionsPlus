@@ -19,18 +19,49 @@ async function setup() {
   const people = { stag: await lab.person(mail('stag')), rh: await lab.person(mail('rh')), dehors: await lab.person(mail('dehors')) };
   const doc = await lab.newDoc(owner, `essai-${run}`);
   await lab.apply(owner, doc, [
-    ['AddTable', 'Personnes', [{ id: 'Email', type: 'Text' }, { id: 'Groupes', type: 'ChoiceList' }]],
-    ['AddTable', 'Projets', [{ id: 'Nom', type: 'Text' }, { id: 'Salaire', type: 'Numeric' }, { id: 'Statut', type: 'Text' }]],
+    [
+      'AddTable',
+      'Personnes',
+      [
+        { id: 'Email', type: 'Text' },
+        { id: 'Groupes', type: 'ChoiceList' },
+      ],
+    ],
+    [
+      'AddTable',
+      'Projets',
+      [
+        { id: 'Nom', type: 'Text' },
+        { id: 'Salaire', type: 'Numeric' },
+        { id: 'Statut', type: 'Text' },
+      ],
+    ],
     ['AddTable', 'Interne', [{ id: 'Note', type: 'Text' }]],
-    ['BulkAddRecord', 'Personnes', [null, null], { Email: [people.stag.email, people.rh.email], Groupes: [['L', 'Stagiaires'], ['L', 'RH', 'Stagiaires']] }],
+    [
+      'BulkAddRecord',
+      'Personnes',
+      [null, null],
+      {
+        Email: [people.stag.email, people.rh.email],
+        Groupes: [
+          ['L', 'Stagiaires'],
+          ['L', 'RH', 'Stagiaires'],
+        ],
+      },
+    ],
     ['BulkAddRecord', 'Projets', [null, null, null], { Nom: ['a', 'b', 'c'], Salaire: [10, 20, 30], Statut: ['Ok', 'Secret', 'Ok'] }],
     ['AddRecord', 'Interne', null, { Note: 'x' }],
   ]);
-  await lab.share(owner, doc, { [people.stag.email]: 'editors', [people.rh.email]: 'editors', [people.dehors.email]: 'editors', 'everyone@getgrist.com': 'viewers' });
+  await lab.share(owner, doc, {
+    [people.stag.email]: 'editors',
+    [people.rh.email]: 'editors',
+    [people.dehors.email]: 'editors',
+    'everyone@getgrist.com': 'viewers',
+  });
   return { owner, people, doc };
 }
 
-test('règles posées par le widget : Grist et la simulation sont d\'accord', { skip }, async () => {
+test("règles posées par le widget : Grist et la simulation sont d'accord", { skip }, async () => {
   const { owner, people, doc } = await setup();
   const attrs = { name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
   const draftPeople = { attrName: 'Personne', lookupColId: 'Email', groupsColId: 'Groupes', groupsType: 'ChoiceList' };
@@ -42,7 +73,10 @@ test('règles posées par le widget : Grist et la simulation sont d\'accord', { 
       { id: 'c3', effect: 'hide', scope: 'table', tableId: 'Interne', audience: { kind: 'outsider' } },
     ],
   };
-  const current = { resources: await lab.metaTable(owner, doc, '_grist_ACLResources'), rules: await lab.metaTable(owner, doc, '_grist_ACLRules') };
+  const current = {
+    resources: await lab.metaTable(owner, doc, '_grist_ACLResources'),
+    rules: await lab.metaTable(owner, doc, '_grist_ACLRules'),
+  };
   const model = readModel(current.resources, current.rules);
   model.userAttributes.push({ id: null, ...attrs });
   const next = applyDraft(model, draft, { people: draftPeople, memoOf: c => c.id });
@@ -52,7 +86,10 @@ test('règles posées par le widget : Grist et la simulation sont d\'accord', { 
 
   // Ce que Grist a rangé : les formules du widget sont lues par Grist (aclFormulaParsed non vide).
   const rules = await lab.metaTable(owner, doc, '_grist_ACLRules');
-  assert.ok(rules.filter(r => String(r.memo).startsWith('Permissions+')).every(r => r.aclFormulaParsed), 'Grist doit avoir analysé chaque formule');
+  assert.ok(
+    rules.filter(r => String(r.memo).startsWith('Permissions+')).every(r => r.aclFormulaParsed),
+    'Grist doit avoir analysé chaque formule',
+  );
 
   const ruler = new Ruler(readModel(await lab.metaTable(owner, doc, '_grist_ACLResources'), rules));
   const projets = (await lab.records(owner, doc, 'Projets')).json.records;

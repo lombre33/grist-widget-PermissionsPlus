@@ -34,7 +34,10 @@ export function receivedColumns({ table, view, declared, mapping }) {
 // Les colonnes obligatoires que le widget demande et qu'on ne lui a pas associées : Grist les fait associer avant de lui envoyer des données.
 export function unmappedColumns(declared, mapping) {
   const list = declared && Array.isArray(declared.columns) ? declared.columns : [];
-  return list.map(c => (typeof c === 'string' ? { name: c } : c)).filter(c => !c.optional && !(mapping && mapping[c.name] && [].concat(mapping[c.name]).length)).map(c => c.name);
+  return list
+    .map(c => (typeof c === 'string' ? { name: c } : c))
+    .filter(c => !c.optional && !(mapping && mapping[c.name] && [].concat(mapping[c.name]).length))
+    .map(c => c.name);
 }
 
 // Les données en colonnes, comme `fetchSelectedTable` et `fetchTable` les rendent : { id: [...], Col: [...] }. Une ligne cachée est retirée ; une cellule censurée vaut ['C'].
@@ -45,7 +48,7 @@ export function columnar({ rows, view, columns }) {
   for (const colId of columns) {
     out[colId] = kept.map(r => {
       const censored = view.censored && view.censored[r.id];
-      return censored && censored.includes(colId) ? ['C'] : (r[colId] === undefined ? null : r[colId]);
+      return censored && censored.includes(colId) ? ['C'] : r[colId] === undefined ? null : r[colId];
     });
   }
   return out;
@@ -53,7 +56,9 @@ export function columnar({ rows, view, columns }) {
 
 // Les tables que la personne lit (donc que l'accès complet permet de lire), hors tables de synthèse.
 export function readableTables(schema, sim) {
-  return [...schema.tables.values()].filter(t => !t.summary && sim.tables.get(t.tableId) && !sim.tables.get(t.tableId).hidden).map(t => t.tableId);
+  return [...schema.tables.values()]
+    .filter(t => !t.summary && sim.tables.get(t.tableId) && !sim.tables.get(t.tableId).hidden)
+    .map(t => t.tableId);
 }
 
 // Les tables système (`_grist_…`) que lit un widget à accès complet (Permissions+ les lit pour trouver les tables, les pages et les règles). Mesuré dans un vrai Grist
@@ -62,7 +67,7 @@ export function readableTables(schema, sim) {
 // rendues vides (sans erreur) à une personne qu'une règle limite en lecture (table, colonne ou lignes cachées) ; limiter seulement l'écriture n'y change rien.
 export const isSystemTable = tableId => String(tableId).startsWith('_grist_');
 const RULE_TABLES = new Set(['_grist_ACLResources', '_grist_ACLRules']);
-export const limitedToRead = sim => [...sim.tables.values()].some(v => v.hidden || v.hiddenColumns.length || v.removedRows.length);
+const limitedToRead = sim => [...sim.tables.values()].some(v => v.hidden || v.hiddenColumns.length || v.removedRows.length);
 export const needsAllRows = tableId => RULE_TABLES.has(tableId);
 
 export function systemTable(tableId, { meta, sim, user }) {
@@ -76,7 +81,20 @@ export function systemTable(tableId, { meta, sim, user }) {
   return out;
 }
 
-const STRUCTURE_ACTIONS = new Set(['AddTable', 'RemoveTable', 'RenameTable', 'AddColumn', 'AddHiddenColumn', 'AddVisibleColumn', 'RemoveColumn', 'RenameColumn', 'ModifyColumn', 'CreateViewSection', 'RemoveView', 'RemoveViewSection']);
+const STRUCTURE_ACTIONS = new Set([
+  'AddTable',
+  'RemoveTable',
+  'RenameTable',
+  'AddColumn',
+  'AddHiddenColumn',
+  'AddVisibleColumn',
+  'RemoveColumn',
+  'RenameColumn',
+  'ModifyColumn',
+  'CreateViewSection',
+  'RemoveView',
+  'RemoveViewSection',
+]);
 const CREATES = new Set(['AddRecord', 'BulkAddRecord']);
 const UPDATES = new Set(['UpdateRecord', 'BulkUpdateRecord']);
 const DELETES = new Set(['RemoveRecord', 'BulkRemoveRecord']);
@@ -96,13 +114,17 @@ function judgeRecordAction({ name, kind, tableId, rest, view, user }, ids) {
   if (user && user.Access === 'owners') return accept(`${label} : accepté (propriétaire), rien n'est écrit dans le document`, created);
   if (columnDenied) return reject(label, 'Blocked by column update access rules', created);
   if (view.table[kind] === 'deny') return reject(label, `Blocked by table ${kind} access rules`, created);
-  return accept(`${label} : accepté${view.table[kind] === 'allow' ? '' : ' (selon les lignes)'}, rien n'est écrit dans le document`, created);
+  return accept(
+    `${label} : accepté${view.table[kind] === 'allow' ? '' : ' (selon les lignes)'}, rien n'est écrit dans le document`,
+    created,
+  );
 }
 
 // Un changement de structure (créer, renommer, supprimer une table ou une colonne) n'est permis que si les règles ouvrent la structure.
-const judgeStructure = (name, sim) => (sim.structure === 'allow'
-  ? accept(`Changement de structure (${name}) : accepté, rien n'est écrit dans le document`)
-  : reject(`Changement de structure (${name})`, 'Blocked by full structure access rules'));
+const judgeStructure = (name, sim) =>
+  sim.structure === 'allow'
+    ? accept(`Changement de structure (${name}) : accepté, rien n'est écrit dans le document`)
+    : reject(`Changement de structure (${name})`, 'Blocked by full structure access rules');
 
 // Le jugement d'une action : { ok, text, message, value } (`value` : ce que Grist rendrait à cette action).
 function judgeAction(action, { schema, sim, user }, ids) {
@@ -112,9 +134,10 @@ function judgeAction(action, { schema, sim, user }, ids) {
   if (user && user.Access === 'viewers') return reject(`${label}${tableId ? ` dans « ${tableId} »` : ''}`, 'No write access');
   if (STRUCTURE_ACTIONS.has(name)) return judgeStructure(name, sim);
   // Les règles et la structure du document ne sont jamais modifiées depuis l'aperçu (un propriétaire le pourrait dans Grist, le faux Grist ne pose rien).
-  if (tableId && isSystemTable(tableId)) return reject(`${label} dans « ${tableId} »`, 'Aperçu : les règles et la structure du document ne sont jamais modifiées d\'ici');
+  if (tableId && isSystemTable(tableId))
+    return reject(`${label} dans « ${tableId} »`, "Aperçu : les règles et la structure du document ne sont jamais modifiées d'ici");
   const kind = kindOf(name);
-  if (!kind || !tableId) return reject(label, 'Action non simulée dans l\'aperçu');
+  if (!kind || !tableId) return reject(label, "Action non simulée dans l'aperçu");
   const table = schema.tables.get(tableId);
   const view = sim.tables.get(tableId);
   if (!table || !view) return reject(`${ANNOUNCE[kind]} dans « ${tableId} »`, `Table not found "${tableId}"`);

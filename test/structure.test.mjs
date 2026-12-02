@@ -17,7 +17,7 @@ test('structure : par défaut les éditeurs la changent, les lecteurs non, les p
   assert.equal(structureLabel(state), 'ouverte aux éditeurs');
 });
 
-test('structure : la règle du widget (user.Access != OWNER, -S) la réserve aux propriétaires, sans rien retirer d\'autre', () => {
+test("structure : la règle du widget (user.Access != OWNER, -S) la réserve aux propriétaires, sans rien retirer d'autre", () => {
   const model = lockedModel();
   const state = structureState(model);
   assert.deepEqual([state.owners, state.editors, state.viewers], ['allow', 'deny', 'deny']);
@@ -30,13 +30,13 @@ test('structure : la règle du widget (user.Access != OWNER, -S) la réserve aux
   assert.equal(ruler.tableAccess('T', { user: editor }).create, 'allow');
 });
 
-test('structure : une règle déjà posée n\'est pas doublée par un brouillon qui la demande', () => {
+test("structure : une règle déjà posée n'est pas doublée par un brouillon qui la demande", () => {
   const posed = lockedModel();
   const again = applyDraft(posed, { ...emptyDraft(), structure: 'lock' }, { people: null });
   assert.equal(again.resources.find(r => r.tableId === '*').rules.filter(r => r.aclFormula === LOCK_FORMULA).length, 1);
 });
 
-test('structure : le lot d\'actions crée la ressource du document entier et y pose la règle', () => {
+test("structure : le lot d'actions crée la ressource du document entier et y pose la règle", () => {
   const actions = diffActions({ resources: [], rules: [] }, lockedModel());
   const flat = JSON.stringify(actions);
   assert.match(flat, /"tableId":\["\*"\],"colIds":\["\*"\]/, 'la ressource * / * est créée');
@@ -45,14 +45,17 @@ test('structure : le lot d\'actions crée la ressource du document entier et y p
 });
 
 test('structure : une règle qui ne vise que les éditeurs est dite à part', () => {
-  const model = readModel([{ id: 1, tableId: '*', colIds: '*' }], [
-    { id: 5, resource: 1, rulePos: 1, aclFormula: 'user.Access == EDITOR', permissionsText: '-S', memo: '' },
-    { id: 6, resource: 1, rulePos: 2, aclFormula: 'user.Access == OWNER', permissionsText: 'all', memo: '' },
-  ]);
+  const model = readModel(
+    [{ id: 1, tableId: '*', colIds: '*' }],
+    [
+      { id: 5, resource: 1, rulePos: 1, aclFormula: 'user.Access == EDITOR', permissionsText: '-S', memo: '' },
+      { id: 6, resource: 1, rulePos: 2, aclFormula: 'user.Access == OWNER', permissionsText: 'all', memo: '' },
+    ],
+  );
   const state = structureState(model);
   assert.equal(state.standard, null);
   assert.equal(state.locked, true, 'le droit est bien refusé aux éditeurs');
-  assert.equal(state.custom.length, 1, 'la règle des propriétaires n\'est pas comptée, celle des éditeurs si');
+  assert.equal(state.custom.length, 1, "la règle des propriétaires n'est pas comptée, celle des éditeurs si");
 });
 
 test('structure : des colonnes ou lignes cachées rendent la structure ouverte dangereuse', () => {
@@ -62,7 +65,10 @@ test('structure : des colonnes ou lignes cachées rendent la structure ouverte d
   assert.equal(bad[1].kind, 'bad');
   assert.match(bad[1].text, /formule.*ce que vos règles leur cachent/);
   assert.match(bad.at(-1).text, /PermissionsPlus.*supprimer/);
-  const model = readModel([{ id: 1, tableId: 'T', colIds: 'Salaire' }], [{ id: 2, resource: 1, rulePos: 1, aclFormula: 'user.Access == EDITOR', permissionsText: '-R', memo: '' }]);
+  const model = readModel(
+    [{ id: 1, tableId: 'T', colIds: 'Salaire' }],
+    [{ id: 2, resource: 1, rulePos: 1, aclFormula: 'user.Access == EDITOR', permissionsText: '-R', memo: '' }],
+  );
   assert.equal(hasReadLimits(model), true);
   assert.equal(hasReadLimits(model, ['']), false, 'une règle écartée par son commentaire ne compte pas');
   assert.equal(hasReadLimits(readModel([], [])), false);
@@ -73,6 +79,9 @@ test('structure : verrouillée, on dit ce qui reste ouvert et ce que le verrou n
   assert.equal(notes[0].kind, 'good');
   assert.match(notes[0].text, /ni ajouter de colonne ou de formule/);
   assert.ok(notes.some(n => /cachées aux éditeurs le restent/.test(n.text)));
-  assert.ok(notes.some(n => /formule ajoutée par un éditeur avant ce verrou reste lisible/.test(n.text)), 'une formule d\'éditeur déjà posée reste lisible');
+  assert.ok(
+    notes.some(n => /formule ajoutée par un éditeur avant ce verrou reste lisible/.test(n.text)),
+    "une formule d'éditeur déjà posée reste lisible",
+  );
   assert.ok(notes.some(n => /ne peut plus être supprimée/.test(n.text)));
 });

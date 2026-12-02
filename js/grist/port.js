@@ -16,8 +16,13 @@ export function onTheme(callback) {
   try {
     if (!api()) return;
     if (api().onThemeChange) api().onThemeChange(callback);
-    else if (api().on) api().on('message', msg => { if (msg && msg.theme) callback(msg.theme); });
-  } catch (e) { console.warn(e); }
+    else if (api().on)
+      api().on('message', msg => {
+        if (msg && msg.theme) callback(msg.theme);
+      });
+  } catch (e) {
+    console.warn(e);
+  }
 }
 
 // Lignes d'une table : [{ id, ...colonnes }] (Grist rend des colonnes ; on les remet en lignes).
@@ -39,23 +44,39 @@ export async function apply(actions) {
 
 // Choix de la vue gardés par Grist (jamais écrits sans un geste de la personne).
 export async function getOption(key) {
-  try { return await api().getOption(key); } catch (e) { return undefined; }
+  try {
+    return await api().getOption(key);
+  } catch (e) {
+    return undefined;
+  }
 }
 export async function setOption(key, value) {
-  try { await api().setOption(key, value); } catch (e) { console.warn(e); }
+  try {
+    await api().setOption(key, value);
+  } catch (e) {
+    console.warn(e);
+  }
 }
 
 // Où tourne le widget : son adresse (sans paramètres) et la table à laquelle sa section est liée. Grist ne donne pas le numéro de la section au widget : la page se retrouve par
 // cette adresse (voir js/app/page-tidy.js).
 export async function ownSpot() {
   let tableId = null;
-  try { tableId = await api().getTable().getTableId(); } catch (e) { tableId = null; }
+  try {
+    tableId = await api().getTable().getTableId();
+  } catch (e) {
+    tableId = null;
+  }
   return { url: `${window.location.origin}${window.location.pathname}`, tableId };
 }
 
 // Le nom du document (sert à ranger le brouillon par document dans le navigateur).
 export async function docName() {
-  try { return await api().docApi.getDocName(); } catch (e) { return ''; }
+  try {
+    return await api().docApi.getDocName();
+  } catch (e) {
+    return '';
+  }
 }
 
 // L'adresse de l'API du document (pour lire son partage public sans compte) : jamais le jeton qui l'accompagne, qui reste dans cette fonction.
@@ -63,14 +84,16 @@ export async function docBase() {
   try {
     const access = await api().docApi.getAccessToken({ readOnly: true });
     return access && access.baseUrl ? access.baseUrl : null;
-  } catch (e) { return null; }
+  } catch (e) {
+    return null;
+  }
 }
 
 // Le rôle de la personne dans le document ('owner', 'editor', 'viewer', 'none', 'unknown') : une écriture que Grist refuse toujours, et dont la réponse dit qui demande
 // (voir js/app/role.js). Rien n'est écrit.
 export async function probeRole() {
   try {
-    await api().docApi.applyUserActions([PROBE_ACTION], { desc: 'Permissions+ (vérification du rôle, rien n\'est écrit)' });
+    await api().docApi.applyUserActions([PROBE_ACTION], { desc: "Permissions+ (vérification du rôle, rien n'est écrit)" });
     return 'unknown';
   } catch (e) {
     return roleFromError(e);

@@ -6,12 +6,21 @@ export const THEME_PREFIX = '--grist-theme-';
 
 // Les couleurs lues : les noms que Grist leur donne dans son thème.
 export const THEME_KEYS = [
-  'page-panels-left-panel-bg', 'text', 'left-panel-page-hover-bg', 'left-panel-active-page-bg', 'left-panel-active-page-fg', 'left-panel-page-initials-bg',
-  'left-panel-page-initials-fg', 'left-panel-page-emoji-fg', 'left-panel-page-emoji-outline', 'control-secondary-fg',
+  'page-panels-left-panel-bg',
+  'text',
+  'left-panel-page-hover-bg',
+  'left-panel-active-page-bg',
+  'left-panel-active-page-fg',
+  'left-panel-page-initials-bg',
+  'left-panel-page-initials-fg',
+  'left-panel-page-emoji-fg',
+  'left-panel-page-emoji-outline',
+  'control-secondary-fg',
 ];
 
 // Une couleur : #hex, rgb()/rgba()/hsl()/hsla(), un mot (transparent, lightgrey) ou le renvoi à une autre variable du thème. Rien d'autre.
-const COLOR = /^(?:#[0-9a-f]{3,8}|(?:rgb|hsl)a?\(\s*[\d.]+(?:deg)?%?(?:\s*[,/]?\s*[\d.]+%?){2,3}\s*\)|var\(--grist-theme-[a-z0-9-]+\)|[a-z]{3,20})$/i;
+const COLOR =
+  /^(?:#[0-9a-f]{3,8}|(?:rgb|hsl)a?\(\s*[\d.]+(?:deg)?%?(?:\s*[,/]?\s*[\d.]+%?){2,3}\s*\)|var\(--grist-theme-[a-z0-9-]+\)|[a-z]{3,20})$/i;
 const REFERENCE = /var\(--grist-theme-([a-z0-9-]+)\)/g;
 
 // Les variables à poser pour ce thème : { nom: valeur }, les couleurs voulues et celles auxquelles elles renvoient (de proche en proche).

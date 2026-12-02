@@ -20,7 +20,9 @@ export async function restPort(owner, docId) {
       const r = await owner.post(`/api/docs/${docId}/apply`, [PROBE_ACTION]);
       return r.status === 200 ? 'unknown' : roleFromError(r.text);
     },
-    async getOption() { return undefined; },
+    async getOption() {
+      return undefined;
+    },
     async setOption() {},
   };
 }

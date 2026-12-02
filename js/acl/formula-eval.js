@@ -5,8 +5,11 @@
 const GRIST_CONSTANTS = { EDITOR: 'editors', OWNER: 'owners', VIEWER: 'viewers' };
 const VALID_NAMES = ['newRec', 'rec', 'user'];
 
-export class NeedRowData extends Error {
-  constructor(name) { super(`Missing row data '${name}'`); this.code = 'NEED_ROW_DATA'; }
+class NeedRowData extends Error {
+  constructor(name) {
+    super(`Missing row data '${name}'`);
+    this.code = 'NEED_ROW_DATA';
+  }
 }
 
 // Valeur d'une cellule telle que Grist la donne au moteur des règles (decodeObject) : une liste de
@@ -14,25 +17,46 @@ export class NeedRowData extends Error {
 export function decodeCell(value) {
   if (!Array.isArray(value) || !value.length || typeof value[0] !== 'string') return value;
   switch (value[0]) {
-    case 'L': return value.slice(1).map(decodeCell);
-    case 'd': case 'D': return value[1];
-    case 'R': return value[2];
-    case 'r': return value[2] || [];
-    case 'O': return value[1];
-    case 'E': case 'P': case 'C': case 'U': return null;
-    default: return value;
+    case 'L':
+      return value.slice(1).map(decodeCell);
+    case 'd':
+    case 'D':
+      return value[1];
+    case 'R':
+      return value[2];
+    case 'r':
+      return value[2] || [];
+    case 'O':
+      return value[1];
+    case 'E':
+    case 'P':
+    case 'C':
+    case 'U':
+      return null;
+    default:
+      return value;
   }
 }
 
 // Une fiche : la ligne d'une table vue comme Grist la donne (rec, ou l'attribut d'une personne).
 export class RowView {
-  constructor(values) { this.values = values || {}; }
-  get(colId) { return Object.prototype.hasOwnProperty.call(this.values, colId) ? this.values[colId] : undefined; }
+  constructor(values) {
+    this.values = values || {};
+  }
+  get(colId) {
+    return Object.prototype.hasOwnProperty.call(this.values, colId) ? this.values[colId] : undefined;
+  }
 }
+// Des lignes de Grist ({ id, … colonnes }) prêtes pour le simulateur : [{ id, view }].
+export const rowViews = rows => rows.map(row => ({ id: row.id, view: new RowView(row) }));
 export const EMPTY_ROW = new RowView({});
 EMPTY_ROW.get = () => null; // EmptyRecordView de Grist : toute colonne vaut null.
 
-class Callable { constructor(fn) { this.fn = fn; } }
+class Callable {
+  constructor(fn) {
+    this.fn = fn;
+  }
+}
 
 function stringMethod(value, attr) {
   if (attr === 'lower') return new Callable(() => value.toLowerCase());
@@ -64,28 +88,57 @@ function getAttr(value, attr, valueNode) {
 }
 
 const BINARY = {
-  Add: (a, b) => a + b, Sub: (a, b) => a - b, Mult: (a, b) => a * b, Div: (a, b) => a / b, Mod: (a, b) => a % b,
-  Eq: (a, b) => a === b, NotEq: (a, b) => a !== b, Lt: (a, b) => a < b, LtE: (a, b) => a <= b,
-  Gt: (a, b) => a > b, GtE: (a, b) => a >= b, Is: (a, b) => a === b, IsNot: (a, b) => a !== b,
-  In: (a, b) => includes(b, a), NotIn: (a, b) => !includes(b, a),
+  Add: (a, b) => a + b,
+  Sub: (a, b) => a - b,
+  Mult: (a, b) => a * b,
+  Div: (a, b) => a / b,
+  Mod: (a, b) => a % b,
+  Eq: (a, b) => a === b,
+  NotEq: (a, b) => a !== b,
+  Lt: (a, b) => a < b,
+  LtE: (a, b) => a <= b,
+  Gt: (a, b) => a > b,
+  GtE: (a, b) => a >= b,
+  Is: (a, b) => a === b,
+  IsNot: (a, b) => a !== b,
+  In: (a, b) => includes(b, a),
+  NotIn: (a, b) => !includes(b, a),
 };
 
 function compileNode(node) {
   const args = node.slice(1);
   const type = node[0];
-  if (type === 'And') { const parts = args.map(compileNode); return input => parts.every(p => p(input)); }
-  if (type === 'Or') { const parts = args.map(compileNode); return input => parts.some(p => p(input)); }
+  if (type === 'And') {
+    const parts = args.map(compileNode);
+    return input => parts.every(p => p(input));
+  }
+  if (type === 'Or') {
+    const parts = args.map(compileNode);
+    return input => parts.some(p => p(input));
+  }
   if (BINARY[type]) {
     const [a, b] = args.map(compileNode);
     return input => BINARY[type](a(input), b(input));
   }
-  if (type === 'Not') { const operand = compileNode(args[0]); return input => !operand(input); }
-  if (type === 'List') { const parts = args.map(compileNode); return input => parts.map(p => p(input)); }
-  if (type === 'Const') { const v = node[1]; return () => v; }
+  if (type === 'Not') {
+    const operand = compileNode(args[0]);
+    return input => !operand(input);
+  }
+  if (type === 'List') {
+    const parts = args.map(compileNode);
+    return input => parts.map(p => p(input));
+  }
+  if (type === 'Const') {
+    const v = node[1];
+    return () => v;
+  }
   if (type === 'Comment') return compileNode(args[0]);
   if (type === 'Name') {
     const name = node[1];
-    if (GRIST_CONSTANTS[name]) { const v = GRIST_CONSTANTS[name]; return () => v; }
+    if (GRIST_CONSTANTS[name]) {
+      const v = GRIST_CONSTANTS[name];
+      return () => v;
+    }
     if (!VALID_NAMES.includes(name)) throw new Error(`Unknown variable '${name}'`);
     return input => input[name];
   }

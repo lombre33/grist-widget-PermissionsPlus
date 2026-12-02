@@ -15,15 +15,56 @@ test('règles existantes : gardées, complétées, retirées ; lecture seule', {
   const { owner, stag, rh, viewer } = await people(`ex-${run}`, ['owner', 'stag', 'rh', 'viewer']);
   const doc = await lab.newDoc(owner, `exist-${run}`);
   await lab.apply(owner, doc, [
-    ['AddTable', 'Personnes', [{ id: 'Email', type: 'Text' }, { id: 'Groupes', type: 'ChoiceList', widgetOptions: JSON.stringify({ choices: ['RH', 'Stagiaires'] }) }]],
-    ['AddTable', 'Projets', [{ id: 'Nom', type: 'Text' }, { id: 'Salaire', type: 'Numeric' }, { id: 'Statut', type: 'Text' }]],
-    ['BulkAddRecord', 'Personnes', [null, null, null], { Email: [stag.email, rh.email, viewer.email], Groupes: [['L', 'Stagiaires'], ['L', 'RH'], ['L', 'RH']] }],
+    [
+      'AddTable',
+      'Personnes',
+      [
+        { id: 'Email', type: 'Text' },
+        { id: 'Groupes', type: 'ChoiceList', widgetOptions: JSON.stringify({ choices: ['RH', 'Stagiaires'] }) },
+      ],
+    ],
+    [
+      'AddTable',
+      'Projets',
+      [
+        { id: 'Nom', type: 'Text' },
+        { id: 'Salaire', type: 'Numeric' },
+        { id: 'Statut', type: 'Text' },
+      ],
+    ],
+    [
+      'BulkAddRecord',
+      'Personnes',
+      [null, null, null],
+      {
+        Email: [stag.email, rh.email, viewer.email],
+        Groupes: [
+          ['L', 'Stagiaires'],
+          ['L', 'RH'],
+          ['L', 'RH'],
+        ],
+      },
+    ],
     ['BulkAddRecord', 'Projets', [null, null], { Nom: ['A', 'B'], Salaire: [1, 2], Statut: ['Ok', 'Secret'] }],
     // Règles écrites à la main, comme dans la page « Règles d'accès » de Grist.
     ['AddRecord', '_grist_ACLResources', -1, { tableId: '*', colIds: '*' }],
     ['AddRecord', '_grist_ACLResources', -2, { tableId: 'Projets', colIds: 'Salaire,Statut' }],
-    ['AddRecord', '_grist_ACLRules', null, { resource: -1, rulePos: 1, userAttributes: JSON.stringify({ name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' }) }],
-    ['AddRecord', '_grist_ACLRules', null, { resource: -2, rulePos: 2, aclFormula: 'user.Access == VIEWER', permissionsText: '-R', memo: 'à la main' }],
+    [
+      'AddRecord',
+      '_grist_ACLRules',
+      null,
+      {
+        resource: -1,
+        rulePos: 1,
+        userAttributes: JSON.stringify({ name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' }),
+      },
+    ],
+    [
+      'AddRecord',
+      '_grist_ACLRules',
+      null,
+      { resource: -2, rulePos: 2, aclFormula: 'user.Access == VIEWER', permissionsText: '-R', memo: 'à la main' },
+    ],
   ]);
   await lab.share(owner, doc, { [stag.email]: 'editors', [rh.email]: 'editors', [viewer.email]: 'viewers' });
   const port = await restPort(owner, doc);
@@ -36,7 +77,13 @@ test('règles existantes : gardées, complétées, retirées ; lecture seule', {
   assert.deepEqual(await fields(viewer), ['Nom'], 'la règle à la main cache déjà Salaire et Statut aux lecteurs');
 
   // 1. Compléter : cacher Salaire au groupe Stagiaires (Salaire se sépare de la ressource « Salaire,Statut »).
-  store.addChoice({ effect: 'hide', scope: 'column', tableId: 'Projets', colId: 'Salaire', audience: { kind: 'group', value: 'Stagiaires' } });
+  store.addChoice({
+    effect: 'hide',
+    scope: 'column',
+    tableId: 'Projets',
+    colId: 'Salaire',
+    audience: { kind: 'group', value: 'Stagiaires' },
+  });
   await store.loadAllRows();
   let result = await validate(store, port, { backup: false });
   assert.equal(result.ok, true, result.error);
@@ -48,10 +95,16 @@ test('règles existantes : gardées, complétées, retirées ; lecture seule', {
   const fresh = createStore(port);
   await fresh.load();
   await fresh.loadAllRows();
-  for (const [persona, expected] of [[{ kind: 'person', personId: fresh.people().rows.find(r => r.values.Email === stag.email).id }, ['Nom', 'Statut']], [{ kind: 'anon', role: 'viewers' }, ['Nom']]]) {
+  for (const [persona, expected] of [
+    [{ kind: 'person', personId: fresh.people().rows.find(r => r.values.Email === stag.email).id }, ['Nom', 'Statut']],
+    [{ kind: 'anon', role: 'viewers' }, ['Nom']],
+  ]) {
     fresh.set({ persona });
     const v = fresh.simulate().tables.get('Projets');
-    assert.deepEqual(['Nom', 'Salaire', 'Statut'].filter(c => !v.hiddenColumns.includes(c)), expected);
+    assert.deepEqual(
+      ['Nom', 'Salaire', 'Statut'].filter(c => !v.hiddenColumns.includes(c)),
+      expected,
+    );
   }
 
   // 3. Retirer la règle existante à la main : les lecteurs revoient Salaire et Statut (sauf Salaire pour les stagiaires, ce qui ne les concerne pas).

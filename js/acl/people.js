@@ -9,10 +9,13 @@ export const ACCESS = { owners: 'owners', editors: 'editors', viewers: 'viewers'
 // `link` : { attrName, tableId, lookupColId, charId } ; `rowsOf(tableId)` : lignes [{ id, values }].
 // Grist donne à une personne non connectée le compte « Anonymous » (anon@getgrist.com) : ses règles peuvent donc lire
 // user.Email et user.Name sans erreur, comme pour n'importe qui (vérifié dans un vrai Grist).
-export const ANONYMOUS = { email: 'anon@getgrist.com', name: 'Anonymous' };
+const ANONYMOUS = { email: 'anon@getgrist.com', name: 'Anonymous' };
 
 export function buildUser({ access, email = null, name = null, loggedIn = true }, link, rowsOf) {
-  if (!loggedIn) { email = email || ANONYMOUS.email; name = name || ANONYMOUS.name; }
+  if (!loggedIn) {
+    email = email || ANONYMOUS.email;
+    name = name || ANONYMOUS.name;
+  }
   if (name === null && email) name = String(email).split('@')[0]; // le nom du profil n'est pas connu : l'adresse en tient lieu
   const user = { Access: access, Email: email, Name: name, IsLoggedIn: loggedIn, UserID: loggedIn ? 1 : null, LinkKey: {}, Origin: null };
   if (!link) return user;
@@ -26,7 +29,3 @@ export function buildUser({ access, email = null, name = null, loggedIn = true }
   user[link.attrName] = found ? new RowView({ id: found.id, ...found.values }) : EMPTY_ROW;
   return user;
 }
-
-// Les trois profils particuliers que la personne veut pouvoir essayer, plus une personne de la table.
-export const anonymousUser = (link, rowsOf) => buildUser({ access: null, loggedIn: false }, link, rowsOf);
-export const outsiderUser = (link, rowsOf) => buildUser({ access: 'editors', email: 'inconnu@exemple.invalid', name: 'Personne inconnue' }, link, rowsOf);

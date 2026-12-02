@@ -1,7 +1,7 @@
 // Ensembles de droits, comme Grist (app/common/ACLPermissions.ts) : chaque droit vaut 'allow', 'deny',
 // '' (pas dit), ou pendant l'évaluation sans ligne 'allowSome', 'denySome', 'mixed'.
 
-export const BITS = { R: 'read', C: 'create', U: 'update', D: 'delete', S: 'schemaEdit' };
+const BITS = { R: 'read', C: 'create', U: 'update', D: 'delete', S: 'schemaEdit' };
 export const PROPS = ['read', 'create', 'update', 'delete', 'schemaEdit'];
 const ALIASES = { all: '+CRUDS', none: '-CRUDS' };
 
@@ -20,6 +20,15 @@ export function parsePermissions(text) {
   return set;
 }
 
+// Des droits mal écrits (Grist les refuse, mais un document ancien peut les garder) valent « rien dit » : les relectures ne s'arrêtent pas pour eux.
+export function lenientPermissions(text) {
+  try {
+    return parsePermissions(text);
+  } catch (e) {
+    return emptySet();
+  }
+}
+
 export function permissionsToText(set) {
   let add = '';
   let remove = '';
@@ -36,8 +45,8 @@ export const makePartial = set => map(set, v => (v === 'allow' ? 'allowSome' : v
 export function combine(a, b) {
   if (!a) return b;
   if (!b) return a;
-  if (a === 'allowSome') return (b === 'allowSome' || b === 'allow') ? b : 'mixed';
-  if (a === 'denySome') return (b === 'denySome' || b === 'deny') ? b : 'mixed';
+  if (a === 'allowSome') return b === 'allowSome' || b === 'allow' ? b : 'mixed';
+  if (a === 'denySome') return b === 'denySome' || b === 'deny' ? b : 'mixed';
   return a;
 }
 
