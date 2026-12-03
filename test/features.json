@@ -540,6 +540,31 @@
       "essais": [
         "test/reel/rouge.test.mjs"
       ]
+    },
+    "fenetres-memes-mots": {
+      "titre": "Les fenêtres et les volets se ressemblent : un seul endroit les ouvre (js/ui/parts/window.js), « Annuler » à gauche et le bouton qui agit à droite en bleu, des mots français (le kit mettait « Cancel »), des étiquettes de champ pareilles, le détail derrière un « ? » au lieu de longues phrases",
+      "code": [
+        "js/ui/parts/window.js",
+        "js/ui/parts/basics.js",
+        "js/ui/parts/tips.js",
+        "js/app/actions/actions.js",
+        "js/main.js",
+        "js/ui/users/users-source.js",
+        "js/ui/float/choice-form.js",
+        "js/ui/panels/rules-panel.js",
+        "js/ui/panels/storage-tab.js",
+        "js/ui/panels/structure-panel.js",
+        "js/ui/review/impact-panel.js",
+        "js/ui/review/impact-entries.js",
+        "js/ui/review/matrix-panel.js",
+        "js/ui/stage/form-view.js",
+        "js/app/state/resume.js"
+      ],
+      "essais": [
+        "test/reel/fenetres.test.mjs",
+        "test/code.test.mjs",
+        "test/pages.test.mjs"
+      ]
     }
   }
 }

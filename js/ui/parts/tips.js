@@ -12,6 +12,9 @@ export const withTip = (props, text) => ({
   dataset: { ...(props.dataset || {}), tip: text },
 });
 
+// Le détail d'une phrase courte, derrière un « ? » : en info-bulle à la souris, et au toucher ou au clavier (Entrée, Espace). La phrase dit l'essentiel, le « ? » le reste.
+export const tipMark = text => h('span', withTip({ class: 'qm', 'aria-label': 'Détail' }, text), '?');
+
 export function installTips(root) {
   let bubble = null;
   let owner = null;

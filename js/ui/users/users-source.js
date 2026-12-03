@@ -1,9 +1,9 @@
 // L'étape 1 du panneau « Types d'utilisateurs » : où sont les personnes. Une table du document déjà reliée (laquelle, où en est le lien, la colonne des groupes), une autre
 // qu'on peut choisir, ou aucune : en relier une, la créer, ou renoncer aux groupes.
 import { h } from '../../../kit/js/dom.js';
-import { Dialogs } from '../../../kit/js/dialogs.js';
 import { createPeopleActions, linkFor } from '../../app/actions/people-setup.js';
 import { btn } from '../parts/basics.js';
+import { confirmWindow } from '../parts/window.js';
 
 const EMAIL_COLUMN = /mail|courriel/i;
 const realTables = state => [...state.schema.tables.values()].filter(t => !t.summary && !t.tableId.startsWith('PermissionsPlus'));
@@ -128,10 +128,10 @@ async function createPeopleTables(store, actions, mode, groupNames) {
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
-  const ok = await Dialogs.confirm({
+  const ok = await confirmWindow({
     title: 'Créer la table « Personnes » ?',
-    message: `Une table « Personnes » (adresse e-mail, nom, groupes)${mode === 'reflist' ? ' et une table « Groupes »' : ''} sera ajoutée au document. Les règles ne changent qu'à la validation du brouillon.`,
-    confirmLabel: 'Créer',
+    message: `${mode === 'reflist' ? 'Les tables « Personnes » (e-mail, nom, groupes) et « Groupes » seront ajoutées' : 'La table « Personnes » (e-mail, nom, groupes) sera ajoutée'} au document. Les règles ne changent qu'à « Valider ».`,
+    okLabel: 'Créer',
   });
   if (!ok) return;
   await actions.data(createPeopleActions({ mode, names }), { link: linkFor() });

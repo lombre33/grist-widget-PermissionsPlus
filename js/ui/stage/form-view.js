@@ -6,6 +6,7 @@
 import { h } from '../../../kit/js/dom.js';
 import { refRowLabel } from '../../acl/formula/ref-labels.js';
 import { icon } from '../parts/icons.js';
+import { tipMark } from '../parts/tips.js';
 
 const TITLE = '# **Titre du formulaire**';
 const DESCRIPTION = 'La description de votre formulaire se place ici.';
@@ -165,17 +166,20 @@ export function formNotes({ widget, view, tableId, removed }) {
   if (widget.published) {
     notes.push({
       kind: 'warn',
-      text: `Formulaire publié : par son lien public, n'importe qui ajoute une ligne dans « ${tableId} » sans compte, et les règles du document ne s'y appliquent pas${create === 'deny' ? " (ici elles refuseraient l'ajout, mais pas par le lien)" : ''}.`,
+      text: `Formulaire publié : son lien public ajoute des lignes sans compte, hors des règles du document.`,
+      tip: `Par son lien public, n'importe qui ajoute une ligne dans « ${tableId} » sans compte, et les règles du document ne s'y appliquent pas${create === 'deny' ? " (ici elles refuseraient l'ajout, mais pas par le lien)" : ''}.`,
     });
   } else if (create === 'deny') {
     notes.push({
       kind: 'bad',
-      text: `Pas d'ajout dans « ${tableId} » : si cette personne l'envoyait (bouton « Aperçu »), Grist refuserait la ligne. Le formulaire n'est pas publié.`,
+      text: `Pas d'ajout dans « ${tableId} » : Grist refuserait la ligne de cette personne.`,
+      tip: "Envoyé depuis le document (bouton « Aperçu »), le formulaire serait refusé. Il n'est pas publié.",
     });
   } else {
     notes.push({
       kind: 'good',
-      text: "Cette personne peut ajouter des lignes : envoyé depuis le document (bouton « Aperçu »), le formulaire serait accepté. Il n'est pas publié : pas de lien public.",
+      text: 'Cette personne peut ajouter des lignes. Formulaire non publié : pas de lien public.',
+      tip: 'Envoyé depuis le document (bouton « Aperçu »), le formulaire serait accepté.',
     });
   }
   if (removed.length) notes.push({ kind: 'warn', text: `Champs retirés pour cette personne (colonnes cachées) : ${removed.join(', ')}.` });
@@ -193,6 +197,6 @@ export function renderForm(store, sim, widget, table, view) {
     { class: 'fwrap' },
     h('div', { class: `fcard ${readonly ? 'faded' : ''}`, role: 'group', 'aria-label': 'Aperçu du formulaire' }, nodes),
     readonly ? h('p', { class: 'fnote muted' }, 'Rôle Viewer : Grist grise le formulaire (lecture seule).') : null,
-    notes.map(n => h('p', { class: `fnote ${n.kind}` }, n.text)),
+    notes.map(n => h('p', { class: `fnote ${n.kind}` }, n.text, n.tip ? tipMark(n.tip) : null)),
   );
 }

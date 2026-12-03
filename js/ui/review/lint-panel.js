@@ -1,6 +1,7 @@
 // La relecture de sécurité à l'écran : une pastille dans la barre du bas (« Points à vérifier (3) ») qui ouvre un plein écran par-dessus le widget, pour profiter de toute la place :
 // à gauche la liste des points (du plus grave au moins grave), à droite le point choisi (lint-detail.js). Un correctif n'est qu'un choix du brouillon : rien ne change avant « Valider ».
 import { h } from '../../../kit/js/dom.js';
+import { WORDS } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
 import { listed, plural } from '../../acl/words/wording.js';
 import { LEVEL_WORD, renderPointDetail } from './lint-detail.js';
@@ -68,7 +69,7 @@ function header(store, points) {
         on: { click: () => store.set({ lintOpen: false }) },
       },
       icon('close', { size: 14 }),
-      'Fermer',
+      WORDS.close,
     ),
   );
 }

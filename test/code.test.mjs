@@ -159,3 +159,13 @@ test("les adresses relatives qu'un fichier calcule à partir de lui-même (`new 
     }
   assert.deepEqual(problems, []);
 });
+
+test('toutes les fenêtres passent par js/ui/parts/window.js : seul ce fichier appelle les fenêtres du kit (qui mettent « Cancel » quand on ne donne pas de mot)', () => {
+  const direct = [];
+  for (const path of sources) {
+    if (path === 'js/ui/parts/window.js') continue;
+    for (const { target } of importsOf(path))
+      if (/^kit\/js\/(dialogs|modal-base)\.js$/.test(target)) direct.push(`${path} importe ${target}`);
+  }
+  assert.deepEqual(direct, [], 'ouvrir une fenêtre : openWindow, confirmWindow ou promptWindow');
+});

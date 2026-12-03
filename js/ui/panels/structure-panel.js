@@ -5,7 +5,8 @@ import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
 import { STRUCTURE_MEMO, hasReadLimits, structureHeadline, structureImpacts, structureLabel } from '../../acl/rules/structure.js';
 import { STORAGE_MEMO } from '../../app/actions/storage.js';
-import { helpLink } from '../parts/basics.js';
+import { WORDS, helpLink } from '../parts/basics.js';
+import { tipMark } from '../parts/tips.js';
 
 // Le bouton de la ligne des étapes : l'état de la structure, tel qu'il sera après « Valider ».
 export function structureButton(store, { risk = false } = {}) {
@@ -44,13 +45,18 @@ export function renderStructurePanel(store) {
     h(
       'div',
       { class: 'uph' },
-      h('h3', { title: 'Tables, colonnes, formules et pages' }, 'Structure du document : qui peut la changer ?'),
-      h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ structureOpen: false }) } }, 'Fermer'),
+      h(
+        'h3',
+        {},
+        'Structure du document',
+        tipMark('Tables, colonnes, formules et pages : qui peut les changer, et ce que ça change pour les gens.'),
+      ),
+      h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ structureOpen: false }) } }, WORDS.close),
     ),
     h(
       'p',
       { class: 'sstate' },
-      "Dans le document aujourd'hui : ",
+      "Aujourd'hui : ",
       h('b', {}, `structure ${structureLabel(saved)}`),
       changed ? [' · après « Valider » : ', h('b', {}, `structure ${structureLabel(next)}`)] : null,
     ),
@@ -58,7 +64,7 @@ export function renderStructurePanel(store) {
     h(
       'details',
       { class: 'swhy' },
-      h('summary', {}, 'Pourquoi ? Le détail'),
+      h('summary', {}, 'Le détail'),
       h(
         'ul',
         { class: 'snotes' },

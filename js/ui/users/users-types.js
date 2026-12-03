@@ -4,7 +4,7 @@ import { h } from '../../../kit/js/dom.js';
 import { OTHER_CHIPS, PUBLIC_ACCESS, ROLE_CHIPS, personaChips } from '../../app/state/persona-chips.js';
 import { addressOf, personaFromAddress, samePersona } from '../../app/state/persona.js';
 import { btn } from '../parts/basics.js';
-import { withTip } from '../parts/tips.js';
+import { tipMark } from '../parts/tips.js';
 
 // Les trois réponses à « Votre document est-il public ? » : ce que dit Permissions+, jamais un réglage de Grist.
 const SHARING = {
@@ -48,9 +48,6 @@ function typeBox(store, chip) {
     h('span', {}, h('b', {}, chip.name, chip.sub ? h('em', {}, chip.sub) : null)),
   );
 }
-
-// Le détail d'une rubrique, derrière un « ? » : en info-bulle à la souris, et au toucher ou au clavier (Entrée, Espace).
-const tipMark = text => h('span', withTip({ class: 'qm', 'aria-label': 'Détail' }, text), '?');
 
 const ROLES = [
   { value: 'editors', label: 'Éditeur' },

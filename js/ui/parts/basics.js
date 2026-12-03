@@ -2,6 +2,9 @@
 import { h } from '../../../kit/js/dom.js';
 import { icon } from './icons.js';
 
+// Les mots que toute fenêtre et tout volet partagent : « Annuler » à gauche (on ne change rien), le bouton qui fait l'action à droite, en bleu ; « Fermer » en haut à droite d'un volet.
+export const WORDS = { cancel: 'Annuler', ok: 'Valider', close: 'Fermer' };
+
 // Un bouton de texte : `cls` dit son style (« btn », « btn link », « btn cta », « lk »), `extra` ses autres attributs (id, title, disabled…).
 export const btn = (label, onClick, cls = 'btn link', extra = {}) =>
   h('button', { type: 'button', class: cls, on: { click: onClick }, ...extra }, label);

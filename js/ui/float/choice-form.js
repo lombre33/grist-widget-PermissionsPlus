@@ -119,7 +119,9 @@ export async function askChoice(store, target) {
     effect.node,
     ...(conditions ? [conditions.node, previewField(store, target, conditions)] : []),
     audience.node,
-    ...(people ? [] : [h('p', { class: 'hint' }, "Pour viser un groupe, reliez d'abord une table de personnes (onglet « Personnes »).")]),
+    ...(people
+      ? []
+      : [h('p', { class: 'hint' }, "Pour viser un groupe, reliez d'abord une table de personnes (« Types d'utilisateurs »).")]),
   );
   fields.node.append(sentenceField(store, target, fields));
   // Une erreur dite à la validation (« une valeur manque ») disparaît dès qu'on change la saisie : elle ne reste pas affichée sous une condition devenue complète.
@@ -140,7 +142,7 @@ export async function askChoice(store, target) {
       // Une règle du document qui dit déjà exactement cela n'est pas posée une deuxième fois (si on la modifie sans rien changer, la fenêtre se referme).
       const same = sameExistingRule(state.model, state.draft, choice, store.people());
       if (same && replacing && same.id === replacing.ruleId) return true;
-      if (same) return 'Cette règle est déjà posée pour ce public : « Modifier », en haut, la reprend dans la fenêtre.';
+      if (same) return 'Déjà posée pour ce public : « Modifier », en haut, la reprend.';
       // Le même choix déjà au brouillon (même droit, même endroit, même condition, même public) n'est pas ajouté deux fois.
       const dup = findChoice(state.draft, choice, choice.audience);
       if (replacing) {

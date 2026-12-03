@@ -7,6 +7,7 @@ import { plural } from '../../acl/words/wording.js';
 import { audienceOf, viewFor } from '../../app/state/persona.js';
 import { helpLink } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
+import { tipMark } from '../parts/tips.js';
 import { attributesBlock, defaultsBlock, tableBlocks } from './rules-blocks.js';
 import { renderStorage } from './storage-tab.js';
 
@@ -18,7 +19,7 @@ const PLURALS = {
 };
 const countText = (status, n) => plural(n, ...PLURALS[status]);
 const LEGEND_TIP =
-  "Dans chaque bloc, l'ordre compte : Grist lit les règles de haut en bas. Vert = autorisé, barré rouge = refusé, pointillé = non défini. Les lettres de Grist : R lire, U modifier, C créer, D supprimer. Les règles « Nouveau », « Modifié » et « Supprimé » ne s'appliquent qu'au clic sur « Valider », après une sauvegarde.";
+  "Dans chaque bloc, l'ordre compte : Grist lit les règles de haut en bas. Vert = autorisé, barré rouge = refusé, pointillé = non défini. Les règles « Nouveau », « Modifié » et « Supprimé » ne s'appliquent qu'au clic sur « Valider », après une sauvegarde.";
 const UNREADABLE_TIP = "Grist ne montre pas les règles d'accès à un éditeur";
 const sameAudience = (a, b) => Boolean(a && b) && JSON.stringify(a) === JSON.stringify(b);
 
@@ -125,11 +126,11 @@ function header(store, { tally, me, filter }) {
   );
 }
 
+// La légende : les quatre lettres de Grist, le tutoriel, et derrière un « ? » le reste (l'ordre compte, ce que veulent dire les couleurs, quand rien ne s'applique).
 const legend = () =>
   h(
     'p',
-    { class: 'rpn legend', title: LEGEND_TIP },
-    'Lues de haut en bas. ',
+    { class: 'rpn legend' },
     h('b', {}, 'R'),
     ' lire · ',
     h('b', {}, 'U'),
@@ -137,7 +138,9 @@ const legend = () =>
     h('b', {}, 'C'),
     ' créer · ',
     h('b', {}, 'D'),
-    " supprimer (barré : refusé). Rien ne s'applique avant « Valider ». ",
+    ' supprimer ',
+    tipMark(LEGEND_TIP),
+    ' ',
     helpLink('Tutoriel', 'widget.html#valider'),
   );
 
@@ -178,7 +181,7 @@ function notices(store, { check, view, status }) {
 function emptyText(store, filter) {
   if (!store.rulesReadable()) return "Rien de préparé pour l'instant.";
   if (filter === 'me') return `Aucune règle pour ${viewFor(store.state.persona, store.people())}.`;
-  return "Aucune règle d'accès dans ce document : Grist applique ses règles par défaut.";
+  return 'Aucune règle : Grist applique ses règles par défaut.';
 }
 
 function rulesBody(store, { view, check, me, filter }) {

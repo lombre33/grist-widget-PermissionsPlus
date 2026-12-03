@@ -97,7 +97,7 @@ test(
     assert.equal(view.table.create, 'deny', "la simulation refuse l'ajout aux éditeurs");
     const published = formNotes({ widget: widgetOf(fresh), view, tableId: 'Demandes', removed: [] });
     assert.equal(published[0].kind, 'warn');
-    assert.match(published[0].text, /mais pas par le lien/);
+    assert.match(published[0].tip, /mais pas par le lien/);
 
     // Ce que fait Grist : depuis le document, l'éditeur est refusé ; par le lien public, la ligne passe malgré la règle.
     assert.equal(

@@ -1,7 +1,9 @@
 // L'onglet « Sauvegardes » : les sauvegardes faites avant chaque application, et les modèles de règles enregistrés.
 import { h } from '../../../kit/js/dom.js';
 import { choiceLabel } from '../../acl/words/wording.js';
+import { plural } from '../../acl/words/wording.js';
 import { btn, helpLink } from '../parts/basics.js';
+import { tipMark } from '../parts/tips.js';
 
 // Les règles d'une sauvegarde : sans la ligne vide que Grist met dans tout document (la règle par défaut, sans formule ni droits).
 const ruleCount = s => s.content.rules.filter(r => r.aclFormula || r.permissionsText).length;
@@ -22,7 +24,9 @@ export function renderStorage(store, actions) {
     h(
       'p',
       { class: 'hint' },
-      "Les sauvegardes et les modèles sont rangés dans une table « PermissionsPlus » du document, réservée aux propriétaires. Elle n'est créée qu'avec votre accord. ",
+      'Rangés dans la table « PermissionsPlus », réservée aux propriétaires.',
+      tipMark("La table « PermissionsPlus » du document garde les sauvegardes et les modèles. Elle n'est créée qu'avec votre accord."),
+      ' ',
       helpLink('Revenir en arrière (tutoriel)', 'widget.html#retour'),
     ),
     h('h4', {}, 'Modèles de règles'),
@@ -37,7 +41,12 @@ export function renderStorage(store, actions) {
               h(
                 'div',
                 { class: 'row' },
-                h('span', {}, m.name, h('small', {}, `${m.content.choices.length} choix · ${dateText(m.date)}`)),
+                h(
+                  'span',
+                  {},
+                  m.name,
+                  h('small', {}, `${plural(m.content.choices.length, 'changement', 'changements')} · ${dateText(m.date)}`),
+                ),
                 btn('Appliquer au brouillon', () => actions.applyModel(m)),
                 btn('Supprimer', () => actions.removeItem(m)),
               ),
@@ -54,7 +63,7 @@ export function renderStorage(store, actions) {
             ),
           ),
         )
-      : h('p', { class: 'empty' }, 'Aucun modèle. Préparez un brouillon, puis « Enregistrer comme modèle » pour le réutiliser plus tard.'),
+      : h('p', { class: 'empty' }, 'Aucun modèle : enregistrez un brouillon pour le réutiliser.'),
     h('h4', {}, 'Sauvegardes avant application'),
     saves.length
       ? h(
@@ -74,6 +83,6 @@ export function renderStorage(store, actions) {
             ),
           ),
         )
-      : h('p', { class: 'empty' }, 'Aucune sauvegarde. Une est faite automatiquement à chaque validation.'),
+      : h('p', { class: 'empty' }, 'Aucune sauvegarde : une est faite à chaque validation.'),
   ];
 }
