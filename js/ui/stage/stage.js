@@ -9,7 +9,7 @@ import { icon } from '../parts/icons.js';
 import { tablesOf, visiblePages } from '../../app/pages/pages-tree.js';
 import { kindLabel, widgetBody, widgetState } from './pages-view.js';
 import { columnsMark, renderStrip, tablePills } from './strip.js';
-import { renderLayout, widgetTitle } from './layout-view.js';
+import { renderLayout, titleParts } from './layout-view.js';
 import { renderLeaks } from '../review/leaks.js';
 
 // Les tables que les références des tables montrées visent : leurs lignes donnent la valeur que chaque référence montre (« RH », pas « 2 »).
@@ -170,8 +170,9 @@ function pageSection(store, sim, widget) {
           widgetBody(store, sim, widget, table, view, detail),
           st.notes.length && !said ? h('p', { class: 'hint' }, st.notes.join(' · ')) : null,
         ];
+  const { name, kind } = titleParts(widget);
   return section(store, sim, table, {
-    title: widgetTitle(widget),
+    title: [name, kind ? h('small', {}, kind) : null],
     note: `${kindLabel(widget.kind)} · source : ${table.tableId}`,
     body: inner,
     widget,

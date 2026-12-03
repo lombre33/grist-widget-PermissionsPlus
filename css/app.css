@@ -236,6 +236,7 @@ button.step { font: inherit; cursor: pointer; }
 /* La page comme Grist la dispose : widgets réduits en étiquettes en haut, rangées et colonnes de widgets dépliés */
 .pl-tray { display: flex; flex-wrap: wrap; gap: 8px; }
 .pl-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px 0 9px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); color: var(--text-muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.pl-chip small { font-weight: 400; font-size: 12px; letter-spacing: 0; text-transform: none; margin-left: 4px; }
 .pl-chip svg { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pl-chip:hover, .pl-chip.is-open { border-color: var(--accent); color: var(--accent-ink); }
 .pl-root, .pl-box { display: flex; gap: 20px; min-width: 0; }
