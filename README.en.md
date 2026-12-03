@@ -8,7 +8,7 @@
 
 Permissions+ is a [Grist](https://www.getgrist.com/) widget (Grist Factory) that makes Grist's **advanced access rules** usable by people who are not experts: pick who to look at, hover a table, a column or a row, click an icon, and the document redraws as that person sees it.
 
-[Français](README.md) · [Tutorials](https://lombre33.github.io/grist-widget-PermissionsPlus/tuto/en/) · [All features (in French)](docs/fonctionnalites.md) · [Security (in French)](docs/securite.md)
+[Français](README.md) · [Tutorials](https://lombre33.github.io/grist-widget-PermissionsPlus/tuto/en/) · [All features (in French)](docs/fonctionnalites.md) · [Security (in French)](docs/securite.md) · [Changelog (in French)](CHANGELOG.md)
 
 > **Alpha version.** Try it on a copy of your document first: a backup is made before every application and can be restored in one click, but a tool that sets access rules deserves that caution. Feedback is welcome in the repository's Issues.
 >

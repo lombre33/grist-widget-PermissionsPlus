@@ -5,6 +5,15 @@ import { parsePermissions } from '../rules/permissions.js';
 // « 1 ligne », « 3 lignes » : le nombre et le mot accordé.
 export const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
+// Une table plus longue que ce que le widget lit : « les 2000 premières lignes sur 30000 » (les nombres s'écrivent partout sans séparateur).
+export const firstRows = (read, total) => `les ${read} premières lignes sur ${total}`;
+
+// Les tables plus longues que ce que le widget lit (`totals` : nom → vrai nombre de lignes) : leurs lignes sont comptées sur les premières seulement. Vide quand il n'y en a pas.
+export const partialTablesText = (totals, limit) => {
+  const list = [...totals].map(([id, total]) => `« ${id} » (${firstRows(limit, total)})`);
+  return list.length ? `Tables lues en partie, leurs lignes sont comptées sur les premières seulement : ${list.join(', ')}.` : '';
+};
+
 export const quote = text => `« ${text} »`;
 export const quoted = names => names.map(quote);
 

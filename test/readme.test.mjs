@@ -13,7 +13,7 @@ const withoutDev = md => md.replace(/<!-- dev:debut -->[\s\S]*?<!-- dev:fin -->/
 const WIDGET_URL = 'https://lombre33.github.io/grist-widget-PermissionsPlus/';
 // Ce que le paquet livré contient (liste de la migration) : un lien relatif du README ne vise que cela.
 const PAQUET =
-  /^(README(\.en)?\.md|LICENSE|SECURITY\.md|GFS-ETAT\.md|docs\/(fonctionnalites|limites|securite|architecture)\.md|docs\/img\/|tuto\/)/;
+  /^(README(\.en)?\.md|LICENSE|SECURITY\.md|CHANGELOG\.md|GFS-ETAT\.md|docs\/(fonctionnalites|limites|securite|architecture)\.md|docs\/img\/|tuto\/)/;
 
 const relativeTargets = md => {
   const found = [...md.matchAll(/\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"/g)].map(m => m[1] || m[2]);

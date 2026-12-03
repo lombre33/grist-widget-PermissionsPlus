@@ -4,10 +4,11 @@
 import { h } from '../../../kit/js/dom.js';
 import { alignOf, cellView } from './cell.js';
 import { cellTarget, focusable, keyOf } from '../float/float.js';
-import { plural } from '../../acl/words/wording.js';
+import { firstRows, plural } from '../../acl/words/wording.js';
 import { icon } from '../parts/icons.js';
 import { leakNote } from '../review/leaks.js';
 import { cellState } from '../../app/views/card-model.js';
+import { ROW_LIMIT } from '../../app/state/store-load.js';
 
 const ROWS_SHOWN = 15;
 
@@ -132,11 +133,12 @@ const placeholderRow = (cols, note) => h('tr', {}, h('td', { class: 'rn' }), h('
 
 // Combien de lignes on montre sur combien, de quoi en voir plus (« Afficher 50 de plus ») et un filtre simple ; rien quand tout est montré et qu'il n'y en a pas beaucoup.
 // Les lignes cachées sont dites une fois, par la bande rouge sous la table (strip.js).
-function rowsInfo(store, table, total, kept, readAll) {
+function rowsInfo(store, table, total, kept) {
   const { state } = store;
+  const inDocument = state.rowTotals.get(table.tableId); // plus long que ce que le widget lit : le vrai nombre de lignes
   const shown = Math.min(state.rowsShown.get(table.tableId) || ROWS_SHOWN, kept);
   const word = state.rowFilters.get(table.tableId) || '';
-  if (total <= ROWS_SHOWN && !word) return null;
+  if (total <= ROWS_SHOWN && !word && !inDocument) return null;
   const filter = h('input', {
     type: 'search',
     class: 'rowfilter',
@@ -147,7 +149,7 @@ function rowsInfo(store, table, total, kept, readAll) {
     on: { change: e => store.setRowFilter(table.tableId, e.target.value) },
   });
   const text = word ? `${plural(kept, 'ligne', 'lignes')} sur ${total} contiennent « ${word} »` : plural(total, 'ligne', 'lignes');
-  const limit = readAll ? '' : ` (les ${total} premières lignes lues)`;
+  const limit = inDocument ? ` (le widget lit ${firstRows(ROW_LIMIT, inDocument)})` : '';
   return h(
     'div',
     { class: 'more' },
@@ -185,9 +187,6 @@ export function renderGrid(store, sim, table, view, { columns, showData }) {
     showData && loaded
       ? gridBody(store, table, view, cols, kept)
       : [placeholderRow(cols, showData ? 'Chargement des lignes…' : 'Cochez « Données » pour voir les lignes.')];
-  const info =
-    showData && loaded
-      ? rowsInfo(store, table, rows.filter(r => !view.removedRows.includes(r.id)).length, kept.length, rows.length < 2000)
-      : null;
+  const info = showData && loaded ? rowsInfo(store, table, rows.filter(r => !view.removedRows.includes(r.id)).length, kept.length) : null;
   return [h('div', { class: 'gridwrap' }, h('table', { class: 'grid' }, h('thead', {}, head), h('tbody', {}, body))), info];
 }

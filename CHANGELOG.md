@@ -1,0 +1,27 @@
+# Journal des versions
+
+Ce que chaque version apporte, en clair. Le détail de chaque fonction est dans [docs/fonctionnalites.md](docs/fonctionnalites.md), ce qui reste à faire dans [docs/limites.md](docs/limites.md).
+
+## 0.1.0 — Alpha (décembre 2026)
+
+Première version publiée. **Essayez-la d'abord sur une copie de votre document** : une sauvegarde est faite avant chaque application et se rétablit en un clic, mais un outil qui pose des règles d'accès mérite cette prudence.
+
+### Ce qu'on peut faire
+
+- **Regarder le document comme une autre personne** : un rôle de Grist (propriétaire, éditeur, lecture seule), les visiteurs sans compte, un groupe ou une personne de la table des personnes, une adresse e-mail quelconque. Un faux Grist redessine le document tel qu'elle le voit : pages, tables, colonnes, lignes, fiches, formulaires, graphiques, calendriers et widgets personnalisés.
+- **Poser des règles par des clics** : survoler une table, une colonne, une ligne ou une cellule, puis cliquer une icône (cacher, interdire de modifier, interdire de supprimer) ; un deuxième clic annule. « Rien sauf ça » garde un seul droit.
+- **Des conditions de lignes sans écrire de formule** : « Statut est égal à Secret », « Responsable est l'adresse de la personne connectée » et son contraire (« chacun ne voit que ses lignes »), avec « Et » / « Ou », des groupes, et le nombre de lignes concernées.
+- **Des règles dites avec des mots** : le panneau « Règles d'accès » reprend le tableau de Grist et dit chaque règle en une phrase ; les règles déjà dans le document se lisent et se modifient.
+- **Une relecture de sécurité** qui signale les pièges (un éditeur qui peut modifier la table des personnes, une colonne calculée qui montre ce qu'une règle ferme, une règle qui en masque une autre) et propose un correctif.
+- **« Qui voit quoi »** : tous les types d'utilisateurs, toutes les tables et les pages dans une seule grille.
+- **Valider sans risque** : « ce qui change pour qui » avant d'appliquer (accès fermés, accès élargis à relire, personnes touchées), un rapport à copier, une sauvegarde avant chaque application et des modèles de règles réutilisables.
+- **Des tutoriels** en français et en anglais, avec captures et animations, ouverts depuis le widget.
+
+### Ce qu'il faut savoir
+
+- L'interface est en français ; l'anglais vient ensuite.
+- Le widget lit au plus les 2000 premières lignes de chaque table ; une table plus longue le dit là où elle donne un nombre de lignes.
+- Il ne peut pas lister les membres du document : on regarde les personnes de la table des personnes, avec le rôle qu'on indique.
+- Les règles qui suivent des liens de partage ne sont pas simulées.
+
+Le widget est un fichier statique sans dépendance, publié sur GitHub Pages, sous licence GPL-3.0.

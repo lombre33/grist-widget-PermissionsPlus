@@ -4,6 +4,7 @@
 import { h } from '../../../kit/js/dom.js';
 import { combineConditions, groupSentence, isGroup } from '../../acl/formula/condition.js';
 import { matchingRows } from '../../acl/simulate/rules-applied.js';
+import { firstRows, plural } from '../../acl/words/wording.js';
 import { conditionRow, leadWord, removeButton } from './condition-row.js';
 
 const WORD = { and: 'Et', or: 'Ou' };
@@ -135,9 +136,17 @@ export function previewField(store, target, conditions) {
       node.textContent = 'Impossible de compter les lignes pour cette condition.';
       return;
     }
-    const scope = rows.length >= 2000 ? ` (parmi les ${rows.length} premières lignes)` : '';
+    // Une table plus longue que ce que le widget lit : le compte porte sur les premières lignes, et le dit (« ne changerait rien » ne serait pas sûr).
+    const inDocument = store.state.rowTotals.get(target.tableId);
+    if (inDocument) {
+      const read = firstRows(rows.length, inDocument);
+      node.textContent = ids.length
+        ? `${plural(ids.length, 'ligne', 'lignes')} parmi ${read}.`
+        : `Aucune ligne parmi ${read} ne correspond (les autres ne sont pas lues).`;
+      return;
+    }
     node.textContent = ids.length
-      ? `${ids.length} ligne${ids.length > 1 ? 's' : ''} sur ${rows.length}${scope}.`
+      ? `${plural(ids.length, 'ligne', 'lignes')} sur ${rows.length}.`
       : `Aucune ligne sur ${rows.length} ne correspond : la règle ne changerait rien.`;
   };
   conditions.node.addEventListener('input', update);

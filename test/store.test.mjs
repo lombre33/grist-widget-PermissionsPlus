@@ -39,6 +39,7 @@ test('historique du brouillon : annuler, rétablir, un nouveau changement efface
 test('lignes à la demande : une lecture par table, deux mille lignes au plus, et une demande faite pendant une autre lecture reçoit quand même ses lignes', async () => {
   const state = {
     rows: new Map(),
+    rowTotals: new Map(),
     schema: {
       tables: new Map([
         ['A', {}],
@@ -61,12 +62,14 @@ test('lignes à la demande : une lecture par table, deux mille lignes au plus, e
   const loader = createRowLoader(state, port, () => emitted++);
   assert.deepEqual(loader.rowsOf('A'), [], "rien n'est lu tant qu'on ne le demande pas");
   assert.equal((await loader.loadRows('A')).length, 2000, 'deux mille lignes au plus');
+  assert.equal(state.rowTotals.get('A'), 2500, 'le vrai nombre de lignes est gardé pour le dire');
   await loader.loadRows('A');
   assert.deepEqual(reads, ['A'], "une table déjà lue n'est pas relue");
   const first = loader.wantRows(['A', 'B', 'Inconnue']);
   // Une demande faite pendant la lecture de B ne repart pas « sans rien » : elle attend B, qui n\'est lue qu\'une fois.
   assert.equal(await loader.wantRows(['B']), true, 'la table demandée pendant sa lecture est attendue, pas ignorée');
   assert.equal(loader.rowsOf('B').length, 3, 'et ses lignes sont là quand la demande rend la main');
+  assert.equal(state.rowTotals.has('B'), false, "une table lue en entier n'a pas de total à dire");
   assert.equal(await first, true);
   assert.deepEqual([state.loading, loader.rowsOf('B').length, emitted >= 2], [false, 3, true]);
   assert.equal(await loader.wantRows(['A', 'B']), false, 'tout est déjà là');
@@ -92,6 +95,7 @@ test('lignes à la demande : une lecture par table, deux mille lignes au plus, e
 test("lignes à la demande : une lecture qui échoue le dit à qui l'attendait, ne laisse pas l'interface en « Lecture… », et pourra être refaite", async () => {
   const state = {
     rows: new Map(),
+    rowTotals: new Map(),
     schema: {
       tables: new Map([
         ['A', {}],

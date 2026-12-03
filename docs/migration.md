@@ -54,6 +54,7 @@ Contrôles du paquet construit (la construction s'arrête au premier qui échoue
 | `docs/architecture.md` | 1 | Le plan commenté du code, pour qui le relit. |
 | `GFS-ETAT.md` | 1 | L'état pour Grist Factory Suite : adresses appelées, règles de sécurité S1 à S9, données lues et écrites. |
 | `SECURITY.md` | 1 | Où signaler une faille, en privé. |
+| `CHANGELOG.md` | 1 | Ce que chaque version apporte, en clair. |
 | `LICENSE` | 1 | Le texte officiel de la GNU GPL 3.0. |
 | `.nojekyll` | 1 | Sans lui GitHub Pages passe les .md dans Jekyll et peut laisser le site sur l'ancienne version. |
 | `kit/` | 12 | Le kit commun est un sous-module du dépôt de développement. Dans le paquet il est copié, sans le modifier, pour les seuls fichiers que la page charge (comme Grist BI dans l'organisation) : un dépôt publié sans sous-module à initialiser, que GitHub Pages sert tel quel. |

@@ -65,6 +65,10 @@
       "raison": "Où signaler une faille, en privé."
     },
     {
+      "chemin": "CHANGELOG.md",
+      "raison": "Ce que chaque version apporte, en clair."
+    },
+    {
       "chemin": "LICENSE",
       "raison": "Le texte officiel de la GNU GPL 3.0."
     },
