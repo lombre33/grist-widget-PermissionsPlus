@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, contextAs, newRun, openWidgetPage, people, root, skip } from './aides.mjs';
+import { chromium, contextAs, newRun, openNavPage, openWidgetPage, people, root, skip } from './aides.mjs';
 import { serve } from './serveur.mjs';
 
 const run = newRun();
@@ -64,6 +64,7 @@ test(
       try {
         const ctx = await contextAs(browser, owner, { width: 1500, height: 1000 });
         const { $ } = await openWidgetPage(ctx, { server, doc, viewRef });
+        await openNavPage($, 'Projets');
 
         // Une règle nouvelle : cacher la colonne Service à l'éditeur regardé.
         const header = $('section[data-table="Projets"] th[data-col="Service"]');

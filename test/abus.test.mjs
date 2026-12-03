@@ -158,7 +158,7 @@ test(
 );
 
 test(
-  "le volet de gauche ne montre pas « Données source » ; le faux Grist s'ouvre pourtant sur toutes les tables",
+  "le volet de gauche ne montre pas « Données source » ; le faux Grist s'ouvre sur la première page, que le volet marque, comme Grist",
   { skip: !chromium, timeout: 60000 },
   async () => {
     await withWidget(async ({ page }) => {
@@ -166,7 +166,10 @@ test(
       const text = await page.locator('.gnav').innerText();
       assert.doesNotMatch(text, /Données source|Outils/);
       assert.match(text, /Projets/);
-      assert.equal(await page.locator('section.wg').count(), 2, 'à l’ouverture : toutes les tables');
+      assert.equal(await page.locator('section.wg').count(), 1, 'à l’ouverture : la table de la première page, pas toutes les tables');
+      assert.equal(await page.locator('section.wg').first().getAttribute('data-table'), 'Projets');
+      assert.equal(await page.locator('.gnav .gp.is-current').getAttribute('title'), 'Projets', 'le volet marque la page ouverte');
+      assert.equal(await page.locator('.stage .pagetitle:not(.sr)').count(), 0, 'plus de titre « Données source » au centre');
     });
   },
 );

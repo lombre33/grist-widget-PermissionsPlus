@@ -92,6 +92,18 @@ export function hiddenPages(store, sim) {
 // Les pages que ce type d'utilisateur voit, à plat.
 export const visiblePages = (store, sim) => pageTree(store, sim).map(r => r.page);
 
+// Ce qui est ouvert au centre. Une page ou une table choisie, tant qu'elle existe pour ce type d'utilisateur ; sinon, comme Grist qui ouvre un document sur sa première page, la première page
+// qu'il voit, sauf celle de ce widget (le faux Grist ne s'ouvre pas sur lui-même) ; sans aucune page à montrer, la liste « Données source ». Le centre et le volet lisent la même réponse :
+// la page d'arrivée est donc aussi celle que le volet marque.
+export function currentSelection(store, sim) {
+  const { selected, schema } = store.state;
+  const pages = visiblePages(store, sim);
+  if (selected.kind === 'page' && pages.some(p => p.viewId === selected.viewId)) return selected;
+  if (selected.kind === 'table' && schema.tables.has(selected.tableId)) return selected;
+  const landing = pages.find(page => !isOwnPage(page));
+  return landing ? { kind: 'page', viewId: landing.viewId } : { kind: 'raw' };
+}
+
 // Les lignes du volet : l'arbre, sans les pages sous une page repliée (`unfold` : toutes, pour la recherche). { page, depth, hasChildren, collapsed }
 export function pageRows(store, sim, { unfold = false } = {}) {
   const collapsed = unfold ? new Set() : store.state.collapsed;

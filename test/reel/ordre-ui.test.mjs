@@ -43,7 +43,7 @@ test(
     const server = await serve(root);
     const browser = await chromium.launch();
     try {
-      const { $, shot, errors } = await openWidget(browser, { server, doc, who: owner });
+      const { $, shot, errors } = await openWidget(browser, { server, doc, who: owner, land: null });
 
       assert.match(
         await $('#pp-open-lint').innerText(),

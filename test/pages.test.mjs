@@ -3,7 +3,15 @@ import assert from 'node:assert/strict';
 import { widgetState } from '../js/ui/stage/pages-view.js';
 import { STORAGE_TABLE } from '../js/app/actions/storage.js';
 import { buildSchema } from '../js/grist/schema.js';
-import { hiddenPages, pageRows, pageTree, rawOnlyTables, splitPageInitial, isPageHidden } from '../js/app/pages/pages-tree.js';
+import {
+  currentSelection,
+  hiddenPages,
+  pageRows,
+  pageTree,
+  rawOnlyTables,
+  splitPageInitial,
+  isPageHidden,
+} from '../js/app/pages/pages-tree.js';
 import { formNotes, defaultLayout, references } from '../js/ui/stage/form-view.js';
 import { widgetNotes, hostOf } from '../js/ui/widget/widget-frame.js';
 
@@ -601,4 +609,42 @@ test("tables sans page : dans l'ordre de la page « Raw data » de Grist (par id
     rawOnlyTables({ state: { schema, collapsed: new Set() } }, sim).map(o => o.table.tableId),
     ['abeille', 'B10', 'B9', 'B_2', 'Chat', 'Elephant', 'Zebre'],
   );
+});
+
+test('arrivée : la première page que la personne voit, comme Grist ; une page ou une table choisie reste ; sans page, « Données source »', () => {
+  const s = treeSchema([
+    ['A', 0, false, 'U'],
+    ['B', 0, false, 'T'],
+    ['C', 0, false, 'T'],
+  ]);
+  const at = (selected, sim) => currentSelection({ state: { schema: s, selected, collapsed: new Set() } }, sim);
+  const viewOf = name => 100 + ['A', 'B', 'C'].indexOf(name);
+  assert.deepEqual(at({ kind: 'raw' }, noneHidden), { kind: 'page', viewId: viewOf('A') }, 'rien de choisi : la première page');
+  assert.deepEqual(
+    at({ kind: 'raw' }, uHidden),
+    { kind: 'page', viewId: viewOf('B') },
+    "A est cachée à ce type : la première qu'il voit est B",
+  );
+  assert.deepEqual(
+    at({ kind: 'page', viewId: viewOf('C') }, uHidden),
+    { kind: 'page', viewId: viewOf('C') },
+    'une page choisie et visible reste ouverte',
+  );
+  assert.deepEqual(
+    at({ kind: 'page', viewId: viewOf('A') }, uHidden),
+    { kind: 'page', viewId: viewOf('B') },
+    "la page choisie n'existe plus pour ce type d'utilisateur : on retombe sur la première page visible",
+  );
+  assert.deepEqual(
+    at({ kind: 'table', tableId: 'U' }, noneHidden),
+    { kind: 'table', tableId: 'U' },
+    'une table sans page choisie reste ouverte',
+  );
+  const none = {
+    tables: new Map([
+      ['T', { hidden: true }],
+      ['U', { hidden: true }],
+    ]),
+  };
+  assert.deepEqual(at({ kind: 'raw' }, none), { kind: 'raw' }, 'aucune page à montrer : la liste « Données source »');
 });

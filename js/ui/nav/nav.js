@@ -8,7 +8,7 @@
 // Quelles pages la personne voit, et dans quel ordre, se calcule dans app/pages/pages-tree.js : ici, seulement le dessin.
 import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
-import { isOwnPage, pageRows, rawOnlyTables, splitPageInitial } from '../../app/pages/pages-tree.js';
+import { currentSelection, isOwnPage, pageRows, rawOnlyTables, splitPageInitial } from '../../app/pages/pages-tree.js';
 import { belowLists, rightsHandle, zonesBelow } from './nav-tables.js';
 import { filterPageRows, matcher } from '../../app/pages/nav-filter.js';
 import { keyOf } from '../float/float.js';
@@ -123,7 +123,7 @@ function searchBox(store) {
 }
 
 export function renderNav(store, sim) {
-  const { selected } = store.state;
+  const selected = currentSelection(store, sim);
   const query = store.state.navFilter || '';
   const searching = query.trim() !== '';
   const matches = matcher(query);

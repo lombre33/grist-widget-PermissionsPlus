@@ -3,7 +3,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, contextAs, dismissPrompts, newRun, people, root, seedPeopleAndProjects, skip, storeSimulating } from './aides.mjs';
+import {
+  chromium,
+  contextAs,
+  dismissPrompts,
+  newRun,
+  openNavPage,
+  people,
+  root,
+  seedPeopleAndProjects,
+  skip,
+  storeSimulating,
+} from './aides.mjs';
 import { serve } from './serveur.mjs';
 import { validate } from '../../js/app/actions/apply.js';
 
@@ -43,6 +54,7 @@ test('non-propriétaire : bandeau, « Valider » éteint, règles non lisibles, 
       const $ = (sel, opts) => frame().locator(sel, opts);
       await $('section.wg').first().waitFor({ timeout: 30000 });
       await dismissPrompts(page);
+      await openNavPage($, 'Projets');
       return { ctx, page, $, frame };
     };
     const hideNom = async ({ $, frame }) => {
