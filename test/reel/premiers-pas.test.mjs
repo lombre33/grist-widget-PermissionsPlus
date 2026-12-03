@@ -25,9 +25,26 @@ test(
       const said = await band.innerText();
       assert.match(said, /Premiers pas/);
       assert.match(said, /1\. Choisissez qui regarder\./);
-      assert.match(said, /2\. Survolez un élément, cliquez une icône\./);
+      assert.match(said, /2\. Survolez, cliquez une icône\./);
       assert.match(said, /3\. Relisez, puis « Valider »\./);
       assert.match(await band.locator('a.help').getAttribute('href'), /^tuto\/widget\.html#tour$/);
+      // La mise en page tient à 1500 px : le titre, « Tutoriel » et « Compris » sur la première rangée, les trois gestes ensemble sur la seconde (jamais « Compris » seul sur une rangée à part).
+      const tops = await band.evaluate(el => {
+        const top = sel => Math.round(el.querySelector(sel).getBoundingClientRect().top);
+        return {
+          title: top('b'),
+          ok: top('#pp-steps-ok'),
+          steps: [...el.querySelectorAll('.stepslist span')].map(s => Math.round(s.getBoundingClientRect().top)),
+          height: el.getBoundingClientRect().height,
+        };
+      });
+      assert.ok(Math.abs(tops.ok - tops.title) < 8, `« Compris » est sur la rangée du titre (${JSON.stringify(tops)})`);
+      assert.equal(new Set(tops.steps).size, 1, `les trois gestes tiennent sur une rangée (${JSON.stringify(tops)})`);
+      assert.ok(tops.height < 80, `la bande ne dépasse pas deux rangées (${tops.height} px)`);
+      assert.ok(
+        Number.parseFloat(await band.evaluate(el => getComputedStyle(el).paddingLeft)) >= 8,
+        'la bande a sa marge intérieure (la classe « steps » du panneau des types ne la lui retire pas)',
+      );
       assert.match(
         await first.$('footer.bot .status').innerText(),
         /Survolez un élément pour agir\./,

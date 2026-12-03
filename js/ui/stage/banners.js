@@ -9,14 +9,22 @@ import { withTip } from '../parts/tips.js';
 function firstSteps(onDismiss) {
   return h(
     'div',
-    { class: 'banner steps', id: 'pp-first-steps', role: 'region', 'aria-label': 'Premiers pas' },
-    h('b', {}, 'Premiers pas'),
-    h('span', {}, '1. Choisissez qui regarder.'),
-    h('span', {}, '2. Survolez un élément, cliquez une icône.'),
-    h('span', {}, '3. Relisez, puis « Valider ».'),
-    h('span', { class: 'gsp' }),
-    helpLink('Tutoriel', 'widget.html#tour'),
-    h('button', { type: 'button', class: 'btn', id: 'pp-steps-ok', on: { click: onDismiss } }, 'Compris'),
+    { class: 'banner firststeps', id: 'pp-first-steps', role: 'region', 'aria-label': 'Premiers pas' },
+    h(
+      'div',
+      { class: 'stephead' },
+      h('b', {}, 'Premiers pas'),
+      h('span', { class: 'gsp' }),
+      helpLink('Tutoriel', 'widget.html#tour'),
+      h('button', { type: 'button', class: 'btn', id: 'pp-steps-ok', on: { click: onDismiss } }, 'Compris'),
+    ),
+    h(
+      'div',
+      { class: 'stepslist' },
+      h('span', {}, '1. Choisissez qui regarder.'),
+      h('span', {}, '2. Survolez, cliquez une icône.'),
+      h('span', {}, '3. Relisez, puis « Valider ».'),
+    ),
   );
 }
 
