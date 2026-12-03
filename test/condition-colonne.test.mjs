@@ -12,6 +12,7 @@ import { appliedByTable, itemText } from '../js/acl/simulate/rules-applied.js';
 import { ruleSentence } from '../js/acl/words/phrase.js';
 import { userForPersona } from '../js/app/state/people-view.js';
 import { effectState, findChoice } from '../js/app/actions/effects.js';
+import { combineConditions, groupSentence, isGroup, missingValue } from '../js/acl/formula/condition.js';
 
 const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
 const PEOPLE = {
@@ -156,5 +157,70 @@ test('une condition sur la colonne elle-même, ou plusieurs conditions : la form
   assert.equal(
     columnRules(both)[0].aclFormula,
     '(user.Access != OWNER and "Stagiaires" in user.Personne.Groupes) and (($Statut == "Secret") or ($Salaire > 25))',
+  );
+});
+
+// ---- Des conditions plus fluides : « Et » / « Ou », groupes entre parenthèses, au moins / au plus ----
+const SECRET_RULE = { colId: 'Statut', op: 'eq', value: 'Secret', kindOf: 'text', colLabel: 'Statut' };
+const AT_LEAST = { colId: 'Salaire', op: 'gte', value: '20', kindOf: 'number', colLabel: 'Salaire' };
+const AT_MOST = { colId: 'Salaire', op: 'lte', value: '10', kindOf: 'number', colLabel: 'Salaire' };
+const NO_NAME = { colId: 'Nom', op: 'empty', kindOf: 'text', colLabel: 'Nom' };
+
+test('« au moins » et « au plus » : la formule, la phrase, et ce que la simulation retient', () => {
+  assert.equal(combineConditions({ join: 'and', items: [AT_LEAST] }), '$Salaire >= 20');
+  assert.equal(combineConditions({ join: 'and', items: [AT_MOST] }), '$Salaire <= 10');
+  assert.equal(groupSentence({ join: 'and', items: [AT_LEAST] }), 'Salaire est au moins « 20 »');
+  assert.equal(groupSentence({ join: 'and', items: [AT_MOST] }), 'Salaire est au plus « 10 »');
+  const model = modelWith([colChoice('hide', { condition: '$Salaire >= 20', conditionText: 'Salaire est au moins « 20 »' })]);
+  assert.deepEqual(viewOf(model).censored, { 2: ['Salaire'], 3: ['Salaire'] }, '20 et 30 y répondent, pas 10');
+});
+
+test('des groupes : « A et (B ou C) » se lit en formule, en phrase, et la règle de la colonne les garde', () => {
+  const group = { join: 'and', items: [SECRET_RULE, { join: 'or', items: [AT_LEAST, NO_NAME] }] };
+  assert.equal(combineConditions(group), '($Statut == "Secret") and (($Salaire >= 20) or (not $Nom))');
+  assert.equal(groupSentence(group), 'Statut est égal à « Secret » et (Salaire est au moins « 20 » ou Nom est vide)');
+  // Un groupe d'un seul élément se dit sans parenthèses ; un groupe vide ne dit rien.
+  assert.equal(
+    groupSentence({ join: 'or', items: [SECRET_RULE, { join: 'and', items: [AT_MOST] }] }),
+    'Statut est égal à « Secret » ou Salaire est au plus « 10 »',
+  );
+  assert.equal(combineConditions({ join: 'and', items: [{ join: 'or', items: [] }] }), '');
+  assert.equal(isGroup(group.items[1]), true);
+  assert.equal(isGroup(SECRET_RULE), false);
+  // Le choix posé avec ce groupe : la règle de la colonne le porte, la simulation masque les lignes qui y répondent.
+  const condition = combineConditions({ join: 'or', items: [AT_MOST, { join: 'and', items: [SECRET_RULE, AT_LEAST] }] });
+  assert.equal(condition, '($Salaire <= 10) or (($Statut == "Secret") and ($Salaire >= 20))');
+  const model = modelWith([
+    colChoice('hide', {
+      condition,
+      conditionText: groupSentence({ join: 'or', items: [AT_MOST, { join: 'and', items: [SECRET_RULE, AT_LEAST] }] }),
+    }),
+  ]);
+  assert.deepEqual(
+    viewOf(model).censored,
+    { 1: ['Salaire'], 2: ['Salaire'] },
+    'la ligne 1 (10 ou moins) et la ligne 2 (Secret et au moins 20)',
+  );
+  assert.match(
+    columnRules(model)[0].aclFormula,
+    /^\(user\.Access != OWNER and "Stagiaires" in user\.Personne\.Groupes\) and \(\(\$Salaire <= 10\) or /,
+  );
+  // Relue plus tard, la phrase de la règle garde les parenthèses.
+  const res = columnRulesResource(model);
+  assert.match(
+    ruleSentence(res.rules[0], res, { people: PEOPLE }).text,
+    /Salaire est au plus 10 ou \(Statut est égal à « Secret » et Salaire est au moins 20\)/,
+  );
+});
+
+test('une valeur qui manque se dit : une condition « égal à » vide, dans un groupe aussi, ne passe pas', () => {
+  const empty = { colId: 'Statut', op: 'eq', value: '', kindOf: 'text' };
+  assert.equal(missingValue({ join: 'and', items: [empty] }), true);
+  assert.equal(missingValue({ join: 'and', items: [SECRET_RULE, { join: 'or', items: [AT_LEAST, empty] }] }), true, 'dans un groupe');
+  assert.equal(missingValue({ join: 'and', items: [SECRET_RULE, { join: 'or', items: [AT_LEAST, NO_NAME] }] }), false);
+  assert.equal(
+    missingValue({ join: 'and', items: [NO_NAME, { colId: 'Statut', op: 'filled', kindOf: 'text' }] }),
+    false,
+    'vide / rempli : aucune valeur à donner',
   );
 });

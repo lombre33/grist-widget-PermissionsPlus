@@ -436,6 +436,7 @@
       "titre": "« Condition… » sur l'en-tête d'une colonne : cacher la colonne ou interdire de la modifier seulement sur les lignes où une condition est vraie, avec la même fenêtre que pour des lignes (une ligne par condition alignée, « Et » / « Ou » cliquable, « Retirer » partout, aperçu du nombre de lignes, phrase du résultat) ; règle écrite, cases masquées ou en lecture seule, pastilles, phrases",
       "code": [
         "js/ui/float/condition-editor.js",
+        "js/ui/float/condition-row.js",
         "js/ui/float/choice-form.js",
         "js/ui/float/tools.js",
         "js/ui/float/float-content.js",
