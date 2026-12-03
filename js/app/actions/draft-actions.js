@@ -101,6 +101,12 @@ export function createDraftActions(ctx) {
       emit();
     },
     keepExisting: ruleId => change(draft => (draft.removed = draft.removed.filter(id => id !== ruleId))),
+    // Remplace une règle du document par un choix (la fenêtre « Condition… » reprend une règle posée et la modifie) : la règle part à « Valider », le choix prend sa place, un seul geste à annuler.
+    replaceExisting: (ruleId, choice) =>
+      change(draft => {
+        if (!draft.removed.includes(ruleId)) draft.removed.push(ruleId);
+        draft.choices.push({ ...choice, id: choice.id || newChoiceId() });
+      }),
     // Change les droits d'une règle du document (« Modifié » dans le panneau) ; remettre les droits d'origine annule le changement.
     editRule: (ruleId, permissionsText) =>
       change(draft => {
