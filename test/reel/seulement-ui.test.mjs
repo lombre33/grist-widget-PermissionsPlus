@@ -19,7 +19,7 @@ test(
       const validate = n => $('#pp-validate', { hasText: `Valider (${n + 1})` }).waitFor();
       const effects = () => $('#pp-float .fb:not(.fswitch):not(.fcond)').evaluateAll(list => list.map(b => b.dataset.effect));
       const toggle = $('#pp-float .fb[data-switch="only"]');
-      const pills = () => $('section[data-table="Projets"] .hc.only');
+      const pills = () => $('section[data-table="Projets"] .hrow.only');
 
       // Une colonne : les boutons ordinaires (cacher, modifier) et, au bout de la barre, un seul interrupteur « Rien sauf ça » — pas une rangée de plus.
       await $('section[data-table="Projets"] th[data-col="Nom"]').first().hover();
@@ -89,7 +89,7 @@ test(
       assert.doesNotMatch((await pills().allInnerTexts()).join(' | '), /Visible seulement/, 'le « Voir seulement » est remplacé');
       await $('#pp-undo').click();
       // Le compte de « Valider » ne change pas à l'annulation : on attend la pastille rendue, pas le compte.
-      await $('section[data-table="Projets"] .hc.only', { hasText: 'Visible seulement : colonne Nom' }).first().waitFor();
+      await $('section[data-table="Projets"] .hrow.only', { hasText: 'Visible seulement : colonne Nom' }).first().waitFor();
       assert.match((await pills().allInnerTexts()).join(' | '), /Visible seulement : colonne Nom/, '« Annuler » rend le choix remplacé');
       await $('#pp-undo').click();
       await validate(1);
