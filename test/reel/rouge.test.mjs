@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { newRun, openWidget, skip, startLab } from './aides.mjs';
+import { newRun, openLimits, openWidget, skip, startLab } from './aides.mjs';
 
 const run = newRun();
 
@@ -89,6 +89,15 @@ test(
       assert.deepEqual(await redIn($('.gnav'), reds), [], 'aucun rouge dans le volet de gauche');
       assert.deepEqual(await redIn($('.gnav li.hid .back').first(), reds), [], '« Rétablir » est calme aussi');
       await shot('rouge-volet-calme');
+
+      // 1b. Dans la vue de table : la barre « Limité » (dépliée) et la barre flottante des droits (un droit retiré y est enfoncé, en gris) sont calmes aussi.
+      await openLimits($, 'Projets');
+      assert.deepEqual(await redIn($('section[data-table="Projets"]'), reds), [], 'aucun rouge dans la table et sa barre « Limité »');
+      await $('.gnav .tchip[data-table="Projets"]').first().hover();
+      await $('#pp-float .fb.is-on').first().waitFor();
+      assert.deepEqual(await redIn($('#pp-float'), reds), [], 'la barre flottante : un droit retiré est en gris');
+      await shot('rouge-barre-flottante');
+      await $('#pp-open-lint').hover();
 
       // 2. Un point « à vérifier » : gris et pointillé ; la structure ouverte devant des règles de lecture : l'icône d'alerte seule est rouge.
       const lint = $('#pp-open-lint');
