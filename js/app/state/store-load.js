@@ -63,6 +63,7 @@ export function createLoader({ state, port, emit, storage, loadRows, link }) {
     state.link = findPeopleLink(state.model);
     state.problems = missingEntities(state.model, state.schema);
     state.rows = new Map();
+    state.rowsFailed = new Set(); // une lecture qui a échoué se retente après chaque relecture du document, pas à chaque dessin
     await storage.refresh();
     await loadLinked();
     state.groupsColId = state.groupsColId || (await port.getOption('groupsColId')) || null;
@@ -90,6 +91,11 @@ export function createRowLoader(state, port, emit) {
           const kept = rows.slice(0, ROW_LIMIT);
           state.rows.set(tableId, kept);
           return kept;
+        })
+        .catch(e => {
+          // Noté pour que l'interface ne redemande pas la table à chaque dessin : l'échec est dit une fois (voir main.js, loadWantedRows).
+          state.rowsFailed.add(tableId);
+          throw e;
         })
         .finally(() => reading.delete(tableId));
       reading.set(tableId, read);

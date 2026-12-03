@@ -1,6 +1,6 @@
 // Les tables que seule la page « Données source » (Raw data) montre, mesurées dans un vrai Grist : une table dont on a retiré la page sans supprimer les données, ou dont les seules pages
 // sont cachées à un éditeur, reste dans « Raw data » pour le propriétaire, l'éditeur et le lecteur (avec les mêmes droits que par une page), et manque au volet de gauche. Le volet du widget
-// les range dans une zone « Tables sans page », sous « Outils » et au-dessus des pages et des tables cachées, d'après la même simulation.
+// les range dans une zone « Tables sans page », sous l'arbre des pages et au-dessus des pages et des tables cachées, d'après la même simulation.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
@@ -206,7 +206,7 @@ test(
 );
 
 test(
-  'tables sans page : la zone du volet de gauche du widget, entre « Outils » et les éléments cachés, avec la poignée des droits de chaque table',
+  'tables sans page : la zone du volet de gauche du widget, sous les pages et avant les éléments cachés, avec la poignée des droits de chaque table',
   { skip: skip || !chromium, timeout: 300000 },
   async () => {
     const { owner, editor, viewer } = await people(`spw-${run}`, ['owner', 'editor', 'viewer']);
@@ -226,13 +226,13 @@ test(
       const { page, $, shot, errors } = await openWidgetPage(ctx, { server, doc, viewRef });
       const zone = () => $('.gnav li[data-raw-only]').evaluateAll(els => els.map(e => e.dataset.rawOnly));
 
-      // Au départ, le widget regarde le rôle Éditeur : les tables sans page sont déjà dites, dans l'ordre de Grist, entre « Outils » et les éléments cachés.
+      // Au départ, le widget regarde le rôle Éditeur : les tables sans page sont déjà dites, dans l'ordre de Grist, sous les pages et avant les éléments cachés.
       await $('.gnav li[data-raw-only]').first().waitFor();
       assert.deepEqual(await zone(), ['Abeille', 'B10', 'B9', 'B_2', 'Mixte', 'Orpheline']);
       assert.deepEqual(
         await $('.gnav h2.gh').evaluateAll(els => els.map(e => e.firstChild.textContent)),
-        ['Outils', 'Tables sans page', 'Pages cachées', 'Tables cachées'],
-        'la zone est sous « Outils » et au-dessus des pages et des tables cachées',
+        ['Tables sans page', 'Pages cachées', 'Tables cachées'],
+        'la zone est sous les pages et au-dessus des pages et des tables cachées',
       );
       assert.equal(await $('.gnav h2.gh', { hasText: 'Tables sans page' }).locator('.cnt').innerText(), '6', 'le compte de la zone');
       const titles = Object.fromEntries(
@@ -265,15 +265,15 @@ test(
       await $('button.pc', { hasText: 'Éditeur' }).first().click();
       await $('.gnav li[data-raw-only="Mixte"]').waitFor();
 
-      // Une table sans page s'ouvre au centre, comme une table de « Données source » : sa ligne est la ligne choisie, et « Données source » ne l'est plus.
+      // Une table sans page s'ouvre au centre, comme une table de « Données source » dans Grist : sa ligne est la ligne choisie.
       await $('.gnav .gp[data-raw-table="Orpheline"]').click();
       await $('section[data-table="Orpheline"]').waitFor();
       assert.equal(await $('.stage .pagetitle').innerText(), 'Orpheline');
       assert.equal(await $('.gnav .gp[data-raw-table="Orpheline"]').getAttribute('aria-current'), 'true');
       assert.equal(
-        await $('.gnav .gp', { hasText: 'Données source' }).evaluate(e => e.classList.contains('is-current')),
-        false,
-        "« Données source » n'est plus la ligne choisie",
+        await $('.gnav .gp[data-page="raw"]').count(),
+        0,
+        'le volet du widget ne montre pas « Données source » (Antoine, 03/12)',
       );
       assert.equal(await $('.gnav li[data-raw-only="Orpheline"] .prow.is-current').count(), 1);
       // Au clavier : Entrée sur le nom d'une autre table y mène.
