@@ -2,7 +2,7 @@
 // qui change le sens de ses boutons (sans les multiplier), un clic pose la pastille « … seulement … » sous la table, « Cacher » et « Voir seulement » se remplacent, le tout au clavier aussi. Le même cas, côté Grist : seulement.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lookAsStagiaires, newRun, openWidget, skip, startLab } from './aides.mjs';
+import { lookAsStagiaires, newRun, openLimits, openWidget, skip, startLab } from './aides.mjs';
 import { MEASURE } from './mesure-accessibilite.mjs';
 
 const run = newRun();
@@ -51,6 +51,7 @@ test(
       await $('#pp-float .fb[data-effect="onlyupdate"]').click();
       await validate(1);
       assert.equal(await $('#pp-float .fb[data-effect="onlyupdate"]').getAttribute('aria-pressed'), 'true', "le bouton s'allume");
+      await openLimits($, 'Projets');
       await pills().first().waitFor();
       assert.match(
         await pills().first().innerText(),

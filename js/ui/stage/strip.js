@@ -36,6 +36,26 @@ export function shortSentence(text) {
   return out;
 }
 
+// Une condition dite avec des mots, pour le détail : « Type_projet n'est ni « Projet » ni « prolongation » » plutôt que « Type_projet ≠ « Projet », « prolongation » ».
+const NOT_TWICE = /(\S+) est différent de (« [^»]+ ») et \1 est différent de (« [^»]+ »)/;
+const NOT_MORE = /(\S+) n'est ni (.+?) et \1 est différent de (« [^»]+ »)/;
+export function plainSentence(text) {
+  let out = String(text).replace(NOT_TWICE, "$1 n'est ni $2 ni $3");
+  for (let previous = ''; previous !== out; ) {
+    previous = out;
+    out = out.replace(NOT_MORE, "$1 n'est ni $2 ni $3");
+  }
+  return out;
+}
+
+// Ce que dit une ligne du détail : « Cachées quand Type_projet n'est ni « Projet » ni « prolongation » » pour des lignes visées par une condition, la phrase de la règle sinon.
+export function detailText(item) {
+  const rowsByCondition = item.scope === 'rows' && !item.rowId && EFFECT_WORD[item.effect];
+  if (!rowsByCondition) return itemText(item);
+  const word = EFFECT_WORD[item.effect];
+  return `${word[0].toUpperCase()}${word.slice(1)} quand ${plainSentence(item.conditionText || item.condition)}`;
+}
+
 // Ce que dit une pastille, en une ligne : « Cachées : Type_projet ≠ « Projet », « prolongation » » pour des lignes, la phrase de la règle sinon (le détail est dans l'info-bulle).
 export function chipText(item) {
   const rowsByCondition = item.scope === 'rows' && !item.rowId && EFFECT_WORD[item.effect];
@@ -73,15 +93,38 @@ export function tablePills(store, sim, table) {
   return pills;
 }
 
-// Le bandeau du bas d'une table : colonnes cachées ou non modifiables, lignes cachées ou limitées, conditions.
-export function renderStrip(store, sim, table) {
-  const items = (sim.applied.get(table.tableId) || { items: [] }).items;
-  if (!items.length) return null;
-  const rows = store.state.rows.has(table.tableId) ? store.rowsOf(table.tableId) : null;
-  const user = rows ? store.userOf() : null;
-  const chips = items.map(item => {
-    const n = rows && item.scope === 'rows' && !item.rowId ? (matchingRows(item.condition, rows, user) || []).length : null;
-    return h(
+// Le résumé d'une table en une ligne : « 179 lignes cachées par 2 règles · 1 colonne cachée · 1 autre limite ». Le nombre de lignes manque quand les lignes ne sont pas lues (« Données » décochée).
+function summaryText(items, rows, user) {
+  const hiddenRows = items.filter(i => i.scope === 'rows' && i.effect === 'hide');
+  const hiddenCols = items.filter(i => i.scope === 'column' && i.effect === 'hide');
+  const others = items.length - hiddenRows.length - hiddenCols.length;
+  const parts = [];
+  if (hiddenRows.length) {
+    const ids = new Set();
+    let known = Boolean(rows);
+    for (const item of hiddenRows) {
+      if (item.rowId) ids.add(item.rowId);
+      else {
+        const found = known ? matchingRows(item.condition, rows, user) : null;
+        if (found) found.forEach(id => ids.add(id));
+        else known = false;
+      }
+    }
+    const by = ` par ${plural(hiddenRows.length, 'règle', 'règles')}`;
+    parts.push(known ? `${plural(ids.size, 'ligne cachée', 'lignes cachées')}${by}` : `Lignes cachées${by}`);
+  }
+  if (hiddenCols.length) parts.push(plural(hiddenCols.length, 'colonne cachée', 'colonnes cachées'));
+  if (others) parts.push(plural(others, 'autre limite', 'autres limites'));
+  return parts.join(' · ');
+}
+
+// Une ligne du détail : la phrase d'une règle (et ses lignes comptées quand on les lit), un clic la rétablit.
+function limitLine(store, table, item, rows, user) {
+  const n = rows && item.scope === 'rows' && !item.rowId ? (matchingRows(item.condition, rows, user) || []).length : null;
+  return h(
+    'li',
+    {},
+    h(
       'button',
       {
         type: 'button',
@@ -92,23 +135,55 @@ export function renderStrip(store, sim, table) {
         on: { click: () => store.restoreItem(item) },
       },
       h('span', { class: 'ico' }, icon(GLYPH[item.effect], isOnly(item.effect) ? { tick: true, size: 13 } : { slash: true, size: 13 })),
-      h('span', { class: 'hct' }, chipText(item)),
-      n !== null ? h('small', {}, `${n} ligne${n > 1 ? 's' : ''}`) : null,
+      h('span', { class: 'hct' }, chipText(item) === itemText(item) ? itemText(item) : detailText(item)),
+      n !== null ? h('small', {}, plural(n, 'ligne', 'lignes')) : null,
       icon('restore', { size: 12 }),
-    );
-  });
+    ),
+  );
+}
+
+// Le bandeau du bas d'une table, sur une ligne : ce qui est caché ou limité en un résumé, « Tout rétablir » à côté, le détail (une phrase par règle, qu'un clic rétablit) au dépliage.
+export function renderStrip(store, sim, table) {
+  const items = (sim.applied.get(table.tableId) || { items: [] }).items;
+  if (!items.length) return null;
+  const rows = store.state.rows.has(table.tableId) ? store.rowsOf(table.tableId) : null;
+  const user = rows ? store.userOf() : null;
+  const help = store.state.widgetHelp;
+  const id = `${table.tableId}:limites`;
+  const who = viewFor(store.state.persona, store.people());
+  const open = help.has(id);
   return h(
     'div',
-    { class: 'hbar', role: 'group', 'aria-label': 'Éléments cachés ou limités' },
+    { class: `hbar ${open ? 'is-open' : ''}`, role: 'group', 'aria-label': 'Éléments cachés ou limités' },
     h(
-      'span',
-      { class: 'hl', title: `Colonnes et lignes limitées pour ${viewFor(store.state.persona, store.people())}` },
-      icon('eye', { slash: true, size: 13 }),
-      'Limité',
+      'button',
+      {
+        type: 'button',
+        class: 'hsumbtn',
+        'aria-expanded': String(open),
+        title: `Limité pour ${who} : ${items.map(detailText).join(' · ')}. Cliquer pour voir le détail et rétablir règle par règle.`,
+        on: { click: () => store.toggleHelp(id) },
+      },
+      h('span', { class: 'hl' }, icon('eye', { slash: true, size: 13 }), 'Limité'),
+      h('span', { class: 'hsum' }, summaryText(items, rows, user)),
+      icon('chevron', { size: 12 }),
     ),
-    chips,
-    items.length > 1
-      ? h('button', { type: 'button', class: 'btn link', on: { click: () => store.restoreItems(items) } }, 'Tout rétablir')
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn link hall',
+        title: `Rétablir ${items.length > 1 ? 'toutes les règles ci-dessus' : 'cette règle'}`,
+        on: { click: () => store.restoreItems(items) },
+      },
+      items.length > 1 ? 'Tout rétablir' : 'Rétablir',
+    ),
+    open
+      ? h(
+          'ul',
+          { class: 'hlist' },
+          items.map(item => limitLine(store, table, item, rows, user)),
+        )
       : null,
   );
 }

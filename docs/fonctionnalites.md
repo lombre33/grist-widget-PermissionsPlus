@@ -46,7 +46,7 @@ un formulaire est dessiné d'après sa mise en page (titre, sections, colonnes, 
 
 ## Ce qui est caché ou limité reste visible
 
-une bande en pointillés sous chaque table nomme les colonnes et lignes cachées ou limitées pour ce type d'utilisateur ; chaque pastille (et « Tout rétablir ») remet la règle. Les tables cachées sont listées à gauche, avec « Rétablir ».
+une barre « Limité » sous chaque table tient sur **une ligne** : un résumé de ce qui est caché ou limité pour ce type d'utilisateur (« 179 lignes cachées par 2 règles · 1 colonne cachée ») et « Tout rétablir » à côté. Un clic sur le résumé déplie le détail, une phrase par règle (« Cachées quand Type_projet n'est ni « Projet » ni « prolongation » », avec le nombre de lignes) ; un clic sur une phrase rétablit cette règle seulement, une pastille en pointillés vient d'une règle déjà dans le document. Le dépliage se garde d'un dessin à l'autre (`test/reel/barre-limite.test.mjs`). Les tables cachées sont listées à gauche, avec « Rétablir ».
 
 ## Colonnes et données à la demande
 

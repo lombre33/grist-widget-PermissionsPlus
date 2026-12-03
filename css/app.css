@@ -378,8 +378,16 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .placeholder small { display: block; font-weight: 400; }
 
 /* Sous la table : ce qui est caché ou limité */
-.hbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 5px 8px; border: 1px solid var(--border); border-top: 0; background: var(--surface-sunken); font-size: 12px; }
-.hl { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); font-weight: 500; margin-right: 2px; cursor: help; }
+.hbar { display: flex; flex-wrap: wrap; align-items: center; border: 1px solid var(--border); border-top: 0; background: var(--surface-sunken); font-size: 12px; }
+.hsumbtn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 3px 8px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hsumbtn:hover { background: var(--accent-soft); }
+.hsumbtn > svg { margin-left: auto; transform: rotate(180deg); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--text-muted); flex: none; }
+.hbar.is-open .hsumbtn > svg { transform: none; }
+.hbar .hall { flex: none; min-height: 24px; margin-right: 6px; font-size: 12px; }
+.hsum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.hlist { flex: 0 0 100%; margin: 0; padding: 2px 8px 8px 24px; list-style: none; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.hlist .hc .hct { max-width: 60em; white-space: normal; overflow: visible; }
+.hl { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); font-weight: 500; flex: none; }
 .hl svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hc { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; max-width: 100%; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 12px; }
 .hc.is-existing { border-style: dashed; }

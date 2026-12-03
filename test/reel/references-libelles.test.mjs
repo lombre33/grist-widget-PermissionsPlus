@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, newRun, openWidget, people, root, skip } from './aides.mjs';
+import { chromium, newRun, openLimits, openWidget, people, root, skip } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { serve } from './serveur.mjs';
 import { createStore } from '../../js/app/state/store.js';
@@ -130,6 +130,7 @@ test(
       const { ctx, $ } = await openWidget(browser, { server, doc, who: owner });
       await $('button.pc', { hasText: 'Éditeur' }).first().click();
 
+      await openLimits($);
       const chips = $('.hbar .hc');
       await chips.first().waitFor();
       // Les fiches de « Structures » se lisent toutes seules : la pastille finit par dire la valeur.
