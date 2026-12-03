@@ -20,7 +20,7 @@ test(
       ['UpdateRecord', '_grist_DocInfo', 1, { documentSettings: JSON.stringify({ locale: 'fr-FR', currency: 'EUR' }) }],
       ['ModifyColumn', 'Projets', 'Salaire', { widgetOptions: JSON.stringify({ numMode: 'currency' }) }],
       [
-        'AddColumn',
+        'AddVisibleColumn',
         'Projets',
         'Etat',
         {

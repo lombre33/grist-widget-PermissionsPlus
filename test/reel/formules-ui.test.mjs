@@ -30,8 +30,8 @@ async function seed(owner, editor, doc) {
     ['BulkAddRecord', 'Projets', [null, null], { Nom: ['alice', 'bob'], Budget: [10, 20] }],
   ]);
   await lab.apply(owner, doc, [
-    ['AddColumn', 'Projets', 'Prime', { type: 'Numeric', isFormula: true, formula: 'Salaires.lookupOne(Nom=$Nom).Montant / 10' }],
-    ['AddColumn', 'Projets', 'Double', { type: 'Numeric', isFormula: true, formula: '$Budget * 2' }],
+    ['AddVisibleColumn', 'Projets', 'Prime', { type: 'Numeric', isFormula: true, formula: 'Salaires.lookupOne(Nom=$Nom).Montant / 10' }],
+    ['AddVisibleColumn', 'Projets', 'Double', { type: 'Numeric', isFormula: true, formula: '$Budget * 2' }],
   ]);
   await lab.share(owner, doc, { [editor.email]: 'editors' });
   await lab.setRules(

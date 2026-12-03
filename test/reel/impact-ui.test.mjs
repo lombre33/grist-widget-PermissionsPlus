@@ -108,6 +108,7 @@ test(
       assert.equal(await $('#pp-impact-ack').isChecked(), true);
 
       // Un autre accès s'ouvre pendant que le volet est ouvert : la relecture ne vaut plus, il faut relire.
+      await $('#pp-nav-toggle').click(); // le volet de gauche est replié tant que le panneau est ouvert : on le ramène pour atteindre « Rétablir »
       await $('[data-restore="Budgets"]').click();
       await $('.imp-row.opens[data-who="Éditeurs"][data-target="table"]', { hasText: '« Fournisseurs » et « Budgets »' }).waitFor();
       assert.match(

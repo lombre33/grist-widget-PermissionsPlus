@@ -287,35 +287,53 @@ function assertTree(rows, where) {
   }
 }
 
-test('volet de gauche : une page par ligne et sous-pages indentées, avec ou sans panneau à droite', { skip, timeout: 240000 }, async () => {
-  const { owner, doc, server, browser } = await startLab(`${run}-b`, `volet-b-${run}`);
-  try {
-    const { ctx, widgetViewRef } = await openDocument(owner, doc, browser, server);
-    const page = await ctx.newPage();
-    await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${widgetViewRef}`);
-    const frame = page.frameLocator(`iframe[src^="${server.url}"]`).first();
-    const $ = (sel, opts) => frame.locator(sel, opts);
-    await $('section.wg').first().waitFor({ timeout: 30000 });
-    await dismissPrompts(page);
-    await $('.gnav li.pg').first().waitFor();
+test(
+  "volet de gauche : une page par ligne et sous-pages indentées, replié quand un panneau est ouvert à droite, ramené d'un clic",
+  { skip, timeout: 240000 },
+  async () => {
+    const { owner, doc, server, browser } = await startLab(`${run}-b`, `volet-b-${run}`);
+    try {
+      const { ctx, widgetViewRef } = await openDocument(owner, doc, browser, server);
+      const page = await ctx.newPage();
+      await page.goto(`${process.env.GRIST_URL}/o/docs/${doc}/x/p/${widgetViewRef}`);
+      const frame = page.frameLocator(`iframe[src^="${server.url}"]`).first();
+      const $ = (sel, opts) => frame.locator(sel, opts);
+      await $('section.wg').first().waitFor({ timeout: 30000 });
+      await dismissPrompts(page);
+      await $('.gnav li.pg').first().waitFor();
 
-    const nested = () => $('.gnav').evaluate(measure);
-    let rows = await nested();
-    assert.ok(
-      rows.some(r => r.depth === 2),
-      'trois niveaux de pages',
-    );
-    assertTree(rows, 'volet seul');
+      const nested = () => $('.gnav').evaluate(measure);
+      let rows = await nested();
+      assert.ok(
+        rows.some(r => r.depth === 2),
+        'trois niveaux de pages',
+      );
+      assertTree(rows, 'volet seul');
 
-    // Le panneau des règles ouvert à droite rend le faux Grist plus étroit : toujours une page par ligne, aux mêmes retraits.
-    await $('#pp-open-rules').click();
-    await $('#pp-rules').waitFor();
-    await page.waitForTimeout(400);
-    rows = await nested();
-    assertTree(rows, 'panneau des règles ouvert');
-    await ctx.close();
-  } finally {
-    await browser.close();
-    server.close();
-  }
-});
+      // Un panneau ouvert à droite (les règles) replie le volet : le faux Grist garde sa place. Un bouton le ramène, toujours une page par ligne, aux mêmes retraits, et le replie de nouveau.
+      assert.equal(await $('#pp-nav-toggle').count(), 0, 'pas de bouton tant qu’aucun panneau n’est ouvert');
+      await $('#pp-open-rules').click();
+      await $('#pp-rules').waitFor();
+      await $('.gnav').waitFor({ state: 'detached' }); // le volet est replié
+      const toggle = $('#pp-nav-toggle');
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+      assert.equal(await toggle.getAttribute('aria-label'), 'Afficher les pages du document');
+      await toggle.click();
+      await $('.gnav li.pg').first().waitFor();
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+      await page.waitForTimeout(400);
+      rows = await nested();
+      assertTree(rows, 'panneau des règles ouvert, volet ramené');
+      await toggle.click();
+      await $('.gnav').waitFor({ state: 'detached' }); // un deuxième clic le replie
+      await toggle.click();
+      await $('#pp-open-rules').click();
+      await $('#pp-nav-toggle').waitFor({ state: 'detached' });
+      await $('.gnav li.pg').first().waitFor();
+      await ctx.close();
+    } finally {
+      await browser.close();
+      server.close();
+    }
+  },
+);

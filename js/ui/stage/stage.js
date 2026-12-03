@@ -6,7 +6,7 @@ import { askChoice } from '../float/choice-form.js';
 import { renderGrid } from './grid.js';
 import { focusable, keyOf } from '../float/float.js';
 import { icon } from '../parts/icons.js';
-import { tablesOf, visiblePages } from '../../app/pages/pages-tree.js';
+import { currentSelection, tablesOf, visiblePages } from '../../app/pages/pages-tree.js';
 import { kindLabel, widgetBody, widgetState } from './pages-view.js';
 import { columnsMark, renderStrip, tablePills } from './strip.js';
 import { renderLayout, titleParts } from './layout-view.js';
@@ -27,7 +27,8 @@ const linkedTables = (schema, tableIds) =>
 // Ce que le centre montre selon la sélection : { kind, title, tables: [tableId…], also: [tableId…] } ; `tables` sont celles qu'il dessine, `also` celles dont il lit
 // les lignes sans les dessiner (les cibles des références). Sert aussi à savoir quelles lignes charger.
 export function stageView(store, sim) {
-  const { selected, schema } = store.state;
+  const { schema } = store.state;
+  const selected = currentSelection(store, sim);
   const { shown } = tablesOf(store, sim);
   const withLinks = view => ({ ...view, also: linkedTables(schema, view.tables) });
   if (selected.kind === 'page') {
@@ -232,10 +233,34 @@ export function renderStage(store, sim) {
   return h('div', { class: 'stage' }, ...parts); // le repère « main » de la page est #app : un seul
 }
 
-// Le cadre du faux Grist : le bandeau qui dit qui on regarde, puis le volet de gauche et le centre.
-export function renderWindow(store, sim, nav, stage, tone) {
-  const { persona } = store.state;
+// Quand un panneau est ouvert à droite, le volet de gauche se replie pour rendre sa place au faux Grist (le choix d'Antoine, 03/12 : la place manquait à 1500 px) ; une colonne étroite garde
+// un bouton qui le ramène d'un clic, et le replie de nouveau.
+function navToggle(store, shown) {
+  const label = shown ? 'Replier les pages du document' : 'Afficher les pages du document';
+  return h(
+    'div',
+    { class: 'navrail' },
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'navtoggle',
+        id: 'pp-nav-toggle',
+        title: label,
+        'aria-label': label,
+        'aria-expanded': String(shown),
+        on: { click: () => store.set({ navShown: !shown }) },
+      },
+      icon('sidebar', { size: 16 }),
+    ),
+  );
+}
+
+// Le cadre du faux Grist : le bandeau qui dit qui on regarde, puis le volet de gauche et le centre. `drawer` : un panneau est ouvert à droite.
+export function renderWindow(store, sim, nav, stage, tone, { drawer = false } = {}) {
+  const { persona, navShown } = store.state;
   const people = store.people();
+  const folded = drawer && !navShown;
   return h(
     'div',
     { class: `gwin tone-${tone}` },
@@ -249,6 +274,6 @@ export function renderWindow(store, sim, nav, stage, tone) {
       },
       viewTitle(persona, people),
     ),
-    h('div', { class: 'gbody' }, nav, stage),
+    h('div', { class: 'gbody' }, drawer ? navToggle(store, !folded) : null, folded ? null : nav, stage),
   );
 }

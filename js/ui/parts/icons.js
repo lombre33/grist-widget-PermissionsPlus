@@ -84,6 +84,10 @@ const GLYPHS = {
     ['path', { d: 'M3 9h18M3 15h18M9 3v18M15 3v18' }],
   ],
   note: [['path', { d: 'M4 5h16v11H9l-5 4z' }]],
+  sidebar: [
+    ['rect', { x: 3, y: 5, width: 18, height: 14, rx: 2 }],
+    ['path', { d: 'M9 5v14' }],
+  ],
   left: [['path', { d: 'M19 12H5M11 6l-6 6 6 6' }]],
   right: [['path', { d: 'M5 12h14M13 6l6 6-6 6' }]],
   link: [['path', { d: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1' }]],

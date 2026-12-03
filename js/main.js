@@ -110,7 +110,7 @@ function layout({ sim, stage, drawer, check, changes, points }) {
     h(
       'div',
       { class: `work${drawer ? ' has-drawer' : ''}` },
-      renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona)),
+      renderWindow(store, sim, renderNav(store, sim), stage, toneOf(state.persona), { drawer: Boolean(drawer) }),
       drawer ? h('aside', { class: `drawer${drawerClass}`, id: 'pp-drawer' }, drawer) : null,
     ),
     renderBottomBar(store, actions, check, changes, points),
@@ -151,6 +151,8 @@ function render() {
   const stage = renderStage(store, sim);
   stage.prepend(...banners(state, sim));
   const drawer = openPanel(state, check, { list: changes, toCheck: points.filter(p => p.level !== 'info').length });
+  // Le volet de gauche ne reste ramené que le temps du panneau : le panneau suivant le replie de nouveau.
+  if (!drawer) state.navShown = false;
   tips.hide();
 
   const saved = memory.save();

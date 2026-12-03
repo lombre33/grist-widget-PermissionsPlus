@@ -590,7 +590,7 @@
       ]
     },
     "audit-ui-2026-12-03": {
-      "titre": "Défauts relevés par l'audit UI/UX du 03/12 : la barre du haut ne saute plus au premier changement (« Abandonner le brouillon » est dans la barre du bas), titre du panneau des types en une ligne, rôles en français partout (Propriétaires, Éditeurs, Lecteurs), messages vides alignés, panneaux dans la largeur d'un téléphone, contraste mesuré aussi en mode sombre",
+      "titre": "Défauts relevés par l'audit UI/UX du 03/12 : la barre du haut ne saute plus au premier changement (« Abandonner le brouillon » est dans la barre du bas), titre du panneau des types en une ligne, rôles en français partout (Propriétaires, Éditeurs, Lecteurs), messages vides alignés, contraste mesuré aussi en mode sombre ; plus de version téléphone",
       "code": [
         "js/ui/stage/bottombar.js",
         "js/ui/stage/topbar.js",
@@ -604,6 +604,24 @@
         "test/reel/audit-ui.test.mjs",
         "test/reel/accessibilite.test.mjs",
         "test/regles-vue.test.mjs"
+      ]
+    },
+    "arrivee-et-volet-replie-2026-12-03": {
+      "titre": "Le faux Grist s'ouvre sur la première page que le type regardé voit (comme Grist), et le volet de gauche se replie quand un panneau s'ouvre à droite (un bouton le ramène)",
+      "code": [
+        "js/app/pages/pages-tree.js",
+        "js/ui/stage/stage.js",
+        "js/ui/nav/nav.js",
+        "js/ui/parts/icons.js",
+        "js/app/state/store.js",
+        "js/main.js"
+      ],
+      "essais": [
+        "test/pages.test.mjs",
+        "test/abus.test.mjs",
+        "test/navigateur.test.mjs",
+        "test/reel/volet-gauche.test.mjs",
+        "test/reel/impact-ui.test.mjs"
       ]
     }
   }

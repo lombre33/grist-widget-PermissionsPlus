@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './reel/lab.mjs';
-import { newRun, openLimits, openWidget, skip, startLab } from './reel/aides.mjs';
+import { newRun, openLimits, openNavPage, openWidget, skip, startLab } from './reel/aides.mjs';
 
 const run = newRun();
 
@@ -31,9 +31,13 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
           errors.push(`console : ${m.text().slice(0, 200)} @ ${m.location().url}:${m.location().lineNumber}`);
       });
     // PP_SHOTS_DIR : captures de la relecture (jamais en temps normal).
-    const { page, $, shot, errors } = await openWidget(browser, { server, doc, who: owner, listen });
+    const { page, $, shot, errors } = await openWidget(browser, { server, doc, who: owner, listen, land: null });
     const frame = () => page.frameLocator(`iframe[src^="${server.url}"]`).first();
-    assert.equal(await $('section.wg').count(), 3, 'Table1, Personnes et Projets sont montrées (toutes les tables, par défaut)');
+    // Comme Grist, le faux Grist s'ouvre sur la première page du document (celle de « Table1 »), que le volet marque ; il ne montre pas toutes les tables à la fois.
+    assert.equal(await $('section.wg').count(), 1, 'la première page ne montre que sa table');
+    assert.equal(await $('section.wg').first().getAttribute('data-table'), 'Table1');
+    assert.equal(await $('.gnav .gp.is-current .nm').innerText(), 'Table1', 'le volet marque la page ouverte');
+    await openNavPage($, 'Projets');
     assert.equal(await $('tbody tr.row:not(.newrow)').count(), 0, 'par défaut : les tables et leurs colonnes, sans les lignes');
     assert.equal(await $('#pp-cols').isChecked(), true, '« Colonnes » est cochée au départ');
     assert.ok(

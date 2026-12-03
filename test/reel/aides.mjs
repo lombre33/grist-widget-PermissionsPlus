@@ -65,14 +65,27 @@ export async function openWidgetPage(ctx, { server, doc, viewRef, listen = null 
 
 // Le widget ouvert par `who` dans un vrai Grist, comme le fait une personne : une page du widget est ajoutée au document (sur `table`), ouverte en 1500×1000 (ou `viewport`) ; `ctx` est le
 // contexte du navigateur, à fermer. `clipboard` : autorise la lecture et l'écriture du presse-papiers. Pour le reste, voir `openWidgetPage`.
+// Le faux Grist s'ouvre sur la première page que la personne voit (comme Grist) : dans les documents d'essai, c'est celle de « Table1 », pas celle de `table`. `land` (la table par défaut) : la page
+// du volet que l'essai ouvre d'abord ; `land: null` laisse le faux Grist sur sa page d'arrivée.
 export async function openWidget(
   browser,
-  { server, doc, who, table = 'Projets', viewport = { width: 1500, height: 1000 }, clipboard = false, listen = null },
+  { server, doc, who, table = 'Projets', land = table, viewport = { width: 1500, height: 1000 }, clipboard = false, listen = null },
 ) {
   const { viewRef } = await lab.addWidgetPage(who, doc, table, `${server.url}/index.html`);
   const ctx = await contextAs(browser, who, viewport);
   if (clipboard) await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(process.env.GRIST_URL).origin });
-  return { ctx, viewRef, ...(await openWidgetPage(ctx, { server, doc, viewRef, listen })) };
+  const opened = await openWidgetPage(ctx, { server, doc, viewRef, listen });
+  if (land) await openNavPage(opened.$, land);
+  return { ctx, viewRef, ...opened };
+}
+
+// Ouvre dans le volet de gauche la page qui porte ce nom, puis attend que le centre ait dessiné sa table.
+export async function openNavPage($, name) {
+  // Un panneau ouvert à droite replie le volet : le bouton le ramène d'abord.
+  const folded = $('#pp-nav-toggle[aria-expanded="false"]');
+  if (await folded.count()) await folded.click();
+  await $('.gnav li.pg .gp[data-page]', { hasText: name }).first().click();
+  await $('section[data-table]').first().waitFor();
 }
 
 // Un document de deux tables d'une ligne, « Ouverte » et « Fermee » (les essais de pages en ferment une), partagé en édition avec `editor`.
