@@ -92,9 +92,9 @@ export function hiddenPages(store, sim) {
 // Les pages que ce type d'utilisateur voit, à plat.
 export const visiblePages = (store, sim) => pageTree(store, sim).map(r => r.page);
 
-// Les lignes du volet : l'arbre, sans les pages sous une page repliée. { page, depth, hasChildren, collapsed }
-export function pageRows(store, sim) {
-  const { collapsed } = store.state;
+// Les lignes du volet : l'arbre, sans les pages sous une page repliée (`unfold` : toutes, pour la recherche). { page, depth, hasChildren, collapsed }
+export function pageRows(store, sim, { unfold = false } = {}) {
+  const collapsed = unfold ? new Set() : store.state.collapsed;
   const rows = [];
   let foldedAt = null;
   for (const row of pageTree(store, sim)) {

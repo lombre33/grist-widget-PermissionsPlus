@@ -121,7 +121,10 @@ test(
       await $('#pp-float .fb[data-effect="hide"]').waitFor();
       assert.equal(await $('#pp-float .fb[data-switch="only"]').count(), 0);
 
-      // L'accessibilité de la barre avec son interrupteur (texte, contraste, cibles, noms).
+      // L'accessibilité de la barre avec son interrupteur (texte, contraste, cibles, noms). La barre de la table, posée près de son titre, peut couvrir l'en-tête voisin : on l'écarte d'abord.
+      await page.mouse.move(5, 5);
+      await page.keyboard.press('Escape');
+      await $('#pp-float').waitFor({ state: 'hidden' });
       await $('section[data-table="Projets"] th[data-col="Statut"]').first().hover();
       await toggle.waitFor();
       await shot('seulement-barre-colonne');
