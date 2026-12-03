@@ -33,6 +33,7 @@ function initialState() {
     detail: 'columns',
     selected: { kind: 'raw' },
     collapsed: new Set(),
+    peek: new Set(), // les widgets réduits que la personne a ouverts en cliquant leur étiquette (js/ui/stage/layout-view.js)
     foldsRead: false,
     widgetRuns: new Map(),
     widgetHelp: new Set(),

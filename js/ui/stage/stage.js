@@ -6,9 +6,10 @@ import { askChoice } from '../float/choice-form.js';
 import { renderGrid } from './grid.js';
 import { focusable, keyOf } from '../float/float.js';
 import { icon } from '../parts/icons.js';
-import { tablesOf, visiblePages } from '../../app/state/pages-tree.js';
+import { tablesOf, visiblePages } from '../../app/pages/pages-tree.js';
 import { kindLabel, widgetBody, widgetState } from './pages-view.js';
-import { renderStrip, tablePills } from './strip.js';
+import { columnsMark, renderStrip, tablePills } from './strip.js';
+import { renderLayout, titleParts } from './layout-view.js';
 import { renderLeaks } from '../review/leaks.js';
 
 // Les tables que les références des tables montrées visent : leurs lignes donnent la valeur que chaque référence montre (« RH », pas « 2 »).
@@ -66,7 +67,8 @@ const summaryLine = (store, table, view, cols) => {
 };
 
 // Une table du document : son titre (la barre d'icônes s'y ouvre), ses droits retirés, son contenu, puis ce qui est caché ou limité.
-function section(store, sim, table, { title, subtitle, body }) {
+// `note` : ce que le titre dit en plus (le genre du widget et sa table), au survol ; `widget` : le widget que la page montre, quand c'est un widget de page.
+function section(store, sim, table, { title, subtitle, note, body, widget }) {
   const view = sim.tables.get(table.tableId);
   const key = keyOf.table(table.tableId);
   const head = h(
@@ -74,12 +76,12 @@ function section(store, sim, table, { title, subtitle, body }) {
     { class: 'wh', dataset: { fk: key } },
     h(
       'span',
-      focusable({ class: 'wt' }, key, `Régler la table ${table.tableId}`),
-      icon('table', { size: 15 }),
+      focusable({ class: 'wt', title: note || null }, key, `Régler la table ${table.tableId}`),
       title,
       subtitle && subtitle.length ? h('small', {}, subtitle) : null,
     ),
     tablePills(store, sim, table),
+    columnsMark(widget, table, view),
     store.state.detail === 'tables'
       ? null
       : h(
@@ -102,7 +104,8 @@ function section(store, sim, table, { title, subtitle, body }) {
       {
         type: 'button',
         class: 'rightsbtn',
-        title: "Règle ce que ce type d'utilisateur peut faire de cette table : la voir, y ajouter, modifier, supprimer",
+        title: "Droits de la table : ce que ce type d'utilisateur peut en faire (la voir, y ajouter, modifier, supprimer)",
+        'aria-label': 'Droits de la table',
         on: {
           click: ev => {
             ev.stopPropagation();
@@ -110,8 +113,7 @@ function section(store, sim, table, { title, subtitle, body }) {
           },
         },
       },
-      icon('sliders', { size: 13 }),
-      'Droits de la table',
+      icon('sliders', { size: 14 }),
     ),
   );
   return h(
@@ -168,10 +170,12 @@ function pageSection(store, sim, widget) {
           widgetBody(store, sim, widget, table, view, detail),
           st.notes.length && !said ? h('p', { class: 'hint' }, st.notes.join(' · ')) : null,
         ];
+  const { name, kind } = titleParts(widget);
   return section(store, sim, table, {
-    title: widget.title || table.tableId,
-    subtitle: [kindLabel(widget.kind), ' · source : ', h('b', {}, table.tableId)],
+    title: [name, kind ? h('small', {}, kind) : null],
+    note: `${kindLabel(widget.kind)} · source : ${table.tableId}`,
     body: inner,
+    widget,
   });
 }
 
@@ -201,7 +205,7 @@ export function renderStage(store, sim) {
   const { schema } = store.state;
   const parts = [h('h2', { class: 'pagetitle' }, view.title)];
   if (view.kind === 'page')
-    parts.push(...view.page.widgets.filter(w => !sim.tables.get(w.tableId).hidden).map(w => pageSection(store, sim, w)));
+    parts.push(...renderLayout(store, view.page, { shown: w => !sim.tables.get(w.tableId).hidden, draw: w => pageSection(store, sim, w) }));
   else if (view.kind === 'table' && view.tables.length) parts.push(rawSection(store, sim, schema.tables.get(view.tables[0])));
   else if (view.kind === 'raw') {
     const real = view.tables.filter(id => !schema.tables.get(id).summary);

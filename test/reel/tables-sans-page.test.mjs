@@ -7,7 +7,7 @@ import * as lab from './lab.mjs';
 import { chromium, contextAs, dismissPrompts, newRun, openWidgetPage, people, root, simulatePages, skip } from './aides.mjs';
 import { MEASURE } from './mesure-accessibilite.mjs';
 import { serve } from './serveur.mjs';
-import { rawOnlyTables } from '../../js/app/state/pages-tree.js';
+import { rawOnlyTables } from '../../js/app/pages/pages-tree.js';
 
 const run = newRun();
 // [nom, retrait, table] : la page « EnfantMixte » est sous « ParentFerme » (table fermée aux non-propriétaires) : pour un éditeur, toute la branche disparaît.
@@ -267,7 +267,7 @@ test(
 
       // Une table sans page s'ouvre au centre, comme une table de « Données source » dans Grist : sa ligne est la ligne choisie.
       await $('.gnav .gp[data-raw-table="Orpheline"]').click();
-      await $('section[data-table="Orpheline"]').waitFor();
+      await $('.stage .pagetitle', { hasText: 'Orpheline' }).waitFor(); // la section « Orpheline » existe aussi dans « Données source » : on attend le titre de la table
       assert.equal(await $('.stage .pagetitle').innerText(), 'Orpheline');
       assert.equal(await $('.gnav .gp[data-raw-table="Orpheline"]').getAttribute('aria-current'), 'true');
       assert.equal(
@@ -279,7 +279,7 @@ test(
       // Au clavier : Entrée sur le nom d'une autre table y mène.
       await $('.gnav .gp[data-raw-table="Abeille"]').focus();
       await page.keyboard.press('Enter');
-      await $('section[data-table="Abeille"]').waitFor();
+      await $('.stage .pagetitle', { hasText: 'Abeille' }).waitFor();
       assert.equal(await $('.stage .pagetitle').innerText(), 'Abeille');
 
       // La poignée des droits : le survol ouvre la barre d'icônes de la table ; « Pas de modification » est un brouillon que la ligne dit aussitôt.

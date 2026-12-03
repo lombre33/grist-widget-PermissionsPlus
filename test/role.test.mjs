@@ -7,7 +7,7 @@ import { canApplyRules, canReadRules, friendlyGristError, loadErrorText, roleBan
 import { changeLines, changeList, changesText } from '../js/app/actions/changes.js';
 import { createStore } from '../js/app/state/store.js';
 import { STORAGE_MEMO } from '../js/app/actions/storage.js';
-import { tablesOf } from '../js/app/state/pages-tree.js';
+import { tablesOf } from '../js/app/pages/pages-tree.js';
 import { STRUCTURE_MEMO, structureHeadline } from '../js/acl/rules/structure.js';
 
 test("le rôle se lit dans la réponse de Grist à une écriture qu'il refuse toujours", () => {

@@ -107,7 +107,7 @@
         "js/ui/stage/stage.js",
         "js/ui/nav/nav.js",
         "js/ui/nav/nav-tables.js",
-        "js/app/state/pages-tree.js",
+        "js/app/pages/pages-tree.js",
         "js/ui/stage/grist-theme.js",
         "js/ui/stage/grid.js",
         "js/ui/float/float.js",
@@ -460,6 +460,20 @@
       "code": [],
       "essais": [
         "test/code.test.mjs"
+      ]
+    },
+    "page-comme-grist": {
+      "titre": "Une page à plusieurs widgets comme Grist la montre : disposition lue dans `_grist_Views.layoutSpec` (rangées, colonnes, tailles), widgets réduits en étiquettes dans la barre du haut, titres de widget à la façon de Grist ; vue d'une table allégée (bande « Limité » d'une ligne, conditions en phrase courte, repère de colonnes cachées dans le titre, colonnes calculées signalées par un point)",
+      "code": [
+        "js/app/pages/page-layout.js",
+        "js/ui/stage/layout-view.js",
+        "js/ui/stage/strip.js",
+        "js/ui/review/leaks.js",
+        "js/grist/schema.js"
+      ],
+      "essais": [
+        "test/page-layout.test.mjs",
+        "test/reel/page-fidele.test.mjs"
       ]
     }
   }
