@@ -46,7 +46,8 @@
         "js/acl/words/wording.js"
       ],
       "essais": [
-        "test/condition.test.mjs"
+        "test/condition.test.mjs",
+        "test/reel/ses-lignes.test.mjs"
       ]
     },
     "schema": {

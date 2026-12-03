@@ -20,6 +20,10 @@ test('conditions -> formules que Grist sait lire', () => {
     [{ colId: 'Resp', op: 'mine' }, '$Resp.lower() == user.Email.lower()'],
     [{ colId: 'Resp', op: 'mineRef', kindOf: 'ref' }, '$Resp == user.Personne.id'],
     [{ colId: 'Resp', op: 'mineRef', kindOf: 'reflist' }, 'user.Personne.id in $Resp'],
+    [{ colId: 'Resp', op: 'notmine' }, '$Resp.lower() != user.Email.lower()'],
+    // Le contraire sur une référence écarte aussi la personne sans fiche (identifiant 0, comme une référence vide).
+    [{ colId: 'Resp', op: 'notmineRef', kindOf: 'ref' }, '$Resp != user.Personne.id or not user.Personne.id'],
+    [{ colId: 'Resp', op: 'notmineRef', kindOf: 'reflist' }, 'user.Personne.id not in $Resp'],
     [{ colId: 'N', op: 'eq', value: '3', kindOf: 'number' }, '$N == 3'],
   ];
   for (const [cond, expected] of cases) {
@@ -37,6 +41,8 @@ test('conditions -> formules que Grist sait lire', () => {
     }),
     '($A) or (not $B)',
   );
+  // Sans table des personnes reliée, « ne désigne pas la personne » ne s'écrit pas (comme « désigne la personne »).
+  assert.equal(conditionFormula({ colId: 'Resp', op: 'notmineRef', kindOf: 'ref' }, null), null);
 });
 
 test('droits dits avec des mots', () => {

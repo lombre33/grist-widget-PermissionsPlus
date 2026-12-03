@@ -68,6 +68,15 @@ test('quand : la condition sur la ligne, dite avec les mots de la formule', () =
     say('user.Access == EDITOR and rec.Resp == user.Personne.id', '+U').text,
     'Les éditeurs peuvent modifier les lignes de « Projets » où Resp désigne la personne connectée.',
   );
+  assert.equal(
+    say('user.Access != OWNER and ($Resp != user.Personne.id or not user.Personne.id)', '-R').text,
+    'Tout le monde sauf les propriétaires ne voit pas les lignes de « Projets » où Resp ne désigne pas la personne connectée.',
+    'la clause de la personne sans fiche ne se dit pas',
+  );
+  assert.equal(
+    say('user.Access != OWNER and $Resp.lower() != user.Email.lower()', '-R').text,
+    "Tout le monde sauf les propriétaires ne voit pas les lignes de « Projets » où Resp n'est pas l'adresse de la personne connectée.",
+  );
   assert.match(
     say('(user.Access != OWNER and "RH" in user.Personne.Groupes) and ($Statut == "Secret")', '-R').text,
     /ne voient pas les lignes de « Projets » où Statut est égal à « Secret »\.$/,
