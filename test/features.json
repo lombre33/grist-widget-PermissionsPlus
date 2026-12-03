@@ -133,6 +133,7 @@
         "test/reel/fidelite.test.mjs",
         "test/reel/volet-gauche.test.mjs",
         "test/reel/droits-table-bouton.test.mjs",
+        "test/reel/barre-limite.test.mjs",
         "test/reel/condition-ui.test.mjs",
         "test/store.test.mjs",
         "test/grist-theme.test.mjs"

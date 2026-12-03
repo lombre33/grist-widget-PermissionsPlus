@@ -36,13 +36,15 @@ function widgetActions(state, emit) {
   };
 }
 
+// Ajoute `value` à l'ensemble s'il n'y est pas, l'en retire sinon.
+const flip = (set, value) => (set.has(value) ? set.delete(value) : set.add(value));
+
 export function createUiActions(state, emit) {
   return {
     ...widgetActions(state, emit),
     // Les pages repliées du volet de gauche (comme dans Grist, le pli se garde le temps de la session).
     toggleFold(viewId) {
-      if (state.collapsed.has(viewId)) state.collapsed.delete(viewId);
-      else state.collapsed.add(viewId);
+      flip(state.collapsed, viewId);
       emit();
     },
     // Le champ de recherche du volet de gauche : le volet ne garde que ce qui correspond, à chaque lettre.
@@ -52,8 +54,12 @@ export function createUiActions(state, emit) {
     },
     // Un widget réduit de la page, ouvert ou refermé en cliquant son étiquette.
     togglePeek(widgetId) {
-      if (state.peek.has(widgetId)) state.peek.delete(widgetId);
-      else state.peek.add(widgetId);
+      flip(state.peek, widgetId);
+      emit();
+    },
+    // Le détail de ce qui est limité sous une table (strip.js), ouvert ou refermé ; `id` : « Table:limites ».
+    toggleHelp(id) {
+      flip(state.widgetHelp, id);
       emit();
     },
     select(selected) {

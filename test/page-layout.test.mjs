@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pageLayout, flexSize } from '../js/app/pages/page-layout.js';
-import { chipText, shortSentence } from '../js/ui/stage/strip.js';
+import { chipText, detailText, plainSentence, shortSentence } from '../js/ui/stage/strip.js';
 
 const widgets = ids => ids.map(id => ({ id, parentPos: id, tableId: 'T', kind: 'record' }));
 const page = (ids, layout = null) => ({ widgets: widgets(ids), layout });
@@ -117,4 +117,19 @@ test('la pastille d’une règle de lignes dit l’effet puis la condition court
   assert.equal(chipText({ ...rows, effect: 'noupdate' }), 'Non modifiables : Statut = « Secret »');
   assert.equal(chipText({ scope: 'rows', effect: 'hide', rowId: 3, condition: '$id == 3' }), 'Ligne n° 3 cachée');
   assert.equal(chipText({ scope: 'column', effect: 'hide', colId: 'Salaire' }), 'Colonne Salaire cachée');
+});
+
+test('le détail de la barre « Limité » se dit avec des mots, sans symbole', () => {
+  assert.equal(
+    plainSentence('Type_projet est différent de « Projet » et Type_projet est différent de « prolongation »'),
+    "Type_projet n'est ni « Projet » ni « prolongation »",
+  );
+  assert.equal(
+    plainSentence('T est différent de « A » et T est différent de « B » et T est différent de « C »'),
+    "T n'est ni « A » ni « B » ni « C »",
+  );
+  assert.equal(plainSentence('Statut est égal à « Secret »'), 'Statut est égal à « Secret »', 'une autre condition reste telle quelle');
+  const rows = { scope: 'rows', effect: 'hide', conditionText: 'Statut est égal à « Secret »' };
+  assert.equal(detailText(rows), 'Cachées quand Statut est égal à « Secret »');
+  assert.equal(detailText({ scope: 'column', colId: 'Salaire', effect: 'hide' }), 'Colonne Salaire cachée');
 });

@@ -120,6 +120,17 @@ export async function startLab(tag, docName) {
   return { owner, stag, rh, doc, server, browser };
 }
 
+// Déplie, sous une table, le détail de ce qui est limité (la barre « Limité » le garde fermé derrière son résumé d'une ligne) ; il reste ouvert tant que la page ne se recharge pas.
+// `table` : la table dont on ouvre la barre (la première de la page sinon).
+export async function openLimits($, table = null) {
+  const button = $(`${table ? `section[data-table="${table}"] ` : ''}.hsumbtn`).first();
+  await button.waitFor();
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await $(`${table ? `section[data-table="${table}"] ` : ''}.hlist`)
+    .first()
+    .waitFor();
+}
+
 // Relie la table « Personnes » depuis le widget ouvert, puis regarde le groupe « Stagiaires » avec « Données » cochée : le point de départ des essais de la barre d'icônes.
 export async function lookAsStagiaires($) {
   await $('#pp-users').click();
