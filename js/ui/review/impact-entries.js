@@ -45,7 +45,7 @@ export function impactGroup(title, kind, entries) {
 export function untouchedNote(impact) {
   const names = [...impact.types.untouched.filter(n => n !== 'Propriétaires'), ...impact.people.untouched];
   if (!names.length) return null;
-  const shown = names.slice(0, 6).join(', ') + (names.length > 6 ? ` et ${names.length - 6} autre${names.length > 7 ? 's' : ''}` : '');
+  const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? ` et ${names.length - 3} autre${names.length > 4 ? 's' : ''}` : '');
   return h('p', { class: 'fnote muted', id: 'pp-impact-untouched', title: names.join(', ') }, `Rien ne change pour : ${shown}.`);
 }
 

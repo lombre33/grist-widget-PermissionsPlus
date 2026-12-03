@@ -4,6 +4,7 @@
 import { h } from '../../../kit/js/dom.js';
 import { matrixMarkdown, matrixRows, toTsv } from '../../app/actions/impact-report.js';
 import { plural } from '../../acl/words/wording.js';
+import { WORDS } from '../parts/basics.js';
 import { exportMenu, today } from '../parts/export-menu.js';
 import { icon } from '../parts/icons.js';
 import { matrixTable } from './matrix-grid.js';
@@ -141,7 +142,7 @@ export function renderMatrixPanel(store, { matrix, storageTable }) {
       h(
         'button',
         { type: 'button', class: 'lk', id: 'pp-matrix-close', on: { click: () => store.set({ matrixOpen: false, matrixCell: null }) } },
-        'Fermer',
+        WORDS.close,
       ),
     ),
     h('p', { class: 'imp-sub' }, `${countsLine(matrix)}${store.isDirty() ? ' · avec le brouillon' : ''}`),

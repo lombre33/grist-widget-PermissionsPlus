@@ -58,7 +58,7 @@ test("formulaire : ce que les droits changent à l'envoi", () => {
   const published = formNotes({ widget: { published: true }, view: no, tableId: 'T', removed: [] });
   assert.equal(published[0].kind, 'warn');
   assert.match(published[0].text, /sans compte/);
-  assert.match(published[0].text, /mais pas par le lien/, 'le refus des règles ne tient pas par le lien public');
+  assert.match(published[0].tip, /mais pas par le lien/, 'le refus des règles ne tient pas par le lien public');
   assert.match(formNotes({ widget, view: ok, tableId: 'T', removed: ['Salaire', 'Note'] }).at(-1).text, /Champs retirés.*Salaire, Note/);
 });
 
