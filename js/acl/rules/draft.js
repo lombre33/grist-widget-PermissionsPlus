@@ -76,9 +76,10 @@ function choiceFormula(choice, people) {
   if (!choicePermissions(choice)) return null;
   const who = audienceFormula(choice.audience, people);
   if (!who) return null;
-  if (choice.scope !== 'rows') return who;
   const cond = String(choice.condition || '').trim();
-  return cond ? `(${who}) and (${cond})` : null;
+  if (choice.scope === 'rows') return cond ? `(${who}) and (${cond})` : null;
+  // Une colonne peut n'être visée que sur les lignes où la condition est vraie (Grist lit alors la ligne : la case est masquée ou en lecture seule pour ces lignes) ; sans condition, c'est toute la colonne.
+  return choice.scope === 'column' && cond ? `(${who}) and (${cond})` : who;
 }
 
 const choicePermissions = choice => (PERMS[choice.effect] || {})[choice.scope] || null;

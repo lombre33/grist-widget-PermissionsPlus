@@ -4,7 +4,7 @@ import { h } from '../../../kit/js/dom.js';
 import { cellCondition, conditionFormula } from '../../acl/formula/condition.js';
 import { matchingRows } from '../../acl/simulate/rules-applied.js';
 import { cellView } from '../stage/cell.js';
-import { effectButtons, onlySwitch } from './tools.js';
+import { conditionButton, effectButtons, onlySwitch } from './tools.js';
 
 // Rend { nodes, ids? } (les boutons de la barre, et les lignes que la condition retient pour une case), ou null quand la clé ne vise plus rien.
 export function floatContent(store, sim, key) {
@@ -15,7 +15,11 @@ export function floatContent(store, sim, key) {
   if (kind === 'c') {
     const target = { tableId, colId: a };
     return {
-      nodes: [onlySwitch(store, sim, 'column', target), ...effectButtons(store, sim, 'column', target, { what: `La colonne « ${a} »` })],
+      nodes: [
+        onlySwitch(store, sim, 'column', target),
+        ...effectButtons(store, sim, 'column', target, { what: `La colonne « ${a} »` }),
+        store.state.onlyMode ? null : conditionButton(store, target), // « Rien sauf ça » n'a pas de condition : le bouton s'efface tant que l'interrupteur est allumé
+      ],
     };
   }
   if (kind === 'r') return rowContent(store, sim, tableId, Number(a));

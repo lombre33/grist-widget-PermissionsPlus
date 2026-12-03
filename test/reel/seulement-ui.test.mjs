@@ -17,7 +17,7 @@ test(
       await lookAsStagiaires($);
       // Relier la table des personnes est un changement du brouillon : « Valider (n) » compte à partir de là.
       const validate = n => $('#pp-validate', { hasText: `Valider (${n + 1})` }).waitFor();
-      const effects = () => $('#pp-float .fb:not(.fswitch)').evaluateAll(list => list.map(b => b.dataset.effect));
+      const effects = () => $('#pp-float .fb:not(.fswitch):not(.fcond)').evaluateAll(list => list.map(b => b.dataset.effect));
       const toggle = $('#pp-float .fb[data-switch="only"]');
       const pills = () => $('section[data-table="Projets"] .hc.only');
 
@@ -25,7 +25,7 @@ test(
       await $('section[data-table="Projets"] th[data-col="Nom"]').first().hover();
       await toggle.waitFor();
       assert.deepEqual(await effects(), ['hide', 'noupdate']);
-      assert.equal(await $('#pp-float .fb').count(), 3, "deux boutons et l'interrupteur");
+      assert.equal(await $('#pp-float .fb').count(), 4, "deux boutons, l'interrupteur et « Condition… »");
       assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
       assert.equal((await toggle.textContent()).trim(), 'Rien sauf ça');
       assert.match(
@@ -40,7 +40,11 @@ test(
       await $('#pp-float .fb[data-effect="onlyupdate"]').waitFor();
       assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
       assert.deepEqual(await effects(), ['onlyread', 'onlyupdate'], 'une colonne ne se supprime pas : pas de « Supprimer »');
-      assert.equal(await $('#pp-float .fb').count(), 3, "la barre n'est pas plus grande");
+      assert.equal(
+        await $('#pp-float .fb').count(),
+        3,
+        "la barre n'est pas plus grande (« Condition… » s'efface : « Rien sauf ça » n'a pas de condition)",
+      );
       assert.match(await $('#pp-float .fb[data-effect="onlyupdate"]').getAttribute('title'), /seule cette colonne reste modifiable/);
       assert.equal(await $('#pp-float .fb[data-effect="onlyupdate"]').getAttribute('aria-pressed'), 'false');
       await shot('seulement-interrupteur-allume');

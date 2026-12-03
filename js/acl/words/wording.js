@@ -57,7 +57,14 @@ const SCOPE = {
 export function choiceLabel(choice, people) {
   const what = SCOPE[choice.scope](choice);
   const who = audienceLabel(choice.audience, people);
-  const cond = choice.scope === 'rows' && choice.conditionText ? ` (${choice.conditionText})` : '';
+  // Des lignes se disent par leur condition ; une colonne sous condition, par les lignes où elle s'applique (« sur les lignes où Statut est égal à « Secret » »).
+  const cond = !choice.conditionText
+    ? ''
+    : choice.scope === 'rows'
+      ? ` (${choice.conditionText})`
+      : choice.scope === 'column'
+        ? ` (sur les lignes où ${choice.conditionText})`
+        : '';
   const sentence =
     {
       hide: `Masquer ${what}${cond}`,

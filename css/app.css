@@ -369,6 +369,7 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .fb .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* « Rien sauf ça » : un interrupteur en tête de la barre (il reste sous le pointeur quand les boutons changent de largeur) ; allumé, les mêmes boutons gardent un droit ici (coche) au lieu de le retirer (trait barré), et prennent la couleur d'accent et non celle du refus. */
 .fb.fswitch { margin-right: 4px; color: var(--accent-ink); }
+.fb.fcond { margin-left: 4px; border-left: 1px solid var(--border); border-radius: 0 7px 7px 0; color: var(--accent-ink); }
 .fb.fswitch.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 .fb.fswitch.has-only::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .fb.fo.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
@@ -535,6 +536,27 @@ code.others { color: var(--text-muted); }
 .pp-form select, .pp-form input[type="text"], .pp-form input[type="email"] { width: 100%; }
 .pp-form .inline { display: flex; gap: 6px; align-items: center; }
 .pp-form .inline > * { flex: 1; min-width: 0; }
+/* Les conditions : une ligne par condition, en colonnes alignées (le mot qui relie, colonne, opérateur, valeur, « Retirer » sur chaque ligne). */
+.pp-modal-box[data-size="cond"] { --pp-modal-w: 640px; }
+.pp-form .conds { gap: 8px; }
+.pp-form .crow { display: grid; grid-template-columns: 2.8em minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 28px; gap: 6px; align-items: center; }
+.pp-form .clead { display: flex; justify-content: flex-end; }
+.pp-form .cword { font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 3px 0; }
+.pp-form .cconn { font: inherit; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-ink); cursor: pointer; }
+.pp-form .cconn:hover { border-color: var(--accent); }
+.pp-form .cval { display: grid; min-width: 0; }
+.pp-form .cdel { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.pp-form .cdel:hover { background: var(--danger-soft); color: var(--danger-ink); border-color: var(--danger); }
+.pp-form .cdel svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pp-form .said { margin: 0; color: var(--text); font-style: italic; }
+@media (max-width: 620px) {
+  .pp-form .crow { grid-template-columns: 2.8em minmax(0, 1fr) 28px; }
+  .pp-form .crow .clead { grid-row: 1; grid-column: 1; }
+  .pp-form .crow > select:nth-of-type(1) { grid-row: 1; grid-column: 2; }
+  .pp-form .crow .cdel { grid-row: 1; grid-column: 3; }
+  .pp-form .crow > select:nth-of-type(2) { grid-row: 2; grid-column: 2 / 4; }
+  .pp-form .crow .cval { grid-row: 3; grid-column: 2 / 4; }
+}
 .pp-form .err { color: var(--danger-ink); font-size: 12px; }
 .pp-form .preview { margin: 0; font-weight: 600; color: var(--accent-ink); }
 .pp-form .preview.is-empty { color: var(--danger-ink); }

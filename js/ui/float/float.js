@@ -101,6 +101,18 @@ function bindPointer({ store, root, toolbar, s, setHover, leave, later }) {
     later();
   });
   toolbar.addEventListener('mouseover', () => clearTimeout(s.timer));
+  // « Condition… » ouvre une fenêtre : la barre se referme au lieu d'attendre que la souris la quitte.
+  toolbar.addEventListener(
+    'click',
+    e => {
+      if (!e.target.closest('[data-condition]')) return;
+      clearTimeout(s.timer);
+      s.hover = null;
+      s.menu = null;
+      later();
+    },
+    true, // le bouton arrête la propagation du clic : on l'écoute avant lui
+  );
   toolbar.addEventListener('mouseleave', leave);
   root.addEventListener('focusin', e => {
     const target = keyTarget(e);
