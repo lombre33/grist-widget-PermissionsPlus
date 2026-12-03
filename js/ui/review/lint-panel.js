@@ -106,7 +106,7 @@ function arrowKeys(store, points) {
     e.preventDefault();
     const next = points[at + step];
     e.currentTarget.querySelector(`[data-restore="${CSS.escape(`lint:${next.id}`)}"]`)?.focus();
-    store.pickLintPoint(next.id, { open: false });
+    store.pickLintPoint(next.id);
   };
 }
 
@@ -161,16 +161,10 @@ export function renderLintPanel(store, points) {
       role: 'dialog',
       'aria-modal': 'true',
       'aria-labelledby': 'pp-lint-title',
-      dataset: { show: picked && (state.lintShow === 'detail' || points.length === 1) ? 'detail' : 'list' }, // un seul point : directement son détail
     },
     header(store, points),
     picked
-      ? h(
-          'div',
-          { class: 'ls-body' },
-          pointList(store, points, picked),
-          renderPointDetail(store, picked, { onFix: fix, onBack: points.length > 1 ? () => store.showLintList() : null }),
-        )
+      ? h('div', { class: 'ls-body' }, pointList(store, points, picked), renderPointDetail(store, picked, { onFix: fix }))
       : nothing(store),
   );
 }

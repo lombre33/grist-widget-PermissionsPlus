@@ -1,5 +1,5 @@
 // La barre du haut, sur une seule rangée : « voir en tant que » en pastilles (les rôles de Grist, puis les groupes), le bouton « Types d'utilisateurs », puis à droite l'état de la structure,
-// ce que le faux Grist montre (colonnes, données), l'aide et « Abandonner le brouillon » (voir renderGuide).
+// ce que le faux Grist montre (colonnes, données), l'aide (voir renderGuide).
 import { h } from '../../../kit/js/dom.js';
 import { personaChips, publicShort } from '../../app/state/persona-chips.js';
 import { samePersona, toneOf } from '../../app/state/persona.js';
@@ -35,7 +35,7 @@ const check = (id, label, checked, onChange, title, extra) =>
     extra || null,
   );
 
-// Le même choix, en liste déroulante groupée : quand les pastilles ne tiennent plus sur la rangée (fenêtre étroite, beaucoup de groupes), la barre garde une seule rangée
+// Le même choix, en liste déroulante groupée : quand les pastilles ne tiennent plus sur la rangée (fenêtre basse, beaucoup de groupes), la barre garde une seule rangée
 // (fitTopbar, dans main.js, choisit).
 const GROUP_OF = { owner: 'Rôles', role: 'Rôles', anon: 'Rôles', all: 'Rôles', outsider: 'Connectés', group: 'Groupes' };
 function whoSelect(store, chips) {
@@ -166,9 +166,8 @@ export function renderTopbar(store, guide = { before: [], after: [] }) {
 }
 
 // Ce que la barre du haut porte à droite, à la place de l'ancienne ligne de conseils : l'état de la structure (avec, quand elle rend les règles contournables, le geste pour la réserver) avant
-// « Afficher », puis l'aide et « Abandonner le brouillon » (tout le brouillon d'un coup ; « Annuler le dernier » défait un seul changement ; le bouton n'apparaît que s'il y a un brouillon).
-export function renderGuide(store, actions, { structureRisk = false } = {}) {
-  const dirty = store.isDirty();
+// « Afficher », puis l'aide (« Abandonner le brouillon » est dans la barre du bas, à côté de la phrase qui compte les changements).
+export function renderGuide(store, { structureRisk = false } = {}) {
   return {
     before: [
       structureButton(store, { risk: structureRisk }),
@@ -188,35 +187,20 @@ export function renderGuide(store, actions, { structureRisk = false } = {}) {
           )
         : null,
     ].filter(Boolean),
-    after: [
-      helpLink('Tutoriels', 'index.html', { id: 'pp-help' }),
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'lk',
-          id: 'pp-discard',
-          title: "Retire tous les changements du brouillon d'un coup (« Annuler le dernier », en bas, les rend un par un)",
-          disabled: !dirty,
-          on: { click: () => actions.discard() },
-        },
-        'Abandonner le brouillon',
-      ),
-    ],
+    after: [helpLink('Tutoriels', 'index.html', { id: 'pp-help' })],
   };
 }
 
 // La barre du haut est compacte (une rangée : liste déroulante « Voir en tant que », menu « Afficher ») quand la place manque : fenêtre basse (portable : la hauteur est ce
-// qui compte), étroite (téléphone), ou pastilles des types d'utilisateurs sur plus de deux lignes. Sinon, des pastilles à un clic. Mesuré à chaque dessin et à chaque
-// changement de taille, pastilles montrées pour le mesurer (rien n'est peint entre les deux). Le css lit `data-compact`.
+// qui compte) ou pastilles des types d'utilisateurs sur plus de deux lignes. Sinon, des pastilles à un clic. Mesuré à chaque dessin et à chaque changement de taille,
+// pastilles montrées pour le mesurer (rien n'est peint entre les deux). Le css lit `data-compact`. Pas de version téléphone : le widget est un outil de bureau.
 const LOW_WINDOW = 700;
-const NARROW_WINDOW = 640;
 const TWO_ROWS = 80;
 export function fitTopbar(root) {
   const top = root.querySelector('header.top');
   const who = top && top.querySelector('.who');
   if (!who) return;
   delete top.dataset.compact;
-  const cramped = who.getBoundingClientRect().height > TWO_ROWS || window.innerHeight < LOW_WINDOW || window.innerWidth < NARROW_WINDOW;
+  const cramped = who.getBoundingClientRect().height > TWO_ROWS || window.innerHeight < LOW_WINDOW;
   if (cramped) top.dataset.compact = 'true';
 }

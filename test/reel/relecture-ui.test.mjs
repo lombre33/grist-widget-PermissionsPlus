@@ -59,12 +59,6 @@ test(
         "l'explication est écrite en toutes lettres, à droite",
       );
       assert.equal(await $('#pp-lint .ls-act button.fix').count(), 1, "le correctif est dans la barre d'action");
-      assert.equal(
-        await $('#pp-lint').getAttribute('data-show'),
-        'detail',
-        'un seul point : on arrive directement sur son détail, même sur un cadre étroit',
-      );
-      assert.equal(await $('#pp-lint .ls-back').count(), 0, "et il n'y a pas de liste où revenir");
 
       await $('#pp-lint button.fix').click();
       await $('#pp-lint li.lintpt').waitFor({ state: 'detached' });

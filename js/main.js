@@ -98,15 +98,15 @@ function structureAtRisk(state, sim) {
   return sim.structure === 'allow' && limited && state.persona.kind !== 'owner';
 }
 
-// La page : la barre du haut (une rangée), le faux Grist qui garde toute la hauteur, le panneau ouvert qui se glisse à sa droite (un seul à la fois,
-// ou qui le recouvre sur une fenêtre étroite), et la barre du bas. La relecture de sécurité les recouvre tous, plein écran ; le reste de la page est alors inerte
+// La page : la barre du haut (une rangée), le faux Grist qui garde toute la hauteur, le panneau ouvert qui se glisse à sa droite (un seul à la fois),
+// et la barre du bas. La relecture de sécurité les recouvre tous, plein écran ; le reste de la page est alors inerte
 // (ni focus ni clic, ignoré des lecteurs d'écran).
 function layout({ sim, stage, drawer, check, changes, points }) {
   const { state } = store;
   const drawerClass = state.matrixOpen ? ' wide' : drawer && drawer.id === 'pp-rules' ? ' rules' : '';
   const lint = state.lintOpen && store.lintAvailable() ? renderLintPanel(store, points) : null;
   const page = [
-    renderTopbar(store, renderGuide(store, actions, { structureRisk: structureAtRisk(state, sim) })),
+    renderTopbar(store, renderGuide(store, { structureRisk: structureAtRisk(state, sim) })),
     h(
       'div',
       { class: `work${drawer ? ' has-drawer' : ''}` },

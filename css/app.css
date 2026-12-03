@@ -92,13 +92,16 @@ a.lk { cursor: pointer; }
 .show-pop { display: flex; align-items: center; gap: 14px; }
 .show-btn { display: none; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); font-weight: 600; }
 .show-btn .chev { transform: none; } .show-btn .chev.open { transform: rotate(180deg); }
+/* Pastilles montrées : « Afficher » et « Tutoriels » prennent la place vide à droite du titre, au lieu de former une rangée de plus sous les boutons. Ainsi « Réserver aux propriétaires », qui apparaît avec le premier choix, ne fait pas passer la barre à une rangée de plus (le tableau ne saute plus sous le pointeur). Seul l'ordre à l'écran change, pas celui du clavier. */
+.top:not([data-compact]) > .brand, .top:not([data-compact]) > .lbl { order: -2; }
+.top:not([data-compact]) > .show, .top:not([data-compact]) > #pp-help { order: -1; }
+.top:not([data-compact]) > .show { margin-left: auto; }
 .top[data-compact] .who { display: none; }
 .top[data-compact] .who-pick { display: inline-flex; }
 .top[data-compact] .show-btn { display: inline-flex; }
 .top[data-compact] .show-pop { display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-menu); flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: var(--shadow-card); white-space: nowrap; }
 .top[data-compact] .show-pop > .lbl { display: none; }
 .top[data-compact] .show.is-open .show-pop { display: flex; }
-@media (max-width: 560px) { .who-pick { flex: 1 1 160px; } .status { flex-basis: 100%; } }
 
 /* Le panneau « Types d'utilisateurs » */
 .up { background: var(--surface); padding: 12px 16px 14px; }
@@ -149,7 +152,6 @@ a.lk { cursor: pointer; }
 .item .row > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .item small { display: block; color: var(--text-muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-@media (max-width: 900px) { .ucols { grid-template-columns: minmax(0, 1fr); } }
 
 /* Le guide en trois étapes */
 .step { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 0 11px 0 4px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); }
@@ -164,7 +166,6 @@ button.step { font: inherit; cursor: pointer; }
 .step.struct.is-open { border-color: var(--border-strong); } .step.struct.is-open b { background: var(--surface-sunken); color: var(--text); }
 .step.struct.is-risk { border-color: var(--border-strong); } .step.struct.is-risk b { background: var(--danger-soft); color: var(--danger-ink); }
 .top .btn#pp-structure-lock { display: inline-flex; align-items: center; gap: 6px; }
-.top #pp-discard:disabled { display: none; }
 .step.struct.is-locked { border-color: var(--good-soft-border); } .step.struct.is-locked b { background: var(--good); color: var(--surface); }
 .spanel { background: var(--surface); padding: 12px 16px 14px; display: grid; gap: 10px; align-content: start; }
 .spanel h3 { margin: 0; font-size: 14px; } .sstate { margin: 0; }
@@ -173,13 +174,12 @@ button.step { font: inherit; cursor: pointer; }
 .sact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .sact small { color: var(--text-muted); }
 .sact .btn { display: inline-flex; align-items: center; gap: 6px; }
 
-/* L'espace de travail : le faux Grist, et à sa droite le panneau ouvert (types d'utilisateurs, structure ou règles d'accès). Sur une fenêtre étroite le panneau le recouvre. */
+/* L'espace de travail : le faux Grist, et à sa droite le panneau ouvert (types d'utilisateurs, structure ou règles d'accès). Pas de règle pour téléphone : voir docs/fonctionnalites.md. */
 .work { position: relative; min-height: 0; display: flex; gap: 8px; }
 .work > .gwin { flex: 1 1 auto; min-width: 0; }
 .drawer { flex: none; width: clamp(380px, 44%, 640px); min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; container: drawer / inline-size; }
 .drawer > * { flex: 1; min-height: 0; overflow: auto; }
 .drawer.rules { width: clamp(440px, 56%, 820px); }
-@media (max-width: 899px) { .drawer { position: absolute; inset: 0; width: auto; z-index: var(--z-floating-toolbar); box-shadow: var(--shadow-card); } }
 
 /* Les détails d'une info-bulle, montrés au toucher ou à Entrée (js/ui/tips.js) */
 .tip { cursor: help; }
@@ -226,7 +226,7 @@ button.step { font: inherit; cursor: pointer; }
 .tchip .ico { flex: none; width: 12px; height: 12px; }
 .tchip .nm { flex: 0 1 auto; min-width: 3.2em; }
 .tchip:hover, .tchip.is-cur, .tchip.cur-t { background: var(--accent-soft); color: var(--text); }
-.prow.is-current .tchip { color: inherit; opacity: .85; }
+.prow.is-current .tchip { color: inherit; opacity: .92; }
 .prow.is-current .tchip:hover, .prow.is-current .tchip.is-cur, .prow.is-current .tchip.cur-t { background: color-mix(in srgb, currentColor 18%, transparent); color: inherit; opacity: 1; }
 .tchip .cnt { min-width: 0; height: auto; padding: 0; border: 0; background: none; color: inherit; font-size: 12px; font-weight: 600; }
 .tchip .mk { gap: 1px; color: inherit; }
@@ -250,13 +250,7 @@ button.step { font: inherit; cursor: pointer; }
 .pagetitle { margin: 0; font-size: 18px; font-weight: 700; }
 .empty { margin: auto; max-width: 380px; text-align: center; color: var(--text-muted); display: grid; gap: 10px; justify-items: center; }
 .empty b { color: var(--text); font-size: 15px; }
-@media (max-width: 760px) {
-  .app { height: auto; min-height: 100%; }
-  .gwin { min-height: 460px; }
-  .gbody { flex-direction: column; }
-  .gnav { width: auto; border-right: 0; border-bottom: 1px solid var(--border); max-height: 150px; }
-  .stage { padding: 10px; }
-}
+.stoempty { margin: 4px 0 0; color: var(--text-muted); }
 
 /* La page comme Grist la dispose : widgets réduits en étiquettes en haut, rangées et colonnes de widgets dépliés */
 .pl-tray { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -272,7 +266,6 @@ button.step { font: inherit; cursor: pointer; }
 .pl-col > .pl-leaf, .pl-col > .pl-box, .pl-root > .pl-leaf, .pl-root > .pl-box { flex: none; }
 .pl-leaf { min-width: 0; }
 .pl-peek { padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: 4px; }
-@media (max-width: 760px) { .pl-row { flex-direction: column; } .pl-row > .pl-leaf, .pl-row > .pl-box { flex: none; } }
 
 /* Une table du faux Grist */
 .wg { min-width: 0; }
@@ -402,7 +395,7 @@ td.soft { color: var(--text-muted); font-style: italic; }
 
 /* Sous la table : ce qui est caché ou limité */
 .hbar { display: flex; flex-wrap: wrap; align-items: center; border: 1px solid var(--border); border-top: 0; background: var(--surface-sunken); font-size: 12px; }
-.hsumbtn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 3px 8px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hsumbtn { flex: 1 1 0; min-width: 44px; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 3px 8px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .hsumbtn:hover { background: var(--accent-soft); }
 .hsumbtn > svg { margin-left: auto; transform: rotate(180deg); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--text-muted); flex: none; }
 .hbar.is-open .hsumbtn > svg { transform: none; }
@@ -549,16 +542,6 @@ code.others { color: var(--text-muted); }
   .rh.attrs-h > span:nth-child(5) { display: none; }
   .rr.attr > .state { grid-column: 1 / -1; grid-row: auto; flex-direction: row; justify-content: flex-end; align-items: center; gap: 10px; padding: 6px 8px 0; }
 }
-/* Très étroit (téléphone) : la condition d'abord, puis les droits et l'état dessous. */
-@container drawer (max-width: 459px) {
-  .rh { display: none; }
-  .rbody { grid-template-columns: minmax(0, 1fr); }
-  .cols { justify-content: flex-start; border-right: 0; border-bottom: 1px solid var(--border); background: var(--surface-sunken); }
-  .rr { grid-template-columns: 22px minmax(0, 1fr); gap: 6px 0; }
-  .rr .cond { grid-row: auto; }
-  .rr .rights, .rr .state { grid-column: 2; grid-row: auto; justify-self: start; justify-content: flex-start; align-items: flex-start; padding: 0; }
-  .rr.attr { grid-template-columns: minmax(0, 1fr); }
-}
 
 /* La barre du bas */
 .bot { position: sticky; bottom: 0; z-index: var(--z-floating-toolbar); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 7px 8px 7px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
@@ -577,7 +560,7 @@ code.others { color: var(--text-muted); }
 .bot .lintbtn.lv-danger { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-ink); }
 .bot .lintbtn.lv-warn { border-style: dashed; border-color: var(--text-muted); color: var(--text); }
 .bot .lintbtn.lv-none { color: var(--text-muted); }
-/* La relecture de sécurité en plein écran : la liste des points à gauche, le point choisi à droite, l'action toujours à l'écran. Sur une fenêtre étroite, l'un puis l'autre. */
+/* La relecture de sécurité en plein écran : la liste des points à gauche, le point choisi à droite, l'action toujours à l'écran. */
 .lintscreen { position: fixed; inset: 0; z-index: calc(var(--z-menu) + 50); display: flex; flex-direction: column; background: var(--bg); container: lint / inline-size; }
 .ls-head { flex: none; display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .ls-shield { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-sunken); color: var(--text-muted); }
@@ -638,24 +621,13 @@ code.others { color: var(--text-muted); }
 .ls-act-note { margin: 0; color: var(--text-muted); font-size: 12.5px; }
 .ls-todo { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: 70ch; }
 .ls-todo b { color: var(--accent-ink); }
-.ls-back { display: none; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px 0 4px; border: 0; background: none; color: var(--accent-ink); font-weight: 600; }
-.ls-back svg { transform: rotate(-90deg); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ls-empty { flex: 1; display: grid; gap: 10px; align-content: center; justify-items: center; padding: 24px; text-align: center; color: var(--text-muted); }
 .ls-empty svg { color: var(--good); }
 .ls-empty h3 { margin: 0; font-size: 18px; color: var(--text); }
 .ls-empty p { max-width: 52ch; }
-@container lint (max-width: 679px) {
-  .ls-body { grid-template-columns: minmax(0, 1fr); }
-  .lintscreen[data-show="list"] .ls-detail, .lintscreen[data-show="detail"] .ls-list { display: none; }
-  .ls-scroll > .ls-back { display: inline-flex; width: auto; margin: 0; justify-self: start; }
-  .ls-scroll { padding: 14px 14px 20px; }
-  .ls-act { padding: 10px 14px; }
-  .ls-head { padding: 10px 14px; }
-}
 /* « Voir la règle » : la règle (ou la table) où l'on arrive se détache un instant. */
 .is-shown { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
 .bot .t { display: inline; }
-@media (max-width: 760px) { .bot { padding: 6px 8px; } .bot .t { display: none; } }
 .chev { display: inline-flex; transform: rotate(180deg); }
 .chev.open { transform: none; }
 .chev svg, .bot svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -695,14 +667,6 @@ code.others { color: var(--text-muted); }
 .pp-form .cdel:hover { background: var(--danger-soft); color: var(--danger-ink); border-color: var(--danger); }
 .pp-form .cdel svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .pp-form .said { margin: 0; color: var(--text); font-style: italic; }
-@media (max-width: 620px) {
-  .pp-form .crow { grid-template-columns: 2.8em minmax(0, 1fr) 28px; }
-  .pp-form .crow .clead { grid-row: 1; grid-column: 1; }
-  .pp-form .crow > select:nth-of-type(1) { grid-row: 1; grid-column: 2; }
-  .pp-form .crow .cdel { grid-row: 1; grid-column: 3; }
-  .pp-form .crow > select:nth-of-type(2) { grid-row: 2; grid-column: 2 / 4; }
-  .pp-form .crow .cval { grid-row: 3; grid-column: 2 / 4; }
-}
 .pp-form .err { color: var(--danger-ink); font-size: 12px; }
 .pp-form .preview { margin: 0; font-weight: 600; color: var(--accent-ink); }
 .pp-form .preview.is-empty { color: var(--danger-ink); }

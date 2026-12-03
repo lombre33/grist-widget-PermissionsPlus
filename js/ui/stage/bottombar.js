@@ -9,8 +9,23 @@ import { lintButton } from '../review/lint-panel.js';
 const DEFAULT_STATUS = 'Aucun changement.';
 const DEFAULT_WHY = 'Survolez un élément du faux Grist et cliquez sur une icône pour poser une règle.';
 
+// « Abandonner le brouillon » : tout le brouillon d'un coup (« Annuler le dernier » défait un seul changement). Il n'existe que s'il y a un brouillon, et vit ici, à côté de la phrase qui le
+// compte : dans la barre du haut il faisait sauter la mise en page (une rangée de plus) au premier changement posé.
+const discardButton = actions =>
+  h(
+    'button',
+    {
+      type: 'button',
+      class: 'lk',
+      id: 'pp-discard',
+      title: "Retire tous les changements du brouillon d'un coup (« Annuler le dernier » les défait un par un)",
+      on: { click: () => actions.discard() },
+    },
+    'Abandonner le brouillon',
+  );
+
 // La phrase d'état : le message en cours (avec ses gestes éventuels : { label, run }) ou, à défaut, où en est le brouillon.
-function statusLine(store, count) {
+function statusLine(store, actions, count) {
   const { notice } = store.state;
   const dirty = store.isDirty();
   if (notice) {
@@ -20,6 +35,7 @@ function statusLine(store, count) {
       notice.text,
       ...(notice.actions || []).map(a => h('button', { type: 'button', class: 'lk', on: { click: a.run } }, a.label)),
       h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ notice: null }) } }, 'Fermer'),
+      dirty ? discardButton(actions) : null,
     );
   }
   const waiting = count ? `${changesText(count)} en attente.` : 'Changements en attente.';
@@ -30,6 +46,7 @@ function statusLine(store, count) {
       dirty ? "Ouvrez « Règles d'accès » pour les relire, puis « Valider »." : DEFAULT_WHY,
     ),
     dirty ? waiting : DEFAULT_STATUS,
+    dirty ? discardButton(actions) : null,
   );
 }
 
@@ -67,7 +84,7 @@ function panelButtons(store) {
   ];
 }
 
-// Un bouton d'historique du brouillon : icône et texte (le texte se replie sur une fenêtre étroite).
+// Un bouton d'historique du brouillon : icône et texte (le texte est dit aux lecteurs d'écran et au survol).
 function historyButton({ id, name, title, enabled, run }) {
   return h(
     'button',
@@ -103,7 +120,7 @@ export function renderBottomBar(store, actions, check, changes, points = []) {
   return h(
     'footer',
     { class: 'bot' },
-    statusLine(store, changes.length),
+    statusLine(store, actions, changes.length),
     store.lintAvailable() ? lintButton(store, points) : null,
     ...panelButtons(store),
     historyButton({

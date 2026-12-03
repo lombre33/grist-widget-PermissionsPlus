@@ -48,9 +48,9 @@ const base = () => readModel(resources, rules);
 const next = (draft, model = base()) => applyDraft(model, { ...emptyDraft(), ...draft }, { people, memoOf: () => 'x' });
 
 test('qui, dans une formule : les publics reconnus, avec ou sans condition sur la ligne', () => {
-  assert.equal(splitWho('user.Access == OWNER', people).label, 'Owners');
+  assert.equal(splitWho('user.Access == OWNER', people).label, 'Propriétaires');
   assert.equal(splitWho('', people).label, 'Tout le monde');
-  assert.equal(splitWho('user.Access == EDITOR', people).label, 'Editors');
+  assert.equal(splitWho('user.Access == EDITOR', people).label, 'Éditeurs');
   assert.equal(splitWho('not user.IsLoggedIn', people).label, 'Visiteurs');
   assert.deepEqual(
     (({ label, cond }) => ({ label, cond }))(
