@@ -2,11 +2,13 @@
 // une table, une colonne ou une cellule l'ouvre déjà rempli ; « Condition… » sur une table ou sur l'en-tête d'une colonne l'ouvre pour poser une condition.
 import { h } from '../../../kit/js/dom.js';
 import { combineConditions, missingValue } from '../../acl/formula/condition.js';
+import { sameExistingRule } from '../../acl/rules/existing-conditions.js';
 import { choiceLabel } from '../../acl/words/wording.js';
 import { findChoice } from '../../app/actions/effects.js';
 import { audienceField, suggestAudience } from './audience.js';
 import { conditionsField, previewField } from './condition-editor.js';
 import { refOptions } from './condition-row.js';
+import { existingBlock } from './existing-block.js';
 import { openWindow } from '../parts/window.js';
 
 // Un mot par droit, les mêmes que dans la barre d'icônes et dans les phrases : voir, ajouter, modifier, supprimer.
@@ -39,7 +41,11 @@ function effectField(scope) {
     { class: 'pp-form', role: 'radiogroup', 'aria-label': 'Effet' },
     ...inputs.map(({ input, label }) => h('label', { class: 'radio' }, input, h('span', {}, label))),
   );
-  return { node, read: () => inputs.find(i => i.input.checked).value };
+  return {
+    node,
+    read: () => inputs.find(i => i.input.checked).value,
+    set: value => (inputs.find(i => i.value === value) || inputs[0]).input.click(),
+  };
 }
 
 // Les lignes de condition d'une fenêtre : pour des lignes, ou pour une colonne seulement sur celles où la condition est vraie. Une table se règle d'un bloc : pas de condition.
@@ -101,7 +107,15 @@ export async function askChoice(store, target) {
     ? conditionsField(columns, startCondition(target.cell), column => refOptions(store, column), CONDITION_LABEL[target.scope])
     : null;
   const fields = { effect, audience, conditions, node: h('div', { class: 'pp-form' }) };
+  // Les règles déjà posées pour ce public : « Modifier » en reprend une dans la fenêtre (effet et lignes de condition).
+  const already = withRows ? existingBlock(store, target, { audience, columns, onReuse: entry => reuse(entry) }) : null;
+  const reuse = entry => {
+    effect.set(entry.effect);
+    conditions.load(entry.group);
+    conditions.node.dispatchEvent(new Event('change', { bubbles: true }));
+  };
   fields.node.append(
+    ...(already ? [already.node] : []),
     effect.node,
     ...(conditions ? [conditions.node, previewField(store, target, conditions)] : []),
     audience.node,
@@ -122,8 +136,17 @@ export async function askChoice(store, target) {
       const choice = readChoice(store, target, fields);
       if (typeof choice === 'string') return choice;
       state.lastAudience = choice.audience;
+      const replacing = already && already.editing();
+      // Une règle du document qui dit déjà exactement cela n'est pas posée une deuxième fois (si on la modifie sans rien changer, la fenêtre se referme).
+      const same = sameExistingRule(state.model, state.draft, choice, store.people());
+      if (same && replacing && same.id === replacing.ruleId) return true;
+      if (same) return 'Cette règle est déjà posée pour ce public : « Modifier », en haut, la reprend dans la fenêtre.';
       // Le même choix déjà au brouillon (même droit, même endroit, même condition, même public) n'est pas ajouté deux fois.
-      if (!findChoice(state.draft, choice, choice.audience)) store.addChoice(choice);
+      const dup = findChoice(state.draft, choice, choice.audience);
+      if (replacing) {
+        if (dup) store.removeExisting(replacing.ruleId);
+        else store.replaceExisting(replacing.ruleId, choice);
+      } else if (!dup) store.addChoice(choice);
       added = true;
       return true;
     },

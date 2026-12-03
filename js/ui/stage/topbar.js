@@ -1,22 +1,11 @@
-// La barre du haut : « voir en tant que » en pastilles (les rôles de Grist, puis les groupes), le bouton « Types d'utilisateurs », ce que le faux
-// Grist montre (colonnes, données), puis le guide en trois étapes.
+// La barre du haut, sur une seule rangée : « voir en tant que » en pastilles (les rôles de Grist, puis les groupes), le bouton « Types d'utilisateurs », puis à droite l'état de la structure,
+// ce que le faux Grist montre (colonnes, données), l'aide et « Abandonner le brouillon » (voir renderGuide).
 import { h } from '../../../kit/js/dom.js';
 import { personaChips, publicShort } from '../../app/state/persona-chips.js';
 import { samePersona, toneOf } from '../../app/state/persona.js';
 import { icon } from '../parts/icons.js';
 import { structureButton } from '../panels/structure-panel.js';
 import { helpLink } from '../parts/basics.js';
-import { withTip } from '../parts/tips.js';
-
-// Le conseil d'une ligne, par niveau de détail ; la phrase entière est dans l'infobulle.
-const HINT = {
-  tables: ['Survolez une table pour régler ses droits.', 'Survolez ou touchez un nom de table, à gauche ou au centre.'],
-  columns: ['Survolez une table ou une colonne.', 'Survolez ou touchez un nom de table (à gauche ou au centre) ou un en-tête de colonne.'],
-  data: [
-    'Survolez une table, une colonne, une ligne ou une cellule.',
-    'Survolez ou touchez un nom de table (à gauche ou au centre), un en-tête de colonne, un numéro de ligne ou une case.',
-  ],
-};
 
 function chip(store, person) {
   const checked = samePersona(person.persona, store.state.persona);
@@ -121,7 +110,7 @@ function showMenu(store) {
   );
 }
 
-export function renderTopbar(store) {
+export function renderTopbar(store, guide = { before: [], after: [] }) {
   const { state } = store;
   const chips = personaChips(store.people(), state.types, state.persona, state.groupRole, state.publicAccess);
   const nodes = [];
@@ -170,51 +159,52 @@ export function renderTopbar(store) {
       icon('sliders', { size: 14 }),
       "Types d'utilisateurs",
     ),
+    h('span', { class: 'gsp' }),
+    ...guide.before,
     showMenu(store),
+    ...guide.after,
   );
 }
 
-// La ligne sous la barre : le conseil du moment, l'état de la structure (avec, quand elle rend les règles contournables, le geste pour la réserver), l'aide, et
-// « Abandonner le brouillon » (tout le brouillon d'un coup ; « Annuler le dernier » défait un seul changement).
+// Ce que la barre du haut porte à droite, à la place de l'ancienne ligne de conseils : l'état de la structure (avec, quand elle rend les règles contournables, le geste pour la réserver) avant
+// « Afficher », puis l'aide et « Abandonner le brouillon » (tout le brouillon d'un coup ; « Annuler le dernier » défait un seul changement ; le bouton n'apparaît que s'il y a un brouillon).
 export function renderGuide(store, actions, { structureRisk = false } = {}) {
-  const { state } = store;
   const dirty = store.isDirty();
-  const [short, long] = HINT[state.detail];
-  return h(
-    'section',
-    { class: 'guide', 'aria-label': 'Conseil et actions' },
-    h('span', withTip({ class: 'ghint' }, long), short),
-    structureButton(store, { risk: structureRisk }),
-    structureRisk
-      ? h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn',
-            id: 'pp-structure-lock',
-            title:
-              'Pose la règle « user.Access != OWNER → -S » : plus personne que les propriétaires ne change tables, colonnes, formules et pages. Rien ne change avant « Valider ».',
-            on: { click: () => store.setStructureLock(true) },
-          },
-          icon('lock', { size: 14 }),
-          'Réserver aux propriétaires',
-        )
-      : null,
-    h('span', { class: 'gsp' }),
-    helpLink('Tutoriels', 'index.html', { id: 'pp-help' }),
-    h(
-      'button',
-      {
-        type: 'button',
-        class: 'lk',
-        id: 'pp-discard',
-        title: "Retire tous les changements du brouillon d'un coup (« Annuler le dernier », en bas, les rend un par un)",
-        disabled: !dirty,
-        on: { click: () => actions.discard() },
-      },
-      'Abandonner le brouillon',
-    ),
-  );
+  return {
+    before: [
+      structureButton(store, { risk: structureRisk }),
+      structureRisk
+        ? h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn',
+              id: 'pp-structure-lock',
+              title:
+                'Pose la règle « user.Access != OWNER → -S » : plus personne que les propriétaires ne change tables, colonnes, formules et pages. Rien ne change avant « Valider ».',
+              on: { click: () => store.setStructureLock(true) },
+            },
+            icon('lock', { size: 14 }),
+            'Réserver aux propriétaires',
+          )
+        : null,
+    ].filter(Boolean),
+    after: [
+      helpLink('Tutoriels', 'index.html', { id: 'pp-help' }),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'lk',
+          id: 'pp-discard',
+          title: "Retire tous les changements du brouillon d'un coup (« Annuler le dernier », en bas, les rend un par un)",
+          disabled: !dirty,
+          on: { click: () => actions.discard() },
+        },
+        'Abandonner le brouillon',
+      ),
+    ],
+  };
 }
 
 // La barre du haut est compacte (une rangée : liste déroulante « Voir en tant que », menu « Afficher ») quand la place manque : fenêtre basse (portable : la hauteur est ce

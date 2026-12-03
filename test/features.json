@@ -134,6 +134,7 @@
         "test/reel/accessibilite.test.mjs",
         "test/reel/fidelite.test.mjs",
         "test/reel/volet-gauche.test.mjs",
+        "test/reel/droits-table-bouton.test.mjs",
         "test/reel/condition-ui.test.mjs",
         "test/store.test.mjs",
         "test/grist-theme.test.mjs"
@@ -456,6 +457,21 @@
         "test/reel/condition-colonne-ui.test.mjs"
       ]
     },
+    "condition-reprise": {
+      "titre": "« Condition… » reprend ce qui est déjà posé : les règles du document pour le public choisi se montrent en haut de la fenêtre (une phrase chacune), « Modifier » les reprend (effet, lignes, groupes, Et / Ou) pour les remplacer, et une règle identique à celle du document n'est pas posée deux fois",
+      "code": [
+        "js/acl/formula/condition-read.js",
+        "js/acl/rules/existing-conditions.js",
+        "js/ui/float/existing-block.js",
+        "js/ui/float/choice-form.js",
+        "js/ui/float/condition-editor.js",
+        "js/app/actions/draft-actions.js"
+      ],
+      "essais": [
+        "test/condition-reprise.test.mjs",
+        "test/reel/condition-reprise.test.mjs"
+      ]
+    },
     "forme-du-code": {
       "titre": "La forme du code : fichiers de 20 à 300 lignes, rangés par métier, fonctions courtes, dépendances à sens unique, aucun cycle",
       "toujours": true,
@@ -476,6 +492,20 @@
       "essais": [
         "test/page-layout.test.mjs",
         "test/reel/page-fidele.test.mjs"
+      ]
+    },
+    "recherche-volet": {
+      "titre": "Un seul champ de recherche en haut du volet de gauche : il filtre à chaque lettre les pages (par leur nom ou leurs tables), les tables sans page, les pages cachées et les tables cachées, sans casse ni accents, et ne laisse que ce qui correspond (les pages parentes restent) ; barre du haut compacte sur une seule rangée",
+      "code": [
+        "js/app/pages/nav-filter.js",
+        "js/ui/nav/nav.js",
+        "js/ui/nav/nav-tables.js",
+        "js/ui/stage/topbar.js",
+        "js/ui/stage/screen-memory.js"
+      ],
+      "essais": [
+        "test/nav-filter.test.mjs",
+        "test/reel/volet-recherche.test.mjs"
       ]
     }
   }

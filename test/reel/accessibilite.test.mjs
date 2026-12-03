@@ -54,17 +54,15 @@ test(
       assert.deepEqual(problems, [], `à corriger :\n${problems.join('\n')}`);
 
       // La barre d'icônes ne se pose jamais sous le pointeur : souris sur le bord droit de la ligne du nom de table, là où elle s'ouvre d'ordinaire.
-      // Le faux Grist se redessine (et la ligne change de place) quand le panneau des règles s'ouvre, et le survol ne s'ouvre que sur un « mouseover » : on relit la position de la ligne,
-      // on sort puis on revient dessus, jusqu'à ce que la barre s'ouvre.
+      // Le faux Grist se redessine encore un instant après l'ouverture du panneau : on remesure la ligne et on rebouge la souris (un redessin fait perdre le survol) jusqu'à ce que la barre s'ouvre.
       let pointer = null;
-      for (let tries = 0; tries < 20 && !(await $('#pp-float .fb').first().isVisible()); tries++) {
-        const box = await $('section[data-table="Projets"] .wh').boundingBox();
-        if (box) {
-          pointer = { x: box.x + box.width - 60, y: box.y + box.height / 2 };
-          await page.mouse.move(5, 5);
+      for (let tries = 0; tries < 20 && !(await $('#pp-float .fb').count()); tries++) {
+        const wh = await $('section[data-table="Projets"] .wh').boundingBox();
+        if (wh) {
+          pointer = { x: wh.x + wh.width - 60 + (tries % 2), y: wh.y + wh.height / 2 };
           await page.mouse.move(pointer.x, pointer.y);
         }
-        await page.waitForTimeout(400);
+        await page.waitForTimeout(300);
       }
       assert.ok(pointer, "la ligne du nom de la table est à l'écran");
       await $('#pp-float .fb').first().waitFor();
