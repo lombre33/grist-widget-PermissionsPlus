@@ -43,9 +43,10 @@ function applyActions({ store, port, warn, windows }) {
     try {
       check = await verifyApplied(port, expected);
       keep('verify', null);
-      store.discard();
+      store.discard({ settle: false });
       keep('draft', null);
       await store.load();
+      store.settlePersona(); // un retour à une sauvegarde sans le lien vers la table des personnes laisse un groupe regardé sans pastille
     } catch (e) {
       return store.set(unreadAfterApply(e));
     }

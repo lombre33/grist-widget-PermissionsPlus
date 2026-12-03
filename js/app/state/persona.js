@@ -55,6 +55,14 @@ export function personaFromValue(value, people, previous = {}) {
   return { kind: value, role };
 }
 
+// Le type regardé n'existe plus quand la table des personnes qui le portait n'est plus reliée (brouillon abandonné, geste annulé, autre table reliée) : un groupe, une personne ou « Autres connectés »
+// n'ont de sens qu'avec elle. `people` : voir store.people().
+export function personaStale(persona, people) {
+  if (persona.kind === 'group') return !people || !people.groups.some(g => String(g.value) === String(persona.value));
+  if (persona.kind === 'person') return !people || !people.rows.some(r => r.id === persona.personId);
+  return persona.kind === 'outsider' && !people;
+}
+
 // Le public des règles posées en regardant comme cette persona (null : aucun, les propriétaires gardent toujours la main).
 export function audienceOf(persona, people) {
   switch (persona.kind) {
