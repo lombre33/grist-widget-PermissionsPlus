@@ -27,6 +27,7 @@ function initialState() {
     groupsColId: null,
     rows: new Map(),
     rowsFailed: new Set(), // les tables dont la lecture a échoué (remis à zéro à chaque relecture du document)
+    rowTotals: new Map(), // pour une table plus longue que ce que le widget lit (ROW_LIMIT) : son vrai nombre de lignes
     meta: new Map(),
     draft: emptyDraft(),
     persona: { ...DEFAULT_PERSONA },

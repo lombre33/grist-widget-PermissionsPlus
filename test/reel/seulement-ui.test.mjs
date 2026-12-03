@@ -142,9 +142,15 @@ test(
       assert.equal(labels.length, 3);
       assert.ok(labels.every(Boolean), 'chaque bouton a un nom');
       assert.match(labels[0], /^Rien sauf ça : allumé\./, "l'interrupteur est le premier de la barre et dit son état à un lecteur d'écran");
-      await $('#pp-float .fb[data-effect="onlyread"]').focus();
-      await page.keyboard.press('ArrowLeft');
-      await $('#pp-float [data-switch="only"]:focus').waitFor({ timeout: 5000 }); // le focus passe au dessin suivant : sous charge, pas dans l'instant du clavier
+      // Le focus passe au dessin suivant : sous charge, pas dans l'instant du clavier, et un dessin entre le focus donné par l'essai et la touche peut le lui reprendre. On recommence donc le geste (une personne,
+      // elle, ne donne pas le focus et appuie dans le même centième de seconde).
+      const onSwitch = $('#pp-float [data-switch="only"]:focus');
+      for (let essai = 0; essai < 4 && !(await onSwitch.count()); essai++) {
+        await $('#pp-float .fb[data-effect="onlyread"]').focus();
+        await page.keyboard.press('ArrowLeft');
+        await onSwitch.waitFor({ timeout: 2500 }).catch(() => {});
+      }
+      await onSwitch.waitFor({ timeout: 1000 });
       assert.equal(await $('body').evaluate(() => document.activeElement.dataset.switch), 'only', "la flèche mène à l'interrupteur");
       await page.keyboard.press('Enter');
       await $('#pp-float .fb[data-effect="hide"]').waitFor();

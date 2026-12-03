@@ -8,7 +8,7 @@
 
 Permissions+ est un widget [Grist](https://www.getgrist.com/) (Grist Factory) qui rend les **permissions avancées** (les règles d'accès) accessibles à celles et ceux qui ne sont pas expertes : on choisit qui regarder, on survole une table, une colonne ou une ligne, on clique une icône, et le document se redessine tel que cette personne le voit.
 
-[English](README.en.md) · [Tutoriels](https://lombre33.github.io/grist-widget-PermissionsPlus/tuto/) · [Toutes les fonctions](docs/fonctionnalites.md) · [Sécurité](docs/securite.md)
+[English](README.en.md) · [Tutoriels](https://lombre33.github.io/grist-widget-PermissionsPlus/tuto/) · [Toutes les fonctions](docs/fonctionnalites.md) · [Sécurité](docs/securite.md) · [Journal des versions](CHANGELOG.md)
 
 > **Version Alpha.** Essayez-le d'abord sur une copie de votre document : une sauvegarde est faite avant chaque application et se rétablit en un clic, mais un outil qui pose des règles d'accès mérite cette prudence. Vos retours sont bienvenus dans les « Issues » du dépôt.
 

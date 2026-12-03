@@ -79,6 +79,7 @@
       "essais": [
         "test/store.test.mjs",
         "test/reel/store.test.mjs",
+        "test/reel/lignes-nombreuses.test.mjs",
         "test/reel/regles.test.mjs",
         "test/reel/existantes.test.mjs",
         "test/regles-vue.test.mjs",
@@ -140,6 +141,7 @@
         "test/reel/droits-table-bouton.test.mjs",
         "test/reel/barre-limite.test.mjs",
         "test/reel/condition-ui.test.mjs",
+        "test/reel/lignes-nombreuses.test.mjs",
         "test/store.test.mjs",
         "test/grist-theme.test.mjs"
       ]
@@ -476,6 +478,7 @@
         "test/condition-colonne.test.mjs",
         "test/condition.test.mjs",
         "test/reel/condition-ui.test.mjs",
+        "test/reel/lignes-nombreuses.test.mjs",
         "test/reel/condition-colonne.test.mjs",
         "test/reel/condition-colonne-ui.test.mjs"
       ]

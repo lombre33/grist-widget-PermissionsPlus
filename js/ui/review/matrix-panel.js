@@ -3,7 +3,8 @@
 // « Voir comme ce type », qui ramène au faux Grist. L'export copie la grille (tabulations pour un tableur, ou Markdown).
 import { h } from '../../../kit/js/dom.js';
 import { matrixMarkdown, matrixRows, toTsv } from '../../app/actions/impact-report.js';
-import { plural } from '../../acl/words/wording.js';
+import { partialTablesText, plural } from '../../acl/words/wording.js';
+import { ROW_LIMIT } from '../../app/state/store-load.js';
 import { WORDS } from '../parts/basics.js';
 import { exportMenu, today } from '../parts/export-menu.js';
 import { icon } from '../parts/icons.js';
@@ -121,6 +122,12 @@ function rowsNote(store, matrix) {
   return h('p', { class: 'fnote muted', id: 'pp-matrix-rows' }, 'Un accès dépend des lignes. ', count);
 }
 
+// Une table plus longue que ce que le widget lit : ses lignes sont comptées sur les premières seulement (les accès « selon les lignes » aussi).
+function partialTables(state) {
+  const text = partialTablesText(state.rowTotals, ROW_LIMIT);
+  return text ? h('p', { class: 'fnote muted', id: 'pp-matrix-partial' }, text) : null;
+}
+
 // `matrix` : store.matrix() ; `storageTable` : la table technique de Permissions+ (marquée).
 export function renderMatrixPanel(store, { matrix, storageTable }) {
   return h(
@@ -159,6 +166,7 @@ export function renderMatrixPanel(store, { matrix, storageTable }) {
       matrixTable(store, matrix, storageTable),
     ),
     rowsNote(store, matrix),
+    partialTables(store.state),
     detail(store, matrix),
   );
 }

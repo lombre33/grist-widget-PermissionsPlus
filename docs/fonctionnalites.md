@@ -64,7 +64,7 @@ une barre « Limité » sous chaque table tient sur **une ligne** : un résumé 
 
 ## Colonnes et données à la demande
 
-par défaut, les tables et leurs colonnes (« Colonnes » est cochée), sans les lignes. La case « Données » montre aussi les lignes ; « Colonnes » et « Données » ne sont jamais retenues d'une ouverture à l'autre (on rouvre toujours sur les tables et leurs colonnes) ; « Données » charge les lignes seulement des tables montrées (un gros document ralentirait sinon).
+par défaut, les tables et leurs colonnes (« Colonnes » est cochée), sans les lignes. La case « Données » montre aussi les lignes ; « Colonnes » et « Données » ne sont jamais retenues d'une ouverture à l'autre (on rouvre toujours sur les tables et leurs colonnes) ; « Données » charge les lignes seulement des tables montrées (un gros document ralentirait sinon) ; le widget en lit **2000 au plus** par table, et une table plus longue le dit partout où elle donne un nombre de lignes : sous la table (« le widget lit les 2000 premières lignes sur 30000 »), dans l'aperçu de « Condition… » (qui ne conclut jamais que « la règle ne changerait rien » sans avoir tout vu), dans la barre « Limité » (« au moins 12 lignes cachées »), dans l'impact avant validation et dans « Qui voit quoi » (`test/reel/lignes-nombreuses.test.mjs` : un tableau de 2100 lignes dans un vrai Grist).
 
 ## Les références se disent avec leur vraie valeur
 

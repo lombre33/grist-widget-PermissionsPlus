@@ -94,7 +94,7 @@ export function tablePills(store, sim, table) {
 }
 
 // Le résumé d'une table en une ligne : « 179 lignes cachées par 2 règles · 1 colonne cachée · 1 autre limite ». Le nombre de lignes manque quand les lignes ne sont pas lues (« Données » décochée).
-function summaryText(items, rows, user) {
+function summaryText(items, rows, user, partial) {
   const hiddenRows = items.filter(i => i.scope === 'rows' && i.effect === 'hide');
   const hiddenCols = items.filter(i => i.scope === 'column' && i.effect === 'hide');
   const others = items.length - hiddenRows.length - hiddenCols.length;
@@ -111,7 +111,12 @@ function summaryText(items, rows, user) {
       }
     }
     const by = ` par ${plural(hiddenRows.length, 'règle', 'règles')}`;
-    parts.push(known ? `${plural(ids.size, 'ligne cachée', 'lignes cachées')}${by}` : `Lignes cachées${by}`);
+    // Une table plus longue que ce que le widget lit : les lignes comptées sont celles des premières seulement, le vrai nombre est au moins celui-là.
+    const counted =
+      partial && ids.size
+        ? `au moins ${plural(ids.size, 'ligne cachée', 'lignes cachées')}`
+        : plural(ids.size, 'ligne cachée', 'lignes cachées');
+    parts.push(known ? `${counted}${by}` : `Lignes cachées${by}`);
   }
   if (hiddenCols.length) parts.push(plural(hiddenCols.length, 'colonne cachée', 'colonnes cachées'));
   if (others) parts.push(plural(others, 'autre limite', 'autres limites'));
@@ -167,7 +172,7 @@ export function renderStrip(store, sim, table) {
         on: { click: () => store.toggleHelp(id) },
       },
       h('span', { class: 'hl' }, icon('eye', { slash: true, size: 13 }), 'Limité'),
-      h('span', { class: 'hsum' }, summaryText(items, rows, user)),
+      h('span', { class: 'hsum' }, summaryText(items, rows, user, store.state.rowTotals.has(table.tableId))),
       icon('chevron', { size: 12 }),
     ),
     h(
