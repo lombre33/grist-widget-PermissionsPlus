@@ -71,6 +71,7 @@ const summaryLine = (store, table, view, cols) => {
 function section(store, sim, table, { title, subtitle, note, body, widget }) {
   const view = sim.tables.get(table.tableId);
   const key = keyOf.table(table.tableId);
+  const pinned = store.state.pin === key;
   const head = h(
     'div',
     { class: 'wh', dataset: { fk: key } },
@@ -103,8 +104,11 @@ function section(store, sim, table, { title, subtitle, note, body, widget }) {
       'button',
       {
         type: 'button',
-        class: 'rightsbtn',
-        title: "Droits de la table : ce que ce type d'utilisateur peut en faire (la voir, y ajouter, modifier, supprimer)",
+        class: `rightsbtn ${pinned ? 'is-on' : ''}`,
+        'aria-pressed': String(pinned),
+        title: pinned
+          ? 'Refermer la barre des droits de la table'
+          : "Droits de la table (voir, ajouter, modifier, supprimer) : garde la barre d'icônes ouverte, sans avoir à rester sur le titre",
         'aria-label': 'Droits de la table',
         on: {
           click: ev => {
@@ -203,7 +207,8 @@ function emptyStage(store, sim, text) {
 export function renderStage(store, sim) {
   const view = stageView(store, sim);
   const { schema } = store.state;
-  const parts = [h('h2', { class: 'pagetitle' }, view.title)];
+  // Grist ne montre pas le titre de la page au centre (il est dans le volet et le fil d'Ariane) : seul « Données source » garde le sien, les autres le disent aux lecteurs d'écran.
+  const parts = [h('h2', { class: view.kind === 'raw' ? 'pagetitle' : 'pagetitle sr' }, view.title)];
   if (view.kind === 'page')
     parts.push(...renderLayout(store, view.page, { shown: w => !sim.tables.get(w.tableId).hidden, draw: w => pageSection(store, sim, w) }));
   else if (view.kind === 'table' && view.tables.length) parts.push(rawSection(store, sim, schema.tables.get(view.tables[0])));
@@ -237,7 +242,7 @@ export function renderWindow(store, sim, nav, stage, tone) {
     h(
       'div',
       {
-        class: 'gtag',
+        class: 'gtag sr',
         role: 'region',
         'aria-label': 'Qui est observé',
         title: persona.kind === 'owner' ? 'Voit tout et garde tous les droits' : `Aperçu en direct : ${personaLabel(persona, people)}`,

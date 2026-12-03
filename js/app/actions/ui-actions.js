@@ -45,6 +45,11 @@ export function createUiActions(state, emit) {
       else state.collapsed.add(viewId);
       emit();
     },
+    // Le champ de recherche du volet de gauche : le volet ne garde que ce qui correspond, à chaque lettre.
+    setNavFilter(value) {
+      state.navFilter = String(value).slice(0, 80);
+      emit();
+    },
     // Un widget réduit de la page, ouvert ou refermé en cliquant son étiquette.
     togglePeek(widgetId) {
       if (state.peek.has(widgetId)) state.peek.delete(widgetId);

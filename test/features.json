@@ -132,6 +132,7 @@
         "test/reel/accessibilite.test.mjs",
         "test/reel/fidelite.test.mjs",
         "test/reel/volet-gauche.test.mjs",
+        "test/reel/droits-table-bouton.test.mjs",
         "test/reel/condition-ui.test.mjs",
         "test/store.test.mjs",
         "test/grist-theme.test.mjs"
@@ -489,6 +490,20 @@
       "essais": [
         "test/page-layout.test.mjs",
         "test/reel/page-fidele.test.mjs"
+      ]
+    },
+    "recherche-volet": {
+      "titre": "Un seul champ de recherche en haut du volet de gauche : il filtre à chaque lettre les pages (par leur nom ou leurs tables), les tables sans page, les pages cachées et les tables cachées, sans casse ni accents, et ne laisse que ce qui correspond (les pages parentes restent) ; barre du haut compacte sur une seule rangée",
+      "code": [
+        "js/app/pages/nav-filter.js",
+        "js/ui/nav/nav.js",
+        "js/ui/nav/nav-tables.js",
+        "js/ui/stage/topbar.js",
+        "js/ui/stage/screen-memory.js"
+      ],
+      "essais": [
+        "test/nav-filter.test.mjs",
+        "test/reel/volet-recherche.test.mjs"
       ]
     }
   }
