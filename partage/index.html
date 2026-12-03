@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- La page qui lit le partage public du document : elle ne fait qu'une requête, sans compte ni cookie, vers le serveur Grist du document. Elle est à part pour que la page
+     du widget garde `connect-src 'self'` : seule cette page a le droit d'appeler une adresse extérieure, et elle ne reçoit ni donnée du document ni jeton (voir sonde.js).
+     Les seuls serveurs qu'elle peut joindre sont listés ici, et dans sonde.js et js/app/actions/public-probe.js (un essai vérifie que les trois listes sont les mêmes) :
+     Grist.gouv (DINUM), l'incubateur de l'ANCT, Grist en ligne (getgrist.com et ses sites d'équipe) et LaSuite.coop. Une autre instance se règle à la main dans le widget.
+     Pour en ajouter une : l'écrire aux trois endroits (README, « Instances dont le partage public se lit »). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src https://grist.numerique.gouv.fr https://grist.incubateur.anct.gouv.fr https://*.getgrist.com https://*.lasuite.coop; base-uri 'none'; form-action 'none'">
+<title>Partage public</title>
+</head>
+<body>
+<script src="sonde.js"></script>
+</body>
+</html>

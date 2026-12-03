@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Tutoriels Permissions+</title>
+<meta name="description" content="Apprendre à décider qui voit quoi dans un document Grist : utiliser le widget Permissions+ et comprendre les permissions avancées de Grist.">
+<link rel="alternate" hreflang="en" href="en/index.html">
+<link rel="stylesheet" href="../kit/css/tokens.css">
+<link rel="stylesheet" href="tuto.css">
+<script type="module" src="tuto.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">Permissions<b>+</b> <span>tutoriels</span></a>
+    <nav aria-label="Tutoriels">
+      <a href="index.html" aria-current="page">Accueil</a>
+      <a href="widget.html">Utiliser le widget</a>
+      <a href="permissions.html">Les permissions avancées de Grist</a>
+    </nav>
+    <a class="lang" href="en/index.html" hreflang="en" lang="en">English</a>
+    <span id="theme-slot"></span>
+  </div>
+</header>
+
+<div class="wrap solo">
+<main id="contenu">
+  <h1>Décidez qui voit quoi dans votre document Grist</h1>
+  <p class="lead">Deux parcours pour celles et ceux qui n'ont jamais écrit une règle d'accès : poser des règles en quelques clics avec le widget, ou comprendre ce que Grist sait faire seul.</p>
+
+  <div class="cards">
+    <section class="card" aria-labelledby="t-widget">
+      <h2 id="t-widget">Utiliser le widget Permissions+</h2>
+      <p>Cachez une colonne ou des lignes, regardez ce que voit chaque groupe, validez avec sauvegarde. Aucune formule.</p>
+      <ul class="tags"><li>Pour débuter</li><li>5 animations</li><li>Retour en arrière en un clic</li></ul>
+      <p class="go"><a class="btn" href="widget.html">Commencer avec le widget</a></p>
+    </section>
+    <section class="card" aria-labelledby="t-grist">
+      <h2 id="t-grist">Comprendre les permissions avancées de Grist</h2>
+      <p>Les rôles, la lecture d'une règle, « Voir en tant que », les pièges, et le webinaire de la DINUM.</p>
+      <ul class="tags"><li>Pour débuter</li><li>1 animation</li><li>Webinaire DINUM</li></ul>
+      <p class="go"><a class="btn" href="permissions.html">Commencer avec Grist</a></p>
+    </section>
+  </div>
+
+  <section class="step" aria-labelledby="fil-rouge">
+  <h2 id="fil-rouge">Le fil rouge : « Suivi des projets »</h2>
+  <p>Les deux tutoriels utilisent le même document de démonstration, pour reproduire chaque geste. Les noms et les adresses sont fictifs (<code>example.com</code>).</p>
+  <div class="table-wrap">
+    <table>
+      <caption class="meta">Les personnes du document</caption>
+      <thead><tr><th scope="col">Personne</th><th scope="col">Rôle dans Grist</th><th scope="col">Groupe</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Claire Martin</th><td>Propriétaire</td><td>aucun</td></tr>
+        <tr><th scope="row">Marc Dupont</th><td>Éditeur</td><td>Stagiaires</td></tr>
+        <tr><th scope="row">Sophie Leroy</th><td>Éditeur</td><td>RH</td></tr>
+        <tr><th scope="row">Karim Benali</th><td>Éditeur</td><td>Chefs de projet</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>L'objectif :</strong> Marc, stagiaire, ne doit voir ni la colonne Budget, ni les deux projets confidentiels. Claire, propriétaire, voit tout.</p>
+  <details class="more">
+    <summary>Les deux tables du document</summary>
+    <div class="body">
+      <ul>
+        <li><strong>Projets</strong> : Nom, Service, Budget, Statut (<em>Ouvert</em> ou <em>Confidentiel</em>) et Responsable. Six projets, dont deux confidentiels.</li>
+        <li><strong>Personnes</strong> : adresse e-mail, nom et groupes des quatre personnes. C'est elle qui permet de dire « les Stagiaires » au lieu de citer chaque adresse.</li>
+      </ul>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="avant">
+  <h2 id="avant">Avant de commencer</h2>
+  <ul>
+    <li>Soyez <strong>propriétaire</strong> du document : Grist ne laisse les règles qu'aux propriétaires.</li>
+    <li>Pour le widget, donnez-lui l'<strong>accès complet au document</strong>.</li>
+    <li>Entraînez-vous sur une <strong>copie</strong> : le widget sauvegarde avant d'appliquer, mais une copie ne coûte rien.</li>
+  </ul>
+  <details class="more">
+    <summary>Ce que ces pages ne font pas</summary>
+    <div class="body">
+      <p>Elles ne chargent rien depuis un autre site : ni script, ni police, ni vidéo. Les animations ne se chargent que si vous cliquez sur « Lancer l'animation ». Les seuls liens qui sortent mènent à la vidéo de la DINUM et à la documentation de Grist, et ne s'ouvrent que sur votre clic. Seul réglage gardé dans votre navigateur : le thème clair ou sombre.</p>
+      <p>Les captures viennent de Grist 1.7.22, en français : selon votre version, des libellés peuvent différer légèrement.</p>
+    </div>
+  </details>
+  </section>
+</main>
+</div>
+
+<footer class="foot">
+  <div class="in">
+    <p>Permissions+ est un widget Grist de Grist Factory. Tutoriel écrit pour la version du 30 novembre 2026.</p>
+    <p>Les captures et animations sont refaites quand l'interface change.</p>
+  </div>
+</footer>
+</body>
+</html>

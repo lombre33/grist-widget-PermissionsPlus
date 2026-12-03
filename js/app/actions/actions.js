@@ -1,0 +1,236 @@
+// Les actions de la personne que l'interface déclenche : valider et appliquer, enregistrer un modèle, revenir à une sauvegarde, lire le partage public…
+// Chacune parle au store (l'état), au port de Grist (les écritures) et, quand il faut une confirmation, aux fenêtres du kit.
+import { newChoiceId } from '../../acl/rules/draft.js';
+import { plural } from '../../acl/words/wording.js';
+import { saveItem, usableChoices, validate, verifyApplied } from './apply.js';
+import { changeList, changesText } from './changes.js';
+import { keep } from '../state/persist.js';
+import { readPublicAccess } from './public-probe.js';
+import { friendlyGristError } from '../state/role.js';
+
+const ONLY_OWNERS = 'Seul un propriétaire peut appliquer des règles.';
+const PUBLIC_UNREADABLE = 'Lecture impossible depuis ce navigateur : indiquez le partage vous-même.';
+const PUBLIC_UNLISTED =
+  "Ce serveur Grist n'est pas dans la liste de ceux que le widget interroge (voir le README) : indiquez le partage vous-même.";
+const VERIFY_MAX_AGE = 10 * 60 * 1000; // une application dont la page a été rechargée n'est reprise que si elle date de moins de dix minutes
+
+// Le nombre de changements d'un ancien enregistrement : un nombre, ou { new, mod, del } (ou { added, changed, removed }).
+const countChanges = saved => {
+  if (typeof saved === 'number') return saved;
+  const counts = saved || {};
+  return (counts.new || counts.added || 0) + (counts.mod || counts.changed || 0) + (counts.del || counts.removed || 0);
+};
+
+// Le message de la barre du bas, à poser avec store.set.
+const say = (kind, text, extra = {}) => ({ notice: { kind, text, ...extra } });
+
+// Le message quand l'application a réussi mais que le document ne se relit pas : l'écran est périmé, donc « Valider » reste éteint (un deuxième envoi doublerait les règles) ;
+// la vérification en attente est gardée, une page rechargée la reprend.
+const unreadAfterApply = e => ({
+  busy: true,
+  ...say(
+    'warn',
+    `Les règles ont été envoyées à Grist, mais le widget n'a pas pu relire le document (${friendlyGristError(String((e && e.message) || e))}). Rechargez la page avant de continuer.`,
+    { actions: [{ label: 'Recharger', run: () => window.location.reload() }] },
+  ),
+});
+
+// Valider, appliquer, et reprendre une application que le rechargement de la page a interrompue.
+function applyActions({ store, port, warn, windows }) {
+  // Après l'application : Grist a rechargé le document, on relit ce qu'il a rangé, puis une ligne courte avec le geste « revenir en arrière ».
+  async function finishApply(expected, saved, backup = true) {
+    let check;
+    try {
+      check = await verifyApplied(port, expected);
+      keep('verify', null);
+      store.discard();
+      keep('draft', null);
+      await store.load();
+    } catch (e) {
+      return store.set(unreadAfterApply(e));
+    }
+    const total = countChanges(saved);
+    const actions = backup
+      ? [{ label: 'Revenir en arrière', run: () => store.set({ panelTab: 'saves', rulesOpen: true, notice: null }) }]
+      : [];
+    const missing = `${check.missing.length} manquante${check.missing.length > 1 ? 's' : ''}`;
+    store.set(
+      check.ok
+        ? say('good', `Appliqué${total ? ` (${changesText(total)})` : ''}.`, { actions })
+        : say('warn', `Grist n'a pas rangé toutes les règles attendues (${missing}).`, { actions }),
+    );
+  }
+
+  // Grist recharge la page après « Valider » : si l'application n'avait pas fini d'être vérifiée, on la reprend (et « Données » est remise si elle était cochée).
+  // Rend vrai quand une application récente a été reprise.
+  async function resumePendingApply(pending) {
+    if (!pending || Date.now() - pending.at >= VERIFY_MAX_AGE) return false;
+    if (pending.data) store.state.detail = 'data';
+    await finishApply(pending.expected, pending.counts ?? pending.summary, pending.backup !== false);
+    return true;
+  }
+
+  // Applique le brouillon, avec ou sans sauvegarde des règles actuelles.
+  async function apply(backup = true) {
+    if (!store.canApply()) return warn(ONLY_OWNERS);
+    if (store.state.busy) return; // un clic de plus pendant l'application : rien à renvoyer
+    const list = changeList(store);
+    store.set({ busy: true });
+    let result;
+    try {
+      result = await validate(store, port, {
+        backup,
+        label: 'Avant application',
+        persist: v => keep('verify', v && { ...v, counts: list.length, backup, data: store.state.detail === 'data' }),
+      });
+    } finally {
+      store.set({ busy: false }); // même si la validation a échoué de façon imprévue : « Valider » ne reste pas éteint
+    }
+    if (!result.ok) return warn(`Rien n'a été appliqué : ${result.error}`);
+    store.set({ impactOpen: false, impactText: null });
+    await finishApply(result.expected, list.length, backup);
+  }
+
+  return {
+    resumePendingApply,
+    apply,
+
+    // « Valider » ouvre l'impact avant validation (ce qui change pour qui) ; c'est son bouton « Appliquer » qui applique.
+    validate() {
+      if (!store.canApply()) return warn(ONLY_OWNERS);
+      store.set({ impactOpen: true, impactText: null });
+    },
+
+    // « Autres options… » : appliquer sans sauvegarde, après une confirmation qui dit ce qu'on perd.
+    async applyOptions() {
+      const ok = await windows.confirm({
+        title: 'Appliquer sans sauvegarde ?',
+        message: "Vous ne pourrez pas revenir en arrière d'un clic. Une sauvegarde reste recommandée.",
+        okLabel: 'Appliquer sans sauvegarde',
+        danger: true,
+      });
+      if (ok) await apply(false);
+    },
+  };
+}
+
+// Les modèles et les sauvegardes que le widget range dans le document.
+function itemActions({ store, port, fail, windows }) {
+  return {
+    async saveModel() {
+      const name = await windows.prompt({ title: 'Enregistrer comme modèle', label: 'Nom du modèle', okLabel: 'Enregistrer' });
+      if (!name || !name.trim()) return;
+      const content = {
+        choices: store.state.draft.choices.map(({ id, ...choice }) => choice),
+        people: store.people() ? { attrName: store.people().attrName } : null,
+      };
+      try {
+        await saveItem(store, port, { type: 'modele', name: name.trim(), content });
+      } catch (e) {
+        return fail(e);
+      }
+      await store.load();
+      store.set({ panelTab: 'saves', rulesOpen: true, ...say('good', `Modèle « ${name.trim()} » enregistré.`) });
+    },
+
+    applyModel(item) {
+      const { keep: usable, skipped } = usableChoices(store.state, item.content.choices);
+      usable.forEach(choice => store.addChoice({ ...choice, id: newChoiceId() }));
+      const ignored = skipped.length ? `, ${skipped.length} ignoré(s) (table ou colonne absente)` : '';
+      store.set({
+        panelTab: 'rules',
+        ...say(
+          skipped.length ? 'warn' : 'good',
+          `${plural(usable.length, 'changement ajouté', 'changements ajoutés')} au brouillon${ignored}.`,
+        ),
+      });
+    },
+
+    restoreBackup(item) {
+      store.state.draft.restore = { name: item.name, resources: item.content.resources, rules: item.content.rules };
+      store.set({ panelTab: 'rules', rulesOpen: true });
+    },
+
+    async removeItem(item) {
+      const ok = await windows.confirm({
+        title: item.type === 'modele' ? 'Supprimer ce modèle ?' : 'Supprimer cette sauvegarde ?',
+        message: `« ${item.name} » : suppression définitive.`,
+        okLabel: 'Supprimer',
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await store.storage.remove(item.id);
+      } catch (e) {
+        return fail(e);
+      }
+      await store.load();
+    },
+  };
+}
+
+// Le partage public, la colonne des groupes, les écritures de données et le décompte des lignes.
+function documentActions({ store, port, fail }) {
+  return {
+    // Le partage public du document, lu comme le voit un visiteur sans compte (js/app/actions/public-probe.js, page partage/) : ce qui est lu remplace ce qui avait été dit ;
+    // si rien ne peut être lu (réseau, serveur qui refuse), on garde ce que la personne a indiqué et on le dit.
+    async readSharing() {
+      store.state.publicNote = 'Lecture en cours…';
+      store.emit();
+      const found = await readPublicAccess(await port.docBase());
+      if (found.state === 'public') store.setPublicAccess(found.role, 'lu');
+      else if (found.state === 'private') store.setPublicAccess('none', 'lu');
+      else {
+        store.state.publicNote = found.unlisted ? PUBLIC_UNLISTED : PUBLIC_UNREADABLE;
+        store.emit();
+      }
+      return found.state;
+    },
+
+    async setGroupsColumn(colId) {
+      store.state.groupsColId = colId;
+      await port.setOption('groupsColId', colId);
+      store.emit();
+    },
+
+    // Des changements de données (jamais de règles) : on les applique, on relit, le brouillon reste.
+    async data(list, { link = null } = {}) {
+      try {
+        await port.apply(list);
+      } catch (e) {
+        return fail(e);
+      }
+      await store.load();
+      if (link) await store.setLink(link);
+      store.emit();
+    },
+
+    async countRows() {
+      try {
+        await store.countRows();
+      } catch (e) {
+        fail(e);
+      }
+    },
+  };
+}
+
+// `windows` : les fenêtres que l'écran sait ouvrir ({ confirm, prompt }, js/ui/parts/window.js) ; ce dossier ne connaît pas l'écran, il les reçoit.
+export function createActions({ store, port, windows }) {
+  const warn = text => store.set(say('warn', text));
+  const fail = e => warn(`Grist a refusé : ${friendlyGristError(String((e && e.message) || e))}`);
+  // Une erreur que personne n'avait prévue (promesse perdue) : dite en une ligne, au lieu de disparaître dans la console.
+  // Le même message n'est pas redit tant qu'il est à l'écran : une erreur qui se répète ne redessine pas sans fin.
+  const report = e => {
+    const text = `Quelque chose n'a pas fonctionné : ${friendlyGristError(String((e && e.message) || e))}`;
+    if (!(store.state.notice && store.state.notice.text === text)) warn(text);
+  };
+  const { resumePendingApply, ...applying } = applyActions({ store, port, warn, windows });
+  const actions = {
+    discard: () => store.discard(),
+    ...documentActions({ store, port, fail }),
+    ...applying,
+    ...itemActions({ store, port, fail, windows }),
+  };
+  return { actions, fail, report, resumePendingApply, publicUnreadable: PUBLIC_UNREADABLE };
+}

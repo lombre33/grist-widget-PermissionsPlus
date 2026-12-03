@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Permissions+ tutorials</title>
+<meta name="description" content="Learn to decide who sees what in a Grist document: use the Permissions+ widget and understand Grist's advanced access rules.">
+<link rel="alternate" hreflang="fr" href="../index.html">
+<link rel="stylesheet" href="../../kit/css/tokens.css">
+<link rel="stylesheet" href="../tuto.css">
+<script type="module" src="../tuto.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenu">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">Permissions<b>+</b> <span>tutorials</span></a>
+    <nav aria-label="Tutorials">
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="widget.html">Using the widget</a>
+      <a href="permissions.html">Grist's advanced access rules</a>
+    </nav>
+    <a class="lang" href="../index.html" hreflang="fr" lang="fr">Français</a>
+    <span id="theme-slot"></span>
+  </div>
+</header>
+
+<div class="wrap solo">
+<main id="contenu">
+  <h1>Decide who sees what in your Grist document</h1>
+  <p class="lead">Two paths for people who have never written an access rule: set rules in a few clicks with the widget, or understand what Grist can do on its own.</p>
+
+  <div class="cards">
+    <section class="card" aria-labelledby="t-widget">
+      <h2 id="t-widget">Using the Permissions+ widget</h2>
+      <p>Hide a column or rows, look at what each group sees, apply with a backup. No formula.</p>
+      <ul class="tags"><li>For beginners</li><li>5 animations</li><li>One-click undo</li></ul>
+      <p class="go"><a class="btn" href="widget.html">Start with the widget</a></p>
+    </section>
+    <section class="card" aria-labelledby="t-grist">
+      <h2 id="t-grist">Understanding Grist's advanced access rules</h2>
+      <p>Roles, reading a rule, « View as », the traps, and the DINUM webinar.</p>
+      <ul class="tags"><li>For beginners</li><li>1 animation</li><li>DINUM webinar (in French)</li></ul>
+      <p class="go"><a class="btn" href="permissions.html">Start with Grist</a></p>
+    </section>
+  </div>
+
+  <div class="note">
+    <p><strong>The widget is in French for now.</strong> The screenshots show French button names inside an English Grist. Each widget button is written as it appears on screen, followed by its English meaning, for example <strong>Valider</strong> (Validate).</p>
+  </div>
+
+  <section class="step" aria-labelledby="fil-rouge">
+  <h2 id="fil-rouge">The running example: « Suivi des projets » (project tracker)</h2>
+  <p>Both tutorials use the same demo document, so you can reproduce every step. The names and addresses are made up (<code>example.com</code>). Tables and groups carry the French names the widget gives them.</p>
+  <div class="table-wrap">
+    <table>
+      <caption class="meta">The people in the document</caption>
+      <thead><tr><th scope="col">Person</th><th scope="col">Role in Grist</th><th scope="col">Group</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Claire Martin</th><td>Owner</td><td>none</td></tr>
+        <tr><th scope="row">Marc Dupont</th><td>Editor</td><td>Stagiaires (interns)</td></tr>
+        <tr><th scope="row">Sophie Leroy</th><td>Editor</td><td>RH (HR)</td></tr>
+        <tr><th scope="row">Karim Benali</th><td>Editor</td><td>Chefs de projet (project managers)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>The goal:</strong> Marc, an intern, must see neither the Budget column nor the two confidential projects. Claire, the owner, sees everything.</p>
+  <details class="more">
+    <summary>The document's two tables</summary>
+    <div class="body">
+      <ul>
+        <li><strong>Projets</strong> (Projects): Nom (name), Service (department), Budget, Statut (status: <em>Ouvert</em>, open, or <em>Confidentiel</em>, confidential) and Responsable (person in charge, by e-mail). Six projects, two of them confidential.</li>
+        <li><strong>Personnes</strong> (People): e-mail address, name and groups (« Groupes ») of the four people. It is what lets you say « the Stagiaires » instead of naming each address.</li>
+      </ul>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="avant">
+  <h2 id="avant">Before you start</h2>
+  <ul>
+    <li>Be an <strong>owner</strong> of the document: Grist only lets owners set rules.</li>
+    <li>For the widget, give it <strong>full document access</strong>.</li>
+    <li>Practice on a <strong>copy</strong>: the widget backs up before applying, but a copy costs nothing.</li>
+  </ul>
+  <details class="more">
+    <summary>What these pages do not do</summary>
+    <div class="body">
+      <p>They load nothing from another site: no script, no font, no video. Animations only load if you click « Play the animation ». The only links that leave the site lead to the DINUM video and to Grist's documentation, and only open on your click. The only setting kept in your browser is the light or dark theme.</p>
+      <p>The screenshots come from Grist 1.7.22 in English: depending on your version, some labels may differ slightly.</p>
+    </div>
+  </details>
+  </section>
+</main>
+</div>
+
+<footer class="foot">
+  <div class="in">
+    <p>Permissions+ is a Grist widget by Grist Factory. Tutorial written for the version of 30 November 2026.</p>
+    <p>The screenshots and animations are redone whenever the interface changes.</p>
+  </div>
+</footer>
+</body>
+</html>

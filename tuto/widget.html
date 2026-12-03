@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Utiliser le widget Permissions+</title>
+<meta name="description" content="Tutoriel pas à pas : ajouter le widget Permissions+ à un document Grist, cacher une colonne ou des lignes à un groupe, valider avec sauvegarde et revenir en arrière.">
+<link rel="alternate" hreflang="en" href="en/widget.html">
+<link rel="stylesheet" href="../kit/css/tokens.css">
+<link rel="stylesheet" href="tuto.css">
+<script type="module" src="tuto.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">Permissions<b>+</b> <span>tutoriels</span></a>
+    <nav aria-label="Tutoriels">
+      <a href="index.html">Accueil</a>
+      <a href="widget.html" aria-current="page">Utiliser le widget</a>
+      <a href="permissions.html">Les permissions avancées de Grist</a>
+    </nav>
+    <a class="lang" href="en/widget.html" hreflang="en" lang="en">English</a>
+    <span id="theme-slot"></span>
+  </div>
+</header>
+
+<div class="wrap">
+<aside class="toc" aria-label="Sommaire">
+  <h2>Sur cette page</h2>
+  <ol>
+    <li class="plain"><a href="#avant">Avant de commencer</a></li>
+    <li class="plain"><a href="#ajouter">Ajouter le widget</a></li>
+    <li class="plain"><a href="#tour">Le widget en un coup d'œil</a></li>
+    <li><a href="#qui">Choisir qui regarder</a></li>
+    <li><a href="#colonne">Cacher une colonne</a></li>
+    <li><a href="#lignes">Cacher des lignes</a></li>
+    <li><a href="#valider">Relire et valider</a></li>
+    <li class="plain"><a href="#verifier">Vérifier ce que voient les gens</a></li>
+    <li><a href="#retour">Revenir en arrière</a></li>
+    <li class="plain"><a href="#faq">Questions et limites</a></li>
+  </ol>
+</aside>
+
+<main id="contenu">
+  <h1>Utiliser le widget Permissions+</h1>
+  <p class="lead">Cachez une colonne et des lignes à un groupe, vérifiez, validez, sans écrire une formule. Exemple : Marc, stagiaire, ne doit voir ni le Budget ni les projets confidentiels.</p>
+
+  <h2 id="avant">Avant de commencer</h2>
+  <ul class="brief">
+    <li><b>Propriétaire</b>Vous devez l'être : Grist ne laisse les règles qu'aux propriétaires.</li>
+    <li><b>Accès complet</b>Le widget lit ainsi les tables où Grist range les règles.</li>
+    <li><b>Sans risque</b>Rien n'est écrit avant « Valider », et une sauvegarde est faite avant.</li>
+  </ul>
+  <p class="meta">Le document de démonstration est présenté sur la <a href="index.html#fil-rouge">page d'accueil</a>.</p>
+
+  <section class="step" aria-labelledby="ajouter">
+  <h2 id="ajouter">Ajouter le widget</h2>
+  <ol>
+    <li><strong>Ajouter</strong> puis <strong>Ajouter une page</strong> : vue <strong>Personnalisée</strong>, données source <em>Projets</em>.</li>
+    <li>Panneau de droite, ligne « Widget » : <strong>URL personnalisée</strong>, puis collez <code>https://grist-factory.github.io/grist-widget-PermissionsPlus/</code></li>
+    <li>« Niveau d'accès » : <strong>Accès complet au document</strong>.</li>
+  </ol>
+  <div class="pair">
+    <figure>
+      <div class="frame"><img src="img/w-ajouter-page.webp" alt="La fenêtre « Ajouter une page » de Grist : la vue « Personnalisée » et la table « Projets » sont sélectionnées, avec le bouton vert « Ajouter une page »." width="940" height="890"></div>
+      <figcaption>Étape 1 : une page « Personnalisée » sur Projets.</figcaption>
+    </figure>
+    <figure class="narrow">
+      <div class="frame"><img src="img/w-ajouter.webp" alt="Le panneau de droite de Grist pour la page personnalisée : l'adresse du widget dans « URL personnalisée » et le niveau d'accès « Accès complet au document »." width="582" height="880"></div>
+      <figcaption>Étapes 2 et 3 : l'adresse, puis l'accès complet.</figcaption>
+    </figure>
+  </div>
+  </section>
+
+  <section class="step" aria-labelledby="tour">
+  <h2 id="tour">Le widget en un coup d'œil</h2>
+  <p class="do">Un <strong>faux Grist</strong> montre le document tel que la personne choisie le voit. Vous posez les règles en survolant.</p>
+  <figure>
+    <div class="frame"><img src="img/w-tour.webp" alt="Le widget Permissions+ sur le groupe Stagiaires : le choix de la personne en haut, le tableau Projets au centre avec la barre d'icônes au-dessus de la colonne Budget, les boutons « Règles d'accès » et « Valider » en bas. Des pastilles numérotées renvoient à la légende." width="2418" height="1666"></div>
+    <figcaption>Le widget sur le groupe Stagiaires, au survol de la colonne Budget.</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><strong>Voir en tant que</strong> : un rôle, un groupe, une personne.</li>
+    <li><strong>Types d'utilisateurs</strong> : relier la table des personnes, ajouter des groupes.</li>
+    <li><strong>Afficher</strong> : les colonnes seules, ou aussi les données (les lignes).</li>
+    <li><strong>Volet de gauche</strong> : les pages, comme dans Grist, et celles qui sont cachées à ce type d'utilisateur.</li>
+    <li><strong>Centre</strong> : le document vu par la personne choisie.</li>
+    <li><strong>Barre d'icônes</strong>, au survol : cacher, empêcher de modifier.</li>
+    <li><strong>Qui voit quoi</strong> : tous les types d'utilisateurs d'un coup d'œil.</li>
+    <li><strong>Règles d'accès</strong> : la liste des règles du brouillon.</li>
+    <li><strong>Annuler le dernier</strong> / <strong>Refaire</strong> : un changement à la fois.</li>
+    <li><strong>Valider</strong> : « ce qui change pour qui », puis appliquer.</li>
+  </ol>
+  <details class="more">
+    <summary>Dans les barres du haut et du bas</summary>
+    <div class="body">
+      <p>Une <strong>ligne de conseil</strong> dit quoi survoler (son infobulle donne la phrase entière), « Tutoriels » ramène à ces pages. La pastille « Structure » dit si les éditeurs peuvent changer la structure du document. En bas, « Relecture » (ou « Points à vérifier ») signale ce qui expose des données, et « Abandonner » (le brouillon), à côté du nombre de changements en attente, les retire tous d'un coup. Les explications longues sont dans des infobulles.</p>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="qui">
+  <h2 id="qui"><span class="n">1</span>Choisir qui regarder</h2>
+  <p class="do">Cliquez sur <strong>Types d'utilisateurs</strong>, choisissez votre table de personnes (ici <em>Personnes</em>) et sa colonne d'e-mails, puis <strong>Relier cette table</strong> : vos groupes apparaissent. Choisissez <strong>Stagiaires</strong>.</p>
+  <figure class="anim" data-gif="img/w-choisir-qui.gif" data-size="1,8 Mo">
+    <div class="frame"><img src="img/w-choisir-qui-fixe.webp" alt="Le widget sur le groupe Stagiaires : les groupes lus dans la table des personnes (RH, Chefs de projet, Stagiaires) en haut, Stagiaires choisi, et le bandeau bleu « Vue du groupe Stagiaires »." width="1209" height="879"></div>
+    <div class="anim-bar"><a href="img/w-choisir-qui.gif">Ouvrir l'animation seule (1,8 Mo)</a></div>
+    <figcaption>Animation : regarder un rôle, relier la table des personnes, regarder Stagiaires.</figcaption>
+  </figure>
+  <p>Le bandeau bleu rappelle qui vous regardez.</p>
+  <details class="more">
+    <summary>Rôles, visiteurs sans compte, personne précise</summary>
+    <div class="body">
+      <ul>
+        <li><strong>Propriétaire, Éditeur, Lecture seule</strong> : les rôles de Grist (Owner, Editor, Viewer). Les icônes de Propriétaire et de Lecture seule sont verrouillées : un propriétaire n'est jamais bloqué, un lecteur est déjà en lecture seule.</li>
+        <li><strong>Visiteurs sans compte</strong> : seulement si le document est public (la pastille « Document privé » devient « Document public · lecture » ou « · modification »).</li>
+        <li><strong>Une personne précise</strong> : dans « Types d'utilisateurs », étape 4 « Voir comme une personne » : choisissez-la dans la liste ou saisissez son adresse e-mail, puis « Voir ». « Autres connectés » réunit les comptes qui ne sont pas dans votre table.</li>
+      </ul>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="colonne">
+  <h2 id="colonne"><span class="n">2</span>Cacher une colonne</h2>
+  <p class="do">Survolez l'en-tête <strong>Budget</strong>, puis cliquez sur l'œil <strong>Cacher</strong>.</p>
+  <figure class="anim" data-gif="img/w-cacher-colonne.gif" data-size="1,4 Mo">
+    <div class="frame"><img src="img/w-cacher-colonne-fixe.webp" alt="Le tableau Projets sans la colonne Budget pour le groupe Stagiaires. Sous le tableau, une bande en pointillés nomme la colonne cachée, avec une pastille pour la rétablir." width="1209" height="879"></div>
+    <div class="anim-bar"><a href="img/w-cacher-colonne.gif">Ouvrir l'animation seule (1,4 Mo)</a></div>
+    <figcaption>Animation : survoler Budget, cliquer sur l'œil, puis rétablir la colonne.</figcaption>
+  </figure>
+  <p>Rien n'est encore écrit dans Grist : c'est un brouillon. La colonne disparaît de ce que voit ce groupe ; la barre « Limité » sous le tableau le dit, et « Rétablir » (ou « Tout rétablir ») remet la règle à zéro.</p>
+  <details class="more">
+    <summary>Autres gestes</summary>
+    <div class="body">
+      <p>Un clic droit sur l'en-tête ouvre la même barre. Un deuxième clic sur l'icône annule aussi.</p>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="lignes">
+  <h2 id="lignes"><span class="n">3</span>Cacher des lignes</h2>
+  <p class="do">Dans « Afficher », cochez <strong>Données</strong> ; cliquez sur une cellule « Confidentiel » de la colonne Statut, puis sur l'œil : les deux projets confidentiels disparaissent.</p>
+  <figure class="anim" data-gif="img/w-cacher-lignes.gif" data-size="1,6 Mo">
+    <div class="frame"><img src="img/w-cacher-lignes-fixe.webp" alt="Le tableau Projets pour le groupe Stagiaires : quatre lignes sur six, les deux projets confidentiels sont cachés. Une bande en pointillés sous le tableau le signale." width="1209" height="879"></div>
+    <div class="anim-bar"><a href="img/w-cacher-lignes.gif">Ouvrir l'animation seule (1,6 Mo)</a></div>
+    <figcaption>Animation : cliquer sur « Confidentiel », lire le nombre de lignes visées, cliquer sur l'œil.</figcaption>
+  </figure>
+  <p>La barre dit combien de lignes sont visées : « les lignes où Statut est égal à Confidentiel ».</p>
+  <details class="more">
+    <summary>Une condition plus précise : « Condition… »</summary>
+    <div class="body">
+      <p>À côté du nom de la table, cliquez sur <strong>Condition…</strong> : choisissez l'effet (masquer, interdire de modifier, interdire de supprimer, ou les deux), les lignes visées (colonne, opérateur, valeur ; « Ajouter une condition » pour en cumuler) et pour qui, puis <strong>Ajouter au brouillon</strong>.</p>
+      <p>Les conditions se relient par <strong>Et</strong> ou <strong>Ou</strong> (un clic sur le mot change le lien) ; « + Groupe » les mêle entre parenthèses, comme « A et (B ou C) ». Le même formulaire s'ouvre depuis l'en-tête d'une colonne : <strong>Condition…</strong> masque la colonne, ou interdit de la modifier, seulement sur les lignes où la condition est vraie.</p>
+      <figure>
+        <div class="frame"><img src="img/w-condition.webp" alt="Le formulaire « Lignes de Projets » : quatre effets au choix, puis « Lignes concernées : celles où Statut est égal à Confidentiel », « Pour qui ? » avec le groupe Stagiaires, et les boutons « Annuler » et « Ajouter au brouillon »." width="2418" height="1666"></div>
+        <figcaption>Le formulaire « Condition… » : des listes et des mots, pas de formule.</figcaption>
+      </figure>
+    </div>
+  </details>
+  <details class="more">
+    <summary>Ne garder qu'un seul droit : « Rien sauf ça »</summary>
+    <div class="body">
+      <p>Dans la barre d'une colonne, d'une ligne ou d'une cellule, le bouton <strong>Rien sauf ça</strong> est un interrupteur : allumé, les boutons gardent le droit <strong>ici</strong> (coche au lieu du trait barré) et le retirent <strong>partout ailleurs</strong> sur la table, pour la personne regardée. Par exemple, « Modifier » sur la colonne Nom : les stagiaires modifient Nom, tout le reste passe en lecture seule, y compris une colonne ajoutée plus tard. Une pastille « Modifiable seulement : colonne Nom » le dit sous la table ; un clic dessus rétablit tout. « Voir » et « Cacher » sur le même endroit se remplacent (« Annuler le dernier » rend le choix remplacé).</p>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="valider">
+  <h2 id="valider"><span class="n">4</span>Relire et valider</h2>
+  <p class="do">Relisez le brouillon dans <strong>Règles d'accès</strong>, puis cliquez sur <strong>Valider</strong> : le widget montre <strong>ce qui change pour qui</strong>. <strong>Appliquer</strong> écrit les règles, après une sauvegarde.</p>
+  <div class="note">
+    <p><strong>Avant de valider</strong>, regardez le bouton <strong>Structure</strong> : « ouverte aux éditeurs » laisse un éditeur contourner vos règles avec une colonne de formule. Un clic propose de <strong>Réserver la structure aux propriétaires</strong>.</p>
+  </div>
+  <figure class="anim" data-gif="img/w-valider.gif" data-size="1,9 Mo">
+    <div class="frame"><img src="img/w-valider-fixe.webp" alt="Le widget juste après l'application : le bandeau du bas dit « Appliqué (4 changements) » avec le lien « Revenir en arrière ». La colonne Budget et les lignes confidentielles sont cachées pour le groupe Stagiaires, la structure est réservée aux propriétaires." width="1209" height="879"></div>
+    <div class="anim-bar"><a href="img/w-valider.gif">Ouvrir l'animation seule (1,9 Mo)</a></div>
+    <figcaption>Animation : verrouiller la structure, « Valider », ce qui change pour qui, application et relecture.</figcaption>
+  </figure>
+  <details class="more">
+    <summary>Lire les règles du brouillon</summary>
+    <div class="body">
+      <figure>
+        <div class="frame"><img src="img/w-regles.webp" alt="Le panneau « Règles d'accès du document » à droite du faux Grist, sur le modèle de la page de Grist : la propriété d'utilisateur « Personne », puis les règles de la table Projets. La règle de la colonne Budget refuse R et U, celle de toutes les colonnes refuse R, U, C et D aux lignes confidentielles. Chaque règle montre sa condition en code, une phrase grise dessous, ses droits R U C D et l'état « Nouveau »." width="2418" height="2746"></div>
+        <figcaption>Les deux règles posées, avec leur phrase.</figcaption>
+      </figure>
+      <ul>
+        <li>C'est le tableau de la page des règles de Grist : colonnes, condition, droits, état. La condition est en code, avec un bouton pour la copier ; une phrase grise dessous la dit en mots.</li>
+        <li>Droits : <strong>R</strong> lire, <strong>U</strong> modifier, <strong>C</strong> créer, <strong>D</strong> supprimer. Vert : autorisé. Barré rouge : refusé. Pointillé : non défini, la règle suivante décide.</li>
+        <li>La condition <code>user.Access != OWNER and "Stagiaires" in user.Personne.Groupes</code> se lit : « la personne n'est pas propriétaire <em>et</em> elle est dans le groupe Stagiaires ». Les formules sont expliquées dans <a href="permissions.html#anatomie">le tutoriel de Grist</a>.</li>
+        <li>États : <strong>Nouveau</strong>, <strong>Existant</strong>, <strong>Modifié</strong>, <strong>Supprimé</strong>. Le décompte en haut (« 2 nouvelles ») est cliquable : il ne garde que les règles de cet état, « Tout afficher » les remet. « Seulement le groupe Stagiaires » limite la liste à la personne regardée. Vos règles écrites à la main sont gardées tant que vous ne les retirez pas.</li>
+      </ul>
+    </div>
+  </details>
+  <details class="more">
+    <summary>Ce que fait « Valider »</summary>
+    <div class="body">
+      <ul>
+        <li>Le widget contrôle d'abord les règles : formules valides, aucune règle cassée, propriétaires jamais exclus.</li>
+        <li>Il ouvre « Avant de valider : ce qui change pour qui » : les changements en phrases, puis, type d'utilisateur par type, ce qui se ferme et ce qui s'ouvre (avant → après).</li>
+        <li>Un accès qui s'élargit se relit : cochez « J'ai relu l'accès élargi » pour pouvoir appliquer. « Exporter » copie le rapport pour un tableur ou en Markdown.</li>
+        <li><strong>Appliquer</strong> sauvegarde les règles actuelles, applique tout en un lot, recharge le document, puis relit ce que Grist a rangé pour s'assurer que c'est bien ce que vous avez demandé. « Autres options… » permet d'appliquer sans sauvegarde : à éviter.</li>
+      </ul>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="verifier">
+  <h2 id="verifier">Vérifier ce que voient les personnes</h2>
+  <p class="do">Le faux Grist est une simulation : regardez le <strong>vrai</strong> document avec le compte de chaque personne.</p>
+  <div class="pair">
+    <figure>
+      <div class="frame"><img src="img/w-vu-par-claire.webp" alt="Le tableau Projets vu par Claire, propriétaire : six projets et la colonne Budget en euros." width="2518" height="600"></div>
+      <figcaption>Claire (propriétaire) : six lignes, avec le budget.</figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><img src="img/w-vu-par-marc.webp" alt="Le tableau Projets vu par Marc, éditeur du groupe Stagiaires : quatre projets, sans la colonne Budget." width="2518" height="600"></div>
+      <figcaption>Marc (stagiaire) : quatre lignes, sans le budget.</figcaption>
+    </figure>
+  </div>
+  <p>Sans changer de compte : la fonction « Voir en tant que » de Grist, <a href="permissions.html#voir">expliquée dans le tutoriel de Grist</a>.</p>
+  <details class="more">
+    <summary>Les règles posées, vues dans Grist</summary>
+    <div class="body">
+      <p>Le widget écrit de <strong>vraies règles Grist</strong>, chacune avec sa phrase en commentaire. Vous pouvez les modifier à la main : il les relira.</p>
+      <figure>
+        <div class="frame"><img src="img/p-regles-du-widget.webp" alt="La page des règles d'accès de Grist après la validation : la propriété d'utilisateur Personne, une règle sur la table PermissionsPlus réservée aux propriétaires, la règle de la colonne Budget et la règle des lignes confidentielles, chacune avec un commentaire du widget." width="2518" height="1200"></div>
+        <figcaption>Les règles du widget, dans la page « Permissions avancées » de Grist.</figcaption>
+      </figure>
+      <p>La table <code>PermissionsPlus</code>, créée avec votre accord, garde les sauvegardes et les modèles ; une règle la réserve aux propriétaires.</p>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="retour">
+  <h2 id="retour"><span class="n">5</span>Revenir en arrière</h2>
+  <p class="do">Ouvrez <strong>Règles d'accès</strong>, onglet <strong>Sauvegardes et modèles</strong>, cliquez sur <strong>Revenir à celle-ci</strong>, puis <strong>Valider</strong> et <strong>Appliquer</strong> : Marc revoit tout. Juste après une application, le lien « Revenir en arrière » du bandeau du bas ouvre ces sauvegardes.</p>
+  <figure class="anim" data-gif="img/w-retour.gif" data-size="2,5 Mo">
+    <div class="frame"><img src="img/w-retour-fixe.webp" alt="Le widget après le retour en arrière : le bandeau du bas dit « Appliqué (3 changements) », la colonne Budget est de nouveau là et les six projets aussi." width="1209" height="879"></div>
+    <div class="anim-bar"><a href="img/w-retour.gif">Ouvrir l'animation seule (2,5 Mo)</a></div>
+    <figcaption>Animation : ouvrir les sauvegardes, revenir à celle d'avant, valider.</figcaption>
+  </figure>
+  <details class="more">
+    <summary>Garder un brouillon comme modèle</summary>
+    <div class="body">
+      <p>Dans le même onglet, enregistrez un brouillon comme <strong>modèle</strong> pour le réappliquer plus tard, dans ce document ou dans un autre qui a les mêmes tables.</p>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="faq">
+  <h2 id="faq">Questions et limites</h2>
+  <details class="more">
+    <summary>Qui peut s'en servir ?</summary>
+    <div class="body"><p>Les propriétaires du document seulement : Grist ne donne la lecture et la pose des règles qu'à eux.</p></div>
+  </details>
+  <details class="more">
+    <summary>Le widget peut-il m'enfermer dehors ?</summary>
+    <div class="body"><p>Non : avant d'appliquer, il vérifie que les propriétaires lisent toujours toutes les tables, et refuse sinon. Les règles de ce tutoriel contiennent d'ailleurs <code>user.Access != OWNER</code>, qui les exclut de la règle.</p></div>
+  </details>
+  <details class="more">
+    <summary>Et les formulaires publiés ?</summary>
+    <div class="body"><p>Un formulaire <strong>publié</strong> reçoit des lignes par son lien public <strong>sans tenir compte des règles du document</strong> (mesuré dans un vrai Grist). Le widget le signale ; dépubliez le formulaire pour que les règles s'appliquent.</p></div>
+  </details>
+  <details class="more">
+    <summary>Mes widgets personnalisés s'affichent-ils dans l'aperçu ?</summary>
+    <div class="body"><p>Leur cadre s'affiche avec ce que Grist leur remet pour la personne regardée, pas une colonne de plus. « Exécuter ce widget » les fait tourner pour de bon, sur un clic seulement, dans un cadre isolé et pour les adresses en https : leurs écritures sont jugées d'après les règles, mais jamais écrites dans le document. N'exécutez que des widgets de confiance : comme dans Grist, un widget peut envoyer les données qu'il reçoit où son code le décide.</p></div>
+  </details>
+  <details class="more">
+    <summary>Que garde le widget dans mon navigateur ?</summary>
+    <div class="body"><p>Le brouillon et les réglages de l'aperçu, dans l'onglet seulement (ils disparaissent à sa fermeture : validez avant de fermer), et le choix du thème. Rien d'autre : le widget n'appelle aucun service extérieur.</p></div>
+  </details>
+  <details class="more">
+    <summary>Les images ne ressemblent plus à mon écran</summary>
+    <div class="body"><p>Les captures datent du 30 novembre 2026. Un script du dépôt les refait quand l'interface change.</p></div>
+  </details>
+  </section>
+
+  <nav class="prev-next" aria-label="Page suivante">
+    <a href="index.html">← Accueil des tutoriels</a>
+    <a href="permissions.html">Les permissions avancées de Grist →</a>
+  </nav>
+</main>
+</div>
+
+<footer class="foot">
+  <div class="in">
+    <p>Permissions+ est un widget Grist de Grist Factory. Tutoriel écrit pour la version du 30 novembre 2026.</p>
+  </div>
+</footer>
+</body>
+</html>

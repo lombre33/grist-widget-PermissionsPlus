@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Grist's advanced access rules</title>
+<meta name="description" content="Understand Grist's roles and advanced access rules: turn them on, read a rule, write a rule, « View as », the traps to know about, and the DINUM webinar.">
+<link rel="alternate" hreflang="fr" href="../permissions.html">
+<link rel="stylesheet" href="../../kit/css/tokens.css">
+<link rel="stylesheet" href="../tuto.css">
+<script type="module" src="../tuto.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenu">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">Permissions<b>+</b> <span>tutorials</span></a>
+    <nav aria-label="Tutorials">
+      <a href="index.html">Home</a>
+      <a href="widget.html">Using the widget</a>
+      <a href="permissions.html" aria-current="page">Grist's advanced access rules</a>
+    </nav>
+    <a class="lang" href="../permissions.html" hreflang="fr" lang="fr">Français</a>
+    <span id="theme-slot"></span>
+  </div>
+</header>
+
+<div class="wrap">
+<aside class="toc" aria-label="Contents">
+  <h2>On this page</h2>
+  <ol>
+    <li class="plain"><a href="#idee">The idea in 30 seconds</a></li>
+    <li class="plain"><a href="#roles">Roles</a></li>
+    <li class="plain"><a href="#activer">Turn access rules on</a></li>
+    <li class="plain"><a href="#anatomie">Read a rule</a></li>
+    <li class="plain"><a href="#ecrire">Write a rule</a></li>
+    <li class="plain"><a href="#voir">« View as »</a></li>
+    <li class="plain"><a href="#cas">Three common cases</a></li>
+    <li class="plain"><a href="#pieges">The traps to know about</a></li>
+    <li class="plain"><a href="#video">The DINUM webinar</a></li>
+    <li class="plain"><a href="#aller-plus-loin">Going further</a></li>
+  </ol>
+</aside>
+
+<main id="contenu">
+  <h1>Grist's advanced access rules</h1>
+  <p class="lead">What Grist offers without the widget: who can do what, how to read a rule, how to write one and how to check the result.</p>
+  <ul class="brief">
+    <li><b>Who for</b>All you need is to know how to open a Grist document.</li>
+    <li><b>Version</b>Grist 1.7.22, in English.</li>
+    <li><b>Example</b>The « Suivi des projets » document, on the <a href="index.html#fil-rouge">home page</a>.</li>
+  </ul>
+  <p class="meta">Its tables and groups have French names (Projets = Projects, Statut = status, Confidentiel = confidential, Stagiaires = interns, Personnes = people), because the widget gives them those names.</p>
+
+  <section class="step" aria-labelledby="idee">
+  <h2 id="idee">The idea in 30 seconds</h2>
+  <ul>
+    <li>Each person has a <strong>role</strong> on the whole document: Owner, Editor or Viewer.</li>
+    <li><strong>Advanced access rules</strong> add exceptions: « <em>if</em> this condition is true, <em>then</em> this permission is granted or denied », for a table, a column or some rows.</li>
+    <li>Four permissions: <span class="perm ok">R</span> read, <span class="perm ok">U</span> update, <span class="perm ok">C</span> create rows, <span class="perm ok">D</span> delete rows. Nothing is applied until you click « Save ».</li>
+  </ul>
+  </section>
+
+  <section class="step" aria-labelledby="roles">
+  <h2 id="roles">Roles: the basics</h2>
+  <p class="do">Menu <strong>Share</strong>, then <strong>Manage Users</strong>: type an e-mail address and choose its role.</p>
+  <figure class="narrow">
+    <div class="frame"><img src="img/p-roles.webp" alt="Grist's « Invite people to document » window: a field to type an e-mail address, then the start of the list of people with their role: Claire Martin Owner, Karim Benali Editor, Marc Dupont Editor (Sophie Leroy, Editor, follows below)." width="1208" height="860"></div>
+    <figcaption>Manage Users: one person, one role.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Role</th><th scope="col">Reads</th><th scope="col">Edits</th><th scope="col">Manages people and rules</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Owner</th><td>yes</td><td>yes</td><td>yes</td></tr>
+        <tr><th scope="row">Editor</th><td>yes</td><td>yes</td><td>no</td></tr>
+        <tr><th scope="row">Viewer</th><td>yes</td><td>no</td><td>no</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Roles are enough as long as everyone can see everything. Otherwise, you need rules.</p>
+  </section>
+
+  <section class="step" aria-labelledby="activer">
+  <h2 id="activer">Turn access rules on</h2>
+  <p class="do">Left panel, under <strong>Tools</strong>: <strong>Access Rules</strong>, then <strong>Enable Access Rules</strong> and <strong>Continue</strong>.</p>
+  <details class="more">
+    <summary>The page before activation</summary>
+    <div class="body">
+      <figure>
+        <div class="frame"><img src="img/p-activer.webp" alt="The « Access Rules » page before activation: a text explains basic access and access rules, with the green « Enable Access Rules » button." width="2518" height="760"></div>
+        <figcaption>The page before activation.</figcaption>
+      </figure>
+    </div>
+  </details>
+  <details class="more">
+    <summary>The activated page: its six areas</summary>
+    <div class="body">
+      <figure>
+        <div class="frame"><img src="img/p-page.webp" alt="The access rules page once activated: at the top the buttons « Save », « Reset », « Add table rules », « Add user attributes » and « View as », below the default rules and the special rules. Six numbered badges refer to the legend." width="2518" height="1280"></div>
+        <figcaption>The access rules page, activated.</figcaption>
+      </figure>
+      <ol class="legend">
+        <li><strong>Save</strong>: nothing is applied before. « Reset » drops your changes.</li>
+        <li><strong>Add table rules</strong>: choose the table.</li>
+        <li><strong>Add user attributes</strong>: find the person in a table (by e-mail) to use their columns, for example their groups.</li>
+        <li><strong>View as</strong>: see the document as another person (below).</li>
+        <li><strong>Default rules</strong>: apply to every table, after a table's own rules.</li>
+        <li><strong>Special rules</strong>: who changes the structure, who sees the rules.</li>
+      </ol>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="anatomie">
+  <h2 id="anatomie">Read a rule</h2>
+  <p class="do">A rule fits on one line. This one denies reading of confidential projects to everyone except owners.</p>
+  <figure>
+    <div class="frame"><img src="img/p-anatomie.webp" alt="A rule of the Projets table: columns « All », condition « rec.Statut == Confidentiel and user.Access != OWNER », permission R denied in struck-through red, permissions U, C and D not defined, dotted. Five numbered badges refer to the legend." width="2518" height="390"></div>
+    <figcaption>A Grist rule, from left to right.</figcaption>
+  </figure>
+  <ol class="legend">
+    <li><strong>The table</strong> concerned.</li>
+    <li><strong>The columns</strong>: « All », or just one (it comes before the table).</li>
+    <li><strong>The condition</strong>: a formula that must be true. Empty, the rule applies to everyone.</li>
+    <li><strong>The permissions</strong>: green, allowed; struck through in red, denied; dotted, the next rule decides.</li>
+    <li><strong>The +</strong>: adds a rule below.</li>
+  </ol>
+  <p>It reads: « For Projets, all columns: if the row is Confidentiel <em>and</em> the person is not an owner, reading is denied. »</p>
+  <details class="more">
+    <summary>The words of conditions</summary>
+    <div class="body">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">You write</th><th scope="col">It means</th><th scope="col">Example</th></tr></thead>
+          <tbody>
+            <tr><td><code>user.Access</code></td><td>the role: <code>OWNER</code>, <code>EDITOR</code> or <code>VIEWER</code></td><td><code>user.Access != OWNER</code></td></tr>
+            <tr><td><code>user.Email</code></td><td>the person's e-mail</td><td><code>user.Email == "marc.dupont@example.com"</code></td></tr>
+            <tr><td><code>rec.Column</code> or <code>$Column</code></td><td>the value of the column in the row</td><td><code>$Statut == "Confidentiel"</code></td></tr>
+            <tr><td><code>user.Personne.Groupes</code></td><td>a column of the person's record, found through the user attribute « Personne » (their e-mail in the Email column of the Personnes table)</td><td><code>"Stagiaires" in user.Personne.Groupes</code></td></tr>
+            <tr><td><code>and</code>, <code>or</code>, <code>not</code>, <code>in</code></td><td>« and », « or », « not », « is part of »</td><td><code>$Statut == "Confidentiel" and user.Access != OWNER</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+  <details class="more">
+    <summary>In what order Grist reads the rules</summary>
+    <div class="body">
+      <ul>
+        <li>For each permission (R, U, C, D) separately, Grist takes <strong>the first rule whose condition is true and that says something</strong> about it, then stops.</li>
+        <li>Reading order: a column's rules, then the table's, then the default rules; within each block <strong>from top to bottom</strong>. Order matters.</li>
+      </ul>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="ecrire">
+  <h2 id="ecrire">Write a rule</h2>
+  <p class="do">The previous rule, written from scratch, in five gestures:</p>
+  <ol>
+    <li><strong>Add table rules</strong>, then <strong>Projets</strong>.</li>
+    <li><strong>+</strong> to add a rule above « Everyone Else ».</li>
+    <li>The condition: <code>rec.Statut == "Confidentiel" and user.Access != OWNER</code></li>
+    <li>A click on <strong>R</strong> denies reading when the condition is true.</li>
+    <li><strong>Save</strong>: the rule is live.</li>
+  </ol>
+  <figure class="anim" data-gif="img/p-regle-a-la-main.gif" data-size="1.6 MB">
+    <div class="frame"><img src="img/p-regle-a-la-main-fixe.webp" alt="The rule of the Projets table once saved: the condition « rec.Statut == Confidentiel and user.Access != OWNER » with reading denied, and the « Saved » button greyed out." width="1259" height="520"></div>
+    <div class="anim-bar"><a href="img/p-regle-a-la-main.gif">Open the animation on its own (1.6 MB)</a></div>
+    <figcaption>Animation: write the confidential projects rule, from turning on to saving.</figcaption>
+  </figure>
+  <div class="warn">
+    <p><strong>Do not forget <code>user.Access != OWNER</code>.</strong> Measured in Grist 1.7.22: an owner is subject to deny rules like everyone else. Without this exception, the rule above would also hide the confidential projects from the owner. Add it to every deny rule, unless that is what you want.</p>
+  </div>
+  </section>
+
+  <section class="step" aria-labelledby="voir">
+  <h2 id="voir">« View as »: check before you publish</h2>
+  <p class="do">On the rules page, <strong>View as</strong> shows the document as another person sees it (owners only). Choose Marc: a yellow banner reminds you, with a button to go back to yourself.</p>
+  <figure>
+    <div class="frame"><img src="img/p-voir-comme.webp" alt="The banner « You are viewing this document as marc.dupont (Editor) » with the button « View as Yourself », then Marc's Projets table: four projects out of six, with the Budget column." width="2518" height="520"></div>
+    <figcaption>Marc sees four projects out of six. The Budget stays visible: no rule hides it.</figcaption>
+  </figure>
+  <details class="more">
+    <summary>The « View as » menu</summary>
+    <div class="body">
+      <p>It offers the people the document is shared with (« Shared users ») and typical profiles (« Example users »: Owner, Editor, Viewer, and an unknown person with no access).</p>
+      <figure class="narrow">
+        <div class="frame"><img src="img/p-voir-menu.webp" alt="The « View as » menu: three shared users (Karim Benali, Marc Dupont, Sophie Leroy, all editors) then five example users (Owner, Editor 1, Editor 2, Viewer and Unknown User)." width="800" height="1280"></div>
+        <figcaption>The « View as » menu.</figcaption>
+      </figure>
+    </div>
+  </details>
+  </section>
+
+  <section class="step" aria-labelledby="cas">
+  <h2 id="cas">Three common cases</h2>
+  <p class="do">Each formula was tried in a real Grist with the four demo people. It goes in « Add table rules » → <em>Projets</em>, with the R permission denied.</p>
+  <div class="table-wrap">
+    <table class="cases">
+      <thead><tr><th scope="col">I want to…</th><th scope="col">Columns</th><th scope="col">Condition</th><th scope="col">Result</th></tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row">Hide the Budget column from the Stagiaires group</th>
+          <td>Budget</td>
+          <td><code>user.Access != OWNER and "Stagiaires" in user.Personne.Groupes</code><br>You first need the « Personne » user attribute.</td>
+          <td>Marc no longer receives the Budget; Sophie and Claire do.</td>
+        </tr>
+        <tr>
+          <th scope="row">Hide the confidential projects</th>
+          <td>All</td>
+          <td><code>$Statut == "Confidentiel" and user.Access != OWNER</code></td>
+          <td>Editors read four rows; Claire reads six.</td>
+        </tr>
+        <tr>
+          <th scope="row">Let everyone see only their own projects</th>
+          <td>All</td>
+          <td><code>$Responsable != user.Email and user.Access != OWNER</code></td>
+          <td>Karim reads his three projects, Marc none, Claire all six. A row with no Responsable is only read by owners.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The Permissions+ widget sets the first two without a formula (<a href="widget.html">its tutorial</a>). The third is done by hand.</p>
+  </section>
+
+  <section class="step" aria-labelledby="pieges">
+  <h2 id="pieges">The traps to know about</h2>
+  <ul>
+    <li><strong>Owners are not exempt.</strong> A deny rule that does not exclude them (<code>user.Access != OWNER</code>) hides the data from them too.</li>
+    <li><strong>A published form bypasses the rules.</strong> It receives rows through its public link even if a rule denies adding rows (measured in a real Grist). Unpublish it for the rules to apply.</li>
+    <li><strong>Structure can bypass the rules.</strong> Whoever can change the structure can add a formula column and read what your rules hide. Tick « Allow Editors to edit structure » (special rules) knowingly.</li>
+    <li><strong>A formula reads a reference's number, not the displayed text.</strong> <code>rec.Structure == 2</code> compares the record's number; <code>rec.Structure.Nom == "RH"</code> hides nothing.</li>
+    <li><strong>A custom widget only receives what the person reads</strong>, including in the other tables with full access.</li>
+    <li><strong>Only owners see the rules page.</strong> The special rule « Allow everyone to view access rules » opens it to others.</li>
+  </ul>
+  </section>
+
+  <section class="step" aria-labelledby="video">
+  <h2 id="video">The DINUM webinar</h2>
+  <div class="video">
+    <div class="ico" aria-hidden="true">▶</div>
+    <div>
+      <h3>Webinaire Permissions Avancées, 23 May 2024 (in French)</h3>
+      <p>The DINUM (the French government's interministerial digital directorate) presented Grist's advanced access rules. The video is on tube.numerique.gouv.fr; the link opens in a new tab and nothing is loaded until you click (our security rules allow no outside content in the page).</p>
+      <p><a class="btn" href="https://tube.numerique.gouv.fr/w/3u3QfzMv66euFsa4zQDMhm" target="_blank" rel="noopener noreferrer">Watch the video (new tab)</a></p>
+    </div>
+  </div>
+  </section>
+
+  <section class="step" aria-labelledby="aller-plus-loin">
+  <h2 id="aller-plus-loin">Going further</h2>
+  <p>Grist's official documentation:</p>
+  <ul>
+    <li><a href="https://support.getgrist.com/access-rules/" target="_blank" rel="noopener noreferrer">Access rules</a>, the overview;</li>
+    <li><a href="https://support.getgrist.com/access-rules/#user-attribute-tables" target="_blank" rel="noopener noreferrer">User attribute tables</a>: user attributes;</li>
+    <li><a href="https://support.getgrist.com/access-rules/#row-level-access-control" target="_blank" rel="noopener noreferrer">Row-level access control</a>: hiding rows;</li>
+    <li><a href="https://support.getgrist.com/access-rules/#access-rule-conditions" target="_blank" rel="noopener noreferrer">Access rule conditions</a>: everything a condition can say;</li>
+    <li><a href="https://support.getgrist.com/access-rules/#view-as-another-user" target="_blank" rel="noopener noreferrer">View as another user</a>;</li>
+    <li><a href="https://support.getgrist.com/access-rules/#lock-down-structure" target="_blank" rel="noopener noreferrer">Allow Editors to edit structure</a>: the special structure rule.</li>
+  </ul>
+  </section>
+
+  <nav class="prev-next" aria-label="Previous page">
+    <a href="widget.html">← Using the widget</a>
+    <a href="index.html">Tutorials home →</a>
+  </nav>
+</main>
+</div>
+
+<footer class="foot">
+  <div class="in">
+    <p>Permissions+ is a Grist widget by Grist Factory. Tutorial written for the version of 30 November 2026.</p>
+  </div>
+</footer>
+</body>
+</html>

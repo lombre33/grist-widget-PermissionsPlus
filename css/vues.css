@@ -1,0 +1,114 @@
+/* Les vues d'une page qui ne sont pas des tableaux, dessinées comme Grist 1.7 les dessine (mesures dans un vrai Grist : test/reel/vues-fideles.test.mjs) :
+   fiche et liste de fiches, graphique, calendrier, formulaire, widget personnalisé. Des jetons de la charte seulement, sauf la palette des graphiques (celle de Grist). */
+
+/* La fiche et la liste de fiches : l'étiquette au-dessus d'une case encadrée, les champs rangés par deux (ou comme la vue les range) */
+.cv-nav { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 0 0 4px; font-size: 12px; text-transform: uppercase; color: var(--text-muted); }
+.cv-count { padding-right: 9px; white-space: nowrap; }
+.cv-go { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-muted); }
+.cv-go:hover:not(:disabled), .cv-go:focus-visible { background: var(--surface-sunken); color: var(--text); }
+.cv-go:disabled { opacity: .45; cursor: default; }
+.cv-pane { border: 1px solid var(--border-strong); background: var(--surface); min-width: 0; }
+.cv-pane.is-list { max-height: 560px; overflow: auto; }
+.cv-card { padding: 8px 12px 0 8px; }
+.is-list > .cv-card { padding: 0 12px 12px 8px; border-bottom: 1px solid var(--border-strong); }
+.is-list > .cv-card:last-child { border-bottom: 0; }
+.cv-num { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 8px; font-size: 12px; color: var(--text-muted); }
+.cv-num::before { content: "ROW"; }
+.cv-num:hover, .cv-num.is-cur { color: var(--accent-ink); }
+.cv-num .mk { display: inline-flex; }
+.cv-nav .mk .ico, .cv-num .mk .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cv-root, .cv-box { min-width: 0; }
+.cv-box { display: flex; }
+.cv-col { flex-direction: column; }
+.cv-row { flex-direction: row; }
+.cv-row > .cv-leaf, .cv-row > .cv-box { flex: var(--cv-size, 100) 1 0; min-width: 0; }
+.cv-col > .cv-leaf, .cv-col > .cv-box, .cv-root > .cv-leaf, .cv-root > .cv-box { flex: none; }
+.cv-leaf { display: flex; min-width: 0; }
+.cv-field { flex: 1 1 0; min-width: 0; margin: 6px; padding: 1px 1px 1px 5px; }
+.cv-label { display: flex; align-items: center; gap: 4px; min-height: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.cv-label:hover, .cv-label.is-cur { color: var(--accent-ink); }
+.cv-label .ico { color: var(--text-muted); }
+.cv-value { position: relative; min-height: 24px; padding: 2px 3px; border: 1px solid var(--border-strong); background: var(--surface); line-height: 18px; white-space: pre; overflow: hidden; text-overflow: ellipsis; cursor: cell; }
+.cv-value.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cv-value:hover, .cv-value.cur-col { background: var(--accent-soft); }
+.cv-value.is-selected { outline: 2px solid var(--accent-solid); outline-offset: -2px; background: var(--accent-soft); }
+.cv-value.al-right { text-align: right; font-variant-numeric: tabular-nums; }
+.cv-value.al-center { text-align: center; }
+.cv-value.censored { color: var(--text-muted); font-style: italic; }
+.cv-value.ro { background-image: repeating-linear-gradient(135deg, var(--surface-sunken) 0 4px, transparent 4px 8px); }
+.cv-value .ico { margin: 0 4px 0 0; vertical-align: -1px; color: var(--text-muted); }
+.cv-value .chips { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+/* Les deux autres thèmes de la fiche : des blocs gris sans cadre, ou une grille serrée (comme Grist les dessine) */
+.theme-blocks .cv-field { margin: 8px; padding: 6px; border-radius: 2px; background: var(--surface-sunken); }
+.theme-blocks .cv-label { margin: 0 0 4px 3px; font-weight: 400; }
+.theme-blocks .cv-value { border: 0; background: transparent; }
+.theme-compact { background: var(--surface-sunken); }
+.theme-compact .cv-root { border: 1px solid var(--border-strong); border-right: 0; border-bottom: 0; background: var(--surface); }
+.theme-compact .cv-field { margin: 0; border-right: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong); line-height: 1.2; }
+.theme-compact .cv-label { margin-left: 3px; font-weight: 400; }
+.theme-compact .cv-value { border: 0; }
+.cv-card.cur-row { box-shadow: inset 3px 0 0 var(--accent); }
+/* Le widget personnalisé : un cadre bordé qui porte le widget (ou, tant qu'il n'est pas lancé, un geste calme), et, quand Grist le cache faute de colonnes, son message à la place */
+.wfpane { position: relative; display: flex; flex-direction: column; min-height: 420px; border: 1px solid var(--border-strong); background: var(--surface); min-width: 0; }
+.wfpane .wfslot { flex: 1 1 auto; border: 0; border-radius: 0; }
+.wfpane.is-idle { align-items: center; justify-content: center; gap: 8px; min-height: 220px; color: var(--text-muted); }
+.wfmsg { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; color: var(--text-muted); }
+.wfmsg h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--text); }
+.wfmsg p { margin: 0; max-width: 56ch; }
+.wfmsg .ico { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.wfpane.is-blank { padding: 20px; min-height: 0; color: var(--text); }
+.wfpane.is-blank p { margin: 0 0 13px; }
+.wfpane.is-blank .wf-title b { font-size: 20px; font-weight: 600; }
+.wfpane.is-blank .wf-title span { font-size: 16px; color: var(--text-muted); }
+.wfpane.is-blank a { color: var(--accent-ink); }
+/* Le graphique : un cadre qui porte le dessin SVG ; les couleurs des séries sont celles de Grist (palette de Plotly réglée dans Grist), les autres traits suivent la charte */
+:root { --gc-0: #2b78ae; --gc-1: #fe945b; --gc-2: #3a936e; --gc-3: #d34141; --gc-4: #8563cc; --gc-5: #8c564b; --gc-6: #db7fbf; --gc-7: #7f7f7f; --gc-8: #b3b42b; --gc-9: #28b4d3; --gc-on: #fff; --gc-ink: #444; }
+.ch-pane { border: 1px solid var(--border-strong); background: var(--surface); min-width: 0; }
+.ch-svg { display: block; width: 100%; height: auto; }
+.cs-0 { --cs: var(--gc-0); } .cs-1 { --cs: var(--gc-1); } .cs-2 { --cs: var(--gc-2); } .cs-3 { --cs: var(--gc-3); } .cs-4 { --cs: var(--gc-4); }
+.cs-5 { --cs: var(--gc-5); } .cs-6 { --cs: var(--gc-6); } .cs-7 { --cs: var(--gc-7); } .cs-8 { --cs: var(--gc-8); } .cs-9 { --cs: var(--gc-9); }
+.ch-bar, .ch-slice, .ch-dot, .ch-legend rect { fill: var(--cs); }
+.ch-slice { stroke: var(--surface); stroke-width: 1; }
+.ch-line { fill: none; stroke: var(--cs); stroke-width: 2; }
+.ch-fill { fill: var(--cs); fill-opacity: .5; stroke: none; }
+.ch-grid { stroke: var(--surface-sunken); stroke-width: 1; fill: none; }
+.ch-zero { stroke: var(--text-muted); stroke-width: 1; fill: none; }
+.ch-tick { font-size: 12px; fill: var(--text); }
+.ch-title { font-size: 14px; fill: var(--text); }
+.ch-pct { font-size: 12px; fill: var(--text); } .ch-pct.is-in { fill: var(--gc-on); } .ch-pct.is-in.is-dark { fill: var(--gc-ink); }
+.ch-total { font-size: 24px; fill: var(--text); }
+/* Le calendrier : la barre (flèches, Today, titre, Day / Week / Month), le mois en six semaines, la semaine ou le jour avec sa bande « All Day » */
+.cal-pane { display: flex; flex-direction: column; min-height: 560px; border: 1px solid var(--border-strong); background: var(--surface); min-width: 0; }
+.cal-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; }
+.cal-nav, .cal-seg { display: flex; gap: 4px; }
+.cal-seg { gap: 0; }
+.cal-title { flex: 1; text-align: center; font-weight: 600; }
+.cal-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; min-width: 28px; padding: 0 9px; border: 1px solid var(--accent-solid); border-radius: 4px; background: var(--surface); color: var(--accent-ink); font-size: 13px; }
+.cal-arrow { width: 34px; padding: 0; }
+.cal-arrow .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cal-btn:hover:not(.is-on) { background: var(--accent-soft); }
+.cal-btn.is-on { background: var(--accent-solid); color: var(--on-accent); }
+.cal-seg .cal-btn { border-radius: 0; margin-left: -1px; }
+.cal-seg .cal-btn:first-child { border-radius: 4px 0 0 4px; margin-left: 0; } .cal-seg .cal-btn:last-child { border-radius: 0 4px 4px 0; }
+.cal-head { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--border); font-size: 13px; }
+.cal-head span { padding: 8px 0 8px 11px; }
+.cal-weeks { display: grid; flex: 1; grid-template-rows: repeat(6, minmax(88px, 1fr)); }
+.cal-week { position: relative; }
+.cal-cells { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--days, 7), 1fr); }
+.cal-day { border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); } .cal-day:first-child { border-left: 0; }
+.cal-num { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; margin: 2px 0 0 4px; font-size: 13px; border-radius: 12px; }
+.cal-num.is-today { background: var(--accent-solid); color: var(--on-accent); font-weight: 600; }
+.cal-bars { position: relative; display: grid; grid-template-columns: repeat(var(--days, 7), 1fr); grid-auto-rows: 24px; row-gap: 2px; padding: 30px 0 6px; pointer-events: none; }
+.cal-bar { grid-column: var(--col) / span var(--span); grid-row: var(--lane); margin: 0 0 0 2px; padding: 0 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 24px; font-size: 12px; font-weight: 700; background: var(--surface-sunken); pointer-events: auto; }
+.cal-bar.is-start { margin-left: 7px; border-left: 3px solid var(--accent-solid); }
+.cal-bar.is-end { margin-right: 8px; }
+.cal-wh { display: grid; grid-template-columns: 75px repeat(var(--days), 1fr); align-items: center; border-top: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong); min-height: 42px; }
+.cal-wd { padding-left: 11px; } .cal-wd b { font-size: 26px; font-weight: 400; } .cal-wd small { margin-left: 5px; font-size: 12px; } .cal-wd.is-past { color: var(--text-muted); }
+.cal-allday { display: grid; flex: 1; grid-template-columns: 75px 1fr; }
+.cal-label { align-self: center; padding-left: 28px; font-size: 12px; }
+.cal-lane { position: relative; border-left: 1px solid var(--border); }
+.cal-lane .cal-bars { padding-top: 2px; grid-auto-rows: 22px; } .cal-lane .cal-bar { line-height: 22px; }
+.cal-lane .cal-day { border-bottom: 0; }
+/* Une case à cocher dans la fiche : Grist ne montre qu'une coche au centre quand c'est vrai, rien quand c'est faux */
+.cv-value .box { display: block; width: 100%; height: 18px; border: 0; background: none; box-shadow: none; }
+.cv-value .box.checked::after { content: "✔"; display: block; text-align: center; font-size: 12px; color: var(--text-muted); line-height: 18px; }
