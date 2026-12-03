@@ -110,5 +110,5 @@ Inventaire fait le 03/12/2026 (recherche de `lombre33`, `github.io`, `Permission
 ## Vérifications faites sur le paquet
 
 - Construit sans erreur et contrôlé (voir plus haut) ; `test/paquet.test.mjs` passe.
-- **Le widget tourne depuis le paquet seul dans un vrai Grist** : les essais « vrai Grist » (`test/reel/`) rejoués en servant le dossier du paquet à la place du dépôt (`PP_PAQUET=<dossier> GRIST_URL=http://localhost:8484 node --test test/reel/*.test.mjs`). Un essai prouve que le paquet est bien celui qui est servi : sans un fichier du kit, la page ne démarre pas et l'essai échoue.
+- **Le widget tourne depuis le paquet seul dans un vrai Grist** (Grist 1.7.23 en Docker, le 03/12/2026) : les 96 essais « vrai Grist » (`test/reel/`, 56 fichiers) rejoués en servant le dossier du paquet à la place du dépôt (`PP_PAQUET=<dossier> GRIST_URL=http://localhost:8484 node --test test/reel/*.test.mjs`) : 96 réussis. Seules les sondes des essais (`test/reel/sonde/`) restent lues dans le dépôt. Un essai prouve que le paquet est bien celui qui est servi : sans un fichier du kit, la page ne démarre pas et l'essai échoue.
 - **Non fait, faute de pouvoir** : lire le site en ligne (GitHub Pages, depuis le cloud), pousser dans l'organisation, l'essayer sur l'instance de la DINUM.
