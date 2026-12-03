@@ -92,10 +92,15 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('button', { hasText: 'Relier cette table' }).click();
     await $('button.pc[data-persona="group:Stagiaires"]').waitFor();
     await $('button.pc[data-persona="outsider"]').waitFor();
-    assert.match(
+    assert.equal(
       await $('button.pc[data-persona="outsider"]').innerText(),
-      /Autres connectés\s*pas dans « Personnes »/,
-      'avec la table reliée : « Autres connectés », ceux qui ne sont pas dans la table',
+      'Ac\nAutres connectés',
+      'la pastille reste courte : le nom seul',
+    );
+    assert.match(
+      await $('button.pc[data-persona="outsider"]').getAttribute('title'),
+      /adresse n'est pas dans la table « Personnes »/,
+      "avec la table reliée : l'infobulle dit que ce sont ceux qui ne sont pas dans la table",
     );
     assert.match(await $('.who .cap').first().innerText(), /Dans « Personnes »/, 'puis les groupes de la table reliée');
     // Se tromper de table : on la change (c'est au brouillon, rien n'est écrit avant la validation), on annule, ou on ne relie pas.

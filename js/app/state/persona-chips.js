@@ -85,7 +85,7 @@ export function personaChips(people, types, current, groupRole = 'editors', publ
       c.id === 'outsider' && people
         ? {
             ...c,
-            sub: `pas dans « ${people.tableId} »`,
+            sub: '', // la pastille reste courte : l'infobulle dit « dont l'adresse n'est pas dans la table… »
             desc: `Personnes connectées dont l'adresse n'est pas dans la table « ${people.tableId} ».`,
           }
         : c,
