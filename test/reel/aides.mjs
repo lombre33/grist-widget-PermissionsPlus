@@ -97,14 +97,14 @@ const META_TABLES = {
   pages: '_grist_Pages',
 };
 
-// Ce que le widget simule des pages du document pour `editor` : le schéma lu dans le document, et, par table, si les règles la lui cachent.
-export async function simulatePages(owner, doc, editor) {
+// Ce que le widget simule des pages du document pour `editor` (ou pour un autre accès : `access` vaut 'owners', 'editors' ou 'viewers') : le schéma lu dans le document, et, par table, si les règles la lui cachent.
+export async function simulatePages(owner, doc, editor, access = 'editors') {
   const meta = {};
   for (const [key, table] of Object.entries(META_TABLES)) meta[key] = await lab.metaTable(owner, doc, table);
   const schema = buildSchema(meta);
   const model = readModel(await lab.metaTable(owner, doc, '_grist_ACLResources'), await lab.metaTable(owner, doc, '_grist_ACLRules'));
   const ruler = new Ruler(model);
-  const user = { Access: 'editors', Email: editor.email, IsLoggedIn: true };
+  const user = { Access: access, Email: editor.email, IsLoggedIn: true };
   const sim = { tables: new Map([...schema.tables.keys()].map(t => [t, { hidden: viewOfTable(ruler, t, [], [], user).hidden }])) };
   return { schema, sim };
 }

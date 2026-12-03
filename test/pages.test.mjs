@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { widgetState } from '../js/ui/stage/pages-view.js';
 import { STORAGE_TABLE } from '../js/app/actions/storage.js';
 import { buildSchema } from '../js/grist/schema.js';
-import { hiddenPages, pageRows, pageTree, splitPageInitial, isPageHidden } from '../js/app/state/pages-tree.js';
+import { hiddenPages, pageRows, pageTree, rawOnlyTables, splitPageInitial, isPageHidden } from '../js/app/state/pages-tree.js';
 import { formNotes, defaultLayout, references } from '../js/ui/stage/form-view.js';
 import { widgetNotes, hostOf } from '../js/ui/widget/widget-frame.js';
 
@@ -523,4 +523,82 @@ test("pages : la page de la table technique de Permissions+ n'est pas dite « ca
     'Grist retire la page de cette table à un éditeur',
   );
   assert.deepEqual(hiddenPages(store, sim), [], "mais ce n'est pas un choix de la personne : rien n'est dit");
+});
+
+// Un document où l'on retrouve chaque façon d'être « seulement dans Données source » : V n'a aucune page, W n'est que sur une page sous une page cachée, X que sur la visite guidée,
+// Y est une table de synthèse sans page, et U (cachée) comme T (sur la page A) n'en font pas partie.
+function rawOnlySchema() {
+  const ids = ['T', 'U', 'V', 'W', 'X', 'Y'];
+  const pages = [
+    ['A', 0, 'T'],
+    ['B', 0, 'U'],
+    ['C', 1, 'W'],
+    ['GristDocTour', 0, 'X'],
+  ];
+  return buildSchema({
+    tables: ids.map((tableId, i) => ({ id: i + 1, tableId, ...(tableId === 'Y' ? { summarySourceTable: 1 } : {}) })),
+    columns: ids.map((colId, i) => ({ id: i + 1, parentId: i + 1, colId: 'A' })),
+    views: pages.map(([name], i) => ({ id: 100 + i, name })),
+    sections: pages.map(([, , table], i) => ({ id: 200 + i, parentId: 100 + i, tableRef: ids.indexOf(table) + 1, parentKey: 'record' })),
+    pages: pages.map(([, indentation], i) => ({ viewRef: 100 + i, pagePos: i + 1, indentation })),
+    fields: [],
+  });
+}
+const rawOnlySim = hidden => ({ tables: new Map(['T', 'U', 'V', 'W', 'X', 'Y'].map(id => [id, { hidden: hidden.includes(id) }])) });
+const rawOnlyOf = (sim, collapsed = []) =>
+  rawOnlyTables({ state: { schema: rawOnlySchema(), collapsed: new Set(collapsed) } }, sim).map(o => [
+    o.table.tableId,
+    o.pages.map(p => p.name),
+  ]);
+
+test("tables sans page : celles qu'aucune page visible ne montre, avec les pages cachées qui les montrent", () => {
+  assert.deepEqual(
+    rawOnlyOf(rawOnlySim([])),
+    [
+      ['V', []],
+      ['X', []],
+      ['Y', []],
+    ],
+    'pour qui voit tout : une table sans page, une table que seule la visite guidée montre (Grist ne la liste pas) et une table de synthèse sans page ; W est sur la page C, visible',
+  );
+  assert.deepEqual(
+    rawOnlyOf(rawOnlySim(['U'])),
+    [
+      ['V', []],
+      ['W', ['C']],
+      ['X', []],
+      ['Y', []],
+    ],
+    "U cachée emporte la page B et sa sous-page C : W n'est plus que dans Données source, et on dit quelle page la montre ; U, cachée, n'y est pas",
+  );
+  assert.deepEqual(
+    rawOnlyOf(rawOnlySim(['U', 'V'])).map(r => r[0]),
+    ['W', 'X', 'Y'],
+    "une table cachée n'est dans Données source pour personne : elle n'est pas dans la liste, même sans page",
+  );
+});
+
+test('tables sans page : une page repliée est dans le volet, ses tables ne sont pas « sans page »', () => {
+  assert.deepEqual(
+    rawOnlyOf(rawOnlySim([]), [101]).map(r => r[0]),
+    ['V', 'X', 'Y'],
+    'la page C est sous B repliée : elle reste une page du volet',
+  );
+});
+
+test("tables sans page : dans l'ordre de la page « Raw data » de Grist (par identifiant, sans tenir compte de la casse, mesuré)", () => {
+  const ids = ['Zebre', 'Elephant', 'abeille', 'Chat', 'B_2', 'B10', 'B9'];
+  const schema = buildSchema({
+    tables: ids.map((tableId, i) => ({ id: i + 1, tableId })),
+    columns: ids.map((colId, i) => ({ id: i + 1, parentId: i + 1, colId: 'A' })),
+    views: [],
+    sections: [],
+    pages: [],
+    fields: [],
+  });
+  const sim = { tables: new Map(ids.map(id => [id, { hidden: false }])) };
+  assert.deepEqual(
+    rawOnlyTables({ state: { schema, collapsed: new Set() } }, sim).map(o => o.table.tableId),
+    ['abeille', 'B10', 'B9', 'B_2', 'Chat', 'Elephant', 'Zebre'],
+  );
 });

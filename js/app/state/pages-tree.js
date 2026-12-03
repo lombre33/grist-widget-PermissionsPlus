@@ -1,5 +1,5 @@
 // Les pages du document telles que la personne regardée les voit : l'arbre de Grist (retraits, branches cachées), la tuile de chaque page, les tables cachées. Aucune interface ici.
-// Le volet de gauche du faux Grist (ui/stage/nav.js) le dessine ; l'impact et la grille « Qui voit quoi » s'en servent aussi.
+// Le volet de gauche du faux Grist (ui/nav/nav.js) le dessine ; l'impact et la grille « Qui voit quoi » s'en servent aussi.
 import { STORAGE_TABLE } from '../actions/storage.js';
 
 // Une page n'existe pas pour ce type d'utilisateur dès qu'une des tables qu'elle montre lui est cachée (mesuré dans Grist 1.7.22 : une page à deux vues, dont une
@@ -105,6 +105,20 @@ export function pageRows(store, sim) {
     rows.push({ ...row, collapsed: folded });
   }
   return rows;
+}
+
+// Les tables que ce type d'utilisateur lit mais qu'aucune page visible pour lui ne montre : il ne les trouve que dans « Données source » (mesuré dans Grist 1.7.23 : la page « Raw data »
+// liste ces tables (« tables not included in page layouts », dit-elle) pour un éditeur et un lecteur comme pour le propriétaire, et les droits de la table sont les mêmes que par une page). C'est le cas d'une table
+// dont on a retiré la page sans supprimer les données, ou dont les seules pages sont cachées à ce type d'utilisateur. Les tables de synthèse comptent aussi. Dans l'ordre de la page « Raw data » de Grist :
+// par identifiant de table, sans tenir compte de la casse (mesuré : B10, B9, B_2 ; l'accent d'un nom de table ne change rien : l'identifiant n'en a pas).
+// Chaque ligne : { table, pages } ; `pages` : les pages (cachées pour lui) qui montrent la table, vide quand aucune page ne la montre.
+export function rawOnlyTables(store, sim) {
+  const onPage = new Set(visiblePages(store, sim).flatMap(p => p.widgets.map(w => w.tableId)));
+  const pages = store.state.schema.pages.filter(p => !p.special);
+  return [...store.state.schema.tables.values()]
+    .filter(t => !sim.tables.get(t.tableId).hidden && !onPage.has(t.tableId))
+    .sort((a, b) => (a.tableId.toLowerCase() < b.tableId.toLowerCase() ? -1 : 1))
+    .map(table => ({ table, pages: pages.filter(p => p.widgets.some(w => w.tableId === table.tableId)) }));
 }
 
 // Les tables réelles du document (pas les tables de synthèse, qu'on retrouve sous « Données source »), cachées ou non pour ce type d'utilisateur.

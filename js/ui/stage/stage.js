@@ -1,4 +1,4 @@
-// Le centre : un « faux Grist » où le type d'utilisateur regardé voit le document. Les pages à gauche (nav.js), au centre les vues d'une page,
+// Le centre : un « faux Grist » où le type d'utilisateur regardé voit le document. Les pages à gauche (ui/nav/nav.js), au centre les vues d'une page,
 // une table, ou toutes les tables. Chaque table, colonne, ligne et case a sa barre d'icônes (float.js) ; ce qui est caché est rappelé sous la table.
 import { h } from '../../../kit/js/dom.js';
 import { viewTitle, personaLabel } from '../../app/state/persona.js';

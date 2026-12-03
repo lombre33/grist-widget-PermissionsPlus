@@ -22,7 +22,7 @@ import { installGridKeys } from './ui/stage/grid-keys.js';
 import { renderImpactPanel } from './ui/review/impact-panel.js';
 import { renderLintPanel } from './ui/review/lint-panel.js';
 import { renderMatrixPanel } from './ui/review/matrix-panel.js';
-import { renderNav } from './ui/stage/nav.js';
+import { renderNav } from './ui/nav/nav.js';
 import { renderRulesPanel, showRule } from './ui/panels/rules-panel.js';
 import { createScreenMemory } from './ui/stage/screen-memory.js';
 import { renderStage, renderWindow, stageView } from './ui/stage/stage.js';

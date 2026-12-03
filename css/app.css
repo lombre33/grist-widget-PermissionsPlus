@@ -207,6 +207,9 @@ button.step { font: inherit; cursor: pointer; }
 .plink { padding: 0; border: 0; background: none; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; font: inherit; }
 .plink:hover { color: var(--text); }
 .mk { display: inline-flex; color: var(--danger-ink); gap: 2px; }
+/* Les tables sans page : le compte de la zone est calme (ce n'est pas un refus), et la ligne dont la barre des droits est ouverte est cernée. */
+.cnt.calm { background: var(--accent-soft); color: var(--text); border-color: var(--border); }
+.gp.is-cur { background: var(--accent-soft); }
 .hid { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 25px; }
 .hid > .ico { color: var(--danger-ink); }
 .hid s { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--danger-ink); }
