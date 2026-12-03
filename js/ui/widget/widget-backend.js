@@ -3,6 +3,7 @@
 import {
   accessOf,
   columnar,
+  hiddenMapped,
   isSystemTable,
   mappingOf,
   needsAllRows,
@@ -36,8 +37,9 @@ export function createBackend({ store, key, widget }) {
         note({ missing: [], hiddenTable: true });
         return { ok: false };
       }
-      const missing = unmappedColumns(declared, mappingOf(def, table()));
-      note({ missing, hiddenTable: false });
+      const missing = unmappedColumns(declared, mappingOf(def, table(), view));
+      const hidden = hiddenMapped(def, table(), view).filter(name => missing.includes(name));
+      note({ missing, hiddenMapped: hidden.length > 0, hiddenTable: false });
       if (missing.length) return { ok: false };
       const gone = new Set(view.removedRows);
       const first = store.rowsOf(widget.tableId).find(r => !gone.has(r.id));
@@ -52,7 +54,7 @@ export function createBackend({ store, key, widget }) {
         table: table(),
         view,
         declared: store.state.widgetRuns.get(key).declared,
-        mapping: mappingOf(def, table()),
+        mapping: mappingOf(def, table(), view),
       });
       return columnar({ rows: store.rowsOf(widget.tableId), view, columns });
     },

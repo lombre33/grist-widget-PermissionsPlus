@@ -145,7 +145,7 @@
       "titre": "Pages et vues existantes : l'arbre des pages du volet de gauche (et, dessous, les tables sans page, que seule « Données source » montre), ce que la personne voit de chaque vue, formulaires (publiés ou non, champs retirés) et widgets personnalisés (ce que Grist leur remet) tels que Grist les montre",
       "code": [
         "js/ui/stage/pages-view.js",
-        "js/ui/stage/form-view.js",
+        "js/ui/views/form-view.js",
         "js/ui/widget/widget-frame.js"
       ],
       "essais": [
@@ -544,13 +544,36 @@
         "js/ui/review/impact-panel.js",
         "js/ui/review/impact-entries.js",
         "js/ui/review/matrix-panel.js",
-        "js/ui/stage/form-view.js",
+        "js/ui/views/form-view.js",
         "js/app/state/resume.js"
       ],
       "essais": [
         "test/reel/fenetres.test.mjs",
         "test/code.test.mjs",
         "test/pages.test.mjs"
+      ]
+    },
+    "vues-fideles": {
+      "titre": "Fiche, liste de fiches, graphique (barres, courbes, aires, secteurs, anneau, nuage), calendrier (mois, semaine, jour) et cadre du widget personnalisé dessinés comme Grist les dessine, d'après ce que la personne regardée lit (champs et colonnes cachés retirés, cases cachées ignorées), comparés à un vrai Grist",
+      "code": [
+        "js/app/views/card-model.js",
+        "js/ui/views/card-view.js",
+        "js/app/views/chart-scale.js",
+        "js/app/views/chart-model.js",
+        "js/ui/views/chart-view.js",
+        "js/ui/views/chart-xy.js",
+        "js/ui/views/chart-pie.js",
+              "js/app/views/calendar-model.js",
+        "js/ui/views/calendar-view.js",
+        "js/ui/widget/widget-pane.js"
+      ],
+      "essais": [
+        "test/card-model.test.mjs",
+        "test/chart-scale.test.mjs",
+        "test/chart-model.test.mjs",
+        "test/calendar-model.test.mjs",
+        "test/widgets.test.mjs",
+        "test/reel/vues-fideles.test.mjs"
       ]
     }
   }

@@ -11,16 +11,28 @@ export const accessOf = def => (def && ACCESS_RANK[def.access] !== undefined ? d
 // Grist n'envoie pas les colonnes d'aide (`gristHelper_…`) ni l'ordre manuel à un widget : seules celles que le schéma connaît.
 const shownColumns = table => table.columns.map(c => c.colId);
 
-// L'association des colonnes du widget (numéros de colonnes dans le document) en noms de colonnes : { nomDuWidget: 'Col' | ['A', 'B'] | null }.
-export function mappingOf(def, table) {
+// L'association des colonnes du widget (numéros de colonnes dans le document) en noms de colonnes : { nomDuWidget: 'Col' | ['A', 'B'] | null }. Avec `view` (celle de la personne
+// regardée), une colonne qu'elle ne lit pas n'est plus associée : Grist ne la voit plus, le widget n'a rien à lire (voir `hiddenMapped`).
+export function mappingOf(def, table, view = null) {
   if (!def || !def.mapping) return null;
   const byRef = new Map(table.columns.map(c => [c.id, c.colId]));
+  const open = colId => colId && !(view && view.hiddenColumns.includes(colId));
   const out = {};
   for (const [name, ref] of Object.entries(def.mapping)) {
-    if (Array.isArray(ref)) out[name] = ref.map(r => byRef.get(r)).filter(Boolean);
-    else out[name] = byRef.get(ref) || null;
+    if (Array.isArray(ref)) out[name] = ref.map(r => byRef.get(r)).filter(open);
+    else out[name] = open(byRef.get(ref)) ? byRef.get(ref) : null;
   }
   return out;
+}
+
+// Les emplacements du widget dont une colonne associée est cachée à la personne regardée : si l'un d'eux est obligatoire, Grist n'envoie rien au widget et dit « Certaines
+// colonnes obligatoires sont cachées faute d'accès » (CustomView.js) à la place de son contenu.
+export function hiddenMapped(def, table, view) {
+  if (!def || !def.mapping || !view) return [];
+  const byRef = new Map(table.columns.map(c => [c.id, c.colId]));
+  return Object.entries(def.mapping)
+    .filter(([, ref]) => [].concat(ref).some(r => view.hiddenColumns.includes(byRef.get(r))))
+    .map(([name]) => name);
 }
 
 // Les colonnes que le widget reçoit : celles que le widget a demandées et qu'on lui a associées (sinon toutes celles de la table), sans celles que la personne ne lit pas.

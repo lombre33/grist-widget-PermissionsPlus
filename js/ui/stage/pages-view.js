@@ -2,9 +2,11 @@
 // un formulaire demande en plus le droit d'ajouter des lignes ; un widget personnalisé dépend de son niveau d'accès.
 import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
-import { cellView } from './cell.js';
 import { renderGrid } from './grid.js';
-import { renderForm } from './form-view.js';
+import { renderForm } from '../views/form-view.js';
+import { renderCards } from '../views/card-view.js';
+import { renderCalendar } from '../views/calendar-view.js';
+import { renderChart } from '../views/chart-view.js';
 import { renderCustomWidget } from '../widget/widget-frame.js';
 
 const KINDS = {
@@ -66,17 +68,6 @@ export const columnsOf = (widget, table) =>
 const placeholder = (glyph, text, note) =>
   h('div', { class: 'placeholder' }, icon(glyph, { size: 22 }), h('div', {}, h('strong', {}, text), note ? h('small', {}, note) : null));
 
-function fiche(store, table, view, cols, showData) {
-  const row = showData ? store.rowsOf(table.tableId).find(r => !view.removedRows.includes(r.id)) : null;
-  return h(
-    'dl',
-    { class: 'fiche' },
-    cols
-      .filter(c => !view.hiddenColumns.includes(c.colId))
-      .map(c => [h('dt', {}, c.label), h('dd', {}, row ? cellView(c, row, store.state.docSettings).text || '' : '')]),
-  );
-}
-
 // Le contenu d'un widget de page, selon son genre et le niveau de détail demandé (`level` : 'tables' | 'columns' | 'data').
 export function widgetBody(store, sim, widget, table, view, level) {
   if (level === 'tables') return null;
@@ -85,13 +76,16 @@ export function widgetBody(store, sim, widget, table, view, level) {
   switch (widget.kind) {
     case 'single':
     case 'detail':
-      return fiche(store, table, view, cols, showData);
+      return renderCards(store, sim, widget, table, view, { showData, list: widget.kind === 'detail' });
     case 'form':
       return renderForm(store, sim, widget, table, view);
     case 'custom':
       return renderCustomWidget(store, sim, widget, table, view, level);
+    case 'custom.calendar':
+    case 'calendar':
+      return widget.calendar ? renderCalendar(store, sim, widget, table, view, { showData }) : null;
     case 'chart':
-      return placeholder('table', `Graphique sur « ${table.tableId} »`, "Les données qu'il résume suivent les droits de la personne.");
+      return widget.chart ? renderChart(store, sim, widget, table, view, { showData }) : null;
     case 'record':
       return renderGrid(store, sim, table, view, { columns: cols, showData });
     default:
