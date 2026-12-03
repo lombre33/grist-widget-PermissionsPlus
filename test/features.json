@@ -105,7 +105,8 @@
         "js/app/state/resume.js",
         "js/ui/stage/topbar.js",
         "js/ui/stage/stage.js",
-        "js/ui/stage/nav.js",
+        "js/ui/nav/nav.js",
+        "js/ui/nav/nav-tables.js",
         "js/app/state/pages-tree.js",
         "js/ui/stage/grist-theme.js",
         "js/ui/stage/grid.js",
@@ -137,7 +138,7 @@
       ]
     },
     "pages": {
-      "titre": "Pages et vues existantes : l'arbre des pages du volet de gauche, ce que la personne voit de chaque vue, formulaires (publiés ou non, champs retirés) et widgets personnalisés (ce que Grist leur remet) tels que Grist les montre",
+      "titre": "Pages et vues existantes : l'arbre des pages du volet de gauche (et, dessous, les tables sans page, que seule « Données source » montre), ce que la personne voit de chaque vue, formulaires (publiés ou non, champs retirés) et widgets personnalisés (ce que Grist leur remet) tels que Grist les montre",
       "code": [
         "js/ui/stage/pages-view.js",
         "js/ui/stage/form-view.js",
@@ -149,7 +150,8 @@
         "test/reel/widgets.test.mjs",
         "test/navigateur.test.mjs",
         "test/reel/ecarts.test.mjs",
-        "test/reel/pages-cachees.test.mjs"
+        "test/reel/pages-cachees.test.mjs",
+        "test/reel/tables-sans-page.test.mjs"
       ]
     },
     "icones": {

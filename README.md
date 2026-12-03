@@ -49,7 +49,7 @@ Sans framework, sans dépendance, sans étape de construction : HTML, CSS et mod
 ```
 index.html, css/        la page du widget et sa feuille de style
 js/main.js, js/boot.js  démarrage et dessin de la page
-js/ui/                  l'écran : stage (le faux Grist), float, panels, users, review, widget, parts
+js/ui/                  l'écran : stage (le faux Grist), nav (son volet de gauche), float, panels, users, review, widget, parts
 js/app/                 l'état (state) et les gestes (actions), sans DOM
 js/acl/                 la logique des règles, sans écran ni Grist : rules, formula, simulate, words, review
 js/grist/               le seul dialogue avec Grist

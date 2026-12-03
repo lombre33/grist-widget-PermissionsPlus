@@ -4,51 +4,13 @@
 // l'emoji ne se répète pas dans le nom), puis le nom, le tout sur une ligne de 30 px. L'état replié du document (« Replier par défaut ») est repris. Une page dont une table est cachée disparaît
 // avec toutes ses sous-pages (comme dans Grist). Ce que le widget ajoute tient à droite de la même ligne, sans rien déplacer : la ou les tables que la page montre, en petit et pâle ; cette mention est la poignée
 // des droits de la table (survol : la même barre d'icônes que sur la table elle-même ; clic : on va à la page et la barre reste ouverte).
-// En rouge, en pointillés, hors de Grist : les tables cachées à ce type d'utilisateur, qu'un clic rétablit.
+// Sous « Outils », hors de Grist (nav-tables.js) : les tables que la personne lit sans qu'aucune page les montre, puis, en rouge et en pointillés, les pages et les tables qui lui sont cachées.
 // Quelles pages la personne voit, et dans quel ordre, se calcule dans app/state/pages-tree.js : ici, seulement le dessin.
 import { h } from '../../../kit/js/dom.js';
-import { keyOf } from '../float/float.js';
 import { icon } from '../parts/icons.js';
-import { hiddenPages, isOwnPage, pageRows, splitPageInitial, tablesOf } from '../../app/state/pages-tree.js';
-
-const FLAG_ICON = {
-  nocreate: ['plus', "Pas d'ajout"],
-  noupdate: ['pencil', 'Pas de modification'],
-  nodelete: ['trash', 'Pas de suppression'],
-};
-
-// La pastille d'une table sous le nom d'une page : sa poignée des droits (cachée, pas d'ajout… et le nombre de règles sur colonnes ou lignes).
-function tableChip(store, sim, tableId, viewId) {
-  const mine = sim.applied.get(tableId) || { flags: [], items: [] };
-  const flags = mine.flags.filter(f => FLAG_ICON[f.effect]);
-  const key = keyOf.nav(tableId, viewId);
-  return h(
-    'button',
-    {
-      type: 'button',
-      class: 'tchip',
-      dataset: { fk: key, table: tableId },
-      'aria-label': `Table ${tableId} : régler ses droits`,
-      title: `Table ${tableId} : survoler pour régler ses droits`,
-      on: {
-        click: () => {
-          store.select({ kind: 'page', viewId });
-          store.set({ pin: key });
-        },
-      },
-    },
-    icon('table', { size: 12 }),
-    h('span', { class: 'nm' }, tableId),
-    flags.map(f => h('span', { class: 'mk', title: FLAG_ICON[f.effect][1] }, icon(FLAG_ICON[f.effect][0], { slash: true, size: 11 }))),
-    mine.items.length
-      ? h(
-          'span',
-          { class: 'cnt', title: `${mine.items.length} règle${mine.items.length > 1 ? 's' : ''} sur des colonnes ou des lignes` },
-          String(mine.items.length),
-        )
-      : null,
-  );
-}
+import { isOwnPage, pageRows, rawOnlyTables, splitPageInitial } from '../../app/state/pages-tree.js';
+import { rightsHandle, zonesBelow } from './nav-tables.js';
+import { keyOf } from '../float/float.js';
 
 function pageEntry(store, sim, row, current) {
   const { page, depth, hasChildren } = row;
@@ -100,7 +62,14 @@ function pageEntry(store, sim, row, current) {
           ? h(
               'div',
               { class: 'pt' },
-              tableIds.map(id => tableChip(store, sim, id, page.viewId)),
+              tableIds.map(id =>
+                rightsHandle(store, sim, {
+                  tableId: id,
+                  key: keyOf.nav(id, page.viewId),
+                  go: { kind: 'page', viewId: page.viewId },
+                  named: true,
+                }),
+              ),
             )
           : null,
       ),
@@ -134,30 +103,13 @@ function rawRow(store, current) {
   );
 }
 
-// Une page cachée : son nom barré, et en une ligne pourquoi (le détail en infobulle).
-function hiddenPageRow({ page, why, tables, parent }) {
-  const name = page.name || 'Sans titre';
-  const short = why === 'table' ? 'table cachée' : 'sous une page cachée';
-  const detail =
-    why === 'table'
-      ? `La page « ${name} » n'existe pas pour ce type d'utilisateur : ${tables.length > 1 ? 'ses tables' : 'sa table'} ${tables.map(t => `« ${t} »`).join(', ')} ${tables.length > 1 ? 'lui sont cachées' : 'lui est cachée'}.`
-      : `La page « ${name} » est sous la page « ${parent ? parent.name : '?'} », cachée à ce type d'utilisateur : Grist retire toute la branche.`;
-  return h(
-    'li',
-    { class: 'hid', dataset: { hiddenPage: page.viewId }, title: detail },
-    icon('page', { size: 16 }),
-    h('s', {}, name),
-    h('span', { class: 'soft' }, short),
-  );
-}
-
 export function renderNav(store, sim) {
   const { selected } = store.state;
   const rows = pageRows(store, sim);
-  const { hidden } = tablesOf(store, sim);
+  const orphans = rawOnlyTables(store, sim);
   const currentPage = selected.kind === 'page' && rows.some(r => r.page.viewId === selected.viewId) ? selected.viewId : null;
-  const hiddenPageList = hiddenPages(store, sim);
-  const restoreOf = table => (sim.applied.get(table.tableId) || { flags: [] }).flags.filter(f => f.effect === 'hide');
+  // Une table sans page a sa propre ligne : « Données source » n'est alors pas la ligne choisie.
+  const onOrphan = selected.kind === 'table' && orphans.some(o => o.table.tableId === selected.tableId);
   return h(
     'nav',
     { class: 'gnav', 'aria-label': 'Pages du document' },
@@ -169,42 +121,11 @@ export function renderNav(store, sim) {
         : [h('li', { class: 'none' }, 'Aucune page visible')],
     ),
     h('h2', { class: 'gh' }, 'Outils'),
-    h('ul', { class: 'navlist' }, h('li', { class: 'pg' }, rawRow(store, selected.kind === 'raw' || selected.kind === 'table'))),
-    // Ce qui n'est pas là, et pourquoi : le volet de Grist ne dit rien des pages qu'il retire, on le dit ici (en rouge, hors de Grist).
-    hiddenPageList.length
-      ? h('h2', { class: 'gh our' }, 'Pages cachées', h('span', { class: 'cnt' }, String(hiddenPageList.length)))
-      : null,
-    hiddenPageList.length
-      ? h('ul', { class: 'navlist', 'aria-label': "Pages cachées à ce type d'utilisateur" }, hiddenPageList.map(hiddenPageRow))
-      : null,
-    h('h2', { class: 'gh our' }, 'Tables cachées', hidden.length ? h('span', { class: 'cnt' }, String(hidden.length)) : null),
     h(
       'ul',
       { class: 'navlist' },
-      hidden.length
-        ? hidden.map(t =>
-            h(
-              'li',
-              { class: 'hid' },
-              icon('table', { size: 16 }),
-              h('s', {}, t.tableId),
-              restoreOf(t).length
-                ? h(
-                    'button',
-                    {
-                      type: 'button',
-                      class: 'back',
-                      'aria-label': `Rétablir la table ${t.tableId}`,
-                      dataset: { restore: t.tableId },
-                      on: { click: () => restoreOf(t).forEach(f => store.restoreItem(f)) },
-                    },
-                    icon('restore', { size: 12 }),
-                    'Rétablir',
-                  )
-                : h('span', { class: 'soft', title: 'Cachée par le rôle ou par les règles par défaut du document' }, 'par défaut'),
-            ),
-          )
-        : [h('li', { class: 'none' }, "Aucune pour ce type d'utilisateur")],
+      h('li', { class: 'pg' }, rawRow(store, selected.kind === 'raw' || (selected.kind === 'table' && !onOrphan))),
     ),
+    ...zonesBelow(store, sim, orphans),
   );
 }
