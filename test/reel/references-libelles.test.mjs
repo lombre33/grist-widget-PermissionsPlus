@@ -131,10 +131,10 @@ test(
       await $('button.pc', { hasText: 'Éditeur' }).first().click();
 
       await openLimits($);
-      const chips = $('.hbar .hc');
+      const chips = $('.hbar .hrow');
       await chips.first().waitFor();
       // Les fiches de « Structures » se lisent toutes seules : la pastille finit par dire la valeur.
-      await $(`.hbar .hc:has-text("${DSI}")`).waitFor({ timeout: 20000 });
+      await $(`.hbar .hrow:has-text("${DSI}")`).waitFor({ timeout: 20000 });
       const texts = await chips.allInnerTexts();
       texts.forEach(t => {
         noBareId(t.replace(/\d+ lignes?/, ''), 'pastille');
@@ -156,7 +156,7 @@ test(
       said.forEach(s => noBareId(s, 'panneau'));
 
       // Retirer la règle et ouvrir « Valider » : le volet « Avant de valider » dit ce qui disparaît avec la valeur.
-      await $(`.hbar .hc:has-text("${DSI}")`).click();
+      await $(`.hbar .hrow:has-text("${DSI}") .hrest`).click();
       await $('#pp-validate').click();
       await $('#pp-impact').waitFor();
       await $('#pp-impact-changes summary').click();

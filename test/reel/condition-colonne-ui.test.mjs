@@ -108,7 +108,7 @@ test(
       await dialog.locator('button.pp-modal-primary').click();
       await validate(1);
       await openLimits($, 'Projets');
-      await $('section[data-table="Projets"] .hc', {
+      await $('section[data-table="Projets"] .hrow', {
         hasText: 'Colonne Salaire non modifiable (sur les lignes où Statut est égal à « Secret »)',
       }).waitFor();
       await $('section[data-table="Projets"] td.cell.ro[data-cell$="|Salaire|2"]').waitFor();
