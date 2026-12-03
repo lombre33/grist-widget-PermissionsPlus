@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { lookAsStagiaires, newRun, openWidget, skip, startLab } from './aides.mjs';
+import { lookAsStagiaires, newRun, openLimits, openWidget, skip, startLab } from './aides.mjs';
 
 const run = newRun();
 
@@ -107,6 +107,7 @@ test(
       await dialog.locator('label.radio', { hasText: 'Interdire de la modifier' }).click();
       await dialog.locator('button.pp-modal-primary').click();
       await validate(1);
+      await openLimits($, 'Projets');
       await $('section[data-table="Projets"] .hc', {
         hasText: 'Colonne Salaire non modifiable (sur les lignes où Statut est égal à « Secret »)',
       }).waitFor();

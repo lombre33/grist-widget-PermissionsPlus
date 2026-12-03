@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './reel/lab.mjs';
-import { newRun, openWidget, skip, startLab } from './reel/aides.mjs';
+import { newRun, openLimits, openWidget, skip, startLab } from './reel/aides.mjs';
 
 const run = newRun();
 
@@ -132,6 +132,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     // 3. Au survol de l'en-tête de la colonne Salaire, la barre d'icônes s'ouvre : un clic sur « Cacher » pose la règle, la vue change aussitôt.
     await (await hover('section[data-table="Projets"] th[data-col="Salaire"]', 'hide')).click();
     await eventually(() => $('section[data-table="Projets"] th[data-col="Salaire"]').count(), 0, "Salaire n'est plus dessinée");
+    await openLimits($, 'Projets');
     await eventually(
       () => $('section[data-table="Projets"] .hc', { hasText: 'Colonne Salaire cachée' }).count(),
       1,

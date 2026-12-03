@@ -2,7 +2,7 @@
 // niveau), des groupes entre parenthèses pour mêler les deux (« A et (B ou C) », un seul niveau de groupe), un « Retirer » sur chaque ligne et chaque groupe, et, sous les conditions, ce que la
 // condition retient : combien de lignes, ou qu'aucune ne correspond. Les fonctions sont celles de Publipostage+ (Et / Ou, groupes) ; l'écran est celui de ce widget. La ligne seule est dans condition-row.js.
 import { h } from '../../../kit/js/dom.js';
-import { combineConditions, groupSentence } from '../../acl/formula/condition.js';
+import { combineConditions, groupSentence, isGroup } from '../../acl/formula/condition.js';
 import { matchingRows } from '../../acl/simulate/rules-applied.js';
 import { conditionRow, leadWord, removeButton } from './condition-row.js';
 
@@ -53,14 +53,29 @@ function createLevel({ columns, refsOf, join = 'and', onEmpty }) {
       return put(row);
     },
     addGroup: () => put(conditionGroup(level, { columns, refsOf })),
+    // Remplace tout par une condition relue d'une règle posée : ses lignes, ses groupes et leur lien Et / Ou.
+    load(group) {
+      items.splice(0).forEach(item => item.node.remove());
+      state.join = group.join;
+      for (const item of group.items) {
+        if (isGroup(item)) put(conditionGroup(level, { columns, refsOf }, item));
+        else level.addRow(item);
+      }
+      sync();
+    },
   };
   return level;
 }
 
 // Un groupe : ses propres lignes entre parenthèses, reliées par l'autre mot que le niveau du dessus (« A et (B ou C) »), deux lignes neuves au départ.
-function conditionGroup(parent, { columns, refsOf }) {
+function conditionGroup(parent, { columns, refsOf }, initial = null) {
   const lead = leadWord();
-  const inner = createLevel({ columns, refsOf, join: OTHER[parent.state.join], onEmpty: () => parent.remove(group) });
+  const inner = createLevel({
+    columns,
+    refsOf,
+    join: initial ? initial.join : OTHER[parent.state.join],
+    onEmpty: () => parent.remove(group),
+  });
   const add = h('button', { type: 'button', class: 'btn link', on: { click: () => inner.addRow() } }, '+ Ajouter une condition');
   const box = h('div', { class: 'cbox' }, inner.node, h('div', { class: 'cfoot' }, add));
   const node = h(
@@ -71,14 +86,17 @@ function conditionGroup(parent, { columns, refsOf }) {
     removeButton('Retirer ce groupe', () => parent.remove(group)),
   );
   const group = { node, first: lead.first, join: lead.join, read: () => inner.read(), focus: () => inner.focusAt(0) };
-  inner.addRow();
-  inner.addRow();
+  if (initial) initial.items.forEach(item => inner.addRow(item));
+  else {
+    inner.addRow();
+    inner.addRow();
+  }
   return group;
 }
 
 const GROUP_TIP = "Un groupe réunit des conditions entre parenthèses, reliées par l'autre mot : « A et (B ou C) »";
 
-// Les conditions d'une fenêtre : { node, read() }, `read` rend { join, items, sentence } (les éléments sont des conditions { colId, op, value, … } et des groupes { join, items }).
+// Les conditions d'une fenêtre : { node, read(), load(group) } (`load` reprend une condition posée), `read` rend { join, items, sentence } (les éléments sont des conditions { colId, op, value, … } et des groupes { join, items }).
 // `firstCondition` : la condition de départ (une case cliquée), ou rien ; `label` : la phrase au-dessus des lignes.
 export function conditionsField(columns, firstCondition, refsOf, label = 'Lignes concernées : celles où') {
   const level = createLevel({ columns, refsOf, onEmpty: () => level.addRow() });
@@ -96,7 +114,7 @@ export function conditionsField(columns, firstCondition, refsOf, label = 'Lignes
     const all = level.read();
     return { ...all, sentence: groupSentence(all) };
   };
-  return { node, read };
+  return { node, read, load: group => level.load(group) };
 }
 
 // L'aperçu sous les conditions : combien de lignes elles retiennent, ou le dire quand aucune ne correspond (une faute de frappe pose une règle qui ne touche rien).

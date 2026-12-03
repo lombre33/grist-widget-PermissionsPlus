@@ -378,8 +378,16 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .placeholder small { display: block; font-weight: 400; }
 
 /* Sous la table : ce qui est caché ou limité */
-.hbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 5px 8px; border: 1px solid var(--border); border-top: 0; background: var(--surface-sunken); font-size: 12px; }
-.hl { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); font-weight: 500; margin-right: 2px; cursor: help; }
+.hbar { display: flex; flex-wrap: wrap; align-items: center; border: 1px solid var(--border); border-top: 0; background: var(--surface-sunken); font-size: 12px; }
+.hsumbtn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 3px 8px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hsumbtn:hover { background: var(--accent-soft); }
+.hsumbtn > svg { margin-left: auto; transform: rotate(180deg); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--text-muted); flex: none; }
+.hbar.is-open .hsumbtn > svg { transform: none; }
+.hbar .hall { flex: none; min-height: 24px; margin-right: 6px; font-size: 12px; }
+.hsum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.hlist { flex: 0 0 100%; margin: 0; padding: 2px 8px 8px 24px; list-style: none; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.hlist .hc .hct { max-width: 60em; white-space: normal; overflow: visible; }
+.hl { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); font-weight: 500; flex: none; }
 .hl svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hc { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; max-width: 100%; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 12px; }
 .hc.is-existing { border-style: dashed; }
@@ -640,6 +648,12 @@ code.others { color: var(--text-muted); }
 .pp-form .cbox { display: grid; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--surface-sunken); min-width: 0; }
 .pp-form .cfoot { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
 .pp-form .conds { gap: 8px; }
+.pp-form .already { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--surface-sunken); }
+.pp-form .already[hidden] { display: none; }
+.pp-form .already ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pp-form .already li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; }
+.pp-form .already li.is-editing { font-weight: 600; }
+.pp-form .already li .btn { flex: none; }
 .pp-form .crow { display: grid; grid-template-columns: 2.8em minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 28px; gap: 6px; align-items: center; }
 .pp-form .clead { display: flex; justify-content: flex-end; }
 .pp-form .cword { font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 3px 0; }

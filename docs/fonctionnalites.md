@@ -46,7 +46,7 @@ un formulaire est dessiné d'après sa mise en page (titre, sections, colonnes, 
 
 ## Ce qui est caché ou limité reste visible
 
-une bande en pointillés sous chaque table nomme les colonnes et lignes cachées ou limitées pour ce type d'utilisateur ; chaque pastille (et « Tout rétablir ») remet la règle. Les tables cachées sont listées à gauche, avec « Rétablir ».
+une barre « Limité » sous chaque table tient sur **une ligne** : un résumé de ce qui est caché ou limité pour ce type d'utilisateur (« 179 lignes cachées par 2 règles · 1 colonne cachée ») et « Tout rétablir » à côté. Un clic sur le résumé déplie le détail, une phrase par règle (« Cachées quand Type_projet n'est ni « Projet » ni « prolongation » », avec le nombre de lignes) ; un clic sur une phrase rétablit cette règle seulement, une pastille en pointillés vient d'une règle déjà dans le document. Le dépliage se garde d'un dessin à l'autre (`test/reel/barre-limite.test.mjs`). Les tables cachées sont listées à gauche, avec « Rétablir ».
 
 ## Colonnes et données à la demande
 
@@ -98,6 +98,8 @@ un panneau dit comment le widget reconnaît les groupes (une table du document, 
 **Les lignes de condition** (même éditeur pour des lignes et pour une colonne, `js/ui/float/condition-editor.js`) sont rangées en colonnes alignées, avec un **« Retirer » sur chaque ligne** (la première aussi ; retirer la dernière laisse une ligne neuve) ; le mot qui relie les lignes (« Si », puis « Et » ou « Ou ») est un bouton : un clic passe toutes les lignes de « Et » à « Ou », la phrase et l'aperçu suivent. Le même choix posé deux fois ne s'ajoute pas deux fois.
 
 **Des groupes entre parenthèses** (fonctions reprises de Publipostage+, pas son écran) : « + Groupe » ajoute un groupe de deux lignes neuves, relié par **l'autre mot** que le niveau du dessus (« Statut est Secret ou (Nom est a et Salaire est au moins 20) »), avec son « Retirer » et son « + Ajouter une condition » ; retirer la dernière ligne d'un groupe retire le groupe, un seul niveau de groupe. Pour les nombres et les dates, « est au moins » et « est au plus » s'ajoutent à « supérieur » et « inférieur ». Une condition « est égal à » (ou « contient », « est au moins »…) sans valeur est refusée (« Complétez la condition : une valeur manque. ») et l'erreur disparaît dès qu'on change la saisie. Mesuré dans Grist : une condition avec groupe, `>=` et `<=` masque les mêmes cases que la simulation (`test/reel/condition-colonne.test.mjs`).
+
+**Rouverte, la fenêtre reprend ce qui est déjà posé** (03/12/2026) : en haut, « Déjà posé pour ce public » dit en une phrase chaque règle du document de la forme « (public) et (condition) » pour la table (ou la colonne) et le public choisis en bas ; changer le public change la liste. « Modifier » reprend la règle dans la fenêtre (effet, lignes de condition, Et / Ou, groupes) : « Ajouter au brouillon » la remplace (l'ancienne part à « Valider », un seul geste à annuler). Une règle identique à celle du document est refusée (« Cette règle est déjà posée pour ce public ») au lieu d'être posée en double. Une règle écrite à la main, ou d'une autre forme (« Rien sauf ça », condition trop imbriquée), n'est pas reprise ici : elle reste dans le panneau « Règles d'accès ». Mesuré dans Grist : règle posée et validée, fenêtre rouverte, remplacée : l'ancienne ne compte plus (`test/reel/condition-reprise.test.mjs`).
 
 ## Le panneau « Types d'utilisateurs » se fait dans l'ordre
 
