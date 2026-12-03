@@ -340,6 +340,23 @@
         "test/reel/relecture-contexte.test.mjs"
       ]
     },
+    "formules-fermees": {
+      "titre": "Colonnes calculées qui montrent ce qui est fermé à une personne : lecture du texte des formules (tables, colonnes, références, variables), décision par type d'utilisateur (table fermée, colonne cachée, cases ou lignes cachées, colonnes qui lisent une colonne déjà concernée), références qui affichent une colonne, tables de synthèse, déclencheurs, mises en forme conditionnelle ; points « formule » et « référence » de la relecture avec le correctif « cacher », repère sur l'en-tête de colonne et ligne sous la table dans le faux Grist",
+      "code": [
+        "js/acl/formula/python-tokens.js",
+        "js/acl/formula/column-reads.js",
+        "js/acl/review/formula-sources.js",
+        "js/acl/review/formula-leaks.js",
+        "js/acl/review/formula-words.js",
+        "js/acl/review/lint-formulas.js",
+        "js/ui/review/leaks.js"
+      ],
+      "essais": [
+        "test/formules.test.mjs",
+        "test/reel/formules.test.mjs",
+        "test/reel/formules-ui.test.mjs"
+      ]
+    },
     "non-proprietaire": {
       "titre": "Rôle de la personne (propriétaire, éditeur, lecteur) lu sans rien écrire : bandeau, « Valider » désactivé, règles non lisibles ; refus de Grist dits en français ; liste des changements en phrases (compteur, volet d'impact, message final)",
       "code": [

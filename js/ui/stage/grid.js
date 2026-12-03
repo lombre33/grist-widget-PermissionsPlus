@@ -6,6 +6,7 @@ import { alignOf, cellView } from './cell.js';
 import { cellTarget, focusable, keyOf } from '../float/float.js';
 import { plural } from '../../acl/words/wording.js';
 import { icon } from '../parts/icons.js';
+import { leakNote } from '../review/leaks.js';
 
 const ROWS_SHOWN = 15;
 
@@ -35,16 +36,23 @@ function cellContent(view) {
   return view.text;
 }
 
-function headCell(table, col, locked) {
+// `leaks` : ce que la colonne montre de fermé à ce type d'utilisateur (voir leaks.js), ou rien.
+function headCell(table, col, { locked, leaks }) {
+  const note = leaks.length ? leakNote(leaks) : '';
   return h(
     'th',
     focusable(
-      { class: 'col', dataset: { col: col.colId }, title: `${col.label} (${col.type.replace(/:.*/, '')})` },
+      {
+        class: `col ${leaks.length ? 'has-leak' : ''}`,
+        dataset: { col: col.colId, ...(leaks.length ? { leak: leaks[0].level } : {}) },
+        title: `${col.label} (${col.type.replace(/:.*/, '')})${note ? ` : ${note}` : ''}`,
+      },
       keyOf.column(table.tableId, col.colId),
       `Régler la colonne ${col.label}`,
     ),
     col.label,
     locked ? icon('lock', { size: 12 }) : null,
+    leaks.length ? h('span', { class: 'leakmark', role: 'img', 'aria-label': note }, icon('alert', { size: 12 })) : null,
   );
 }
 
@@ -164,7 +172,12 @@ export function renderGrid(store, sim, table, view, { columns, showData }) {
     'tr',
     {},
     h('th', { class: 'rn' }),
-    cols.map(c => headCell(table, c, view.table.update !== 'deny' && view.colState[c.colId] && view.colState[c.colId].update === 'deny')),
+    cols.map(c =>
+      headCell(table, c, {
+        locked: view.table.update !== 'deny' && view.colState[c.colId] && view.colState[c.colId].update === 'deny',
+        leaks: sim.leaks.get(`${table.tableId}|${c.colId}`) || [],
+      }),
+    ),
   );
   const loaded = store.state.rows.has(table.tableId);
   const rows = showData ? store.rowsOf(table.tableId) : [];

@@ -9,6 +9,7 @@ import { icon } from '../parts/icons.js';
 import { tablesOf, visiblePages } from '../../app/state/pages-tree.js';
 import { kindLabel, widgetBody, widgetState } from './pages-view.js';
 import { renderStrip, tablePills } from './strip.js';
+import { renderLeaks } from '../review/leaks.js';
 
 // Les tables que les références des tables montrées visent : leurs lignes donnent la valeur que chaque référence montre (« RH », pas « 2 »).
 const linkedTables = (schema, tableIds) =>
@@ -119,6 +120,7 @@ function section(store, sim, table, { title, subtitle, body }) {
     head,
     body || summaryLine(store, table, view, table.columns),
     renderStrip(store, sim, table),
+    renderLeaks(store, sim, table),
   );
 }
 
