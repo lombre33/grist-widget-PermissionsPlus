@@ -5,6 +5,8 @@ import { h } from '../../../kit/js/dom.js';
 import { changeLines, changesText } from '../../app/actions/changes.js';
 import { reportRows, toMarkdown, toTsv } from '../../app/actions/impact-report.js';
 import { impactGroup, impactStrip, untouchedNote } from './impact-entries.js';
+import { partialTablesText } from '../../acl/words/wording.js';
+import { ROW_LIMIT } from '../../app/state/store-load.js';
 import { WORDS } from '../parts/basics.js';
 import { exportMenu, today } from '../parts/export-menu.js';
 import { withTip } from '../parts/tips.js';
@@ -26,6 +28,11 @@ const EXPORT_WORDS = {
 };
 
 const note = (cls, ...children) => h('p', { class: `fnote ${cls}` }, ...children);
+// Une table plus longue que ce que le widget lit : le dire, pour que les nombres de lignes ne passent pas pour ceux du document entier.
+const partialTables = state => {
+  const text = partialTablesText(state.rowTotals, ROW_LIMIT);
+  return text ? note('muted', text) : null;
+};
 const linkButton = (id, label, run, extra = {}) => h('button', { type: 'button', class: 'lk', id, on: { click: run }, ...extra }, label);
 
 // Le titre, l'export et la phrase qui dit qu'une sauvegarde précède l'application.
@@ -85,6 +92,7 @@ function notes(store, actions, { impact, check, toCheck }) {
       ? h('p', { class: 'fnote muted', id: 'pp-impact-rows' }, 'Un accès dépend des lignes. ', countRows)
       : null,
     untouchedNote(impact),
+    partialTables(state),
     people.capped ? note('muted', `Les ${hidden} dernières personnes de la table ne sont pas comparées une à une.`) : null,
     state.impactText
       ? h('textarea', { class: 'imp-fallback', readonly: true, rows: 5, 'aria-label': 'Le rapport, à copier à la main' }, state.impactText)

@@ -63,6 +63,7 @@ export function createLoader({ state, port, emit, storage, loadRows, link }) {
     state.link = findPeopleLink(state.model);
     state.problems = missingEntities(state.model, state.schema);
     state.rows = new Map();
+    state.rowTotals = new Map();
     state.rowsFailed = new Set(); // une lecture qui a échoué se retente après chaque relecture du document, pas à chaque dessin
     await storage.refresh();
     await loadLinked();
@@ -75,7 +76,7 @@ export function createLoader({ state, port, emit, storage, loadRows, link }) {
 }
 
 // Les lignes des tables, lues dans Grist à la demande et gardées dans `state.rows` (une liste par table, au plus ROW_LIMIT lignes).
-const ROW_LIMIT = 2000;
+export const ROW_LIMIT = 2000;
 
 export function createRowLoader(state, port, emit) {
   // Les lectures en cours, par table : une table demandée pendant qu'elle se lit attend cette lecture (elle n'est lue qu'une fois).
@@ -90,6 +91,9 @@ export function createRowLoader(state, port, emit) {
         .then(rows => {
           const kept = rows.slice(0, ROW_LIMIT);
           state.rows.set(tableId, kept);
+          if (rows.length > ROW_LIMIT)
+            state.rowTotals.set(tableId, rows.length); // le widget n'en lit qu'une partie : on garde de quoi le dire
+          else state.rowTotals.delete(tableId);
           return kept;
         })
         .catch(e => {
