@@ -52,8 +52,10 @@ a.lk { cursor: pointer; }
 .shelp { margin: 4px 12px 8px; font-size: 12px; color: var(--text-muted); }
 .banner { padding: 8px 12px; border-radius: var(--radius-sm); margin-bottom: 12px; background: var(--accent-soft); border: 1px solid var(--accent-soft-border); color: var(--accent-ink); }
 /* La bande « Premiers pas » : les trois gestes sur une ligne (elle passe à la ligne si la place manque), le tutoriel et « Compris » à droite */
-.banner.steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
-.banner.steps .btn { height: 26px; }
+.banner.firststeps { display: flex; flex-direction: column; gap: 4px; }
+.banner.firststeps .stephead { display: flex; align-items: center; gap: 16px; }
+.banner.firststeps .stepslist { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.banner.firststeps .btn { height: 26px; margin-left: 0; }
 .banner.warn { background: var(--surface-sunken); border: 1px dashed var(--text-muted); color: var(--text); }
 .banner.bad { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
 .banner.good { background: var(--good-soft); border-color: var(--good-soft-border); color: var(--good); }
@@ -405,7 +407,7 @@ td.soft { color: var(--text-muted); font-style: italic; }
 
 /* Sous la table : ce qui est caché ou limité */
 .hbar { display: flex; flex-wrap: wrap; align-items: center; border: 1px solid var(--border); border-top: 0; background: var(--surface-sunken); font-size: 12px; }
-.hsumbtn { flex: 1 1 0; min-width: 44px; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 3px 8px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hsumbtn { flex: 1 1 0; min-width: 150px; overflow: hidden; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 3px 8px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .hsumbtn:hover { background: var(--accent-soft); }
 .hsumbtn > svg { margin-left: auto; transform: rotate(180deg); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--text-muted); flex: none; }
 .hbar.is-open .hsumbtn > svg { transform: none; }
@@ -745,7 +747,7 @@ code.others { color: var(--text-muted); }
 @container drawer (max-width: 420px) { .imp-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* « Qui voit quoi » : la grille de tout le monde */
-.drawer.wide { width: clamp(480px, 82%, 1100px); }
+.drawer.wide { width: clamp(480px, 72%, 1100px); }
 .mx-opt { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; font-weight: 600; }
 .mx-opt .soft { color: var(--text-muted); font-weight: 400; }
 .mx-wrap { overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); max-height: 60vh; }

@@ -590,7 +590,7 @@
       ]
     },
     "audit-ui-2026-12-03": {
-      "titre": "Défauts relevés par l'audit UI/UX du 03/12 : la barre du haut ne saute plus au premier changement (« Abandonner le brouillon » est dans la barre du bas), titre du panneau des types en une ligne, rôles en français partout (Propriétaires, Éditeurs, Lecteurs), messages vides alignés, contraste mesuré aussi en mode sombre ; plus de version téléphone",
+      "titre": "Défauts relevés par l'audit UI/UX du 03/12 : la barre du haut ne saute plus au premier changement (« Abandonner le brouillon » est dans la barre du bas), titre du panneau des types en une ligne, rôles en français partout (Propriétaires, Éditeurs, Lecteurs), messages vides alignés, contraste mesuré aussi en mode sombre ; la barre « Limité » ne chevauche plus « Tout rétablir » quand un panneau large serre le faux Grist ; plus de version téléphone",
       "code": [
         "js/ui/stage/bottombar.js",
         "js/ui/stage/topbar.js",
