@@ -1,7 +1,9 @@
 /* Permissions+ : des jetons de la charte (kit/css/tokens.css) seulement, aucune couleur ni z-index en dur.
    Plan : une barre de choix du type d'utilisateur, un guide, un faux Grist qui occupe tout le centre (cadre de la couleur du type regardé),
    le panneau « Règles d'accès » qui se déplie, et la barre du bas. La charte n'a ni jaune ni violet : « modifié » se distingue par un trait
-   pointillé, « nouveau » par le bleu, « supprimé » par le rouge. */
+   pointillé, « nouveau » par le bleu, « supprimé » par le rouge.
+   Le rouge est réservé aux vrais dangers : des données exposées ou une protection absente (relecture « Danger », structure ouverte devant des règles de lecture), une erreur qui bloque, une suppression, un accès élargi.
+   Ce qui est seulement à vérifier prend le gris et le trait pointillé (jamais le rouge) ; ce qui est caché ou limité par choix, un gris calme. */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { font-family: var(--font-ui); font-size: 13px; line-height: 1.45; color: var(--text); background: var(--bg); }
@@ -48,7 +50,8 @@ a.lk { cursor: pointer; }
 .uph .lk.help + .lk { margin-left: 8px; }
 .shelp { margin: 4px 12px 8px; font-size: 12px; color: var(--text-muted); }
 .banner { padding: 8px 12px; border-radius: var(--radius-sm); margin-bottom: 12px; background: var(--accent-soft); border: 1px solid var(--accent-soft-border); color: var(--accent-ink); }
-.banner.warn { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
+.banner.warn { background: var(--surface-sunken); border: 1px dashed var(--text-muted); color: var(--text); }
+.banner.bad { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
 .banner.good { background: var(--good-soft); border-color: var(--good-soft-border); color: var(--good); }
 .banner .btn { margin-left: 8px; }
 .check { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; cursor: pointer; font-weight: 500; }
@@ -159,7 +162,7 @@ a.lk { cursor: pointer; }
 button.step { font: inherit; cursor: pointer; }
 .step.struct b { background: var(--surface-sunken); color: var(--text-muted); }
 .step.struct.is-open { border-color: var(--border-strong); } .step.struct.is-open b { background: var(--surface-sunken); color: var(--text); }
-.step.struct.is-risk { border-color: var(--danger); } .step.struct.is-risk b { background: var(--danger-soft); color: var(--danger-ink); }
+.step.struct.is-risk { border-color: var(--border-strong); } .step.struct.is-risk b { background: var(--danger-soft); color: var(--danger-ink); }
 .top .btn#pp-structure-lock { display: inline-flex; align-items: center; gap: 6px; }
 .top #pp-discard:disabled { display: none; }
 .step.struct.is-locked { border-color: var(--good-soft-border); } .step.struct.is-locked b { background: var(--good); color: var(--surface); }
@@ -193,10 +196,9 @@ button.step { font: inherit; cursor: pointer; }
 .nsearch input:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent-soft-border); }
 .gh { margin: 14px 12px 4px 25px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: flex; align-items: center; gap: 6px; }
 .gh:first-child { margin-top: 0; }
-.gh.our { color: var(--danger-ink); }
 .navlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .pg { min-width: 0; }
-.cnt { display: inline-flex; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--danger-soft); color: var(--danger-ink); font-size: 12px; align-items: center; justify-content: center; border: 1px solid var(--danger); }
+.cnt { display: inline-flex; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: 12px; align-items: center; justify-content: center; border: 1px solid var(--border); }
 .selftag { flex: none; margin-left: 6px; padding: 0 6px; border: 1px solid currentColor; border-radius: 10px; color: inherit; opacity: .75; font-weight: 500; font-size: 12px; }
 .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* L'arbre des pages : celui de Grist, au pixel près (mesuré sur Grist 1.7.22). Une ligne de 30 px : retrait de 10 px par niveau, flèche de 24 px, tuile de 20 px, nom de 13 px.
@@ -226,21 +228,22 @@ button.step { font: inherit; cursor: pointer; }
 .tchip:hover, .tchip.is-cur, .tchip.cur-t { background: var(--accent-soft); color: var(--text); }
 .prow.is-current .tchip { color: inherit; opacity: .85; }
 .prow.is-current .tchip:hover, .prow.is-current .tchip.is-cur, .prow.is-current .tchip.cur-t { background: color-mix(in srgb, currentColor 18%, transparent); color: inherit; opacity: 1; }
-.tchip .cnt { min-width: 18px; height: 18px; padding: 0 4px; border: 0; font-size: 12px; font-weight: 600; }
-.tchip .mk { gap: 1px; }
+.tchip .cnt { min-width: 0; height: auto; padding: 0; border: 0; background: none; color: inherit; font-size: 12px; font-weight: 600; }
+.tchip .mk { gap: 1px; color: inherit; }
 .tchip .mk .ico { width: 12px; height: 12px; }
 .plink { padding: 0; border: 0; background: none; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; font: inherit; }
 .plink:hover { color: var(--text); }
 .mk { display: inline-flex; color: var(--danger-ink); gap: 2px; }
-/* Les tables sans page : le compte de la zone est calme (ce n'est pas un refus), et la ligne dont la barre des droits est ouverte est cernée. */
-.cnt.calm { background: var(--accent-soft); color: var(--text); border-color: var(--border); }
+/* Les tables sans page et les éléments cachés : des zones calmes (ce n'est ni un refus ni un danger), et la ligne dont la barre des droits est ouverte est cernée. */
 .gp.is-cur { background: var(--accent-soft); }
 .hid { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 25px; }
-.hid > .ico { color: var(--danger-ink); }
-.hid s { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--danger-ink); }
+.hid { color: var(--text-muted); }
+.hid s { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hid .soft { flex: none; }
 .back { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--danger); background: var(--surface); color: var(--danger-ink); font-size: 12px; font-weight: 600; }
 .back:hover { background: var(--danger-soft); }
+.hid .back { border-color: var(--border-strong); color: var(--text); font-weight: 500; }
+.hid .back:hover { background: var(--gt-hover); }
 .none { padding: 2px 12px 2px 25px; color: var(--text-muted); font-size: 12px; }
 .stage { flex: 1; min-width: 0; overflow: auto; padding: 10px 14px 18px; display: flex; flex-direction: column; gap: 12px; }
 .stage > * { flex: none; }
@@ -358,7 +361,7 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .fbtn { padding: 8px 22px; border-radius: 8px; background: var(--accent-solid); color: var(--on-accent); font-weight: 600; }
 .fnote { margin: 0; padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-sunken); color: var(--text); }
 .fnote.good { background: var(--good-soft); border-color: var(--good-soft-border); }
-.fnote.warn { background: var(--surface); border: 1px dashed var(--danger); color: var(--danger-ink); }
+.fnote.warn { background: var(--surface); border: 1px dashed var(--text-muted); color: var(--text); }
 .fnote.bad { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
 .fnote.muted { color: var(--text-muted); background: none; border-style: dashed; }
 /* Un widget personnalisé : son cadre, son niveau d'accès, ce que Grist lui remet */
@@ -392,7 +395,7 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .wfd summary:hover, .wfd[open] summary { border-color: var(--accent); color: var(--accent-ink); }
 .wfn { display: grid; gap: 4px; margin-top: 6px; }
 .wfr .fnote { padding: 0 2px; border: 0; background: none; font-size: 12px; }
-.wfr .fnote.warn { color: var(--danger-ink); } .wfr .fnote.bad { color: var(--danger-ink); } .wfr .fnote.good { color: var(--good); } .wfr .fnote.muted { color: var(--text-muted); }
+.wfr .fnote.warn { color: var(--text); } .wfr .fnote.bad { color: var(--danger-ink); } .wfr .fnote.good { color: var(--good); } .wfr .fnote.muted { color: var(--text-muted); }
 .placeholder { display: flex; align-items: center; gap: 12px; margin: 10px 12px; padding: 18px; border: 1px dashed var(--border-strong); border-radius: 4px; color: var(--text-muted); }
 .placeholder .ico, .pill .ico, .back .ico, .lk .ico, .copy .ico, .why .ico, .rt-chip .ico, .legend .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .placeholder small { display: block; font-weight: 400; }
@@ -560,7 +563,7 @@ code.others { color: var(--text-muted); }
 /* La barre du bas */
 .bot { position: sticky; bottom: 0; z-index: var(--z-floating-toolbar); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 7px 8px 7px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 .status { flex: 1; min-width: 200px; margin: 0; }
-.status.warn { color: var(--danger-ink); }
+.status.warn { color: var(--text); font-weight: 600; }
 .status.good { color: var(--good); }
 .status .lk { margin-left: 8px; }
 .bot button:not(.lk) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); font-weight: 600; }
@@ -572,14 +575,14 @@ code.others { color: var(--text-muted); }
 .bot #pp-undo, .bot #pp-redo { width: 28px; padding: 0; }
 .bot #pp-undo .t, .bot #pp-redo .t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .bot .lintbtn.lv-danger { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-ink); }
-.bot .lintbtn.lv-warn { border-color: var(--danger); color: var(--danger-ink); }
+.bot .lintbtn.lv-warn { border-style: dashed; border-color: var(--text-muted); color: var(--text); }
 .bot .lintbtn.lv-none { color: var(--text-muted); }
 /* La relecture de sécurité en plein écran : la liste des points à gauche, le point choisi à droite, l'action toujours à l'écran. Sur une fenêtre étroite, l'un puis l'autre. */
 .lintscreen { position: fixed; inset: 0; z-index: calc(var(--z-menu) + 50); display: flex; flex-direction: column; background: var(--bg); container: lint / inline-size; }
 .ls-head { flex: none; display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .ls-shield { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-sunken); color: var(--text-muted); }
 .ls-shield.lv-danger { background: var(--danger-soft); color: var(--danger-ink); }
-.ls-shield.lv-warn { background: var(--surface); border: 1px dashed var(--danger); color: var(--danger-ink); }
+.ls-shield.lv-warn { background: var(--surface); border: 1px dashed var(--text-muted); color: var(--text); }
 .ls-title { flex: 1; min-width: 0; }
 .ls-title h2 { margin: 0; font-size: 17px; line-height: 1.3; }
 .ls-sub { margin: 0; color: var(--text-muted); font-size: 12.5px; }
@@ -593,7 +596,7 @@ code.others { color: var(--text-muted); }
 .ls-item { position: relative; display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 8px 12px 8px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); text-align: left; }
 .ls-item::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 0 3px 3px 0; background: var(--text-muted); }
 .lintpt.lv-danger .ls-item::before { background: var(--danger); }
-.lintpt.lv-warn .ls-item::before { background: repeating-linear-gradient(var(--danger) 0 4px, transparent 4px 7px); }
+.lintpt.lv-warn .ls-item::before { background: repeating-linear-gradient(var(--text-muted) 0 4px, transparent 4px 7px); }
 .ls-item:hover { border-color: var(--border-strong); }
 .ls-item[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
 .ls-item .ttl { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
@@ -605,7 +608,8 @@ code.others { color: var(--text-muted); }
 .ls-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .ls-detail .lvl { padding: 1px 10px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 12px; font-weight: 700; }
 .ls-detail.lv-danger .lvl { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
-.ls-detail.lv-warn .lvl { border: 1px dashed var(--danger); color: var(--danger-ink); }
+.ls-detail.lv-danger .ls-src-h svg { color: var(--danger-ink); }
+.ls-detail.lv-warn .lvl { border: 1px dashed var(--text-muted); color: var(--text); }
 .ls-tag { display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 8px; border-radius: 12px; background: var(--surface-sunken); border: 1px solid var(--border); color: var(--text-muted); font-size: 12px; }
 .ls-h { margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
 .ls-block { padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); display: grid; gap: 10px; }
@@ -622,7 +626,7 @@ code.others { color: var(--text-muted); }
 .ls-src { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
 .ls-src:first-of-type { padding-top: 0; border-top: 0; }
 .ls-src-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.ls-src-h svg { color: var(--danger-ink); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ls-src-h svg { color: var(--text-muted); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ls-note { color: var(--text-muted); font-size: 12.5px; }
 .ls-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-sunken); }
 .ls-rule-t { flex: 1 1 280px; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }

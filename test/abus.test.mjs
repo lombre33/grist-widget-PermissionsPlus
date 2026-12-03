@@ -150,7 +150,7 @@ test(
       // Un clic, pas `check()` : `check()` attend ensuite que la case soit cochée, ce que le dessin qui échoue peut empêcher (il expirait alors, sans dire pourquoi).
       await page.locator('#pp-data').click();
       await page
-        .locator('#app p.banner.warn[role="alert"]', { hasText: "L'affichage a rencontré une erreur (dessin impossible)" })
+        .locator('#app p.banner.bad[role="alert"]', { hasText: "L'affichage a rencontré une erreur (dessin impossible)" })
         .waitFor();
       assert.equal(await page.locator('#pp-reload').count(), 1);
     });

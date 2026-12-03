@@ -528,6 +528,19 @@
         "test/reel/volet-recherche.test.mjs"
       ]
     },
+    "rouge-vrais-dangers": {
+      "titre": "Le rouge est réservé aux vrais dangers : le volet de gauche (zones cachées, puces de table) et les points « à vérifier » sont en gris calme ou pointillé, « Danger », la structure ouverte devant des règles de lecture, les erreurs et les suppressions gardent le rouge (bandeau « bad » pour une erreur, « warn » pour une vigilance)",
+      "code": [
+        "js/ui/nav/nav-tables.js",
+        "js/ui/panels/structure-panel.js",
+        "js/ui/review/lint-panel.js",
+        "js/ui/review/lint-detail.js",
+        "js/boot.js"
+      ],
+      "essais": [
+        "test/reel/rouge.test.mjs"
+      ]
+    },
     "fenetres-memes-mots": {
       "titre": "Les fenêtres et les volets se ressemblent : un seul endroit les ouvre (js/ui/parts/window.js), « Annuler » à gauche et le bouton qui agit à droite en bleu, des mots français (le kit mettait « Cancel »), des étiquettes de champ pareilles, le détail derrière un « ? » au lieu de longues phrases",
       "code": [

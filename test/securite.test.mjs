@@ -195,9 +195,9 @@ test(
       );
       await page.route('https://docs.getgrist.com/grist-plugin-api.js', route => route.abort());
       await page.goto(`${server.url}/index.html`);
-      await page.locator('.banner.warn').waitFor({ timeout: 10000 });
+      await page.locator('.banner.bad').waitFor({ timeout: 10000 });
       assert.match(
-        await page.locator('.banner.warn').innerText(),
+        await page.locator('.banner.bad').innerText(),
         /script d'API de Grist n'a pas pu être chargé \(https:\/\/docs\.getgrist\.com\/grist-plugin-api\.js\)/,
       );
       violations.push(...(await page.evaluate(() => window.__violations || [])));
@@ -397,8 +397,8 @@ test(
         route.fulfill({ status: 404, contentType: 'text/html', body: '<!doctype html><title>404</title>' }),
       );
       await page.goto(`${server.url}/index.html`);
-      await page.locator('.banner.warn[role="alert"]').waitFor({ timeout: 10000 });
-      assert.match(await page.locator('.banner.warn').innerText(), /Un fichier du widget n'a pas pu être chargé/);
+      await page.locator('.banner.bad[role="alert"]').waitFor({ timeout: 10000 });
+      assert.match(await page.locator('.banner.bad').innerText(), /Un fichier du widget n'a pas pu être chargé/);
       assert.match(await page.locator('#pp-reload').innerText(), /Recharger/);
       assert.equal(
         await page

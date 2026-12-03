@@ -4,7 +4,7 @@
 // l'emoji ne se répète pas dans le nom), puis le nom, le tout sur une ligne de 30 px. L'état replié du document (« Replier par défaut ») est repris. Une page dont une table est cachée disparaît
 // avec toutes ses sous-pages (comme dans Grist). Ce que le widget ajoute tient à droite de la même ligne, sans rien déplacer : la ou les tables que la page montre, en petit et pâle ; cette mention est la poignée
 // des droits de la table (survol : la même barre d'icônes que sur la table elle-même ; clic : on va à la page et la barre reste ouverte).
-// Sous l'arbre, hors de Grist (nav-tables.js) : les tables que la personne lit sans qu'aucune page les montre, puis, en rouge et en pointillés, les pages et les tables qui lui sont cachées.
+// Sous l'arbre, hors de Grist (nav-tables.js) : les tables que la personne lit sans qu'aucune page les montre, puis, en gris calme et rayées, les pages et les tables qui lui sont cachées.
 // Quelles pages la personne voit, et dans quel ordre, se calcule dans app/pages/pages-tree.js : ici, seulement le dessin.
 import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
