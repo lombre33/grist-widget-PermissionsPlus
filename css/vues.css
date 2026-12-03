@@ -109,3 +109,6 @@
 .cal-lane { position: relative; border-left: 1px solid var(--border); }
 .cal-lane .cal-bars { padding-top: 2px; grid-auto-rows: 22px; } .cal-lane .cal-bar { line-height: 22px; }
 .cal-lane .cal-day { border-bottom: 0; }
+/* Une case à cocher dans la fiche : Grist ne montre qu'une coche au centre quand c'est vrai, rien quand c'est faux */
+.cv-value .box { display: block; width: 100%; height: 18px; border: 0; background: none; box-shadow: none; }
+.cv-value .box.checked::after { content: "✔"; display: block; text-align: center; font-size: 12px; color: var(--text-muted); line-height: 18px; }
