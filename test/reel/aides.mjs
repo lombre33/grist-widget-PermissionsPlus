@@ -82,8 +82,9 @@ export async function openWidget(
 // Ouvre dans le volet de gauche la page qui porte ce nom, puis attend que le centre ait dessiné sa table.
 export async function openNavPage($, name) {
   // Un panneau ouvert à droite replie le volet : le bouton le ramène d'abord.
+  // Le panneau a pu se refermer entre le comptage et le clic (le bouton disparaît alors avec lui) : ce clic-là n'attend pas.
   const folded = $('#pp-nav-toggle[aria-expanded="false"]');
-  if (await folded.count()) await folded.click();
+  if (await folded.count()) await folded.click({ timeout: 3000 }).catch(() => {});
   await $('.gnav li.pg .gp[data-page]', { hasText: name }).first().click();
   await $('section[data-table]').first().waitFor();
 }

@@ -38,6 +38,7 @@ test("une condition écrite par le widget se relit à l'identique, opérateur pa
     row('Nom', 'empty'),
     row('Nom', 'filled'),
     row('Nom', 'mine'),
+    row('Nom', 'notmine'),
     row('Salaire', 'gte', '20'),
     row('Salaire', 'lte', '-2.5'),
     row('Salaire', 'gt', '1'),
@@ -49,8 +50,10 @@ test("une condition écrite par le widget se relit à l'identique, opérateur pa
     row('Tags', 'notcontains', 'bleu'),
     row('Chef', 'eq', '3'),
     row('Chef', 'mineRef'),
+    row('Chef', 'notmineRef'),
     row('Equipe', 'contains', '2'),
     row('Equipe', 'mineRef'),
+    row('Equipe', 'notmineRef'),
   ];
   const KIND = { Salaire: 'number', Chef: 'ref', Equipe: 'reflist', Tags: 'list', Statut: 'choice', Fait: 'bool' };
   for (const item of cases) {
@@ -93,6 +96,39 @@ test('Et, Ou et un groupe se relisent comme ils ont été posés', () => {
       ['Salaire', 'gte', '20'],
     ],
   );
+  // « ne désigne pas la personne » s'écrit avec un « ou » : il ne coupe pas la condition en deux, seul ou dans un groupe.
+  const notMine = { colId: 'Chef', op: 'notmineRef', kindOf: 'ref' };
+  const sauf = readCondition(
+    combineConditions({ join: 'and', items: [{ colId: 'Statut', op: 'eq', value: 'Secret', kindOf: 'choice' }, notMine] }, 'Personne'),
+    COLUMNS,
+  );
+  assert.deepEqual(
+    sauf.items.map(i => [i.colId, i.op]),
+    [
+      ['Statut', 'eq'],
+      ['Chef', 'notmineRef'],
+    ],
+  );
+  const dansGroupe = readCondition(
+    combineConditions(
+      {
+        join: 'and',
+        items: [
+          { colId: 'Statut', op: 'eq', value: 'Secret', kindOf: 'choice' },
+          { join: 'or', items: [notMine, { colId: 'Nom', op: 'empty', kindOf: 'text' }] },
+        ],
+      },
+      'Personne',
+    ),
+    COLUMNS,
+  );
+  assert.deepEqual(
+    dansGroupe.items[1].items.map(i => [i.colId, i.op]),
+    [
+      ['Chef', 'notmineRef'],
+      ['Nom', 'empty'],
+    ],
+  );
   const ou = readCondition('($Statut == "Secret") or ($Nom == "a")', COLUMNS);
   assert.equal(ou.join, 'or');
   assert.equal(ou.items.length, 2);
@@ -106,6 +142,8 @@ test("ce qu'on ne sait pas relire n'est pas deviné", () => {
     '$Statut == "a" and', // incomplète
     '($Nom == "a") and (($Nom == "b") or (($Nom == "c") and ($Fait)))', // deux niveaux de groupe
     '$Salaire > "x"', // un nombre attendu
+    '$Chef != user.Personne.id', // écrit à la main, sans la clause de la personne sans fiche : pas la forme du widget
+    '$Chef != user.Personne.id or not user.Autre.id', // la clause doit viser la même propriété
     '$Fait > 1', // opérateur absent pour une case à cocher
     '',
   ]) {
