@@ -97,6 +97,7 @@ a.lk { cursor: pointer; }
 .top:not([data-compact]) > .brand, .top:not([data-compact]) > .lbl { order: -2; }
 .top:not([data-compact]) > .show, .top:not([data-compact]) > #pp-help { order: -1; }
 .top:not([data-compact]) > .show { margin-left: auto; }
+.top:not([data-compact]) > .who { flex: 1 0 100%; } /* les pastilles ont leur rangée : titre et « Afficher » au-dessus, boutons du document au-dessous, toujours trois rangées */
 .top[data-compact] .who { display: none; }
 .top[data-compact] .who-pick { display: inline-flex; }
 .top[data-compact] .show-btn { display: inline-flex; }

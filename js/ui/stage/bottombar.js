@@ -9,8 +9,8 @@ import { lintButton } from '../review/lint-panel.js';
 const DEFAULT_STATUS = 'Aucun changement.';
 const DEFAULT_WHY = 'Survolez un élément du faux Grist et cliquez sur une icône pour poser une règle.';
 
-// « Abandonner le brouillon » : tout le brouillon d'un coup (« Annuler le dernier » défait un seul changement). Il n'existe que s'il y a un brouillon, et vit ici, à côté de la phrase qui le
-// compte : dans la barre du haut il faisait sauter la mise en page (une rangée de plus) au premier changement posé.
+// « Abandonner » (le brouillon) : tout le brouillon d'un coup (« Annuler le dernier » défait un seul changement). Il n'existe que s'il y a un brouillon, et vit ici, à côté de la phrase qui le
+// compte : dans la barre du haut il faisait sauter la mise en page (une rangée de plus) au premier changement posé. Un seul mot, pour que la phrase et le geste tiennent sur la même ligne.
 const discardButton = actions =>
   h(
     'button',
@@ -18,10 +18,11 @@ const discardButton = actions =>
       type: 'button',
       class: 'lk',
       id: 'pp-discard',
-      title: "Retire tous les changements du brouillon d'un coup (« Annuler le dernier » les défait un par un)",
+      title: "Abandonner le brouillon : retire tous les changements d'un coup (« Annuler le dernier » les défait un par un)",
+      'aria-label': 'Abandonner le brouillon',
       on: { click: () => actions.discard() },
     },
-    'Abandonner le brouillon',
+    'Abandonner',
   );
 
 // La phrase d'état : le message en cours (avec ses gestes éventuels : { label, run }) ou, à défaut, où en est le brouillon.

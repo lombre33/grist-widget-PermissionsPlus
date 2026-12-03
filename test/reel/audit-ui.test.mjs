@@ -30,6 +30,10 @@ test(
       const discard = $('footer.bot #pp-discard');
       await discard.waitFor();
       assert.match(await $('footer.bot .status').innerText(), /2 changements en attente/);
+      assert.equal(await discard.innerText(), 'Abandonner');
+      assert.equal(await discard.getAttribute('aria-label'), 'Abandonner le brouillon');
+      const bottom = (await $('footer.bot').boundingBox()).height;
+      assert.ok(bottom < 50, `la barre du bas tient sur une ligne : la phrase et le geste ne passent pas à la ligne (${bottom} px)`);
       await discard.click();
       await $('footer.bot #pp-discard').waitFor({ state: 'detached' });
       assert.match(await $('footer.bot .status').innerText(), /Aucun changement/);
