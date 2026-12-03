@@ -87,13 +87,13 @@ function banners(state, sim) {
 }
 
 // Une personne qui peut changer la structure peut écrire une formule, qui lit tout : ce qu'on lui cache n'est alors plus caché. Un seul avertissement,
-// dans la ligne des étapes, à côté de l'état de la structure (voir renderGuide).
+// dans la barre du haut, à côté de l'état de la structure (voir renderGuide).
 function structureAtRisk(state, sim) {
   const limited = [...sim.tables.values()].some(v => v.hidden || v.hiddenColumns.length || v.removedRows.length);
   return sim.structure === 'allow' && limited && state.persona.kind !== 'owner';
 }
 
-// La page : la barre du haut, le guide, le faux Grist qui garde toute la hauteur, le panneau ouvert qui se glisse à sa droite (un seul à la fois,
+// La page : la barre du haut (une rangée), le faux Grist qui garde toute la hauteur, le panneau ouvert qui se glisse à sa droite (un seul à la fois,
 // ou qui le recouvre sur une fenêtre étroite), et la barre du bas.
 function layout({ sim, stage, drawer, check, changes, points }) {
   const { state } = store;
@@ -101,8 +101,7 @@ function layout({ sim, stage, drawer, check, changes, points }) {
   return h(
     'div',
     { class: 'app' },
-    renderTopbar(store),
-    renderGuide(store, actions, { structureRisk: structureAtRisk(state, sim) }),
+    renderTopbar(store, renderGuide(store, actions, { structureRisk: structureAtRisk(state, sim) })),
     h(
       'div',
       { class: `work${drawer ? ' has-drawer' : ''}` },

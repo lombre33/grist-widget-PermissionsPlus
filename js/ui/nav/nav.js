@@ -9,7 +9,8 @@
 import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
 import { isOwnPage, pageRows, rawOnlyTables, splitPageInitial } from '../../app/pages/pages-tree.js';
-import { rightsHandle, zonesBelow } from './nav-tables.js';
+import { belowLists, rightsHandle, zonesBelow } from './nav-tables.js';
+import { filterPageRows, matcher } from '../../app/pages/nav-filter.js';
 import { keyOf } from '../float/float.js';
 
 // Une page qui montre plusieurs tables n'en nomme qu'une dans le volet (la ligne reste lisible) ; « +2 » dit les autres, au survol, et mène à la page.
@@ -96,21 +97,55 @@ function pageEntry(store, sim, row, current) {
   );
 }
 
+// Le champ de recherche, en haut du volet : un seul pour les pages et leurs tables, les tables sans page et les tables cachées ; le volet se réduit à ce qui correspond à chaque lettre.
+function searchBox(store) {
+  return h(
+    'div',
+    { class: 'nsearch' },
+    h('input', {
+      type: 'search',
+      id: 'pp-nav-search',
+      placeholder: 'Rechercher',
+      autocomplete: 'off',
+      'aria-label': 'Rechercher une page ou une table',
+      title: 'Cherche dans les pages, les tables, les tables sans page et les tables cachées',
+      value: store.state.navFilter || '',
+      on: {
+        input: e => store.setNavFilter(e.target.value),
+        keydown: e => {
+          if (e.key !== 'Escape' || !e.target.value) return;
+          e.stopPropagation();
+          store.setNavFilter('');
+        },
+      },
+    }),
+  );
+}
+
 export function renderNav(store, sim) {
   const { selected } = store.state;
-  const rows = pageRows(store, sim);
+  const query = store.state.navFilter || '';
+  const searching = query.trim() !== '';
+  const matches = matcher(query);
+  const rows = searching ? filterPageRows(pageRows(store, sim, { unfold: true }), matches) : pageRows(store, sim);
   const orphans = rawOnlyTables(store, sim);
+  const below = belowLists(store, sim, orphans, matches);
+  const empty = searching && !rows.length && !below.orphans.length && !below.pages.length && !below.tables.length;
   const currentPage = selected.kind === 'page' && rows.some(r => r.page.viewId === selected.viewId) ? selected.viewId : null;
   return h(
     'nav',
     { class: 'gnav', 'aria-label': 'Pages du document' },
-    h(
-      'ul',
-      { class: 'navlist tree' },
-      rows.length
-        ? rows.map(r => pageEntry(store, sim, r, currentPage === r.page.viewId))
-        : [h('li', { class: 'none' }, 'Aucune page visible')],
-    ),
-    ...zonesBelow(store, sim, orphans),
+    searchBox(store),
+    rows.length || !searching
+      ? h(
+          'ul',
+          { class: 'navlist tree' },
+          rows.length
+            ? rows.map(r => pageEntry(store, sim, r, currentPage === r.page.viewId))
+            : [h('li', { class: 'none' }, 'Aucune page visible')],
+        )
+      : null,
+    ...zonesBelow(store, sim, below, searching),
+    empty ? h('p', { class: 'none', role: 'status' }, `Aucun résultat pour « ${query.trim()} »`) : null,
   );
 }

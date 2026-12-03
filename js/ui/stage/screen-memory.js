@@ -21,18 +21,21 @@ export function createScreenMemory(root) {
   return {
     // À appeler juste avant de redessiner.
     save() {
+      const field = document.activeElement;
       return {
         focus: focusSelector(),
+        selection: field && typeof field.selectionStart === 'number' ? [field.selectionStart, field.selectionEnd] : null,
         scrolls: SCROLLERS.map(selector => scrollOf(root.querySelector(selector))),
         grids: [...root.querySelectorAll('.gridwrap')].map(scrollOf),
       };
     },
     // À appeler juste après : les défilements d'abord, puis le focus (sans que la page défile pour le montrer).
-    restore({ focus, scrolls, grids }) {
+    restore({ focus, selection, scrolls, grids }) {
       SCROLLERS.forEach((selector, i) => scrollTo(root.querySelector(selector), scrolls[i]));
       root.querySelectorAll('.gridwrap').forEach((el, i) => scrollTo(el, grids[i]));
       const el = focus && root.querySelector(focus);
       if (el) el.focus({ preventScroll: true });
+      if (el && selection && typeof el.setSelectionRange === 'function') el.setSelectionRange(selection[0], selection[1]); // le point d'insertion d'un champ ne saute pas à la fin
     },
   };
 }

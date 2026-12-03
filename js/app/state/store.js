@@ -34,6 +34,7 @@ function initialState() {
     selected: { kind: 'raw' },
     collapsed: new Set(),
     peek: new Set(), // les widgets réduits que la personne a ouverts en cliquant leur étiquette (js/ui/stage/layout-view.js)
+    navFilter: '', // ce qui est tapé dans le champ de recherche du volet de gauche (js/app/pages/nav-filter.js)
     foldsRead: false,
     widgetRuns: new Map(),
     widgetHelp: new Set(),

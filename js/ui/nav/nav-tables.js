@@ -4,6 +4,7 @@ import { h } from '../../../kit/js/dom.js';
 import { keyOf } from '../float/float.js';
 import { icon } from '../parts/icons.js';
 import { hiddenPages, tablesOf } from '../../app/pages/pages-tree.js';
+import { filterHiddenPages } from '../../app/pages/nav-filter.js';
 
 const FLAG_ICON = {
   nocreate: ['plus', "Pas d'ajout"],
@@ -159,7 +160,8 @@ function hiddenTableRow(store, sim, table) {
   );
 }
 
-function hiddenTablesZone(store, sim, hidden) {
+function hiddenTablesZone(store, sim, hidden, searching) {
+  if (searching && !hidden.length) return [];
   return [
     h('h2', { class: 'gh our' }, 'Tables cachées', hidden.length ? h('span', { class: 'cnt' }, String(hidden.length)) : null),
     h(
@@ -170,11 +172,21 @@ function hiddenTablesZone(store, sim, hidden) {
   ];
 }
 
-// Les zones sous l'arbre des pages, dans l'ordre : les tables sans page (`orphans` : voir rawOnlyTables), les pages cachées, les tables cachées.
-export function zonesBelow(store, sim, orphans) {
+// Ce que les zones sous l'arbre listent, réduit à ce qui correspond à la recherche du volet (`matches` : voir nav-filter.js) : les tables sans page (`orphans` : voir rawOnlyTables),
+// les pages cachées et les tables cachées.
+export function belowLists(store, sim, orphans, matches) {
+  return {
+    orphans: orphans.filter(o => matches(o.table.tableId)),
+    pages: filterHiddenPages(hiddenPages(store, sim), matches),
+    tables: tablesOf(store, sim).hidden.filter(t => matches(t.tableId)),
+  };
+}
+
+// Les zones sous l'arbre des pages, dans l'ordre : les tables sans page, les pages cachées, les tables cachées. Pendant une recherche (`searching`), une zone sans résultat disparaît.
+export function zonesBelow(store, sim, lists, searching = false) {
   return [
-    ...rawOnlyZone(store, sim, orphans),
-    ...hiddenPagesZone(hiddenPages(store, sim)),
-    ...hiddenTablesZone(store, sim, tablesOf(store, sim).hidden),
+    ...rawOnlyZone(store, sim, lists.orphans),
+    ...hiddenPagesZone(lists.pages),
+    ...hiddenTablesZone(store, sim, lists.tables, searching),
   ];
 }
