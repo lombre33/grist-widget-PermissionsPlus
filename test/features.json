@@ -93,8 +93,10 @@
         "js/ui/parts/basics.js"
       ],
       "essais": [
+        "test/persona.test.mjs",
         "test/reel/personnes.test.mjs",
-        "test/reel/publics.test.mjs"
+        "test/reel/publics.test.mjs",
+        "test/reel/types-utilisateurs.test.mjs"
       ]
     },
     "interface": {
