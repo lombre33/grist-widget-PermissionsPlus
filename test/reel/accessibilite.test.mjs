@@ -53,6 +53,25 @@ test(
       await $('#pp-open-rules').click();
       assert.deepEqual(problems, [], `à corriger :\n${problems.join('\n')}`);
 
+      // Le mode sombre de Grist (le widget en reçoit le thème) : mêmes mesures sur les écrans principaux. Le nom de la table de la page choisie, en clair sur gris foncé, passait sous 4,5:1.
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.waitForTimeout(1200);
+      const darkStart = problems.length;
+      await measure('sombre : panneau des règles');
+      await $('#pp-open-rules').click();
+      await measure('sombre : démarrage');
+      await $('#pp-users').click();
+      await measure("sombre : types d'utilisateurs");
+      await $('#pp-users').click();
+      await $('#pp-validate').click();
+      await $('#pp-impact').waitFor();
+      await measure('sombre : impact avant validation');
+      await $('#pp-impact-back').click();
+      await $('#pp-open-rules').click();
+      assert.deepEqual(problems.slice(darkStart), [], `à corriger en mode sombre :\n${problems.slice(darkStart).join('\n')}`);
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.waitForTimeout(800);
+
       // La barre d'icônes ne se pose jamais sous le pointeur : souris sur le bord droit de la ligne du nom de table, là où elle s'ouvre d'ordinaire.
       // Le faux Grist se redessine encore un instant après l'ouverture du panneau : on remesure la ligne et on rebouge la souris (un redessin fait perdre le survol) jusqu'à ce que la barre s'ouvre.
       let pointer = null;

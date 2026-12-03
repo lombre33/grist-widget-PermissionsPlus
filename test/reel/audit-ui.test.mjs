@@ -1,0 +1,65 @@
+// Les défauts relevés par l'audit UI/UX du 03/12/2026, dans un vrai Grist (Playwright) : la barre du haut ne saute plus au premier changement (« Abandonner le brouillon » est en bas, à côté du
+// compte des changements), le panneau des types a un titre d'une ligne, les rôles se disent comme Grist en français (« Propriétaires et éditeurs », pas « Owners et Editors »), les messages vides
+// des sauvegardes s'alignent comme les titres.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lookAsStagiaires, newRun, openWidget, skip, startLab } from './aides.mjs';
+
+const run = newRun();
+
+test(
+  'barre du haut stable au premier changement, brouillon abandonné depuis le bas, titre court, rôles en français, messages vides alignés',
+  { skip, timeout: 240000 },
+  async () => {
+    const { owner, doc, server, browser } = await startLab(`au-${run}`, `audit-ui-${run}`);
+    try {
+      const { ctx, page, $, errors } = await openWidget(browser, { server, doc, who: owner });
+      await lookAsStagiaires($);
+      const topHeight = async () => (await $('header.top').boundingBox()).height;
+
+      // Le brouillon n'a qu'un changement (le lien vers « Personnes ») : la barre n'a pas de bouton « Abandonner » en haut, et poser un premier choix ne lui ajoute pas de rangée.
+      const before = await topHeight();
+      assert.equal(await $('header.top #pp-discard').count(), 0, "« Abandonner le brouillon » n'est plus dans la barre du haut");
+      await $('section[data-table="Projets"] th[data-col="Salaire"]').first().hover();
+      await $('#pp-float .fb[data-effect="hide"]').click();
+      await $('#pp-structure-lock').waitFor(); // « Réserver aux propriétaires » apparaît avec le premier choix : c'est ce qui faisait passer la barre à trois rangées
+      await page.mouse.move(5, 5);
+      assert.equal(await topHeight(), before, 'la barre du haut garde sa hauteur : le tableau ne bouge pas sous le pointeur');
+
+      // En bas, à côté de la phrase qui compte les changements ; un clic retire tout le brouillon.
+      const discard = $('footer.bot #pp-discard');
+      await discard.waitFor();
+      assert.match(await $('footer.bot .status').innerText(), /2 changements en attente/);
+      await discard.click();
+      await $('footer.bot #pp-discard').waitFor({ state: 'detached' });
+      assert.match(await $('footer.bot .status').innerText(), /Aucun changement/);
+      assert.equal(await $('#pp-validate').isDisabled(), true, 'plus rien à valider');
+
+      // Le panneau des types : un titre d'une ligne (la question va en infobulle), pas de « ? » seul sur la ligne suivante.
+      await $('#pp-users').click();
+      const title = $('.uph h3');
+      await title.waitFor();
+      assert.equal((await title.innerText()).trim(), "Types d'utilisateurs");
+      assert.match(await title.getAttribute('title'), /Qui sont-ils/);
+      await $('#pp-users').click();
+
+      // Les règles par défaut de Grist et la colonne « Qui » disent les rôles comme Grist en français.
+      await $('#pp-open-rules').click();
+      const rules = await $('#pp-rules').innerText();
+      assert.match(rules, /Propriétaires et éditeurs : tout est permis/);
+      assert.match(rules, /Lecteurs : lecture seule/);
+      assert.doesNotMatch(rules, /\b(Owners|Editors|Viewers)\b/, 'plus de rôle en anglais dans les phrases');
+
+      // Les messages vides de « Sauvegardes et modèles » s'alignent à gauche, comme leurs titres.
+      await $('button', { hasText: 'Sauvegardes et modèles' }).first().click();
+      const empty = $('.stoempty').first();
+      await empty.waitFor();
+      assert.notEqual(await empty.evaluate(e => getComputedStyle(e).textAlign), 'center');
+      assert.deepEqual(errors, [], 'aucune erreur dans la page');
+      await ctx.close();
+    } finally {
+      await browser.close();
+      await server.close?.();
+    }
+  },
+);

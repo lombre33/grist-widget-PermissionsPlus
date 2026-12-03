@@ -156,7 +156,7 @@ function actionBar(store, point, onFix) {
 }
 
 // `onFix` : ce que fait le bouton du correctif (le choix du brouillon, puis le point suivant à l'écran).
-export function renderPointDetail(store, point, { onFix, onBack }) {
+export function renderPointDetail(store, point, { onFix }) {
   const ctx = point.context;
   const hides = (ctx && ctx.hides) || [];
   return h(
@@ -165,9 +165,6 @@ export function renderPointDetail(store, point, { onFix, onBack }) {
     h(
       'div',
       { class: 'ls-scroll', dataset: { scrollKey: point.id } },
-      onBack
-        ? h('button', { type: 'button', class: 'ls-back', on: { click: onBack } }, icon('chevron', { size: 14 }), 'Tous les points')
-        : null,
       h(
         'header',
         { class: 'ls-dh' },

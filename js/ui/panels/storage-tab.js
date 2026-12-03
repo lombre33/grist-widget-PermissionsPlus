@@ -63,7 +63,7 @@ export function renderStorage(store, actions) {
             ),
           ),
         )
-      : h('p', { class: 'empty' }, 'Aucun modèle : enregistrez un brouillon pour le réutiliser.'),
+      : h('p', { class: 'stoempty' }, 'Aucun modèle : enregistrez un brouillon pour le réutiliser.'),
     h('h4', {}, 'Sauvegardes avant application'),
     saves.length
       ? h(
@@ -83,6 +83,6 @@ export function renderStorage(store, actions) {
             ),
           ),
         )
-      : h('p', { class: 'empty' }, 'Aucune sauvegarde : une est faite à chaque validation.'),
+      : h('p', { class: 'stoempty' }, 'Aucune sauvegarde : une est faite à chaque validation.'),
   ];
 }

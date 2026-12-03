@@ -165,7 +165,7 @@ export function viewTitle(persona, people) {
     case 'role':
       return persona.value === 'viewers' ? 'Vue du rôle Lecture seule' : 'Vue du rôle Éditeur';
     case 'all':
-      return 'Vue de tout le monde (sauf les Owners)';
+      return 'Vue de tout le monde (sauf les propriétaires)';
     case 'outsider':
       return 'Vue des connectés inconnus';
     case 'group':
@@ -175,17 +175,17 @@ export function viewTitle(persona, people) {
   }
 }
 
-// « pour les Editors », « pour le groupe RH » : à qui s'adresse ce qu'on pose en regardant comme ce type.
+// « pour les éditeurs », « pour le groupe RH » : à qui s'adresse ce qu'on pose en regardant comme ce type.
 export function viewFor(persona, people) {
   switch (persona.kind) {
     case 'owner':
-      return 'les Owners';
+      return 'les propriétaires';
     case 'anon':
       return 'les Visiteurs';
     case 'role':
-      return persona.value === 'viewers' ? 'les Viewers' : 'les Editors';
+      return persona.value === 'viewers' ? 'les lecteurs' : 'les éditeurs';
     case 'all':
-      return 'tout le monde (sauf les Owners)';
+      return 'tout le monde (sauf les propriétaires)';
     case 'outsider':
       return 'les connectés inconnus';
     case 'group':

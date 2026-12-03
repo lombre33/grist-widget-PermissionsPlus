@@ -28,9 +28,9 @@ function whoLabel(audience, people) {
     case 'outsider':
       return 'Connectés inconnus';
     case 'role':
-      return audience.value === 'editors' ? 'Editors' : 'Viewers';
+      return audience.value === 'editors' ? 'Éditeurs' : 'Lecteurs';
     case 'owner':
-      return 'Owners';
+      return 'Propriétaires';
     case 'group':
       return `Groupe ${groupLabel(audience.value, people)}`;
     case 'notgroup':
@@ -57,7 +57,7 @@ const EMAIL = /^\(?user\.Access != OWNER and user\.Email\.lower\(\) == ("(?:[^"\
 export function splitWho(formula, people) {
   const formulaText = String(formula || '').trim();
   if (!formulaText) return { audience: null, label: 'Tout le monde', cond: '', who: '' };
-  if (formulaText === OWNER_FORMULA) return { audience: { kind: 'owner' }, label: 'Owners', cond: '', who: formulaText };
+  if (formulaText === OWNER_FORMULA) return { audience: { kind: 'owner' }, label: 'Propriétaires', cond: '', who: formulaText };
   for (const audience of candidates(people)) {
     const who = audienceFormula(audience, people);
     const rest = who ? tail(formulaText, who) : null;

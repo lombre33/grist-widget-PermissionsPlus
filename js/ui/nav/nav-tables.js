@@ -1,5 +1,5 @@
 // Les tables dans le volet de gauche du faux Grist : la poignée de leurs droits (à droite d'une page, ou sur la ligne d'une table sans page) et les zones du bas, que le volet de Grist
-// ne montre pas : les tables sans page (lues seulement par « Données source »), les pages cachées et les tables cachées (en rouge, en pointillés : hors de Grist).
+// ne montre pas : les tables sans page (lues seulement par « Données source »), les pages cachées et les tables cachées (en gris calme, rayées : hors de Grist).
 import { h } from '../../../kit/js/dom.js';
 import { keyOf } from '../float/float.js';
 import { icon } from '../parts/icons.js';
@@ -99,7 +99,7 @@ function rawOnlyZone(store, sim, orphans) {
           "Aucune page visible ne les montre : ce type d'utilisateur les lit seulement dans « Données source », avec les mêmes droits que par une page.",
       },
       'Tables sans page',
-      h('span', { class: 'cnt calm' }, String(orphans.length)),
+      h('span', { class: 'cnt' }, String(orphans.length)),
     ),
     h(
       'ul',
@@ -130,7 +130,7 @@ function hiddenPageRow({ page, why, tables, parent }) {
 function hiddenPagesZone(list) {
   if (!list.length) return [];
   return [
-    h('h2', { class: 'gh our' }, 'Pages cachées', h('span', { class: 'cnt' }, String(list.length))),
+    h('h2', { class: 'gh' }, 'Pages cachées', h('span', { class: 'cnt' }, String(list.length))),
     h('ul', { class: 'navlist', 'aria-label': "Pages cachées à ce type d'utilisateur" }, list.map(hiddenPageRow)),
   ];
 }
@@ -163,7 +163,7 @@ function hiddenTableRow(store, sim, table) {
 function hiddenTablesZone(store, sim, hidden, searching) {
   if (searching && !hidden.length) return [];
   return [
-    h('h2', { class: 'gh our' }, 'Tables cachées', hidden.length ? h('span', { class: 'cnt' }, String(hidden.length)) : null),
+    h('h2', { class: 'gh' }, 'Tables cachées', hidden.length ? h('span', { class: 'cnt' }, String(hidden.length)) : null),
     h(
       'ul',
       { class: 'navlist' },

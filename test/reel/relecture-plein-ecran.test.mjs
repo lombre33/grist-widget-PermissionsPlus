@@ -1,6 +1,6 @@
 // La relecture de sécurité en plein écran, dans le widget ouvert par un propriétaire dans un vrai Grist (Playwright) : elle recouvre tout le cadre du widget, le reste de la page est inerte,
 // la liste des points est à gauche et le point choisi à droite (colonnes en pastilles repliables), l'action reste à l'écran, les flèches changent de point, le correctif passe au point suivant,
-// Échap rend le focus à la pastille ; sur un cadre étroit, la liste puis le point.
+// Échap rend le focus à la pastille.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
@@ -154,44 +154,6 @@ test(
       assert.equal(await focusedKey($), 'pp-open-lint', 'le focus revient à la pastille');
       assert.match(await $('#pp-open-lint').innerText(), /Points à vérifier \(1\)/);
       assert.deepEqual(errors, [], 'aucune erreur dans la page');
-    } finally {
-      await browser.close();
-      await server.close?.();
-    }
-  },
-);
-
-test(
-  'sur un cadre étroit : la liste des points, puis le point choisi avec « Tous les points » pour revenir',
-  { skip, timeout: 240000 },
-  async () => {
-    const { owner, editor } = await people(`pn-${run}`, ['owner', 'editor']);
-    const doc = await seed(owner, editor, `plein-ecran-etroit-${run}`);
-    const server = await serve(root);
-    const browser = await chromium.launch();
-    try {
-      const { $, shot, errors } = await openWidget(browser, {
-        server,
-        doc,
-        who: owner,
-        table: 'Projets',
-        viewport: { width: 640, height: 900 },
-      });
-      await $('#pp-open-lint').click();
-      await $('#pp-lint').waitFor();
-      assert.equal(await $('#pp-lint').getAttribute('data-show'), 'list');
-      assert.equal(await $('#pp-lint .ls-list').isVisible(), true, "la liste d'abord");
-      assert.equal(await $('#pp-lint .ls-detail').isVisible(), false, "le point est caché tant qu'on n'en a pas choisi");
-      await shot('relecture-etroite-liste');
-      await $('#pp-lint .ls-item', { hasText: 'colonnes de « Projets »' }).click();
-      await $('#pp-lint .ls-detail').waitFor({ state: 'visible' });
-      assert.equal(await $('#pp-lint .ls-list').isVisible(), false);
-      assert.equal(await $('#pp-lint .ls-act button.fix').isVisible(), true, "l'action reste à l'écran");
-      await shot('relecture-etroite-point');
-      await $('#pp-lint .ls-back').click();
-      await $('#pp-lint .ls-list').waitFor({ state: 'visible' });
-      assert.equal(await $('#pp-lint .ls-detail').isVisible(), false, '« Tous les points » revient à la liste');
-      assert.deepEqual(errors, []);
     } finally {
       await browser.close();
       await server.close?.();
