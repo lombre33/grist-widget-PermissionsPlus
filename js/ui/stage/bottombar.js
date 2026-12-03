@@ -6,7 +6,8 @@ import { changesText } from '../../app/actions/changes.js';
 import { withTip } from '../parts/tips.js';
 import { lintButton } from '../review/lint-panel.js';
 
-const DEFAULT_STATUS = 'Aucun changement.';
+// Sans changement, la phrase dit le geste (l'état se lit dans « Valider », éteint) : c'est la seule consigne qui reste à l'écran une fois la bande « Premiers pas » fermée.
+const DEFAULT_STATUS = 'Survolez un élément pour agir.';
 const DEFAULT_WHY = 'Survolez un élément du faux Grist et cliquez sur une icône pour poser une règle.';
 
 // « Abandonner » (le brouillon) : tout le brouillon d'un coup (« Annuler le dernier » défait un seul changement). Il n'existe que s'il y a un brouillon, et vit ici, à côté de la phrase qui le

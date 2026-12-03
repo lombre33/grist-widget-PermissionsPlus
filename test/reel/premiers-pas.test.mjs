@@ -1,0 +1,61 @@
+// L'onboarding du premier lancement, dans un vrai Grist (Playwright) : la bande « Premiers pas » (trois gestes, « Tutoriel », « Compris ») s'affiche la première fois seulement, jusqu'à « Compris »
+// ou au premier changement, et le souvenir reste d'un chargement à l'autre ; sans changement, la barre du bas dit le geste (« Survolez un élément pour agir. »).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { dismissPrompts, lookAsStagiaires, newRun, openWidget, skip, startLab } from './aides.mjs';
+
+const run = newRun();
+
+async function reload(page, $) {
+  await page.reload();
+  await $('section.wg').first().waitFor({ timeout: 30000 });
+  await dismissPrompts(page);
+}
+
+test(
+  'Premiers pas : montrée la première fois, fermée par « Compris » ou par un premier changement, jamais redonnée ; la barre du bas dit le geste',
+  { skip, timeout: 240000 },
+  async () => {
+    const { owner, doc, server, browser } = await startLab(`pp-${run}`, `premiers-pas-${run}`);
+    try {
+      // Un navigateur neuf : la bande dit les trois gestes, avec le tutoriel et « Compris ».
+      const first = await openWidget(browser, { server, doc, who: owner, land: null });
+      const band = first.$('#pp-first-steps');
+      await band.waitFor();
+      const said = await band.innerText();
+      assert.match(said, /Premiers pas/);
+      assert.match(said, /1\. Choisissez qui regarder\./);
+      assert.match(said, /2\. Survolez un élément, cliquez une icône\./);
+      assert.match(said, /3\. Relisez, puis « Valider »\./);
+      assert.match(await band.locator('a.help').getAttribute('href'), /^tuto\/widget\.html#tour$/);
+      assert.match(
+        await first.$('footer.bot .status').innerText(),
+        /Survolez un élément pour agir\./,
+        'la barre du bas dit le geste, sans changement',
+      );
+      assert.equal(await first.$('#pp-validate').isDisabled(), true);
+
+      // « Compris » la ferme, et elle ne revient pas au chargement suivant.
+      await first.$('#pp-steps-ok').click();
+      await band.waitFor({ state: 'detached' });
+      await reload(first.page, first.$);
+      assert.equal(await first.$('#pp-first-steps').count(), 0, 'après « Compris », la bande ne revient pas');
+      assert.match(await first.$('footer.bot .status').innerText(), /Survolez un élément pour agir\./, 'la phrase du bas reste');
+      assert.deepEqual(first.errors, [], 'aucune erreur dans la page');
+      await first.ctx.close();
+
+      // Un autre navigateur neuf : la bande revient ; le premier changement posé la ferme pour de bon.
+      const second = await openWidget(browser, { server, doc, who: owner });
+      await second.$('#pp-first-steps').waitFor();
+      await lookAsStagiaires(second.$);
+      await second.$('#pp-first-steps').waitFor({ state: 'detached' });
+      await reload(second.page, second.$);
+      assert.equal(await second.$('#pp-first-steps').count(), 0, 'après un premier changement, la bande ne revient pas');
+      assert.deepEqual(second.errors, [], 'aucune erreur dans la page');
+      await second.ctx.close();
+    } finally {
+      await browser.close();
+      await server.close?.();
+    }
+  },
+);

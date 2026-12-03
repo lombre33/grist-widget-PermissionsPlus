@@ -36,7 +36,7 @@ test(
       assert.ok(bottom < 50, `la barre du bas tient sur une ligne : la phrase et le geste ne passent pas à la ligne (${bottom} px)`);
       await discard.click();
       await $('footer.bot #pp-discard').waitFor({ state: 'detached' });
-      assert.match(await $('footer.bot .status').innerText(), /Aucun changement/);
+      assert.match(await $('footer.bot .status').innerText(), /Survolez un élément pour agir/);
       assert.equal(await $('#pp-validate').isDisabled(), true, 'plus rien à valider');
 
       // Le panneau des types : un titre d'une ligne (la question va en infobulle), pas de « ? » seul sur la ligne suivante.

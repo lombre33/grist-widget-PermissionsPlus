@@ -9,10 +9,10 @@ import { createActions } from './app/actions/actions.js';
 import { checkBeforeApply } from './app/actions/apply.js';
 import { changeList } from './app/actions/changes.js';
 import { withTidyPages } from './app/actions/page-tidy.js';
-import { loadErrorText, roleBanner } from './app/state/role.js';
+import { loadErrorText } from './app/state/role.js';
 import { toneOf } from './app/state/persona.js';
 import { persistWork, resume } from './app/state/resume.js';
-import { recall, setScope } from './app/state/persist.js';
+import { keep, recall, setScope } from './app/state/persist.js';
 import { STORAGE_TABLE } from './app/actions/storage.js';
 import { createStore } from './app/state/store.js';
 import { renderBottomBar } from './ui/stage/bottombar.js';
@@ -22,12 +22,13 @@ import { installGridKeys } from './ui/stage/grid-keys.js';
 import { renderImpactPanel } from './ui/review/impact-panel.js';
 import { createLintFocus, renderLintPanel } from './ui/review/lint-panel.js';
 import { renderMatrixPanel } from './ui/review/matrix-panel.js';
+import { renderBanners } from './ui/stage/banners.js';
 import { renderNav } from './ui/nav/nav.js';
 import { renderRulesPanel, showRule } from './ui/panels/rules-panel.js';
 import { createScreenMemory } from './ui/stage/screen-memory.js';
 import { renderStage, renderWindow, stageView } from './ui/stage/stage.js';
 import { renderStructurePanel } from './ui/panels/structure-panel.js';
-import { installTips, withTip } from './ui/parts/tips.js';
+import { installTips } from './ui/parts/tips.js';
 import { confirmWindow, promptWindow } from './ui/parts/window.js';
 import { fitTopbar, renderGuide, renderTopbar } from './ui/stage/topbar.js';
 import { renderUsersPanel } from './ui/users/users-panel.js';
@@ -68,27 +69,12 @@ function openPanel(state, check, impact) {
   return state.rulesOpen ? renderRulesPanel(store, actions, check) : null;
 }
 
-// Les avertissements au-dessus du faux Grist.
-function banners(state, sim) {
-  const notes = [];
-  // Une personne qui ne peut pas appliquer de règles le sait tout de suite, en une phrase (le détail est dans l'infobulle), au lieu de le découvrir à « Valider ».
-  const role = roleBanner(state.role);
-  if (role) notes.push(h('div', withTip({ class: 'banner warn', id: 'pp-role-banner', role: 'status' }, role.detail), role.text));
-  if (sim.errors.length) notes.push(h('div', { class: 'banner warn' }, `Une règle ne se lit pas comme prévu : ${sim.errors[0].message}`));
-  if (!store.people()) {
-    const link = h(
-      'button',
-      {
-        type: 'button',
-        class: 'btn link',
-        title: 'Pour donner des droits par groupe ou simuler une personne précise',
-        on: { click: () => store.set({ usersOpen: true }) },
-      },
-      'En relier une',
-    );
-    notes.push(h('div', { class: 'banner' }, 'Pas de table de personnes reliée : ni groupes ni personne précise. ', link));
-  }
-  return notes;
+// La bande « Premiers pas » : montrée dans un onglet neuf, dans un document où Permissions+ n'a encore rien appliqué (sa table de sauvegardes n'existe pas), tant qu'il n'y a aucun
+// changement ; fermée par « Compris » ou dès le premier changement, et alors retenue pour l'onglet (stockage de l'onglet : le widget n'écrit rien de durable dans le navigateur).
+const showFirstSteps = store => !recall('steps') && !store.isDirty() && !store.state.schema.tables.has(STORAGE_TABLE);
+function dismissSteps() {
+  keep('steps', true);
+  store.set({ firstSteps: false });
 }
 
 // Une personne qui peut changer la structure peut écrire une formule, qui lit tout : ce qu'on lui cache n'est alors plus caché. Un seul avertissement,
@@ -141,6 +127,8 @@ function render() {
     root.replaceChildren(h('p', { class: 'banner' }, 'Chargement du document…'));
     return;
   }
+  // Un premier changement posé : les gestes sont compris, la bande « Premiers pas » ne reviendra plus.
+  if (state.firstSteps && store.isDirty()) dismissSteps();
   // Plus rien à valider (tout a été annulé ou abandonné) : le volet d'impact se referme.
   if (state.impactOpen && !store.isDirty() && !state.busy) state.impactOpen = false;
   const sim = store.simulate();
@@ -149,7 +137,7 @@ function render() {
   const points = store.lint();
   const changes = changeList(store, view);
   const stage = renderStage(store, sim);
-  stage.prepend(...banners(state, sim));
+  stage.prepend(...renderBanners(store, sim, dismissSteps));
   const drawer = openPanel(state, check, { list: changes, toCheck: points.filter(p => p.level !== 'info').length });
   // Le volet de gauche ne reste ramené que le temps du panneau : le panneau suivant le replie de nouveau.
   if (!drawer) state.navShown = false;
@@ -237,6 +225,7 @@ async function boot() {
     return;
   }
   await resume(store);
+  store.state.firstSteps = showFirstSteps(store);
   resumed = true;
   actions.readSharing().catch(() => {
     store.state.publicNote = publicUnreadable;
