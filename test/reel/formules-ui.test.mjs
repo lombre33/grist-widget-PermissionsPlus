@@ -90,20 +90,37 @@ test(
 
       await bar.locator('button').click();
       await $('#pp-lint').waitFor();
-      const point = $('#pp-lint li.lintpt[data-code="formula-leak"]');
-      assert.match(await point.locator('.ttl').innerText(), /« Prime » \(Projets\) montre ce qui est fermé pour les éditeurs/);
-      assert.match(await point.locator('.lvl').innerText(), /Danger/);
-      assert.match(await point.locator('.cx', { hasText: 'Lisent' }).innerText(), /« Salaires » \(table fermée\)/);
+      const item = $('#pp-lint li.lintpt[data-code="formula-leak"]');
+      assert.match(await item.locator('.ttl').innerText(), /^« Prime » \(Projets\) montre ce qui est fermé$/, 'le titre court de la liste');
+      assert.match(await item.locator('.ls-sub').innerText(), /^Pour les éditeurs et les lecteurs$/, 'et pour qui');
       assert.match(
-        await point.getAttribute('title'),
+        await item.locator('.ls-item').getAttribute('title'),
+        /montre ce qui est fermé pour les éditeurs et les lecteurs/,
+        'le titre entier en info-bulle',
+      );
+      const detail = $('#pp-lint .ls-detail[data-code="formula-leak"]');
+      assert.match(await detail.locator('.lvl').innerText(), /Danger/);
+      assert.deepEqual(await detail.locator('.ls-block', { hasText: 'Personnes concernées' }).locator('.ls-chip').allInnerTexts(), [
+        'les éditeurs',
+        'les lecteurs',
+      ]);
+      const source = detail.locator('.ls-src');
+      assert.match(
+        await source.locator('.ls-src-h').innerText(),
+        /« Salaires »\s*table fermée\s*1 colonne/,
+        'la source fermée, et combien de colonnes la lisent',
+      );
+      assert.deepEqual(await source.locator('.ls-chip').allInnerTexts(), ['Prime'], 'la colonne qui la lit, en pastille');
+      assert.match(
+        await detail.locator('.ls-why').innerText(),
         /lit la colonne lit aussi ce qu'elle est allée chercher/,
-        "le détail est dans l'info-bulle",
+        "l'explication est écrite à droite",
       );
       await shot('formules-relecture');
 
-      await point.locator('button.fix').click();
+      await detail.locator('button.fix').click();
       await $('#pp-lint li.lintpt[data-code="formula-leak"]').waitFor({ state: 'detached' });
-      await $('#pp-open-lint').click();
+      await $('#pp-lint-close').click();
       await section.locator('th.col[data-col="Double"]').waitFor();
       assert.equal(
         await section.locator('th.col[data-col="Prime"]').count(),

@@ -1,13 +1,16 @@
-// La relecture de sécurité à l'écran : une pastille dans la barre du bas (« Points à vérifier (3) ») et un volet qui liste les points, un par ligne (le détail est dans l'info-bulle
-// et dit aux lecteurs d'écran), avec « Corriger » quand le correctif est sûr. Un correctif n'est qu'un choix du brouillon : rien ne change avant « Valider ».
+// La relecture de sécurité à l'écran : une pastille dans la barre du bas (« Points à vérifier (3) ») qui ouvre un plein écran par-dessus le widget, pour profiter de toute la place :
+// à gauche la liste des points (du plus grave au moins grave), à droite le point choisi (lint-detail.js). Un correctif n'est qu'un choix du brouillon : rien ne change avant « Valider ».
 import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
-import { withTip } from '../parts/tips.js';
+import { listed, plural } from '../../acl/words/wording.js';
+import { LEVEL_WORD, renderPointDetail } from './lint-detail.js';
 
-const LEVEL_WORD = { danger: 'Danger', warn: 'À vérifier', info: 'Conseil' };
+const LEVELS = ['danger', 'warn', 'info'];
+const GROUP_WORD = { danger: 'Danger', warn: 'À vérifier', info: 'Conseils' };
+const COUNT_WORD = { danger: ['danger', 'dangers'], warn: ['à vérifier', 'à vérifier'], info: ['conseil', 'conseils'] };
 
 // La gravité la plus haute des points (null s'il n'y en a pas) : la couleur de la pastille.
-const topLevel = points => ['danger', 'warn', 'info'].find(level => points.some(p => p.level === level)) || null;
+const topLevel = points => LEVELS.find(level => points.some(p => p.level === level)) || null;
 
 function lintLabel(points) {
   return points.length ? `Points à vérifier (${points.length})` : 'Relecture : rien à signaler';
@@ -32,149 +35,154 @@ export function lintButton(store, points) {
   );
 }
 
-// Le contexte d'un point (voir js/acl/review/lint-context.js) : la règle en cause en une phrase (sa formule dans l'info-bulle, dépliée quand on n'a pas su la dire), ce qu'elle cache à ces
-// personnes (colonnes, lignes, cases, et combien quand les lignes sont chargées), et un clic pour aller à la règle dans le panneau des règles.
-function causeLine(store, cause, tableId) {
-  const formula = cause.formula || 'aucune condition (toujours vraie)';
+// « 2 dangers · 1 à vérifier · 3 conseils » : le compte de chaque gravité.
+const summary = points =>
+  LEVELS.map(level => [level, points.filter(p => p.level === level).length])
+    .filter(([, n]) => n)
+    .map(([level, n]) => plural(n, ...COUNT_WORD[level]))
+    .join(' · ');
+
+function header(store, points) {
+  const level = topLevel(points);
   return h(
-    'div',
-    { class: 'cx', dataset: { cause: cause.ref.rule || '' } },
+    'header',
+    { class: 'ls-head' },
+    h('span', { class: `ls-shield lv-${level || 'none'}` }, icon('shield', { size: 22 })),
     h(
-      'span',
-      { class: 'cx-k' },
-      cause.label
-        ? `${cause.label}${cause.status === 'new' ? ' (brouillon)' : ''}`
-        : cause.status === 'new'
-          ? 'Règle (brouillon)'
-          : 'Règle en cause',
+      'div',
+      { class: 'ls-title' },
+      h(
+        'h2',
+        { id: 'pp-lint-title', title: 'Les règles du document avec le brouillon, relues à chaque changement' },
+        'Relecture de sécurité',
+      ),
+      h('p', { class: 'ls-sub' }, points.length ? summary(points) : 'Rien à signaler'),
     ),
-    h('span', withTip({ class: 'cx-v' }, `Formule : ${formula}`), cause.sentence, cause.understood ? null : h('code', {}, formula)),
     h(
       'button',
       {
         type: 'button',
-        class: 'lk',
-        dataset: { act: 'show-rule' },
-        title: "Ouvre les règles d'accès sur cette règle",
-        on: { click: () => store.showRule({ rule: cause.ref.rule, tableId: cause.ref.tableId || tableId }) },
+        class: 'btn',
+        id: 'pp-lint-close',
+        title: 'Revient aux règles (Échap)',
+        on: { click: () => store.set({ lintOpen: false }) },
       },
-      'Voir la règle',
+      icon('close', { size: 14 }),
+      'Fermer',
     ),
   );
 }
 
-function hideLine(store, hide, tableId) {
-  const loading = Boolean(store.state.loading);
-  return h(
-    'div',
-    { class: 'cx', dataset: { hides: hide.kind } },
-    h('span', { class: 'cx-k' }, hide.label),
-    h(
-      'span',
-      { class: 'cx-v' },
-      hide.text,
-      hide.stat ? h('b', { class: 'cx-n' }, ` · ${hide.stat}`) : null,
-      hide.note ? h('small', { class: 'cx-note' }, ` ${hide.note}`) : null,
-    ),
-    hide.needsRows
-      ? h(
-          'button',
-          {
-            type: 'button',
-            class: 'lk',
-            disabled: loading,
-            dataset: { act: 'count-rows' },
-            title: `Lit les lignes de « ${tableId} » pour dire combien sont concernées`,
-            on: { click: () => store.countLintRows(tableId) },
-          },
-          loading ? 'Lecture…' : 'Compter les lignes',
-        )
-      : null,
-  );
-}
-
-function contextBlock(store, point) {
-  const ctx = point.context;
-  if (!ctx || (!ctx.causes.length && !ctx.hides.length && !ctx.tableId)) return null;
-  const lines = [
-    ...ctx.causes.map(cause => causeLine(store, cause, ctx.tableId)),
-    ...ctx.hides.map(hide => hideLine(store, hide, ctx.tableId)),
-  ];
-  if (ctx.more)
-    lines.push(
-      h(
-        'p',
-        { class: 'cx-more' },
-        `et ${ctx.more} autre${ctx.more > 1 ? 's' : ''} règle${ctx.more > 1 ? 's' : ''} : voir les règles de la table`,
-      ),
-    );
-  if (!ctx.causes.length)
-    lines.push(
-      h(
-        'div',
-        { class: 'cx' },
-        h('span', { class: 'cx-k' }, 'Règles'),
-        h('span', { class: 'cx-v' }, 'Aucune règle ne la ferme : ce sont celles de Grist par défaut.'),
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'lk',
-            dataset: { act: 'show-rule' },
-            title: "Ouvre les règles d'accès sur cette table",
-            on: { click: () => store.showRule({ rule: null, tableId: ctx.tableId }) },
-          },
-          'Voir les règles',
-        ),
-      ),
-    );
-  return h('div', { class: 'cxs' }, ...lines);
-}
-
-function pointRow(store, p) {
+// Un point de la liste : sa gravité (un repère de couleur, dite aux lecteurs d'écran), son titre court, pour qui ou dans quelle table.
+function listItem(store, p, picked) {
+  const sub = p.who && p.who.length ? `Pour ${listed(p.who)}` : p.tableId || '';
   return h(
     'li',
-    { class: `lintpt lv-${p.level}`, dataset: { code: p.code }, title: p.detail },
-    h('span', { class: 'lvl' }, LEVEL_WORD[p.level]),
-    h('span', { class: 'ttl' }, p.title),
-    h('span', { class: 'sr' }, p.detail),
-    p.fix
-      ? h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn fix',
-            title: "Ajoute ce changement au brouillon ; rien n'est appliqué avant « Valider ».",
-            on: { click: () => store.fixPoint(p) },
-          },
-          icon('lock', { size: 13 }),
-          p.fix.label,
-        )
-      : null,
-    contextBlock(store, p),
+    { class: `lintpt lv-${p.level}${picked ? ' is-picked' : ''}`, dataset: { code: p.code } },
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'ls-item',
+        title: p.title,
+        'aria-current': picked ? 'true' : null,
+        dataset: { restore: `lint:${p.id}` },
+        on: { click: () => store.pickLintPoint(p.id) },
+      },
+      h('span', { class: 'sr' }, `${LEVEL_WORD[p.level]} : `),
+      h('span', { class: 'ttl' }, p.head || p.title),
+      sub ? h('span', { class: 'ls-sub' }, sub) : null,
+    ),
   );
 }
 
-export function renderLintPanel(store, points) {
+// ↑ ↓ passent d'un point au suivant ; le focus suit (le bouton existe déjà : la liste les montre tous).
+function arrowKeys(store, points) {
+  return e => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    const at = points.findIndex(p => e.target.dataset && e.target.dataset.restore === `lint:${p.id}`);
+    if (!step || at < 0 || !points[at + step]) return;
+    e.preventDefault();
+    const next = points[at + step];
+    e.currentTarget.querySelector(`[data-restore="${CSS.escape(`lint:${next.id}`)}"]`)?.focus();
+    store.pickLintPoint(next.id, { open: false });
+  };
+}
+
+function pointList(store, points, picked) {
   return h(
-    'section',
-    { class: 'spanel lintp', id: 'pp-lint', 'aria-label': 'Relecture de sécurité' },
-    h(
-      'div',
-      { class: 'uph' },
-      h('h3', { title: 'Les règles du document avec le brouillon, relues à chaque changement' }, 'Relecture de sécurité'),
-      h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ lintOpen: false }) } }, 'Fermer'),
-    ),
-    points.length
-      ? h(
+    'nav',
+    { class: 'ls-list', 'aria-label': 'Points à vérifier', on: { keydown: arrowKeys(store, points) } },
+    LEVELS.filter(level => points.some(p => p.level === level)).map(level => {
+      const items = points.filter(p => p.level === level);
+      return h(
+        'section',
+        { class: `ls-group lv-${level}` },
+        h('h3', {}, GROUP_WORD[level], h('span', { class: 'ls-n' }, String(items.length))),
+        h(
           'ul',
           { class: 'lintlist' },
-          points.map(p => pointRow(store, p)),
-        )
-      : h(
-          'p',
-          { class: 'fnote good' },
-          "Rien à signaler : la table des personnes et les sauvegardes sont réservées, aucune règle ne cache les propriétaires ni n'ouvre de ligne vide.",
+          items.map(p => listItem(store, p, p === picked)),
         ),
+      );
+    }),
   );
+}
+
+const nothing = store =>
+  h(
+    'div',
+    { class: 'ls-empty' },
+    icon('shield', { size: 44 }),
+    h('h3', {}, 'Rien à signaler'),
+    h(
+      'p',
+      {},
+      "La table des personnes et les sauvegardes sont réservées, aucune règle ne cache les propriétaires ni n'ouvre de ligne vide.",
+    ),
+    h('button', { type: 'button', class: 'btn primary', on: { click: () => store.set({ lintOpen: false }) } }, 'Revenir aux règles'),
+  );
+
+// Le plein écran. `points` : ceux de la relecture, du plus grave au moins grave. Le point choisi reste celui de la personne ; à défaut (ou s'il a disparu) le premier.
+export function renderLintPanel(store, points) {
+  const { state } = store;
+  const picked = points.find(p => p.id === state.lintPoint) || points[0] || null;
+  const following = picked && (points[points.indexOf(picked) + 1] || points[points.indexOf(picked) - 1]);
+  const fix = () => {
+    store.fixPoint(picked);
+    store.pickLintPoint(following ? following.id : null);
+  };
+  return h(
+    'section',
+    {
+      class: 'lintscreen',
+      id: 'pp-lint',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-labelledby': 'pp-lint-title',
+      dataset: { show: picked && (state.lintShow === 'detail' || points.length === 1) ? 'detail' : 'list' }, // un seul point : directement son détail
+    },
+    header(store, points),
+    picked
+      ? h(
+          'div',
+          { class: 'ls-body' },
+          pointList(store, points, picked),
+          renderPointDetail(store, picked, { onFix: fix, onBack: points.length > 1 ? () => store.showLintList() : null }),
+        )
+      : nothing(store),
+  );
+}
+
+// Le focus entre dans le plein écran quand il s'ouvre (le reste de la page est inerte) et revient à la pastille quand il se ferme. À appeler après chaque dessin.
+export function createLintFocus(root) {
+  let wasOpen = false;
+  return () => {
+    const screen = root.querySelector('#pp-lint');
+    if (screen && !screen.contains(document.activeElement)) {
+      (screen.querySelector('.ls-item[aria-current]') || screen.querySelector('#pp-lint-close'))?.focus({ preventScroll: true });
+    }
+    if (!screen && wasOpen) root.querySelector('#pp-open-lint')?.focus({ preventScroll: true });
+    wasOpen = Boolean(screen);
+  };
 }

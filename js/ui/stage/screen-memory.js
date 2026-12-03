@@ -1,5 +1,5 @@
 // Ce qui garde la place de la personne quand tout est redessiné (à chaque clic) : les défilements et l'élément qui avait le focus.
-const SCROLLERS = ['.gnav', '.stage', '.rp', '.up', '.spanel']; // le volet de gauche, le centre, les panneaux
+const SCROLLERS = ['.gnav', '.stage', '.rp', '.up', '.spanel', '.ls-list', '.ls-scroll']; // le volet de gauche, le centre, les panneaux, la relecture (sa liste et son point)
 const FOCUS_KEYS = ['key', 'fk', 'persona', 'restore', 'cell']; // les attributs `data-*` qui reconnaissent un bouton après le redessin
 
 // Comment retrouver l'élément qui a le focus : son identifiant, ou son premier attribut `data-*` connu ; null s'il n'y en a pas.
@@ -11,9 +11,10 @@ function focusSelector() {
   return key ? `${el.tagName.toLowerCase()}[data-${key}="${CSS.escape(el.dataset[key])}"]` : null;
 }
 
-const scrollOf = el => (el ? [el.scrollTop, el.scrollLeft] : null);
+// Le défilement d'un élément et, s'il en porte une, la clé de ce qu'il montre (`data-scroll-key`) : un autre contenu (un autre point de la relecture) repart du haut.
+const scrollOf = el => (el ? [el.scrollTop, el.scrollLeft, el.dataset.scrollKey || ''] : null);
 function scrollTo(el, position) {
-  if (!el || !position) return;
+  if (!el || !position || (el.dataset.scrollKey || '') !== position[2]) return;
   [el.scrollTop, el.scrollLeft] = position;
 }
 

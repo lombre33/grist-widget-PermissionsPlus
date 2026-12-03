@@ -265,3 +265,23 @@ test('panneaux de droite : un seul à la fois, le dernier ouvert ; fermer ne tou
     "l'impact avant validation est un panneau comme les autres",
   );
 });
+
+test('relecture en plein écran : choisir un point, revenir à la liste, déplier ou replier une liste de pastilles', async () => {
+  const { createLint } = await import('../js/app/state/store-lint.js');
+  const state = { lintPoint: null, lintShow: 'list', lintMore: new Set() };
+  let emitted = 0;
+  const lint = createLint({ state, set: patch => Object.assign(state, patch), emit: () => emitted++ });
+  lint.pickLintPoint('a');
+  assert.deepEqual([state.lintPoint, state.lintShow], ['a', 'detail'], 'un clic ouvre le point (sur une fenêtre étroite : son détail)');
+  lint.showLintList();
+  assert.equal(state.lintShow, 'list');
+  lint.pickLintPoint('b', { open: false });
+  assert.deepEqual([state.lintPoint, state.lintShow], ['b', 'list'], 'les flèches changent de point sans quitter la liste');
+  lint.pickLintPoint(null);
+  assert.deepEqual([state.lintPoint, state.lintShow], [null, 'list'], 'plus aucun point : la liste (vide)');
+  lint.toggleLintMore('k');
+  assert.equal(state.lintMore.has('k'), true);
+  lint.toggleLintMore('k');
+  assert.equal(state.lintMore.has('k'), false);
+  assert.equal(emitted, 2, 'chaque pastille dépliée redessine');
+});

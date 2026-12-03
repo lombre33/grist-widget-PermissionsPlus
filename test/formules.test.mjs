@@ -372,8 +372,22 @@ test('la relecture : un point par table et par groupe de personnes, qui nomme le
   const formulas = points.find(p => p.code === 'formula-leak');
   assert.equal(formulas.level, 'danger');
   assert.match(formulas.title, /^\d+ colonnes de « Projets » montrent ce qui est fermé pour les éditeurs et les lecteurs$/);
+  assert.match(formulas.head, /^\d+ colonnes de « Projets » montrent ce qui est fermé$/, "le titre court de l'écran ne dit pas pour qui");
+  assert.deepEqual(formulas.who, ['les éditeurs', 'les lecteurs'], 'les personnes touchées, en morceaux');
+  assert.match(formulas.why, /^Grist calcule les formules avec tous les droits/);
+  assert.match(formulas.advice, /^Cachez-les à ces personnes/);
+  assert.equal(
+    formulas.detail.endsWith(`${formulas.why} ${formulas.advice}`),
+    true,
+    "le détail (info-bulle) garde l'explication et le conseil",
+  );
+  assert.equal(formulas.context.hides.length, 1, "une seule ligne : les colonnes, groupées par ce qu'elles lisent");
   assert.match(formulas.context.hides[0].text, /« Prime »/);
-  assert.match(formulas.context.hides[1].text, /« Salaires » \(table fermée\)/);
+  const [reads] = formulas.context.hides[0].groups.filter(g => g.source === '« Salaires »');
+  assert.deepEqual(
+    { kind: reads.kind, note: reads.note, hasPrime: reads.names.includes('Prime') },
+    { kind: 'table', note: 'table fermée', hasPrime: true },
+  );
   assert.equal(formulas.context.tableId, 'Salaires', '« Voir les règles » mène à la source');
   assert.equal(formulas.context.causes.length, 1, 'la règle qui ferme la source');
   assert.match(formulas.detail, /Grist calcule les formules avec tous les droits/);
