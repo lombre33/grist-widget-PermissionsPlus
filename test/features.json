@@ -79,7 +79,9 @@
         "test/store.test.mjs",
         "test/reel/store.test.mjs",
         "test/reel/regles.test.mjs",
-        "test/reel/existantes.test.mjs"
+        "test/reel/existantes.test.mjs",
+        "test/regles-vue.test.mjs",
+        "test/reel/parcours-novices.test.mjs"
       ]
     },
     "personnes": {

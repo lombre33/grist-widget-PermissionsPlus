@@ -129,6 +129,12 @@ export function createStore(port) {
     loadRows,
   });
   const impacting = createImpact({ state, people, userOf, effectiveModel: simulation.effectiveModel, rowsOf, loadAllRows, emit });
+  // Annuler ou refaire peut défaire le lien vers la table des personnes : le type regardé qui en dépendait est alors remplacé.
+  const settled = step => () => {
+    const moved = step();
+    if (moved) drafting.settlePersona();
+    return moved;
+  };
   return {
     state,
     storage,
@@ -155,8 +161,8 @@ export function createStore(port) {
     ...reading,
     ...impacting,
     ...createUiActions(state, emit),
-    undo: history.undo,
-    redo: history.redo,
+    undo: settled(history.undo),
+    redo: settled(history.redo),
     canUndo: history.canUndo,
     canRedo: history.canRedo,
   };

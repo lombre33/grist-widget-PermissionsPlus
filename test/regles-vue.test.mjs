@@ -402,3 +402,74 @@ test('le store : le lien du document, changé puis annulé, ou retiré', async (
   store.keepExisting(20);
   assert.equal(store.people().tableId, 'Table1');
 });
+
+// Le document d'essai avec une table « Personnes » (adresse et groupes) que le widget peut relier.
+function portWithPeople() {
+  const port = fakePort();
+  const real = port.fetchRows;
+  return {
+    ...port,
+    async fetchRows(t) {
+      if (t === '_grist_Tables')
+        return [
+          { id: 1, tableId: 'Projets' },
+          { id: 2, tableId: 'Personnes' },
+        ];
+      if (t === '_grist_Tables_column')
+        return [
+          ...(await real(t)),
+          { id: 3, parentId: 2, colId: 'Email', type: 'Text', parentPos: 1 },
+          {
+            id: 4,
+            parentId: 2,
+            colId: 'Groupes',
+            type: 'ChoiceList',
+            parentPos: 2,
+            widgetOptions: JSON.stringify({ choices: ['RH', 'Stagiaires'] }),
+          },
+        ];
+      return t === 'Personnes' ? [{ id: 1, Email: 'a@x.fr', Groupes: ['L', 'Stagiaires'] }] : real(t);
+    },
+  };
+}
+const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
+const STAGIAIRES = { kind: 'group', value: 'Stagiaires', role: 'editors' };
+
+test('le store : un groupe regardé disparaît avec le lien — abandonner, annuler, ne pas relier : on regarde de nouveau les éditeurs, et on le dit', async () => {
+  const store = createStore(portWithPeople());
+  await store.load();
+  const linkedAndWatching = async () => {
+    await store.setLink(LINK);
+    store.set({ persona: { ...STAGIAIRES }, notice: null });
+    assert.equal(store.people().groups.length, 2, 'les groupes de la table reliée sont proposés');
+  };
+  const watchingEditors = why => {
+    assert.deepEqual(store.state.persona, { kind: 'role', value: 'editors', role: 'editors' }, why);
+    assert.match(store.state.notice.text, /n'existe plus/, `${why} : la phrase le dit`);
+  };
+  // « Abandonner » retire aussi le lien posé au brouillon.
+  await linkedAndWatching();
+  store.discard();
+  watchingEditors('abandonner');
+  assert.equal(
+    store.toggle({ effect: 'hide', scope: 'column', tableId: 'Projets', colId: 'Nom' }),
+    'added',
+    "une icône agit sur les éditeurs, au lieu de dire « choisissez d'abord »",
+  );
+  store.discard();
+  // « Annuler le dernier » défait le lien (premier geste du brouillon) ; « Refaire » le remet, le groupe reste alors un type valide.
+  await linkedAndWatching();
+  assert.equal(store.undo(), true);
+  watchingEditors('annuler');
+  assert.equal(store.redo(), true);
+  assert.equal(store.people().groups.length, 2, 'refaire rend le lien');
+  // Un type qui existe toujours n'est pas touché : abandonner un choix, avec le lien déjà posé dans le document, laisse le groupe regardé.
+  store.set({ persona: { ...STAGIAIRES }, notice: null });
+  store.discard({ settle: false });
+  assert.deepEqual(store.state.persona, STAGIAIRES, 'après « Appliquer », le type regardé ne change pas');
+  // Une personne précise de la table : « Ne pas relier » (retirer le lien) la fait disparaître aussi.
+  await store.setLink(LINK);
+  store.set({ persona: { kind: 'person', personId: 1, role: 'editors' }, notice: null });
+  await store.setLink(null);
+  watchingEditors('ne pas relier');
+});

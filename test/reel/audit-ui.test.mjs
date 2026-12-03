@@ -36,7 +36,10 @@ test(
       assert.ok(bottom < 50, `la barre du bas tient sur une ligne : la phrase et le geste ne passent pas à la ligne (${bottom} px)`);
       await discard.click();
       await $('footer.bot #pp-discard').waitFor({ state: 'detached' });
-      assert.match(await $('footer.bot .status').innerText(), /Aucun changement/);
+      // Le lien vers « Personnes » part avec le brouillon : le groupe regardé n'existe plus, la barre du bas le dit une fois.
+      assert.match(await $('footer.bot .status').innerText(), /n'existe plus/);
+      await $('footer.bot .status .lk', { hasText: 'Fermer' }).click();
+      await $('footer.bot .status', { hasText: 'Aucun changement' }).waitFor();
       assert.equal(await $('#pp-validate').isDisabled(), true, 'plus rien à valider');
 
       // Le panneau des types : un titre d'une ligne (la question va en infobulle), pas de « ? » seul sur la ligne suivante.
