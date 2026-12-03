@@ -3,12 +3,22 @@
 import { emptyDraft, newChoiceId } from '../../acl/rules/draft.js';
 import { OPPOSITE, isOnly } from '../../acl/rules/only.js';
 import { structureState } from '../../acl/rules/structure.js';
-import { audienceOf } from '../state/persona.js';
+import { DEFAULT_PERSONA, audienceOf, personaStale } from '../state/persona.js';
 import { effectState, findChoice } from './effects.js';
 
 const NOT_FOR_OWNERS =
   "Les propriétaires gardent tous les droits : on ne peut pas leur en retirer. Choisissez un autre type d'utilisateur.";
 const PICK_SOMEONE = "Choisissez d'abord, en haut, qui vous voulez regarder : les règles que vous posez visent ce type d'utilisateur.";
+
+const STALE_PERSONA =
+  "Ce type d'utilisateur n'existe plus (la table des personnes n'est plus reliée) : vous regardez de nouveau les éditeurs.";
+
+// Le type regardé a perdu sa table des personnes (brouillon abandonné, geste annulé, autre table reliée) : on regarde de nouveau les éditeurs, et on le dit, au lieu de laisser
+// une pastille qui ne mène nulle part (les icônes diraient « choisissez d'abord qui regarder » devant un type qui s'affiche pourtant choisi).
+function settlePersona({ state, set, people }) {
+  if (!personaStale(state.persona, people())) return;
+  set({ persona: { ...DEFAULT_PERSONA }, cell: null, pin: null, notice: { kind: 'warn', text: STALE_PERSONA } });
+}
 
 // Un clic sur une icône : pose le choix pour le type d'utilisateur regardé, ou le retire s'il est déjà au brouillon.
 // Rend 'added', 'removed' ou 'blocked' (une règle existante, ou un autre choix, le produit déjà : on le dit).
@@ -71,6 +81,11 @@ function restoreItems(ctx, items) {
   emit();
 }
 
+// Le brouillon a-t-il quelque chose à valider ?
+function draftIsDirty({ structure, choices, removed, edits, link, restore }) {
+  return Boolean(structure || choices.length || removed.length || Object.keys(edits).length || link || restore);
+}
+
 export function createDraftActions(ctx) {
   const { state, emit, record, effectiveModel, loadLinked } = ctx;
   // Un geste du brouillon : garde l'état pour pouvoir l'annuler, change `state.draft`, puis prévient l'interface.
@@ -79,10 +94,7 @@ export function createDraftActions(ctx) {
     mutate(state.draft);
     emit();
   };
-  const isDirty = () => {
-    const { structure, choices, removed, edits, link, restore } = state.draft;
-    return Boolean(structure || choices.length || removed.length || Object.keys(edits).length || link || restore);
-  };
+  const isDirty = () => draftIsDirty(state.draft);
 
   return {
     isDirty,
@@ -99,6 +111,7 @@ export function createDraftActions(ctx) {
         state.draft.removed.push(ruleId);
       }
       emit();
+      if (state.link && state.link.ruleId === ruleId) settlePersona(ctx); // retirer le lien du document retire aussi ses groupes
     },
     keepExisting: ruleId => change(draft => (draft.removed = draft.removed.filter(id => id !== ruleId))),
     // Remplace une règle du document par un choix (la fenêtre « Condition… » reprend une règle posée et la modifie) : la règle part à « Valider », le choix prend sa place, un seul geste à annuler.
@@ -137,12 +150,16 @@ export function createDraftActions(ctx) {
       state.usersChange = false;
       await loadLinked();
       emit();
+      settlePersona(ctx);
     },
-    discard() {
+    // `settle: false` : après l'application, le lien est dans le document et le type regardé reste.
+    discard({ settle = true } = {}) {
       if (isDirty()) record();
       state.draft = emptyDraft();
       emit();
+      if (settle) settlePersona(ctx);
     },
+    settlePersona: () => settlePersona(ctx),
     // La structure : l'état dans le document, et dans le document avec le brouillon.
     structure: () => ({ saved: structureState(state.model), next: structureState(effectiveModel()) }),
   };

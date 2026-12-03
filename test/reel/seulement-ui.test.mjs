@@ -144,9 +144,11 @@ test(
       assert.match(labels[0], /^Rien sauf ça : allumé\./, "l'interrupteur est le premier de la barre et dit son état à un lecteur d'écran");
       await $('#pp-float .fb[data-effect="onlyread"]').focus();
       await page.keyboard.press('ArrowLeft');
+      await $('#pp-float [data-switch="only"]:focus').waitFor({ timeout: 5000 }); // le focus passe au dessin suivant : sous charge, pas dans l'instant du clavier
       assert.equal(await $('body').evaluate(() => document.activeElement.dataset.switch), 'only', "la flèche mène à l'interrupteur");
       await page.keyboard.press('Enter');
       await $('#pp-float .fb[data-effect="hide"]').waitFor();
+      await $('#pp-float [data-switch="only"]:focus').waitFor({ timeout: 5000 });
       assert.equal(await $('body').evaluate(() => document.activeElement.dataset.switch), 'only', "le focus reste sur l'interrupteur");
       await page.keyboard.press('ArrowRight');
       assert.equal(await $('body').evaluate(() => document.activeElement.dataset.effect), 'hide');
