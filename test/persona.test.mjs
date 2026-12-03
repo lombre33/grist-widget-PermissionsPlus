@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  addressOf,
   audienceOf,
   groupMember,
   hasRoleChoice,
+  personaFromAddress,
   personaFromValue,
   personaLabel,
   personaOptions,
@@ -126,4 +128,38 @@ test('retrouver le choix du brouillon qui correspond à une icône', () => {
   assert.equal(findChoice(draft, spec, { kind: 'group', value: 'RH' }).id, 'a');
   assert.equal(findChoice(draft, spec, { kind: 'group', value: 'Stagiaires' }), undefined, 'un autre public : un autre choix');
   assert.equal(findChoice(draft, { ...spec, effect: 'noupdate' }, { kind: 'group', value: 'RH' }), undefined);
+});
+
+test("« voir comme une personne » : une adresse de la table (casse ignorée) devient la personne, une autre adresse reste une adresse, le reste n'est rien", () => {
+  assert.deepEqual(personaFromAddress('sam@exemple.fr', people), { kind: 'person', personId: 1, role: 'editors' });
+  assert.deepEqual(
+    personaFromAddress('  SAM@exemple.FR ', people, 'viewers'),
+    { kind: 'person', personId: 1, role: 'viewers' },
+    'espaces et casse ignorés',
+  );
+  assert.deepEqual(personaFromAddress('autre@exemple.fr', people), { kind: 'email', email: 'autre@exemple.fr', role: 'editors' });
+  assert.deepEqual(
+    personaFromAddress('autre@exemple.fr', null, 'viewers'),
+    { kind: 'email', email: 'autre@exemple.fr', role: 'viewers' },
+    'sans table de personnes',
+  );
+  for (const text of ['', '   ', 'pas une adresse', 'a b@exemple.fr', 'sans-arobase', null, undefined])
+    assert.equal(personaFromAddress(text, people), null, `« ${text} » n'est pas une adresse`);
+  assert.equal(personaFromAddress('', people), null, "une ligne sans adresse n'est jamais retrouvée par un champ vide");
+});
+
+test("l'adresse de la personne qu'on regarde : celle de sa fiche ou celle qu'on a saisie, vide pour tout autre type", () => {
+  assert.equal(addressOf({ kind: 'person', personId: 1, role: 'editors' }, people), 'Sam@Exemple.fr');
+  assert.equal(addressOf({ kind: 'person', personId: 2, role: 'editors' }, people), '', 'fiche sans adresse');
+  assert.equal(addressOf({ kind: 'person', personId: 99, role: 'editors' }, people), '', 'fiche disparue');
+  assert.equal(addressOf({ kind: 'person', personId: 1, role: 'editors' }, null), '', 'plus de table des personnes');
+  assert.equal(addressOf({ kind: 'email', email: 'autre@exemple.fr', role: 'editors' }, people), 'autre@exemple.fr');
+  for (const persona of [
+    { kind: 'owner' },
+    { kind: 'role', value: 'editors' },
+    { kind: 'group', value: 'RH' },
+    { kind: 'anon' },
+    { kind: 'all' },
+  ])
+    assert.equal(addressOf(persona, people), '', persona.kind);
 });
