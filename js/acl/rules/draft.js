@@ -82,7 +82,7 @@ function choiceFormula(choice, people) {
   return choice.scope === 'column' && cond ? `(${who}) and (${cond})` : who;
 }
 
-const choicePermissions = choice => (PERMS[choice.effect] || {})[choice.scope] || null;
+export const choicePermissions = choice => (PERMS[choice.effect] || {})[choice.scope] || null;
 
 // Applique le brouillon à une copie du modèle. Les règles du brouillon passent avant les règles
 // existantes de leur ressource (la première règle qui dit un droit décide), dans l'ordre des choix.

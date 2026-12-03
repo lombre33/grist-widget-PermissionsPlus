@@ -454,6 +454,21 @@
         "test/reel/condition-colonne-ui.test.mjs"
       ]
     },
+    "condition-reprise": {
+      "titre": "« Condition… » reprend ce qui est déjà posé : les règles du document pour le public choisi se montrent en haut de la fenêtre (une phrase chacune), « Modifier » les reprend (effet, lignes, groupes, Et / Ou) pour les remplacer, et une règle identique à celle du document n'est pas posée deux fois",
+      "code": [
+        "js/acl/formula/condition-read.js",
+        "js/acl/rules/existing-conditions.js",
+        "js/ui/float/existing-block.js",
+        "js/ui/float/choice-form.js",
+        "js/ui/float/condition-editor.js",
+        "js/app/actions/draft-actions.js"
+      ],
+      "essais": [
+        "test/condition-reprise.test.mjs",
+        "test/reel/condition-reprise.test.mjs"
+      ]
+    },
     "forme-du-code": {
       "titre": "La forme du code : fichiers de 20 à 300 lignes, rangés par métier, fonctions courtes, dépendances à sens unique, aucun cycle",
       "toujours": true,
