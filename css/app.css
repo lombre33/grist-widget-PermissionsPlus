@@ -3,7 +3,8 @@
    le panneau « Règles d'accès » qui se déplie, et la barre du bas. La charte n'a ni jaune ni violet : « modifié » se distingue par un trait
    pointillé, « nouveau » par le bleu, « supprimé » par le rouge.
    Le rouge est réservé aux vrais dangers : des données exposées ou une protection absente (relecture « Danger », structure ouverte devant des règles de lecture), une erreur qui bloque, une suppression, un accès élargi.
-   Ce qui est seulement à vérifier prend le gris et le trait pointillé (jamais le rouge) ; ce qui est caché ou limité par choix, un gris calme. */
+   Ce qui est seulement à vérifier prend le gris et le trait pointillé (jamais le rouge) ; ce qui est caché ou limité par choix (colonnes, lignes, droits retirés dans la vue de table et la barre flottante), un gris calme.
+   Seule la page des règles garde le « refusé » rouge et barré de Grist (R U C D). */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { font-family: var(--font-ui); font-size: 13px; line-height: 1.45; color: var(--text); background: var(--bg); }
@@ -233,7 +234,7 @@ button.step { font: inherit; cursor: pointer; }
 .tchip .mk .ico { width: 12px; height: 12px; }
 .plink { padding: 0; border: 0; background: none; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; font: inherit; }
 .plink:hover { color: var(--text); }
-.mk { display: inline-flex; color: var(--danger-ink); gap: 2px; }
+.mk { display: inline-flex; color: var(--text-muted); gap: 2px; }
 /* Les tables sans page et les éléments cachés : des zones calmes (ce n'est ni un refus ni un danger), et la ligne dont la barre des droits est ouverte est cernée. */
 .gp.is-cur { background: var(--accent-soft); }
 .hid { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 25px; }
@@ -292,8 +293,8 @@ button.step { font: inherit; cursor: pointer; }
 .hidmark { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 6px; border-radius: 12px; color: var(--text-muted); font-size: 12px; cursor: help; }
 .hidmark svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hidmark:hover, .hidmark:focus-visible { background: var(--surface-sunken); color: var(--text); }
-.pill { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--danger-ink); font-size: 12px; font-weight: 500; }
-.pill:hover { background: var(--danger-soft); }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); font-size: 12px; font-weight: 500; }
+.pill:hover { background: var(--surface-sunken); }
 .pill.inh { background: var(--surface-sunken); border-color: var(--border); color: var(--text-muted); cursor: default; }
 .pill.is-existing { border-style: dashed; }
 .tsum { padding: 12px 12px 14px; display: grid; gap: 8px; color: var(--text-muted); font-size: 12.5px; }
@@ -306,7 +307,7 @@ table.grid { border-collapse: separate; border-spacing: 0; width: 100%; font-siz
 table.grid th, table.grid td { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 0 9px; height: 32px; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 table.grid thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-sunken); font-weight: 600; color: var(--text-muted); cursor: default; }
 table.grid thead th.col:hover, table.grid thead th.is-cur { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 -3px 0 var(--accent); }
-table.grid th .ico { margin-left: 6px; vertical-align: -2px; color: var(--danger-ink); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+table.grid th .ico { margin-left: 6px; vertical-align: -2px; color: var(--text-muted); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 table.grid th.rn, table.grid td.rn { position: sticky; left: 0; width: 66px; min-width: 66px; max-width: 66px; padding: 0 4px; text-align: center; background: var(--surface-sunken); color: var(--text-muted); font-size: 12px; }
 table.grid thead th.rn { z-index: 2; }
 table.grid td.rn:hover, table.grid td.rn.is-cur { background: var(--accent-soft); color: var(--accent-ink); }
@@ -379,7 +380,7 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .wfh .btn { flex: none; }
 #pp-frames { position: fixed; inset: 0; pointer-events: none; z-index: calc(var(--z-floating-toolbar) - 100); }
 .wframe { position: absolute; border: 0; visibility: hidden; pointer-events: auto; background: var(--surface); }
-.wfm s { color: var(--danger-ink); }
+.wfm s { color: var(--text-muted); }
 .wfc { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .chipc { padding: 0 7px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; }
 .chipc.gone { background: none; color: var(--text-muted); text-decoration: line-through; }
@@ -387,7 +388,7 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .wfcols { flex: 1 1 auto; min-width: 0; }
 .wfcols[open] { flex: 1 0 100%; }
 .wfcols summary { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; }
-.wfcols .wfx { color: var(--danger-ink); font-weight: 600; }
+.wfcols .wfx { color: var(--text-muted); font-weight: 600; }
 .wfcols .wfc { margin: 6px 0 0; }
 .wfd { margin-left: auto; font-size: 12px; } .wfd[open] { flex: 1 0 100%; margin-left: 0; }
 .wfd summary { list-style: none; cursor: pointer; width: 24px; height: 24px; line-height: 22px; text-align: center; border: 1px solid var(--border-strong); border-radius: 50%; color: var(--text-muted); font-weight: 600; margin-left: auto; }
@@ -412,7 +413,6 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .hrow { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; align-items: center; gap: 0 10px; min-height: 30px; padding: 0 4px 0 8px; border-radius: var(--radius-sm); }
 .hrow:hover, .hrow:focus-within { background: var(--surface); }
 .hrow .ico { display: inline-flex; color: var(--text-muted); }
-.hrow.hd .ico { color: var(--danger-ink); }
 .hrow svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hrow .hct { min-width: 0; overflow-wrap: anywhere; }
 .hrow.is-existing .hct { font-style: normal; }
@@ -434,9 +434,9 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .fcap span { color: var(--text-muted); margin-left: 8px; }
 .fb { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .fb:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent-soft-border); color: var(--accent-ink); }
-.fb.is-on { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
+.fb.is-on { background: var(--surface-sunken); border-color: var(--text-muted); color: var(--text); }
 .fb.is-on.is-existing { border-style: dashed; }
-.fb.is-mixed { border-color: var(--danger); border-style: dotted; color: var(--danger-ink); }
+.fb.is-mixed { border-color: var(--text-muted); border-style: dotted; color: var(--text); }
 .fb[aria-pressed="true"]:disabled { background: var(--surface-sunken); color: var(--text-muted); }
 .fb:disabled { opacity: .6; cursor: default; }
 .fb .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
