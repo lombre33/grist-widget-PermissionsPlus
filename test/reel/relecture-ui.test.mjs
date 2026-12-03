@@ -47,17 +47,35 @@ test(
       await shot('relecture');
       assert.equal(await $('#pp-lint li.lintpt').count(), 1);
       assert.match(await $('#pp-lint li.lintpt .ttl').innerText(), /Les éditeurs peuvent s'ajouter à un groupe/);
-      assert.match(await $('#pp-lint li.lintpt .lvl').innerText(), /Danger/);
-      assert.match(await $('#pp-lint li.lintpt').getAttribute('title'), /choisit ses propres droits/, "le détail est dans l'info-bulle");
-      assert.match(await $('#pp-lint li.lintpt .sr').innerText(), /choisit ses propres droits/, "et lu par les lecteurs d'écran");
+      assert.match(await $('#pp-lint .ls-detail .lvl').innerText(), /Danger/);
+      assert.match(
+        await $('#pp-lint .ls-item').getAttribute('title'),
+        /Les éditeurs peuvent s'ajouter à un groupe/,
+        "le titre entier est dans l'info-bulle",
+      );
+      assert.match(
+        await $('#pp-lint .ls-why').innerText(),
+        /choisit ses propres droits/,
+        "l'explication est écrite en toutes lettres, à droite",
+      );
+      assert.equal(await $('#pp-lint .ls-act button.fix').count(), 1, "le correctif est dans la barre d'action");
+      assert.equal(
+        await $('#pp-lint').getAttribute('data-show'),
+        'detail',
+        'un seul point : on arrive directement sur son détail, même sur un cadre étroit',
+      );
+      assert.equal(await $('#pp-lint .ls-back').count(), 0, "et il n'y a pas de liste où revenir");
 
-      await $('#pp-lint li.lintpt button.fix').click();
+      await $('#pp-lint button.fix').click();
       await $('#pp-lint li.lintpt').waitFor({ state: 'detached' });
-      assert.match(await $('#pp-open-lint').innerText(), /rien à signaler/, 'le correctif est au brouillon : plus de point');
-      assert.match(await $('#pp-lint').innerText(), /Rien à signaler/);
+      assert.match(await $('#pp-lint').innerText(), /Rien à signaler/, 'le correctif est au brouillon : plus de point');
+      await $('#pp-lint-close').click();
+      await $('#pp-lint').waitFor({ state: 'detached' });
+      assert.match(await $('#pp-open-lint').innerText(), /rien à signaler/);
       assert.match(await $('.bot .status').innerText(), /en attente/, "rien n'est appliqué : un changement en attente");
       assert.equal((await lab.records(rh, doc, 'Personnes')).status, 200, "et Grist n'a pas changé : l'éditeur lit encore la table");
       await $('#pp-undo').click();
+      await $('#pp-open-lint').click();
       await $('#pp-lint li.lintpt').waitFor();
       assert.match(await $('#pp-open-lint').innerText(), /Points à vérifier \(1\)/, '« Annuler » rend le point');
     } finally {

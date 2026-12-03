@@ -3,9 +3,9 @@
 // Fait mesuré dans Grist 1.7.23 (test/reel/formules.test.mjs) : une formule se calcule avec tous les droits et sa valeur reste dans la colonne.
 import { causeOf, point } from './lint-context.js';
 import { leaksOf } from './formula-leaks.js';
-import { subjectsOf, whoText } from '../simulate/shadow.js';
+import { subjectsOf, whoParts, whoText } from '../simulate/shadow.js';
 import { listed, quote } from '../words/wording.js';
-import { nameOf, rootOf, sourcesOfItems } from './formula-words.js';
+import { nameOf, rootOf, sourceGroups, sourcesOfItems } from './formula-words.js';
 
 const MAX_PEOPLE = 40; // les types et les groupes couvrent le reste
 const LEVELS = ['danger', 'warn'];
@@ -15,16 +15,16 @@ const WHY_FORMULA =
   "Grist calcule les formules avec tous les droits et garde le résultat dans la colonne : qui lit la colonne lit aussi ce qu'elle est allée chercher.";
 const WHY_DISPLAY = "Grist garde le texte qu'une référence affiche dans la colonne même : il se lit sans lire la table visée.";
 
-function titleOf(items, tableId, who) {
+// Le titre court (ce qui montre ce qui est fermé), sans les personnes : l'écran les dit à part.
+function headOf(items, tableId) {
   const [one] = items;
-  if (items.length === 1)
-    return `${one.kind === 'display' ? 'La référence ' : ''}${nameOf(one)} (${tableId}) montre ce qui est fermé pour ${who}`;
+  if (items.length === 1) return `${one.kind === 'display' ? 'La référence ' : ''}${nameOf(one)} (${tableId}) montre ce qui est fermé`;
   const noun = items.every(i => i.kind === 'display')
     ? 'références'
     : items.some(i => i.kind === 'style')
       ? 'éléments calculés'
       : 'colonnes';
-  return `${items.length} ${noun} de ${quote(tableId)} montrent ce qui est fermé pour ${who}`;
+  return `${items.length} ${noun} de ${quote(tableId)} montrent ce qui est fermé`;
 }
 
 function detailOf(code, items, who) {
@@ -42,8 +42,12 @@ function contextOf(items, { ruler, subject, people, words }) {
     causes: causes.map(d => causeOf(d, { people, words })),
     more: 0,
     hides: [
-      { kind: 'formulas', label: items.every(i => i.kind === 'display') ? 'Références' : 'Colonnes', text: listed(names.map(quote)) },
-      { kind: 'reads', label: 'Lisent', text: sourcesOfItems(items) },
+      {
+        kind: 'formulas',
+        label: items.every(i => i.kind === 'display') ? 'Références' : 'Colonnes',
+        text: listed(names.map(quote)),
+        groups: sourceGroups(items),
+      },
     ],
   };
 }
@@ -104,7 +108,11 @@ export function formulaChecks(ruler, schema, ctx) {
       code,
       level,
       target: `${tableId}:${who}:${items.map(i => i.colId).join(',')}`,
-      title: titleOf(items, tableId, who),
+      title: `${headOf(items, tableId)} pour ${who}`,
+      head: headOf(items, tableId),
+      who: whoParts(subjects, all, people),
+      why: code === 'ref-display' ? WHY_DISPLAY : WHY_FORMULA,
+      advice: ADVICE,
       detail: detailOf(code, items, who),
       tableId,
       context: contextOf(items, { ruler, subject: subjects[0], people, words }),

@@ -3,7 +3,7 @@
 //   cause : { sentence, understood, formula, partial, ref: { rule, tableId }, status, label? } ; `ref.rule` est le repère de la règle dans le panneau des règles (son numéro dans le document,
 //   ou celui du choix du brouillon), `status` vaut 'existing' (déjà dans le document) ou 'new' (posée par le brouillon), `label` le rôle de la règle dans le point quand il y en a plusieurs
 //   (« Règle masquée », « Règle au-dessus »).
-//   hides : [{ kind: 'columns' | 'rows' | 'cells', label, text, stat?, needsRows?, note? }] ; `stat` dit « 2 sur 5 » et quelques lignes quand les lignes sont chargées ; `note` dit pourquoi on ne
+//   hides : [{ kind: 'columns' | 'rows' | 'cells' | 'formulas', label, text, names? (les colonnes en pastilles), groups? (colonnes calculées rangées par source fermée : { kind, source, note, names }), stat?, needsRows?, note? }] ; `stat` dit « 2 sur 5 » et quelques lignes quand les lignes sont chargées ; `note` dit pourquoi on ne
 //   peut pas les compter (une règle du document les cache déjà aux propriétaires : Grist ne les montre alors pas non plus au widget, qui lit les lignes comme un propriétaire).
 import { rowViews } from '../formula/formula-eval.js';
 import { rowConditionText, ruleSentence } from '../words/phrase.js';
@@ -62,7 +62,7 @@ const conditionOf = (causes, words, tableId) => {
 
 // Les trois façons dont une règle cache quelque chose aux propriétaires, chacune dite en une ligne : { kind, label, text, stat?, needsRows?, note? }.
 function columnsHide(names) {
-  return { kind: 'columns', label: 'Colonnes cachées', text: quoted(names).join(', ') };
+  return { kind: 'columns', label: 'Colonnes cachées', text: quoted(names).join(', '), names };
 }
 
 function rowsHide({ causes, words, tableId, facts, countable }) {
@@ -82,6 +82,7 @@ function cellsHide({ causes, names, words, tableId, facts, countable }) {
     kind: 'cells',
     label: 'Cases vides',
     text: `${names.length > 1 ? 'colonnes' : 'colonne'} ${quoted(names).join(', ')}${condition ? ` sur les lignes où ${condition}` : ''}`,
+    names,
     stat: facts ? countText(facts.censored.length, facts.total, facts.examples) : null,
     ...countable,
   };
@@ -141,13 +142,17 @@ export const tableContext = tableId => ({ tableId, causes: [], more: 0, hides: [
 
 const NON_OWNERS = { kind: 'all' };
 
-// Un point de la relecture : `code` dit le contrôle, `target` ce qu'il vise (les deux font l'identifiant) ; le reste (tableId, context, fix) est repris tel quel.
-export const point = ({ code, level, target, title, detail, ...extra }) => ({
+// Un point de la relecture : `code` dit le contrôle, `target` ce qu'il vise (les deux font l'identifiant). `why` dit pourquoi c'est un risque et `advice` ce qu'il faut faire : mis
+// bout à bout, ils font le `detail` (info-bulle et lecteurs d'écran). `head` est le titre court de l'écran (à défaut le `title`), `who` les personnes touchées en morceaux ; le reste
+// (tableId, context, fix) est repris tel quel.
+export const point = ({ code, level, target, title, detail, why = '', advice = '', ...extra }) => ({
   id: `${code}:${target}`,
   code,
   level,
   title,
-  detail,
+  detail: detail ?? [why, advice].filter(Boolean).join(' '),
+  why,
+  advice,
   ...extra,
 });
 export const hideTable = tableId => ({

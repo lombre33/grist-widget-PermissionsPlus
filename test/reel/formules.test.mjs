@@ -317,6 +317,9 @@ test(
     const found = leaks(points).find(p => p.tableId === 'Projets');
     assert.ok(found && found.context.hides[0].text.includes('SameHidden'), 'la relecture nomme la colonne');
     assert.equal(found.level, 'warn', 'sur certaines lignes seulement : à vérifier');
-    assert.match(found.context.hides[1].text, /colonne|cachée/, 'et dit ce qui est caché');
+    assert.ok(
+      found.context.hides[0].groups.some(g => /colonne|cachée/.test(g.note)),
+      'et dit ce qui est caché',
+    );
   },
 );
