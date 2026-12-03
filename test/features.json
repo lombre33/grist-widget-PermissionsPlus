@@ -635,6 +635,21 @@
         "test/reel/volet-gauche.test.mjs",
         "test/reel/impact-ui.test.mjs"
       ]
+    },
+    "paquet-grist-factory": {
+      "titre": "Le paquet à publier dans un dépôt Grist Factory : fichiers classés, adresses changées, liens et prénoms contrôlés, branche release",
+      "code": [
+        "outils/paquet/manifeste.json",
+        "outils/paquet/regles.mjs",
+        "outils/paquet/fermeture.mjs",
+        "outils/paquet/controles.mjs",
+        "outils/paquet/assembler.mjs",
+        "outils/paquet/branche.mjs",
+        "outils/paquet/construire.mjs"
+      ],
+      "essais": [
+        "test/paquet.test.mjs"
+      ]
     }
   }
 }

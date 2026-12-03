@@ -17,10 +17,14 @@ const TYPES = {
 
 const TEST_ORIGIN_FILES = ['/partage/index.html', '/partage/sonde.js', '/js/app/actions/public-probe.js'];
 
-export function serve(root) {
+// Avec PP_PAQUET=<dossier>, on sert ce dossier (le paquet construit par outils/paquet/construire.mjs) à la place du dépôt : les mêmes essais disent alors si le widget marche depuis le paquet seul.
+// Seules les sondes des essais (`/test/…`, qui ne sont pas le widget) restent lues dans le dépôt.
+export function serve(depot) {
+  const paquet = process.env.PP_PAQUET;
   const server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
     try {
+      const root = paquet && !path.startsWith('/test/') ? paquet : depot;
       const file = join(root, path.endsWith('/') ? `${path}index.html` : path);
       let body = await readFile(file);
       // Le Grist d'essai est en http sur cette machine : il n'est pas dans la liste des serveurs que la page de lecture du partage interroge. On y ajoute pour l'essai son origine (et rien

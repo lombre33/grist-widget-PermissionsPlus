@@ -1,0 +1,33 @@
+# Reconstruit la branche `release` : le paquet à publier dans un dépôt Grist Factory (le widget, le kit copié, les tutoriels, les documents ; ni essais ni outils).
+# La branche ne reçoit un commit que si le paquet a changé et passe ses contrôles. Rien n'est poussé ailleurs : le dépôt Grist Factory se pousse depuis la machine du porteur (docs/migration.md).
+name: Paquet
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # à lancer à la main depuis l'onglet « Actions »
+
+permissions:
+  contents: write # pousser la branche release
+
+concurrency:
+  group: paquet
+  cancel-in-progress: false
+
+jobs:
+  paquet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Reprendre l'histoire de la branche release, si elle existe déjà
+        run: git fetch --no-tags origin release:refs/remotes/origin/release || echo "pas encore de branche release"
+      - name: Construire, contrôler et ranger le paquet sur la branche release
+        env:
+          PAQUET_PIED: "Construit par GitHub Actions (workflow « Paquet »)."
+        run: node outils/paquet/construire.mjs --branche release --pousser
