@@ -45,7 +45,10 @@ export function installTips(root) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.tip) {
       e.preventDefault();
       toggle(e.target);
-    } else if (e.key === 'Escape' && bubble) hide();
+    } else if (e.key === 'Escape' && bubble) {
+      e.preventDefault(); // Échap ne referme que la bulle, pas le panneau où elle est
+      hide();
+    }
   });
   document.addEventListener('pointerdown', e => {
     if (bubble && !(e.target.closest && e.target.closest('[data-tip]'))) hide();

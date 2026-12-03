@@ -20,7 +20,7 @@ import { createFloat } from './ui/float/float.js';
 import { applyGristTheme } from './ui/stage/grist-theme.js';
 import { installGridKeys } from './ui/stage/grid-keys.js';
 import { renderImpactPanel } from './ui/review/impact-panel.js';
-import { renderLintPanel } from './ui/review/lint-panel.js';
+import { createLintFocus, renderLintPanel } from './ui/review/lint-panel.js';
 import { renderMatrixPanel } from './ui/review/matrix-panel.js';
 import { renderNav } from './ui/nav/nav.js';
 import { renderRulesPanel, showRule } from './ui/panels/rules-panel.js';
@@ -47,6 +47,7 @@ installGridKeys(root);
 const tips = installTips(root);
 const widgetHost = createWidgetHost({ store, root });
 const memory = createScreenMemory(root);
+const lintFocus = createLintFocus(root);
 const { actions, fail, report, resumePendingApply, publicUnreadable } = createActions({
   store,
   port,
@@ -56,12 +57,11 @@ const { actions, fail, report, resumePendingApply, publicUnreadable } = createAc
 let scheduled = false;
 let resumed = false; // tant que ce que la personne avait gardé n'est pas relu, on n'écrit rien par-dessus
 
-// Le panneau ouvert à droite du faux Grist (un seul : voir onePanelAtATime dans store.js), ou null. `impact` : { list, toCheck } (changements en phrases et points de la relecture),
-// pour l'impact avant validation.
-function openPanel(state, check, points, impact) {
+// Le panneau ouvert à droite du faux Grist (un seul : voir onePanelAtATime dans store.js), ou null. La relecture de sécurité n'en est pas un : elle prend tout l'écran (voir layout).
+// `impact` : { list, toCheck } (changements en phrases et points de la relecture), pour l'impact avant validation.
+function openPanel(state, check, impact) {
   if (state.usersOpen) return renderUsersPanel(store, actions);
   if (state.structureOpen) return renderStructurePanel(store);
-  if (state.lintOpen && store.lintAvailable()) return renderLintPanel(store, points);
   if (state.matrixOpen) return renderMatrixPanel(store, { matrix: store.matrix(), storageTable: STORAGE_TABLE });
   if (state.impactOpen)
     return renderImpactPanel(store, actions, { impact: store.impact(), list: impact.list, check, toCheck: impact.toCheck });
@@ -99,13 +99,13 @@ function structureAtRisk(state, sim) {
 }
 
 // La page : la barre du haut (une rangée), le faux Grist qui garde toute la hauteur, le panneau ouvert qui se glisse à sa droite (un seul à la fois,
-// ou qui le recouvre sur une fenêtre étroite), et la barre du bas.
+// ou qui le recouvre sur une fenêtre étroite), et la barre du bas. La relecture de sécurité les recouvre tous, plein écran ; le reste de la page est alors inerte
+// (ni focus ni clic, ignoré des lecteurs d'écran).
 function layout({ sim, stage, drawer, check, changes, points }) {
   const { state } = store;
   const drawerClass = state.matrixOpen ? ' wide' : drawer && drawer.id === 'pp-rules' ? ' rules' : '';
-  return h(
-    'div',
-    { class: 'app' },
+  const lint = state.lintOpen && store.lintAvailable() ? renderLintPanel(store, points) : null;
+  const page = [
     renderTopbar(store, renderGuide(store, actions, { structureRisk: structureAtRisk(state, sim) })),
     h(
       'div',
@@ -114,7 +114,9 @@ function layout({ sim, stage, drawer, check, changes, points }) {
       drawer ? h('aside', { class: `drawer${drawerClass}`, id: 'pp-drawer' }, drawer) : null,
     ),
     renderBottomBar(store, actions, check, changes, points),
-  );
+  ];
+  if (lint) page.forEach(part => (part.inert = true));
+  return h('div', { class: 'app' }, ...page, lint);
 }
 
 // Les lignes ne se chargent que si « Données » est coché, et seulement pour les tables que le centre montre. Les références que des règles lisent se disent par leur valeur,
@@ -148,13 +150,14 @@ function render() {
   const changes = changeList(store, view);
   const stage = renderStage(store, sim);
   stage.prepend(...banners(state, sim));
-  const drawer = openPanel(state, check, points, { list: changes, toCheck: points.filter(p => p.level !== 'info').length });
+  const drawer = openPanel(state, check, { list: changes, toCheck: points.filter(p => p.level !== 'info').length });
   tips.hide();
 
   const saved = memory.save();
   root.replaceChildren(layout({ sim, stage, drawer, check, changes, points }));
   fitTopbar(root);
   memory.restore(saved);
+  lintFocus();
   if (state.ruleFocus) {
     const target = state.ruleFocus;
     state.ruleFocus = null;

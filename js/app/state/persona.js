@@ -201,3 +201,29 @@ export const samePersona = (a, b) =>
   String(a.value ?? '') === String(b.value ?? '') &&
   (a.personId ?? null) === (b.personId ?? null) &&
   (a.email || '') === (b.email || '');
+
+const ADDRESS = /^\S+@\S+$/;
+const sameAddress = (a, b) =>
+  String(a || '')
+    .trim()
+    .toLowerCase() ===
+  String(b || '')
+    .trim()
+    .toLowerCase();
+
+// Ce que la personne a saisi pour « voir comme une personne » : une adresse de la table des personnes (sa fiche est retrouvée sans tenir compte de la casse),
+// sinon n'importe quelle adresse e-mail ; null si ce n'est pas une adresse.
+export function personaFromAddress(text, people, role = 'editors') {
+  const email = String(text || '').trim();
+  if (!ADDRESS.test(email)) return null;
+  const row = people && people.rows.find(r => sameAddress(r.values[people.lookupColId], email));
+  return row ? { kind: 'person', personId: row.id, role } : { kind: 'email', email, role };
+}
+
+// L'inverse : l'adresse de la personne qu'on regarde (une personne de la table, ou une adresse saisie), vide pour tout autre type d'utilisateur.
+export function addressOf(persona, people) {
+  if (persona.kind === 'email') return persona.email || '';
+  if (persona.kind !== 'person') return '';
+  const row = people && people.rows.find(r => r.id === persona.personId);
+  return row ? String(row.values[people.lookupColId] || '') : '';
+}

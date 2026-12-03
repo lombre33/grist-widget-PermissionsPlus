@@ -54,19 +54,19 @@ test(
       await $('#pp-lint').waitFor();
       await shot('relecture-contexte');
       assert.match(await $('#pp-lint li.lintpt .ttl').innerText(), /Les propriétaires ne voient pas toutes les lignes de « Projets »/);
-      const cause = $('#pp-lint .cx[data-cause]');
+      const cause = $('#pp-lint .ls-rule[data-cause]');
       assert.match(
-        await cause.innerText(),
-        /Règle en cause\s+Tout le monde ne voit pas les lignes de « Projets » où Statut est égal à « Secret »\./,
+        await cause.locator('.ls-rule-s').innerText(),
+        /^Tout le monde ne voit pas les lignes de « Projets » où Statut est égal à « Secret »\.$/,
         'la règle en cause, en une phrase',
       );
       assert.equal(
-        await cause.locator('.cx-v').getAttribute('title'),
+        await cause.locator('.ls-rule-s').getAttribute('title'),
         'Formule : rec.Statut == "Secret"',
         "la formule est dans l'info-bulle",
       );
-      const rows = $('#pp-lint .cx[data-hides="rows"]');
-      assert.match(await rows.innerText(), /Lignes cachées\s+celles où Statut est égal à « Secret »/, 'le type de lignes cachées');
+      const rows = $('#pp-lint .ls-block[data-hides="rows"]');
+      assert.match(await rows.textContent(), /Lignes cachées\s*celles où Statut est égal à « Secret »/, 'le type de lignes cachées');
       assert.match(
         await rows.innerText(),
         /Grist ne les montre pas non plus à ce widget/,
@@ -124,14 +124,14 @@ test(
       await $('#pp-open-lint').click();
       await $('#pp-lint').waitFor();
       assert.match(await $('#pp-lint li.lintpt .ttl').innerText(), /Les propriétaires ne voient pas toutes les lignes de « Projets »/);
-      const rows = $('#pp-lint .cx[data-hides="rows"]');
+      const rows = $('#pp-lint .ls-block[data-hides="rows"]');
       assert.match(await rows.innerText(), /celles où Statut est égal à « Secret »/);
-      assert.equal(await $('#pp-lint .cx[data-cause]').locator('.cx-v').getAttribute('title'), 'Formule : rec.Statut == "Secret"');
+      assert.equal(await $('#pp-lint .ls-rule[data-cause] .ls-rule-s').getAttribute('title'), 'Formule : rec.Statut == "Secret"');
       assert.doesNotMatch(await rows.innerText(), /non plus à ce widget/, 'les lignes sont toutes lues : on peut les compter');
       await $('#pp-lint [data-act="count-rows"]').click();
-      await $('#pp-lint .cx[data-hides="rows"] .cx-n').waitFor();
+      await $('#pp-lint .ls-block[data-hides="rows"] .ls-count').waitFor();
       assert.match(
-        await $('#pp-lint .cx[data-hides="rows"] .cx-n').innerText(),
+        await $('#pp-lint .ls-block[data-hides="rows"] .ls-count').innerText(),
         /3 sur 5 \(#1 Alpha, #3 Gamma, #5 Epsilon\)/,
         'trois lignes sur cinq, les « Secret »',
       );

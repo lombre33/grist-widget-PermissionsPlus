@@ -29,8 +29,8 @@ export function ownersCheck(ruler, schema, userOf, { people, words, rowsOf, rows
         level: read === 'deny' ? 'danger' : 'warn',
         target: tableId,
         title: `Les propriétaires ${ownersLimit(read, context)} ${quote(tableId)}`,
-        detail:
-          "Grist ne met pas les propriétaires à part : une règle de lecture sans « user.Access != OWNER » les cache aussi. Ajoutez cette condition si ce n'est pas voulu.",
+        why: 'Grist ne met pas les propriétaires à part : une règle de lecture sans « user.Access != OWNER » les cache aussi.',
+        advice: "Ajoutez cette condition si ce n'est pas voulu.",
         tableId,
         context,
       }),
@@ -48,9 +48,8 @@ export function censoredCheck(schema) {
       level: 'danger',
       target: 'nom',
       title: "Une table est fermée aux propriétaires : son nom n'est même plus lisible",
-      detail:
-        "Une règle de lecture sans « user.Access == OWNER » en tête ferme la table aux propriétaires aussi : Grist en cache jusqu'au nom. " +
-        "Retirez cette règle dans la page « Règles d'accès » de Grist.",
+      why: "Une règle de lecture sans « user.Access == OWNER » en tête ferme la table aux propriétaires aussi : Grist en cache jusqu'au nom.",
+      advice: "Retirez cette règle dans la page « Règles d'accès » de Grist.",
     }),
   ];
 }
@@ -70,9 +69,8 @@ export function peopleCheck(ruler, model, people, userOf) {
       level: 'danger',
       target: people.tableId,
       title: `Les éditeurs peuvent s'ajouter à un groupe (${quote(people.tableId)})`,
-      detail:
-        `Les groupes viennent de la table ${quote(people.tableId)} : un éditeur qui peut la modifier choisit ses propres droits. ` +
-        'Réservez-la aux propriétaires (les règles par groupe continuent de marcher : mesuré).',
+      why: `Les groupes viennent de la table ${quote(people.tableId)} : un éditeur qui peut la modifier choisit ses propres droits.`,
+      advice: 'Réservez-la aux propriétaires (les règles par groupe continuent de marcher : mesuré).',
       tableId: people.tableId,
       fix: hideTable(people.tableId),
       context: tableContext(people.tableId),
@@ -93,8 +91,7 @@ export function storageCheck(ruler, schema, userOf, storage) {
       level: 'danger',
       target: storage,
       title: `Les sauvegardes de règles sont ouvertes (${quote(storage)})`,
-      detail:
-        'Cette table garde les règles, les modèles et les sauvegardes : elle ne doit être lisible et modifiable que par les propriétaires.',
+      why: 'Cette table garde les règles, les modèles et les sauvegardes : elle ne doit être lisible et modifiable que par les propriétaires.',
       tableId: storage,
       fix: hideTable(storage),
       context: tableContext(storage),
@@ -116,9 +113,8 @@ export function publicCheck(ruler, model, schema, userOf, { publicAccess, storag
         level: 'warn',
         target: t,
         title: `Le document est public : les visiteurs lisent ${quote(t)} en entier`,
-        detail:
-          `Des règles limitent ${quote(t)} pour d'autres personnes, mais aucune ne vise les visiteurs sans compte : ils la lisent entièrement. ` +
-          'Cachez-la ou limitez-la pour « une personne non connectée ».',
+        why: `Des règles limitent ${quote(t)} pour d'autres personnes, mais aucune ne vise les visiteurs sans compte : ils la lisent entièrement.`,
+        advice: 'Cachez-la ou limitez-la pour « une personne non connectée ».',
         tableId: t,
         context: tableContext(t),
       }),
@@ -160,7 +156,7 @@ export function dataCheck(people) {
         level: 'warn',
         target: people.tableId,
         title: `Adresse en double dans ${quote(people.tableId)} : ${firstThree(twice)}`,
-        detail: 'Grist ne lit que la première ligne trouvée (sans tenir compte de la casse) : les groupes des autres lignes sont ignorés.',
+        why: 'Grist ne lit que la première ligne trouvée (sans tenir compte de la casse) : les groupes des autres lignes sont ignorés.',
         tableId: people.tableId,
       }),
     );
@@ -172,7 +168,7 @@ export function dataCheck(people) {
         level: 'warn',
         target: people.tableId,
         title: `Adresse avec une espace dans ${quote(people.tableId)} : ${firstThree(spaced)}`,
-        detail: 'Une espace au début ou à la fin empêche Grist de reconnaître la personne : elle est traitée comme absente de la table.',
+        why: 'Une espace au début ou à la fin empêche Grist de reconnaître la personne : elle est traitée comme absente de la table.',
         tableId: people.tableId,
       }),
     );

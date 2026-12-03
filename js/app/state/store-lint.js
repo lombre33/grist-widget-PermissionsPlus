@@ -32,6 +32,7 @@ export function createLint({ state, link, people, effectiveModel, addChoice, set
     level: 'info',
     title: "La relecture n'a pas pu se faire",
     detail: `Une règle du document n'a pas pu être lue : ${String((e && e.message) || e).slice(0, 200)}`,
+    why: `Une règle du document n'a pas pu être lue : ${String((e && e.message) || e).slice(0, 200)}`,
   });
   // Un éditeur ne lit pas les règles du document (voir role.js) : relire ce qu'il voit ne dirait rien de vrai, la relecture n'est alors pas proposée.
   const lintAvailable = () => canReadRules(state.role);
@@ -60,5 +61,13 @@ export function createLint({ state, link, people, effectiveModel, addChoice, set
       emit();
     }
   }
-  return { lint, lintAvailable, fixPoint, showRule, countLintRows };
+  // Le plein écran de la relecture : le point choisi (`open` : sur une fenêtre étroite, passer à son détail), le retour à la liste, une liste de pastilles dépliée ou repliée.
+  const pickLintPoint = (id, { open = true } = {}) => set({ lintPoint: id, ...(open ? { lintShow: id ? 'detail' : 'list' } : {}) });
+  const showLintList = () => set({ lintShow: 'list' });
+  const toggleLintMore = key => {
+    if (state.lintMore.has(key)) state.lintMore.delete(key);
+    else state.lintMore.add(key);
+    emit();
+  };
+  return { lint, lintAvailable, fixPoint, showRule, countLintRows, pickLintPoint, showLintList, toggleLintMore };
 }
