@@ -314,7 +314,7 @@ test(
       assert.equal(await $('#pp-nav-toggle').count(), 0, 'pas de bouton tant qu’aucun panneau n’est ouvert');
       await $('#pp-open-rules').click();
       await $('#pp-rules').waitFor();
-      assert.equal(await $('.gnav').count(), 0, 'le volet est replié');
+      await $('.gnav').waitFor({ state: 'detached' }); // le volet est replié
       const toggle = $('#pp-nav-toggle');
       assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
       assert.equal(await toggle.getAttribute('aria-label'), 'Afficher les pages du document');
@@ -325,7 +325,7 @@ test(
       rows = await nested();
       assertTree(rows, 'panneau des règles ouvert, volet ramené');
       await toggle.click();
-      assert.equal(await $('.gnav').count(), 0, 'un deuxième clic le replie');
+      await $('.gnav').waitFor({ state: 'detached' }); // un deuxième clic le replie
       await toggle.click();
       await $('#pp-open-rules').click();
       await $('#pp-nav-toggle').waitFor({ state: 'detached' });
