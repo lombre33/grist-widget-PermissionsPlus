@@ -170,7 +170,7 @@ function hiddenTablesZone(store, sim, hidden) {
   ];
 }
 
-// Les zones sous « Outils », dans l'ordre : les tables sans page (`orphans` : voir rawOnlyTables), les pages cachées, les tables cachées.
+// Les zones sous l'arbre des pages, dans l'ordre : les tables sans page (`orphans` : voir rawOnlyTables), les pages cachées, les tables cachées.
 export function zonesBelow(store, sim, orphans) {
   return [
     ...rawOnlyZone(store, sim, orphans),

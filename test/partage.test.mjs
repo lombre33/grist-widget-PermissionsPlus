@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { documentBase, publicFromAnonymous } from '../js/app/actions/public-probe.js';
 
 const root = new URL('..', import.meta.url);
@@ -18,6 +19,61 @@ test("l'état du partage public d'après la réponse sans compte", () => {
     assert.equal(publicFromAnonymous(status, null).state, 'unknown', `${status} : on ne conclut pas`);
 });
 
+// Les serveurs dont on lit le partage : ceux de la politique de partage/index.html, de partage/sonde.js et de js/app/actions/public-probe.js (trois écritures d'une même liste).
+const probeCode = read('js/app/actions/public-probe.js');
+const sondeCode = read('partage/sonde.js');
+const policyOf = html => html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
+const listOf = code => [...code.match(/const INSTANCES = \[([\s\S]*?)\];/)[1].matchAll(/'(https:\/\/[^']+)'/g)].map(m => m[1]);
+const cspHosts = policyOf(read('partage/index.html'))
+  .match(/connect-src ([^;]+)/)[1]
+  .split(/\s+/);
+// La fonction de la page `partage/`, jouée telle qu'elle est écrite dans sonde.js.
+const sondeKnows = vm.runInNewContext(
+  `${sondeCode.match(/const INSTANCES = \[[\s\S]*?\];\nconst isKnownInstance = [\s\S]*?\n {2}\}\);/)[0]}\n(href => isKnownInstance(new URL(href)))`,
+  { URL },
+);
+
+const LISTED = [
+  'https://grist.numerique.gouv.fr/dw/dw-2/api/docs/abc',
+  'https://grist.incubateur.anct.gouv.fr/api/docs/abc',
+  'https://docs.getgrist.com/api/docs/abc',
+  'https://equipe.getgrist.com/api/docs/abc',
+  'https://docs-s.getgrist.com/dw/w1/api/docs/abc',
+  'https://grist.lasuite.coop/api/docs/abc',
+];
+const NOT_LISTED = [
+  'https://grist.exemple.fr/api/docs/abc',
+  'https://numerique.gouv.fr/api/docs/abc',
+  'https://autre.numerique.gouv.fr/api/docs/abc',
+  'https://grist.numerique.gouv.fr.pirate.fr/api/docs/abc',
+  'https://getgrist.com.pirate.fr/api/docs/abc',
+  'https://pirategetgrist.com/api/docs/abc',
+  'https://pirate.fr/x.getgrist.com/api/docs/abc',
+  'https://docs.getgrist.com:8443/api/docs/abc',
+  'http://docs.getgrist.com/api/docs/abc',
+  'https://getgrist.com/api/docs/abc',
+  'https://lasuite.coop/api/docs/abc',
+  'http://localhost:8484/api/docs/abc',
+  'http://127.0.0.1:8484/api/docs/abc',
+];
+
+test("seules les instances de la liste sont interrogées : le widget et la page de lecture disent la même chose, la politique les écrit à l'identique", () => {
+  assert.deepEqual(listOf(probeCode), cspHosts, 'public-probe.js et la politique de partage/index.html : la même liste');
+  assert.deepEqual(listOf(sondeCode), cspHosts, 'sonde.js et la politique de partage/index.html : la même liste');
+  assert.ok(
+    cspHosts.length >= 4 && cspHosts.every(h => /^https:\/\/(\*\.)?[a-z0-9.-]+\.[a-z]+$/.test(h)),
+    'des hôtes en https, un joker seulement en tête de domaine',
+  );
+  for (const href of LISTED) {
+    assert.ok(documentBase(href), `le widget lit ${href}`);
+    assert.equal(sondeKnows(href), true, `la page de lecture accepte ${href}`);
+  }
+  for (const href of NOT_LISTED) {
+    assert.equal(documentBase(href), null, `le widget ne tente pas ${href}`);
+    assert.equal(sondeKnows(href), false, `la page de lecture refuse ${href}`);
+  }
+});
+
 test("seule l'adresse de l'API d'un document est interrogée : https, sans identifiants ni jeton", () => {
   assert.equal(
     documentBase('https://grist.numerique.gouv.fr/dw/dw-2/api/docs/ddqgd123?auth=exemple-de-jeton'),
@@ -25,17 +81,12 @@ test("seule l'adresse de l'API d'un document est interrogée : https, sans ident
     'le jeton éventuel est retiré',
   );
   assert.equal(documentBase('https://docs.getgrist.com/api/docs/abc'), 'https://docs.getgrist.com/api/docs/abc');
-  assert.equal(
-    documentBase('http://localhost:8484/api/docs/abc'),
-    'http://localhost:8484/api/docs/abc',
-    'http, seulement sur la machine même (Grist de développement)',
-  );
   for (const bad of [
-    'http://exemple.fr/api/docs/abc',
+    'http://grist.numerique.gouv.fr/api/docs/abc',
     'javascript:alert(1)',
-    'https://u:p@exemple.fr/api/docs/abc',
-    'https://exemple.fr/autre/chemin',
-    'https://exemple.fr/api/docs/abc/tables',
+    'https://u:p@grist.numerique.gouv.fr/api/docs/abc',
+    'https://grist.numerique.gouv.fr/autre/chemin',
+    'https://grist.numerique.gouv.fr/api/docs/abc/tables',
     '',
     null,
     undefined,
@@ -43,13 +94,18 @@ test("seule l'adresse de l'API d'un document est interrogée : https, sans ident
     assert.equal(documentBase(bad), null, String(bad));
 });
 
-test("la page de lecture : sa politique n'ouvre que https en sortie, elle n'écoute personne, répond à l'origine de sa page seulement, n'envoie ni cookie ni jeton", () => {
+test("la page de lecture : sa politique n'ouvre en sortie que les instances de la liste, elle n'écoute personne, répond à l'origine de sa page seulement, n'envoie ni cookie ni jeton", () => {
   const html = read('partage/index.html');
   const policy = html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
   assert.match(policy, /default-src 'none'/);
   assert.match(policy, /script-src 'self'(;|$)/, 'ses seuls scripts sont les siens');
-  assert.match(policy, /connect-src https:(;|$)/, 'seule cette page peut appeler une adresse https');
-  assert.equal(/unsafe-inline|unsafe-eval|\*/.test(policy), false);
+  assert.doesNotMatch(policy, /connect-src[^;]*(\s|^)(https?:|\*)(\s|;|$)/, 'ni « https: » seul, ni « * » : des hôtes nommés');
+  assert.equal(/unsafe-inline|unsafe-eval/.test(policy), false);
+  assert.equal(
+    /\*/.test(policy.replace(/https:\/\/\*\.[a-z0-9.-]+/g, '')),
+    false,
+    'un joker seulement en tête de domaine (https://*.exemple.fr)',
+  );
   assert.equal(/<script(?![^>]*\bsrc=)[^>]*>|\sstyle=|<style/.test(html), false, 'ni script ni style en ligne');
   const code = strip(read('partage/sonde.js'));
   assert.equal(/addEventListener|onmessage/.test(code), false, "elle n'écoute aucun message : sa demande est dans l'ancre de son adresse");
@@ -58,11 +114,7 @@ test("la page de lecture : sa politique n'ouvre que https en sortie, elle n'éco
   assert.match(code, /if \(parent === window\) return/, 'ouverte seule, elle ne répond à personne');
   assert.match(code, /url\.origin === text/, "l'origine de la page doit être une origine, rien d'autre");
   assert.match(code, /credentials: 'omit'/, 'aucun cookie');
-  assert.match(
-    code,
-    /url\.protocol === 'https:' \|\| \(url\.protocol === 'http:' && LOCAL_HOSTS\.includes\(url\.hostname\)\)/,
-    'https, ou http sur la machine même',
-  );
+  assert.match(code, /!isKnownInstance\(url\)/, 'seule une instance de la liste est interrogée');
   assert.match(code, /\/api\\\/docs\\\/\[\^\/\]\+\$\/\.test\(url\.pathname\)/, "seule l'adresse d'un document est interrogée");
   assert.equal(/token|auth=|localStorage|sessionStorage|cookie/i.test(code), false, 'ni jeton, ni stockage');
   const probe = strip(read('js/app/actions/public-probe.js'));

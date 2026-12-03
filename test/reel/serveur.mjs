@@ -15,17 +15,25 @@ const TYPES = {
   '.gif': 'image/gif',
 };
 
+const TEST_ORIGIN_FILES = ['/partage/index.html', '/partage/sonde.js', '/js/app/actions/public-probe.js'];
+
 export function serve(root) {
   const server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
     try {
       const file = join(root, path.endsWith('/') ? `${path}index.html` : path);
       let body = await readFile(file);
-      // Le Grist d'essai est en http sur cette machine : la page de lecture du partage n'appelle que https, on ajoute pour l'essai son origine (et rien d'autre) à sa politique.
-      if (path === '/partage/index.html' && process.env.GRIST_URL)
+      // Le Grist d'essai est en http sur cette machine : il n'est pas dans la liste des serveurs que la page de lecture du partage interroge. On y ajoute pour l'essai son origine (et rien
+      // d'autre), aux trois endroits où la liste est écrite (la politique de la page, la page elle-même, le widget) : les fichiers du dépôt ne changent pas.
+      if (process.env.GRIST_URL && TEST_ORIGIN_FILES.includes(path)) {
+        const origin = new URL(process.env.GRIST_URL).origin;
+        const text = body.toString('utf8');
         body = Buffer.from(
-          body.toString('utf8').replace('connect-src https:;', `connect-src https: ${new URL(process.env.GRIST_URL).origin};`),
+          path === '/partage/index.html'
+            ? text.replace('connect-src https://grist.numerique.gouv.fr', `connect-src ${origin} https://grist.numerique.gouv.fr`)
+            : text.replace('const INSTANCES = [', `const INSTANCES = [${JSON.stringify(origin)},`),
         );
+      }
       res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
       res.end(body);
     } catch (e) {

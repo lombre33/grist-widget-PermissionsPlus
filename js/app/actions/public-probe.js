@@ -7,6 +7,21 @@ import { h } from '../../../kit/js/dom.js';
 
 const WAIT_MS = 8000;
 
+// Les seuls serveurs Grist dont on lit le partage : les mêmes que `connect-src` de partage/index.html (que le navigateur applique) et que partage/sonde.js ; test/partage.test.mjs vérifie
+// qu'ils concordent. un `*.` en tête : un site de ce domaine, sur le port habituel. Ailleurs, la requête n'est même pas tentée (le navigateur la refuserait en l'écrivant dans
+// la console) : la personne indique le partage à la main.
+const INSTANCES = [
+  'https://grist.numerique.gouv.fr', // Grist.gouv, la suite numérique de l'État (DINUM)
+  'https://grist.incubateur.anct.gouv.fr', // l'incubateur de l'ANCT
+  'https://*.getgrist.com', // Grist en ligne : docs.getgrist.com, les sites d'équipe, les serveurs de documents
+  'https://*.lasuite.coop', // LaSuite.coop
+];
+const isKnownInstance = url =>
+  INSTANCES.some(source => {
+    const site = /^https:\/\/\*\.(.+)$/.exec(source);
+    return site ? url.protocol === 'https:' && !url.port && url.hostname.endsWith(`.${site[1]}`) : url.origin === source;
+  });
+
 // L'état du partage public d'après la réponse sans compte : { state: 'public' | 'private' | 'unknown', role }.
 export function publicFromAnonymous(status, access) {
   if (status === 200) return { state: 'public', role: access === 'editors' ? 'editors' : 'viewers' };
@@ -14,12 +29,11 @@ export function publicFromAnonymous(status, access) {
   return { state: 'unknown', role: null }; // 0 : requête bloquée ; 404 : document supprimé ; autre : on ne conclut pas
 }
 
-// L'adresse de l'API du document, telle que le jeton d'accès de Grist la donne : https (ou http sur la machine même, pour un Grist de développement), sans le jeton.
+// L'adresse de l'API du document, telle que le jeton d'accès de Grist la donne : https, sur un serveur de la liste ci-dessus, sans le jeton.
 export function documentBase(baseUrl) {
   try {
     const url = new URL(String(baseUrl));
-    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    if (!(url.protocol === 'https:' || (url.protocol === 'http:' && local)) || url.username || url.password) return null;
+    if (!isKnownInstance(url) || url.username || url.password) return null;
     if (!/\/api\/docs\/[^/]+$/.test(url.pathname)) return null;
     return `${url.origin}${url.pathname}`;
   } catch (e) {
@@ -27,11 +41,23 @@ export function documentBase(baseUrl) {
   }
 }
 
-// Lit le partage public : `base` est l'adresse de l'API du document. Rend { state, role } ; { state: 'unknown' } si rien n'a pu être lu (cadre bloqué, délai dépassé).
+// Un document dont le serveur n'est pas dans la liste (adresse de l'API en https, bien formée) : la lecture n'est pas tentée, et on le dit à la personne.
+function unlistedInstance(baseUrl) {
+  try {
+    const url = new URL(String(baseUrl));
+    return url.protocol === 'https:' && /\/api\/docs\/[^/]+$/.test(url.pathname) && !isKnownInstance(url);
+  } catch (e) {
+    return false;
+  }
+}
+
+// Lit le partage public : `base` est l'adresse de l'API du document. Rend { state, role } ; { state: 'unknown' } si rien n'a pu être lu (cadre bloqué, délai dépassé),
+// avec `unlisted: true` quand le serveur du document n'est pas dans la liste.
 export function readPublicAccess(base, { src = new URL('../../../partage/index.html', import.meta.url).href } = {}) {
   const target = documentBase(base);
   // Une page sans origine (ouverte depuis un fichier) ne peut recevoir de réponse adressée à son origine : on ne lit rien.
-  if (!target || location.origin === 'null') return Promise.resolve({ state: 'unknown', role: null });
+  if (!target || location.origin === 'null')
+    return Promise.resolve({ state: 'unknown', role: null, unlisted: !target && unlistedInstance(base) });
   return new Promise(resolve => {
     const id = Math.random().toString(36).slice(2);
     const request = new URLSearchParams({ id, base: target, from: location.origin });

@@ -220,7 +220,7 @@ export function renderStage(store, sim) {
           : "Plus rien n'est visible pour ce type d'utilisateur.",
       ),
     );
-  return h('main', { class: 'stage' }, ...parts);
+  return h('div', { class: 'stage' }, ...parts); // le repère « main » de la page est #app : un seul
 }
 
 // Le cadre du faux Grist : le bandeau qui dit qui on regarde, puis le volet de gauche et le centre.

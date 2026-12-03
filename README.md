@@ -22,7 +22,7 @@ Le détail, fonction par fonction, avec ce qui a été mesuré dans un vrai Gris
 
 ## Pourquoi l'accès Complet, ce que le widget lit et garde
 
-Le widget lit et pose les **règles d'accès**, qui sont dans des tables système de Grist : Grist n'y donne accès qu'avec le niveau **Complet**, et qu'à un propriétaire. **Rien ne quitte le document** : aucun appel sortant, aucun service tiers. Côté navigateur, le brouillon et les réglages de l'aperçu restent dans `sessionStorage` (propre à l'onglet, effacé à sa fermeture) ; `localStorage` ne garde que le thème et la langue, par le kit. Le détail, et la politique de sécurité du contenu : [docs/securite.md](docs/securite.md).
+Le widget lit et pose les **règles d'accès**, qui sont dans des tables système de Grist : Grist n'y donne accès qu'avec le niveau **Complet**, et qu'à un propriétaire. **Rien ne quitte le document** : aucun service tiers ; un seul appel, la lecture du partage public (voir « Serveurs appelés » ci-dessous). Côté navigateur, le brouillon et les réglages de l'aperçu restent dans `sessionStorage` (propre à l'onglet, effacé à sa fermeture) ; `localStorage` ne garde que le thème et la langue, par le kit. Le détail, et la politique de sécurité du contenu : [docs/securite.md](docs/securite.md).
 
 ## Limites connues
 
@@ -35,7 +35,8 @@ La liste complète, avec les messages connus de la console : [docs/limites.md](d
 ## Développer
 
 ```sh
-git submodule update --init          # le kit Grist Factory (kit/)
+git clone --recurse-submodules <adresse du dépôt>   # ou, après un clone simple : git submodule update --init
+                                     # le kit Grist Factory (kit/) est indispensable : sans lui le widget ne démarre pas (404 sur kit/…)
 node outils/essais.mjs                # tous les essais (ceux d'un vrai Grist sont sautés sans GRIST_URL)
 node outils/essais.mjs --changes      # seulement les essais des fonctions touchées par vos fichiers
 node outils/essais.mjs --feature simulation
@@ -62,8 +63,23 @@ docs/                   fonctionnalités, architecture, sécurité, limites, tut
 
 La forme du code est **tenue par un essai** (`test/code.test.mjs`) : fichiers de 20 à 300 lignes dont la première ligne dit ce qu'ils font, fonctions de 80 lignes au plus, 12 fichiers au plus par dossier, dépendances à sens unique (la logique des règles ne connaît ni Grist ni l'écran), aucun cycle. Le plan commenté : [docs/architecture.md](docs/architecture.md). La mise en forme est celle de Prettier 3.3.3 (`.prettierrc.json`, `.editorconfig`).
 
+## Serveurs appelés
+
+La page du widget n'appelle aucun serveur (`connect-src 'self'`) ; les seuls fichiers qu'elle charge hors du dépôt sont le script d'API de Grist, `https://docs.getgrist.com/grist-plugin-api.js` (adresse exacte, sans empreinte : Grist le met à jour avec ses versions), et, **sur un clic**, la page d'un widget personnalisé du document, en https (`frame-src 'self' https:`).
+
+**Instances dont le partage public se lit.** Pour savoir si le document est public, la page `partage/` fait un seul `GET <serveur>/api/docs/<identifiant>`, sans cookie ni clé, vers l'une de ces instances et aucune autre (politique `connect-src` de `partage/index.html`, vérifiée aussi dans `partage/sonde.js` et `js/app/actions/public-probe.js`) :
+
+| Instance | Hôte |
+|---|---|
+| Grist.gouv (DINUM) | `grist.numerique.gouv.fr` |
+| Incubateur de l'ANCT | `grist.incubateur.anct.gouv.fr` |
+| Grist en ligne (getgrist.com, sites d'équipe, serveurs de documents) | `*.getgrist.com` |
+| LaSuite.coop | `*.lasuite.coop` |
+
+Sur une autre instance, le widget **marche pareil** : il ne tente aucune lecture et demande d'indiquer à la main si le document est privé ou public (panneau « Types d'utilisateurs »). Pour ajouter une instance, écrire son hôte aux trois endroits ci-dessus (`test/partage.test.mjs` échoue s'ils ne sont pas identiques).
+
 ## Sécurité
 
-Politique de sécurité du contenu stricte (`index.html`) : aucun appel sortant (`connect-src 'self'`), aucun script hors du dépôt et du script d'API de Grist, aucun style en ligne, aucun `innerHTML`, valeurs d'un document insérées comme texte seulement. Une seule page fait une requête : `partage/` (cadre en bac à sable, sans cookie ni jeton). `test/securite.test.mjs` garde la forme de la politique. La politique est **appliquée par le navigateur** ; la page n'a pas été essayée sur l'instance de la DINUM ; ce n'est ni un audit externe ni une homologation. Pour signaler une faille : `SECURITY.md`. Pour ce que le widget lit et écrit : `GFS-ETAT.md` et [docs/securite.md](docs/securite.md).
+Politique de sécurité du contenu stricte (`index.html`) : aucun appel sortant (`connect-src 'self'`), aucun script hors du dépôt et du script d'API de Grist, aucun style en ligne, aucun `innerHTML`, valeurs d'un document insérées comme texte seulement. Une seule page fait une requête : `partage/` (cadre en bac à sable, sans cookie ni jeton), vers une liste fermée de serveurs (ci-dessous). `test/securite.test.mjs` garde la forme de la politique. La politique est **appliquée par le navigateur** ; la page n'a pas été essayée sur l'instance de la DINUM ; ce n'est ni un audit externe ni une homologation. Pour signaler une faille : `SECURITY.md`. Pour ce que le widget lit et écrit : `GFS-ETAT.md` et [docs/securite.md](docs/securite.md).
 
 Licence : GPL 3.0.

@@ -4,19 +4,30 @@
 // La page du widget la charge dans un cadre en bac à sable (aucune origine propre, aucun cookie) et met dans l'ancre de son adresse : l'adresse de l'API du document, un identifiant
 // de demande et sa propre origine. Elle répond l'état HTTP et le niveau, rien d'autre, à cette origine seulement : aucun `postMessage` vers `'*'`. Elle ne reçoit jamais de jeton
 // ni de donnée du document, et ne répond à personne quand on l'ouvre seule (sans page autour).
+// Les seuls serveurs Grist que cette page interroge (les mêmes que `connect-src` de index.html, que le navigateur applique, et que js/app/actions/public-probe.js ; un essai vérifie
+// qu'ils concordent). un `*.` en tête : un site de ce domaine, sur le port habituel. Une instance qui n'y est pas : la personne indique le partage à la main dans le widget.
+const INSTANCES = [
+  'https://grist.numerique.gouv.fr', // Grist.gouv, la suite numérique de l'État (DINUM)
+  'https://grist.incubateur.anct.gouv.fr', // l'incubateur de l'ANCT
+  'https://*.getgrist.com', // Grist en ligne : docs.getgrist.com, les sites d'équipe, les serveurs de documents
+  'https://*.lasuite.coop', // LaSuite.coop
+];
+const isKnownInstance = url =>
+  INSTANCES.some(source => {
+    const site = /^https:\/\/\*\.(.+)$/.exec(source);
+    return site ? url.protocol === 'https:' && !url.port && url.hostname.endsWith(`.${site[1]}`) : url.origin === source;
+  });
+// Une adresse sans identifiants ni paramètres.
+const isPlain = url => !url.username && !url.password && !url.search;
+// L'origine d'une page web (https, ou http sur la machine même pour un Grist de développement) : celle qui a créé ce cadre, à qui l'on répond.
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
-// Https, ou http sur la machine même (un Grist de développement) : sans identifiants, sans paramètres.
-const isAllowed = url =>
-  (url.protocol === 'https:' || (url.protocol === 'http:' && LOCAL_HOSTS.includes(url.hostname))) &&
-  !url.username &&
-  !url.password &&
-  !url.search;
+const isWebOrigin = url => isPlain(url) && (url.protocol === 'https:' || (url.protocol === 'http:' && LOCAL_HOSTS.includes(url.hostname)));
 
 // L'origine de la page qui a créé ce cadre, telle qu'elle l'a écrite (une origine, rien d'autre) ; sinon null.
 function parentOrigin(text) {
   try {
     const url = new URL(String(text));
-    return isAllowed(url) && url.origin === text ? url.origin : null;
+    return isWebOrigin(url) && url.origin === text ? url.origin : null;
   } catch (e) {
     return null;
   }
@@ -26,8 +37,8 @@ function parentOrigin(text) {
 async function readSharing(base) {
   try {
     const url = new URL(String(base));
-    // Seule l'adresse d'un document est interrogée : finissant par /api/docs/<identifiant>.
-    if (!isAllowed(url) || !/\/api\/docs\/[^/]+$/.test(url.pathname)) return { status: 0, access: null };
+    // Seule l'adresse d'un document d'un serveur de la liste est interrogée : finissant par /api/docs/<identifiant>.
+    if (!isKnownInstance(url) || !isPlain(url) || !/\/api\/docs\/[^/]+$/.test(url.pathname)) return { status: 0, access: null };
     const res = await fetch(url.href, {
       credentials: 'omit',
       cache: 'no-store',
