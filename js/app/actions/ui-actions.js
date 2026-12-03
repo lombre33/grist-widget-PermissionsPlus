@@ -36,12 +36,34 @@ function widgetActions(state, emit) {
   };
 }
 
+// Les vues d'une page qui se parcourent : les lignes montrées d'une table, la fiche seule (ligne montrée) et le calendrier (perspective et jour), gardés le temps de la session.
+function viewActions(state, emit) {
+  return {
+    // Les gros documents : on montre quinze lignes, « Afficher 50 de plus » en ajoute ; un filtre simple (un mot, dans n'importe quelle colonne) cherche dans toutes les lignes lues.
+    showMoreRows(tableId, step = 50, base = 15) {
+      state.rowsShown.set(tableId, (state.rowsShown.get(tableId) || base) + step);
+      emit();
+    },
+    // La fiche seule d'un widget : la ligne qu'elle montre (les flèches « précédente » et « suivante » de Grist).
+    moveCard(widgetId, index) {
+      state.cardAt.set(widgetId, Math.max(0, index));
+      emit();
+    },
+    // Le calendrier d'un widget : la perspective (jour, semaine, mois) et le jour montrés ; `patch` change l'un ou l'autre.
+    calendarGo(widgetId, patch) {
+      state.calendarAt.set(widgetId, { ...(state.calendarAt.get(widgetId) || {}), ...patch });
+      emit();
+    },
+  };
+}
+
 // Ajoute `value` à l'ensemble s'il n'y est pas, l'en retire sinon.
 const flip = (set, value) => (set.has(value) ? set.delete(value) : set.add(value));
 
 export function createUiActions(state, emit) {
   return {
     ...widgetActions(state, emit),
+    ...viewActions(state, emit),
     // Les pages repliées du volet de gauche (comme dans Grist, le pli se garde le temps de la session).
     toggleFold(viewId) {
       flip(state.collapsed, viewId);
@@ -73,11 +95,6 @@ export function createUiActions(state, emit) {
       state.cell =
         current && current.tableId === cell.tableId && current.colId === cell.colId && current.rowId === cell.rowId ? null : cell;
       state.pin = null;
-      emit();
-    },
-    // Les gros documents : on montre quinze lignes, « Afficher 50 de plus » en ajoute ; un filtre simple (un mot, dans n'importe quelle colonne) cherche dans toutes les lignes lues.
-    showMoreRows(tableId, step = 50) {
-      state.rowsShown.set(tableId, (state.rowsShown.get(tableId) || 15) + step);
       emit();
     },
     setRowFilter(tableId, text) {

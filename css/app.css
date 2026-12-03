@@ -326,26 +326,26 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .cellchip { padding: 0 8px; border-radius: 4px; background: var(--chip-bg, var(--surface-sunken)); border: 1px solid var(--chip-bg, var(--border-strong)); color: var(--chip-fg, var(--text)); font-size: 12px; }
 .more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 4px 12px; color: var(--text-muted); font-size: 12px; border-top: 1px solid var(--border); }
 .more .rowfilter { margin-left: auto; width: 180px; }
-.fiche { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 10px 12px; }
-.fiche dt { color: var(--text-muted); } .fiche dd { margin: 0; min-height: 1.4em; border-bottom: 1px solid var(--border); }
 /* Un formulaire tel que Grist l'affiche : une carte centrée, des champs dessinés (rien ne s'envoie d'ici) */
 .fwrap { display: grid; gap: 8px; margin: 10px 12px 12px; }
-.fcard { max-width: 560px; width: 100%; margin: 0 auto; padding: 18px 20px; border: 2px solid var(--accent-solid); border-radius: 12px; background: var(--surface); display: grid; gap: 14px; }
+.fcard { max-width: 632px; width: 100%; margin: 0 auto; padding: 18px; border: 2px solid var(--accent-solid); border-radius: 12px; background: var(--surface); display: grid; gap: 8px; }
 .fcard.faded { opacity: .5; }
-.fmd h1 { margin: 0; font-size: 20px; } .fmd h2 { margin: 0; font-size: 16px; } .fmd h3 { margin: 0; font-size: 14px; } .fmd p { margin: 0; }
+.fmd { padding: 8px; margin-bottom: 4px; font-size: 15px; overflow-wrap: anywhere; }
+.fmd h1, .fmd h2, .fmd h3 { margin: 4px 0; font-weight: 400; } .fmd h1 { font-size: 24px; } .fmd h2 { font-size: 22px; } .fmd h3 { font-size: 16px; } .fmd p { margin: 0; } .fmd strong { font-weight: 600; }
 .fmd.a-center { text-align: center; } .fmd.a-right { text-align: right; }
-.fsec { display: grid; gap: 14px; padding: 14px 16px; border: 1px solid var(--border-strong); border-radius: 8px; }
-.fcols { display: grid; gap: 12px; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); }
+.fsec { margin-bottom: 24px; padding: 16px; border: 1px solid var(--border-strong); border-radius: 3px; }
+.fcols { display: grid; gap: 0 12px; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); }
 .fcols.n1 { grid-template-columns: minmax(0, 1fr); } .fcols.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fcols.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fcols.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ffield { display: grid; gap: 5px; min-width: 0; align-content: start; }
+.ffield { min-width: 0; margin-bottom: 4px; padding: 8px; }
 .ffield small { color: var(--text-muted); }
-.flab { font-weight: 700; font-size: 12.5px; }
+.flab { display: block; margin: 8px 0; font-weight: 700; font-size: 13px; }
 .flab.req::after { content: " *"; color: var(--danger-ink); }
-.frow { display: flex; align-items: center; gap: 8px; }
-.fc { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-muted); }
+.frow { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.frow .flab { margin: 0; }
+.fc { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 29px; padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: 3px; background: var(--surface); color: var(--text-muted); }
 .fc.ftall { min-height: 70px; align-items: flex-start; }
 .fc.ffile { justify-content: flex-start; }
-.fl { display: grid; gap: 4px; } .fl.fhz { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.fl { display: grid; gap: 8px; } .fl.fhz { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .fo { display: inline-flex; align-items: center; gap: 7px; }
 .fo i { width: 14px; height: 14px; border: 1px solid var(--border-strong); background: var(--surface); flex: none; }
 .fo.fbox i { border-radius: 3px; } .fo.fradio i { border-radius: 50%; }
