@@ -102,7 +102,10 @@ const negated = ([op, ...terms]) => [op === 'And' ? 'Or' : 'And', ...terms.map(t
 function rowCondition(node, cx) {
   if (head(node) === 'Not' && ['And', 'Or'].includes(head(node[1]))) return rowCondition(negated(node[1]), cx);
   if (Array.isArray(node) && node[0] === 'Or') {
-    const parts = node.slice(1).map(n => rowCondition(n, cx));
+    // `… or not user.X.id` : la personne sans fiche est écartée aussi (voir condition.js) ; la phrase ne le répète pas.
+    const terms = node.slice(1).filter(term => !(head(term) === 'Not' && isMeId(term[1])));
+    if (terms.length === 1) return rowCondition(terms[0], cx);
+    const parts = terms.map(n => rowCondition(n, cx));
     return parts.every(Boolean) ? parts.map(p => (p.includes(' ou ') || p.includes(' et ') ? `(${p})` : p)).join(' ou ') : null;
   }
   if (Array.isArray(node) && node[0] === 'And') {

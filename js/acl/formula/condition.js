@@ -15,13 +15,13 @@ export function columnKind(type) {
 }
 
 export const OPERATORS = {
-  text: ['eq', 'ne', 'contains', 'empty', 'filled', 'mine'],
-  choice: ['eq', 'ne', 'empty', 'filled', 'mine'],
+  text: ['eq', 'ne', 'contains', 'empty', 'filled', 'mine', 'notmine'],
+  choice: ['eq', 'ne', 'empty', 'filled', 'mine', 'notmine'],
   list: ['contains', 'notcontains', 'empty', 'filled'],
   number: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'empty', 'filled'],
   bool: ['true', 'false'],
-  ref: ['eq', 'ne', 'empty', 'filled', 'mineRef'],
-  reflist: ['contains', 'notcontains', 'empty', 'filled', 'mineRef'],
+  ref: ['eq', 'ne', 'empty', 'filled', 'mineRef', 'notmineRef'],
+  reflist: ['contains', 'notcontains', 'empty', 'filled', 'mineRef', 'notmineRef'],
 };
 
 const asNumber = cond => {
@@ -35,6 +35,12 @@ const asNumber = cond => {
 const mineRefFormula = ({ cond, col, attrName }) => {
   if (!attrName) return null;
   return cond.kindOf === 'reflist' ? `user.${attrName}.id in ${col}` : `${col} == user.${attrName}.id`;
+};
+// Le contraire : « les lignes qui ne sont pas à la personne » (pour ne montrer à chacun que les siennes, on masque les autres). Une personne connectée mais absente de la table des personnes n'a
+// pas de fiche (son identifiant vaut 0, comme celui d'une référence vide) : sans la clause `not user.X.id`, elle verrait les lignes dont la référence est vide.
+const notMineRefFormula = ({ cond, col, attrName }) => {
+  if (!attrName) return null;
+  return cond.kindOf === 'reflist' ? `user.${attrName}.id not in ${col}` : `${col} != user.${attrName}.id or not user.${attrName}.id`;
 };
 const FORMULA_OF = {
   eq: ({ col, lit }) => `${col} == ${lit}`,
@@ -51,6 +57,8 @@ const FORMULA_OF = {
   true: ({ col }) => col,
   mine: ({ col }) => `${col}.lower() == user.Email.lower()`,
   mineRef: mineRefFormula,
+  notmine: ({ col }) => `${col}.lower() != user.Email.lower()`,
+  notmineRef: notMineRefFormula,
 };
 
 export function conditionFormula(cond, attrName) {
@@ -90,6 +98,8 @@ const OP_TEXT = {
   false: "n'est pas coché",
   mine: "est l'adresse de la personne connectée",
   mineRef: 'désigne la personne connectée',
+  notmine: "n'est pas l'adresse de la personne connectée",
+  notmineRef: 'ne désigne pas la personne connectée',
 };
 export const operatorLabel = op => OP_TEXT[op] || op;
 export const needsValue = op => ['eq', 'ne', 'contains', 'notcontains', 'gt', 'gte', 'lt', 'lte'].includes(op);

@@ -10,7 +10,11 @@ const LITERAL = `${STRING}|${NUMBER}`;
 const COMPARE = new RegExp(`^\\$(${IDENT}) (==|!=|>=|<=|>|<) (${LITERAL}|user\\.${IDENT}\\.id)$`);
 const CONTAINS = new RegExp(`^(${STRING}|${NUMBER}) (not in|in) \\$(${IDENT})$`);
 const MINE_REFLIST = new RegExp(`^user\\.${IDENT}\\.id in \\$(${IDENT})$`);
+const NOT_MINE_REFLIST = new RegExp(`^user\\.${IDENT}\\.id not in \\$(${IDENT})$`);
+// « pas à la personne » sur une référence : la clause `or not user.X.id` écarte aussi la personne qui n'a pas de fiche (voir condition.js).
+const NOT_MINE_REF = new RegExp(`^\\$(${IDENT}) != user\\.(${IDENT})\\.id or not user\\.\\2\\.id$`);
 const MINE = new RegExp(`^\\$(${IDENT})\\.lower\\(\\) == user\\.Email\\.lower\\(\\)$`);
+const NOT_MINE = new RegExp(`^\\$(${IDENT})\\.lower\\(\\) != user\\.Email\\.lower\\(\\)$`);
 const NOT = new RegExp(`^not \\$(${IDENT})$`);
 const COLUMN = new RegExp(`^\\$(${IDENT})$`);
 const BY_SYMBOL = { '==': 'eq', '!=': 'ne', '>': 'gt', '>=': 'gte', '<': 'lt', '<=': 'lte' };
@@ -73,25 +77,27 @@ function simple(text, kindOf) {
   } else if ((m = CONTAINS.exec(text))) cond = { colId: m[3], op: m[2] === 'in' ? 'contains' : 'notcontains', value: valueOf(m[1]) };
   else if ((m = MINE_REFLIST.exec(text))) cond = { colId: m[1], op: 'mineRef' };
   else if ((m = MINE.exec(text))) cond = { colId: m[1], op: 'mine' };
+  else if ((m = NOT_MINE.exec(text))) cond = { colId: m[1], op: 'notmine' };
+  else if ((m = NOT_MINE_REFLIST.exec(text)) || (m = NOT_MINE_REF.exec(text))) cond = { colId: m[1], op: 'notmineRef' };
   else if ((m = NOT.exec(text))) cond = { colId: m[1], op: kindOf(m[1]) === 'bool' ? 'false' : 'empty' };
   else if ((m = COLUMN.exec(text))) cond = { colId: m[1], op: kindOf(m[1]) === 'bool' ? 'true' : 'filled' };
   const kind = cond && kindOf(cond.colId);
   return kind && OPERATORS[kind].includes(cond.op) ? cond : null;
 }
 
+const one = cond => cond && { join: 'and', items: [cond] };
+
 // Les éléments d'un niveau : des conditions simples, et (au premier niveau seulement) des groupes de conditions simples.
 function level(text, kindOf, depth) {
+  if (NOT_MINE_REF.test(text)) return one(simple(text, kindOf)); // son « ou » ne sépare pas deux conditions
   const top = splitTop(text);
   if (!top) return null;
-  if (top.parts.length === 1) {
-    const one = simple(text, kindOf);
-    return one && { join: 'and', items: [one] };
-  }
+  if (top.parts.length === 1) return one(simple(text, kindOf));
   const items = [];
   for (const part of top.parts) {
     const inner = unwrap(part);
     if (inner === null) return null;
-    const nested = splitTop(inner);
+    const nested = NOT_MINE_REF.test(inner) ? null : splitTop(inner);
     const item = nested && nested.parts.length > 1 ? (depth === 0 ? level(inner, kindOf, 1) : null) : simple(inner, kindOf);
     if (!item) return null;
     items.push(item);
