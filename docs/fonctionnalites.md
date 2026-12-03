@@ -50,7 +50,7 @@ un formulaire est dessiné d'après sa mise en page (titre, sections, colonnes, 
 
 ## Ce qui est caché ou limité reste visible
 
-une barre « Limité » sous chaque table tient sur **une ligne** : un résumé de ce qui est caché ou limité pour ce type d'utilisateur (« 179 lignes cachées par 2 règles · 1 colonne cachée ») et « Tout rétablir » à côté. Un clic sur le résumé déplie le détail, une phrase par règle (« Cachées quand Type_projet n'est ni « Projet » ni « prolongation » », avec le nombre de lignes) ; un clic sur une phrase rétablit cette règle seulement, une pastille en pointillés vient d'une règle déjà dans le document. Le dépliage se garde d'un dessin à l'autre (`test/reel/barre-limite.test.mjs`). Les tables cachées sont listées à gauche, avec « Rétablir ».
+une barre « Limité » sous chaque table tient sur **une ligne** : un résumé de ce qui est caché ou limité pour ce type d'utilisateur (« 179 lignes cachées par 2 règles · 1 colonne cachée ») et « Tout rétablir » à côté. Un clic sur le résumé déplie le détail, en liste : une règle par ligne, avec son icône, sa phrase (« Cachées quand Type_projet n'est ni « Projet » ni « prolongation » »), le nombre de lignes à droite, et « Rétablir » qui apparaît au survol (ou au clavier) et ne rétablit que cette règle ; le survol d'une phrase dit si la règle est déjà dans le document. Le dépliage se garde d'un dessin à l'autre (`test/reel/barre-limite.test.mjs`). Les tables cachées sont listées à gauche, avec « Rétablir ».
 
 ## Colonnes et données à la demande
 
@@ -108,6 +108,10 @@ un panneau dit comment le widget reconnaît les groupes (une table du document, 
 ## Le panneau « Types d'utilisateurs » se fait dans l'ordre
 
 1. où sont vos personnes (la table qui a une colonne d'adresses e-mail est proposée d'abord, avec sa colonne), 2. quels groupes, 3. quels types montrer dans la barre, avec le **rôle des groupes et des personnes** (deux pastilles accolées, « Éditeur » ou « Lecture seule » : Permissions+ ne peut pas lire le rôle que Grist donne aux gens, la personne le dit), 4. **voir comme une personne** : un seul champ, qui propose les adresses de la table des personnes (liste du navigateur) et accepte n'importe quelle adresse e-mail ; une adresse de la table (casse ignorée) devient cette personne, une autre adresse est regardée comme une personne connectée absente de la table ; une proposition choisie dans la liste s'applique tout de suite, une adresse tapée s'applique avec « Voir » ou Entrée, une saisie qui n'est pas une adresse est dite en une phrase. Le détail de ces deux rubriques est derrière un « ? » (infobulle, et bulle au clic, au toucher ou au clavier ; Échap ne ferme que la bulle) (`test/reel/types-utilisateurs.test.mjs`, `test/persona.test.mjs`). Le partage public est à part, avec ses trois réponses lisibles en entier. Les rôles portent les **mots de Grist en français** (Propriétaire, Éditeur, Lecture seule ; le nom technique « Owner », « Editor », « Viewer » est dans l'infobulle) et les connectés qui ne sont pas dans la table des personnes s'appellent « Autres connectés (pas dans « Personnes »)».
+
+## Trois niveaux de boutons
+
+Partout, un bouton est **plein** (l'action principale : « Valider »), **à contour** (les autres actions : « Qui voit quoi », « Règles d'accès », « Types d'utilisateurs », « Réserver aux propriétaires », annuler et refaire ; 28 px de haut, coins de 6 px) ou **du texte** (liens et gestes secondaires : « Tutoriels », « Abandonner le brouillon », « Condition… », « Tout rétablir »). Un **rond** est un choix ou un état (type d'utilisateur, structure, accès public), un **rectangle** est une action. La barre du bas tient sur une ligne : « Annuler le dernier » et « Refaire » sont des icônes (leur texte reste dit aux lecteurs d'écran et au survol).
 
 ## Un faux Grist plus fidèle
 

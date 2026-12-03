@@ -118,26 +118,28 @@ function summaryText(items, rows, user) {
   return parts.join(' · ');
 }
 
-// Une ligne du détail : la phrase d'une règle (et ses lignes comptées quand on les lit), un clic la rétablit.
+// Une ligne du détail : l'icône de la règle, sa phrase, ses lignes comptées (quand on les lit) et « Rétablir », qui n'apparaît qu'au survol ou au clavier.
 function limitLine(store, table, item, rows, user) {
   const n = rows && item.scope === 'rows' && !item.rowId ? (matchingRows(item.condition, rows, user) || []).length : null;
+  const text = chipText(item) === itemText(item) ? itemText(item) : detailText(item);
   return h(
     'li',
-    {},
+    { class: `hrow ${item.effect === 'hide' ? 'hd' : ''} ${isOnly(item.effect) ? 'only' : ''} ${item.choiceId ? '' : 'is-existing'}` },
+    h('span', { class: 'ico' }, icon(GLYPH[item.effect], isOnly(item.effect) ? { tick: true, size: 14 } : { slash: true, size: 14 })),
+    h('span', { class: 'hct', title: item.choiceId ? null : 'Règle déjà dans le document' }, text),
+    h('span', { class: 'hn' }, n !== null ? plural(n, 'ligne', 'lignes') : ''),
     h(
       'button',
       {
         type: 'button',
-        class: `hc ${item.effect === 'hide' ? 'hd' : ''} ${isOnly(item.effect) ? 'only' : ''} ${item.choiceId ? '' : 'is-existing'}`,
+        class: 'hrest',
         title: `Rétablir : ${itemText(item)}. ${source(item)}`,
         'aria-label': `Rétablir : ${itemText(item)}`,
         dataset: { restore: [table.tableId, item.scope, item.colId || item.rowId || 'cond', item.effect].join('|') },
         on: { click: () => store.restoreItem(item) },
       },
-      h('span', { class: 'ico' }, icon(GLYPH[item.effect], isOnly(item.effect) ? { tick: true, size: 13 } : { slash: true, size: 13 })),
-      h('span', { class: 'hct' }, chipText(item) === itemText(item) ? itemText(item) : detailText(item)),
-      n !== null ? h('small', {}, plural(n, 'ligne', 'lignes')) : null,
       icon('restore', { size: 12 }),
+      h('span', { class: 'rt' }, 'Rétablir'),
     ),
   );
 }

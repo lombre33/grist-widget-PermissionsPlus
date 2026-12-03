@@ -104,7 +104,6 @@ function showMenu(store) {
         state.detail === 'data',
         on => store.setDetail(on ? 'data' : 'columns'),
         'Charge les lignes du document : peut ralentir un gros document. Décochée par défaut, et jamais retenue.',
-        h('small', { class: 'lbl' }, '(peut ralentir)'),
       ),
     ),
   );

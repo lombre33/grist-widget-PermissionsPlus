@@ -134,7 +134,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await eventually(() => $('section[data-table="Projets"] th[data-col="Salaire"]').count(), 0, "Salaire n'est plus dessinée");
     await openLimits($, 'Projets');
     await eventually(
-      () => $('section[data-table="Projets"] .hc', { hasText: 'Colonne Salaire cachée' }).count(),
+      () => $('section[data-table="Projets"] .hrow', { hasText: 'Colonne Salaire cachée' }).count(),
       1,
       'une pastille sous la table le dit',
     );
@@ -164,7 +164,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     assert.match(await $('#pp-redo').innerText(), /Refaire/);
     await $('#pp-open-rules').click();
     // Un clic sur la pastille rétablit la colonne.
-    await $('section[data-table="Projets"] .hc', { hasText: 'Colonne Salaire cachée' }).click();
+    await $('section[data-table="Projets"] .hrow', { hasText: 'Colonne Salaire cachée' }).locator('.hrest').click();
     await eventually(() => $('section[data-table="Projets"] th[data-col="Salaire"]').count(), 1, 'la pastille rétablit Salaire');
     await (await hover('section[data-table="Projets"] th[data-col="Salaire"]', 'hide')).click();
     await eventually(() => $('section[data-table="Projets"] th[data-col="Salaire"]').count(), 0);
@@ -260,19 +260,19 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
       "la ligne Secret n'est plus dessinée pour le stagiaire",
     );
     await eventually(
-      () => $('section[data-table="Projets"] .hc', { hasText: 'Secret' }).count(),
+      () => $('section[data-table="Projets"] .hrow', { hasText: 'Secret' }).count(),
       1,
       'la règle de lignes est dite en pastille',
     );
     // Une icône de ligne : empêcher de modifier la ligne 1 (au survol de son numéro).
     await (await hover('section[data-table="Projets"] tr[data-row="1"] td.rn', 'noupdate')).click();
     await eventually(
-      () => $('section[data-table="Projets"] .hc', { hasText: 'Ligne n° 1 non modifiable' }).count(),
+      () => $('section[data-table="Projets"] .hrow', { hasText: 'Ligne n° 1 non modifiable' }).count(),
       1,
       'la ligne 1 est dite non modifiable',
     );
     await (await hover('section[data-table="Projets"] tr[data-row="1"] td.rn', 'noupdate')).click();
-    await eventually(() => $('section[data-table="Projets"] .hc', { hasText: 'Ligne n° 1' }).count(), 0, 'le deuxième clic annule');
+    await eventually(() => $('section[data-table="Projets"] .hrow', { hasText: 'Ligne n° 1' }).count(), 0, 'le deuxième clic annule');
 
     // 6. Le brouillon est gardé tout seul dans l'onglet : on recharge la page, il revient (et « Données » repart décochée).
     const stored = await frame()
