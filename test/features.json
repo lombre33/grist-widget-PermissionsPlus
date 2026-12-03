@@ -635,6 +635,18 @@
         "test/reel/volet-gauche.test.mjs",
         "test/reel/impact-ui.test.mjs"
       ]
+    },
+    "readme-2026-12-03": {
+      "titre": "README français et anglais : liens et images qui existent, mêmes images et mêmes parties dans les deux langues, blocs « dev » qui ne laissent rien du développement dans le paquet livré, images du README refaites par outils/tuto/captures.mjs (prises « r-… »)",
+      "code": [
+        "README.md",
+        "README.en.md",
+        "docs/developpement.md",
+        "outils/tuto/captures.mjs"
+      ],
+      "essais": [
+        "test/readme.test.mjs"
+      ]
     }
   }
 }
