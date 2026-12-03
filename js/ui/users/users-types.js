@@ -1,9 +1,10 @@
-// L'étape 3 du panneau « Types d'utilisateurs » : les types à montrer dans la barre (les rôles de Grist, quelques autres, une personne ou une adresse précise), puis, à part,
-// le partage public du document.
+// Les étapes 3 et 4 du panneau « Types d'utilisateurs » : les types à montrer dans la barre (les rôles de Grist, quelques autres) avec le rôle des groupes et des personnes, puis une
+// personne précise à regarder ; et, à part, le partage public du document.
 import { h } from '../../../kit/js/dom.js';
 import { OTHER_CHIPS, PUBLIC_ACCESS, ROLE_CHIPS, personaChips } from '../../app/state/persona-chips.js';
-import { samePersona } from '../../app/state/persona.js';
+import { addressOf, personaFromAddress, samePersona } from '../../app/state/persona.js';
 import { btn } from '../parts/basics.js';
+import { withTip } from '../parts/tips.js';
 
 // Les trois réponses à « Votre document est-il public ? » : ce que dit Permissions+, jamais un réglage de Grist.
 const SHARING = {
@@ -48,72 +49,46 @@ function typeBox(store, chip) {
   );
 }
 
-// Le rôle que prennent les membres d'un groupe, une personne ou une adresse qu'on simule : éditeurs ou lecture seule.
-function roleSelect(store) {
-  const { state } = store;
-  const change = e => {
-    const role = e.target.value;
-    store.set({ groupRole: role, persona: LABELLED_ROLES.includes(state.persona.kind) ? { ...state.persona, role } : state.persona });
-  };
-  return h(
-    'label',
-    { class: 'sel' },
-    "Les membres d'un groupe ou une personne sont simulés comme",
-    h(
-      'select',
-      { id: 'pp-role', 'aria-label': 'Rôle simulé', on: { change } },
-      h('option', { value: 'editors', selected: state.groupRole === 'editors' }, 'Éditeurs'),
-      h('option', { value: 'viewers', selected: state.groupRole === 'viewers' }, 'Lecture seule'),
-    ),
-  );
-}
+// Le détail d'une rubrique, derrière un « ? » : en info-bulle à la souris, et au toucher ou au clavier (Entrée, Espace).
+const tipMark = text => h('span', withTip({ class: 'qm', 'aria-label': 'Détail' }, text), '?');
 
-// « Une personne précise » : la liste des personnes de la table des personnes.
-function personSelect(store) {
+const ROLES = [
+  { value: 'editors', label: 'Éditeur' },
+  { value: 'viewers', label: 'Lecture seule' },
+];
+const ROLE_TIP =
+  'Le rôle que Grist donne à ces personnes dans le document (bouton « Partager »). Permissions+ ne peut pas le lire : dites-le ici. Il vaut pour les groupes, les personnes et les adresses regardés.';
+const PERSON_TIP =
+  "Une personne de la table, ou n'importe quelle adresse e-mail : le faux Grist montre le document comme Grist le lui montrerait, avec le rôle choisi plus haut. Rien n'est écrit dans le document.";
+const INVALID_ADDRESS = 'Saisissez une adresse e-mail valide.';
+const EMPTY_ADDRESS = 'Choisissez une personne ou saisissez une adresse e-mail.';
+
+// Le rôle que prennent les membres d'un groupe, une personne ou une adresse qu'on regarde : éditeur ou lecture seule, deux pastilles accolées.
+function roleChoice(store) {
   const { state } = store;
-  const people = store.people();
-  if (!people || !people.rows.length) return null;
-  const choose = e =>
-    e.target.value &&
-    store.set({ persona: { kind: 'person', personId: Number(e.target.value), role: state.groupRole }, cell: null, pin: null });
-  const option = r =>
+  const choose = role =>
+    store.set({
+      groupRole: role,
+      persona: LABELLED_ROLES.includes(state.persona.kind) ? { ...state.persona, role } : state.persona,
+    });
+  const option = ({ value, label }) =>
     h(
-      'option',
-      { value: String(r.id), selected: state.persona.kind === 'person' && state.persona.personId === r.id },
-      String(r.values[people.lookupColId] || `#${r.id}`),
+      'label',
+      {},
+      h('input', {
+        type: 'radio',
+        name: 'pp-role',
+        checked: state.groupRole === value,
+        dataset: { role: value },
+        on: { change: () => choose(value) },
+      }),
+      h('span', {}, label),
     );
   return h(
-    'label',
-    { class: 'sel' },
-    'Une personne précise',
-    h(
-      'select',
-      { id: 'pp-person', 'aria-label': 'Voir en tant que une personne précise', on: { change: choose } },
-      h('option', { value: '' }, 'Choisir…'),
-      ...people.rows.map(option),
-    ),
-  );
-}
-
-// « Ou une adresse e-mail » : simuler quelqu'un qui n'est pas dans la table des personnes.
-function emailInput(store) {
-  const { state } = store;
-  const choose = e => {
-    const email = e.target.value.trim();
-    if (email) store.set({ persona: { kind: 'email', email, role: state.groupRole }, cell: null, pin: null });
-  };
-  return h(
-    'label',
-    { class: 'sel' },
-    'Ou une adresse e-mail',
-    h('input', {
-      type: 'email',
-      id: 'pp-persona-email',
-      placeholder: 'prenom.nom@exemple.fr',
-      'aria-label': 'Adresse e-mail simulée',
-      value: state.persona.kind === 'email' ? state.persona.email || '' : '',
-      on: { change: choose },
-    }),
+    'div',
+    { class: 'rolerow' },
+    h('span', {}, h('span', { id: 'pp-role-label' }, 'Rôle des groupes et des personnes'), tipMark(ROLE_TIP)),
+    h('div', { class: 'seg', id: 'pp-role', role: 'radiogroup', 'aria-labelledby': 'pp-role-label' }, ROLES.map(option)),
   );
 }
 
@@ -126,9 +101,73 @@ export function typesColumn(store) {
     h('h4', {}, '3. Types à montrer dans la barre'),
     ROLE_CHIPS.filter(c => c.id !== 'anon').map(box),
     OTHER_CHIPS.filter(c => !c.needsPeople || people).map(box),
-    roleSelect(store),
-    personSelect(store),
-    emailInput(store),
+    roleChoice(store),
+  );
+}
+
+// Un choix dans la liste du navigateur (datalist) arrive comme un « input » de remplacement (Chromium, Safari) ou sans type (Firefox) ; une frappe ou un collage ont leur type.
+const isListPick = e => e.inputType === 'insertReplacementText' || e.inputType === undefined;
+
+// Les adresses de la table des personnes, proposées par le champ.
+const suggestions = people =>
+  h(
+    'datalist',
+    { id: 'pp-people' },
+    people.rows
+      .map(r => String(r.values[people.lookupColId] || '').trim())
+      .filter(Boolean)
+      .map(address => h('option', { value: address })),
+  );
+
+// L'étape 4 : regarder le document comme une personne précise : une adresse de la table des personnes (proposée par la liste) ou n'importe quelle adresse e-mail.
+export function personColumn(store) {
+  const { state } = store;
+  const people = store.people();
+  const note = h('p', { class: 'err', id: 'pp-person-note', role: 'alert', hidden: true });
+  const say = text => {
+    note.textContent = text;
+    note.hidden = !text;
+  };
+  const view = persona => {
+    say('');
+    store.set({ persona, cell: null, pin: null });
+  };
+  const input = h('input', {
+    type: 'email',
+    id: 'pp-person',
+    autocomplete: 'off',
+    spellcheck: 'false',
+    maxlength: 254,
+    list: people ? 'pp-people' : null,
+    placeholder: people ? 'Personne ou adresse e-mail' : 'prenom.nom@exemple.fr',
+    'aria-label': 'Voir comme : une personne ou une adresse e-mail',
+    value: addressOf(state.persona, people),
+    on: {
+      input: e => {
+        say('');
+        const picked = isListPick(e) && personaFromAddress(input.value, people, state.groupRole);
+        if (picked && picked.kind === 'person') view(picked);
+      },
+    },
+  });
+  const submit = e => {
+    e.preventDefault();
+    const persona = personaFromAddress(input.value, people, state.groupRole);
+    if (persona) view(persona);
+    else say(input.value.trim() ? INVALID_ADDRESS : EMPTY_ADDRESS);
+  };
+  return h(
+    'div',
+    {},
+    h('h4', {}, '4. Voir comme une personne', tipMark(PERSON_TIP)),
+    h(
+      'form',
+      { class: 'gform', novalidate: true, on: { submit } },
+      input,
+      people ? suggestions(people) : null,
+      h('button', { type: 'submit', class: 'btn', id: 'pp-person-view' }, 'Voir'),
+    ),
+    note,
   );
 }
 
