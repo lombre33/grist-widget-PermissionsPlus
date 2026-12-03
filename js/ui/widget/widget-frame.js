@@ -4,9 +4,9 @@
 // exception, dite dans GFS-ETAT.md, à la consigne « aucun code chargé depuis une adresse lue dans le document ».
 import { h } from '../../../kit/js/dom.js';
 import { plural } from '../../acl/words/wording.js';
-import { icon } from '../parts/icons.js';
 import { renderGrid } from '../stage/grid.js';
 import { runnableUrl, widgetKey } from './widget-host.js';
+import { stopButton, widgetPane, writesList } from './widget-pane.js';
 
 // Le niveau d'accès demandé : un mot court dans la carte, la phrase entière dans l'infobulle.
 export const ACCESS = {
@@ -90,26 +90,6 @@ function mappedColumns(def, table) {
   }));
 }
 
-// « Exécuter ce widget », ou « Arrêter » quand il tourne.
-function runButton(store, key, running, url) {
-  if (running)
-    return h('button', { type: 'button', class: 'btn', id: 'pp-widget-stop', on: { click: () => store.stopWidget(key) } }, 'Arrêter');
-  return h(
-    'button',
-    {
-      type: 'button',
-      class: 'btn primary',
-      id: 'pp-widget-run',
-      disabled: !url,
-      title: url
-        ? `Charge ${url} dans un cadre isolé, avec les données que cette personne lit`
-        : 'Seules les adresses en https sont exécutées',
-      on: { click: () => store.runWidget(key) },
-    },
-    'Exécuter ce widget',
-  );
-}
-
 // Une seule ligne dit ce que le widget reçoit : « Reçoit 80 colonnes · 3 fermées » (les fermées à cette personne, ce qui pose question, sont dites d'abord). La liste des colonnes,
 // celles que cette personne ne lit pas en premier et barrées, s'ouvre d'un clic ; les phrases entières sont derrière le « ? ».
 function receivesLine(store, key, access, view, cols) {
@@ -186,31 +166,6 @@ function detailsBox(store, key, { notes, running, url, def }) {
   );
 }
 
-// Le cadre où le widget s'exécute et, dessous, les écritures qu'il a tentées (jugées, jamais écrites).
-function runningParts(run, key, def) {
-  if (!run || !run.running) return [];
-  const slot = h('div', {
-    class: 'wfslot',
-    dataset: { wkey: key },
-    role: 'region',
-    'aria-label': `Widget personnalisé : ${hostOf(def.url)}`,
-  });
-  if (!run.writes || !run.writes.length) return [slot];
-  return [
-    slot,
-    h(
-      'div',
-      { class: 'wfw' },
-      h('p', { class: 'wfc' }, h('b', {}, 'Écritures tentées'), ' (jugées, jamais écrites)'),
-      h(
-        'ul',
-        {},
-        run.writes.map(w => h('li', { class: w.ok ? 'ok' : 'no' }, w.text)),
-      ),
-    ),
-  ];
-}
-
 // Les colonnes associées, avec celles que cette personne ne lit pas barrées.
 const mappingLine = (mapped, view) =>
   h(
@@ -249,18 +204,17 @@ export function renderCustomWidget(store, sim, widget, table, view, level) {
   return h(
     'div',
     { class: 'wfr' },
+    widgetPane(store, { key, def, run, url, host: def.url ? hostOf(def.url) : 'Widget non configuré' }),
     h(
       'div',
       { class: 'wfh' },
-      icon('page', { size: 14 }),
       h('span', { class: 'wfu', title: def.url || 'Aucune adresse' }, def.url ? hostOf(def.url) : 'Widget non configuré'),
       h('span', { class: `wfa t-${ACCESS[access].tone}`, title: ACCESS[access].says }, ACCESS[access].label),
-      runButton(store, key, running, url),
+      access === 'none' || level === 'tables' ? details : [receivesLine(store, key, access, view, cols), details],
+      running ? stopButton(store, key) : null,
     ),
-    access === 'none' || level === 'tables' ? details : h('div', { class: 'wfl' }, receivesLine(store, key, access, view, cols), details),
     runNotes(run).map(n => h('p', { class: `fnote ${n.kind}` }, n.text)),
-    url ? null : h('p', { class: 'fnote muted' }, "Il n'a pas d'adresse en https : non exécutable ici."),
-    runningParts(run, key, def),
+    writesList(run),
     mapped.length ? mappingLine(mapped, view) : null,
     showsData ? renderGrid(store, sim, table, view, { columns: cols, showData: true }) : null,
   );

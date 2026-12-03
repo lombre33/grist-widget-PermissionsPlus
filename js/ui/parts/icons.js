@@ -88,6 +88,9 @@ const GLYPHS = {
     ['rect', { x: 3, y: 5, width: 18, height: 14, rx: 2 }],
     ['path', { d: 'M9 5v14' }],
   ],
+  left: [['path', { d: 'M19 12H5M11 6l-6 6 6 6' }]],
+  right: [['path', { d: 'M5 12h14M13 6l6 6-6 6' }]],
+  link: [['path', { d: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1' }]],
   sliders: [
     ['path', { d: 'M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0' }],
     ['circle', { cx: 15, cy: 6, r: 2 }],

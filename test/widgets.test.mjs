@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   columnar,
+  hiddenMapped,
   mappingOf,
   readableTables,
   receivedColumns,
@@ -46,6 +47,18 @@ test("données d'un widget : lignes cachées retirées, colonnes cachées absent
   assert.deepEqual(columns, ['Nom', 'Statut']);
   assert.deepEqual(columnar({ rows, view: v, columns }), { id: [1, 3], Nom: ['a', 'c'], Statut: ['Ok', ['C']] });
   assert.deepEqual(columnar({ rows, view: view(), columns: ['Nom'] }), { id: [1, 2, 3], Nom: ['a', 'b', 'c'] });
+});
+
+test('colonne associée cachée à la personne : Grist ne l’associe plus et le widget obligatoire n’a rien à lire (« colonnes cachées faute d’accès »)', () => {
+  const def = { mapping: { title: 1, values: [2, 3] } };
+  const hidden = view({ hiddenColumns: ['Salaire'] });
+  assert.deepEqual(mappingOf(def, table, hidden), { title: 'Nom', values: ['Statut'] });
+  assert.deepEqual(hiddenMapped(def, table, hidden), ['values']);
+  assert.deepEqual(hiddenMapped(def, table, view()), []);
+  assert.deepEqual(hiddenMapped({}, table, hidden), []);
+  const single = mappingOf({ mapping: { title: 2 } }, table, hidden);
+  assert.deepEqual(single, { title: null });
+  assert.deepEqual(unmappedColumns({ columns: ['title'] }, single), ['title'], 'la colonne obligatoire n’est plus associée');
 });
 
 test("données d'un widget : colonnes associées (numéros du document → noms), et colonnes obligatoires non associées", () => {

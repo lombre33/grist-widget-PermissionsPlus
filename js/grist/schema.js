@@ -129,16 +129,35 @@ const customViewOf = view => ({
   mapping: view.columnsMapping || null,
 });
 
+// Les vues dont `layoutSpec` range les champs (formulaire, fiche, liste de fiches) ; la fiche a trois thèmes (`theme` : « form » à défaut, « compact », « blocks »).
+const LAID_OUT = ['form', 'single', 'detail'];
+const CALENDARS = ['custom.calendar', 'calendar'];
+const CARD_THEMES = ['compact', 'blocks'];
+
+// Ce que le graphique et le calendrier lisent de leurs options : le type de graphique et ses options ; la perspective du calendrier (« week » à défaut) et les colonnes associées.
+function chartOf(s, options) {
+  return s.parentKey === 'chart' ? { type: s.chartType || 'bar', options } : null;
+}
+function calendarOf(s, options) {
+  if (!CALENDARS.includes(s.parentKey)) return null;
+  const mapping = parse(options.customView, {}).columnsMapping;
+  return { perspective: options.calendarViewPerspective || 'week', mapping: mapping && typeof mapping === 'object' ? mapping : {} };
+}
+
 // Un widget (une section de vue de Grist) avec ce qu'il montre : ses champs, sa page, son lien public, son widget personnalisé.
 function widgetOf(s, { byRef, viewById, pageOfView, fields, shares }) {
   const view = viewById.get(s.parentId);
   const page = pageOfView.get(s.parentId);
-  const customView = s.parentKey === 'custom' ? parse(parse(s.options, {}).customView, {}) : null;
+  const options = parse(s.options, {});
+  const customView = s.parentKey === 'custom' ? parse(options.customView, {}) : null;
   return {
     fields: fields.fieldsOf.get(s.id) || [],
     fieldDefs: fields.fieldDefsOf.get(s.id) || [],
     description: s.description || '',
-    layoutSpec: s.parentKey === 'form' ? parse(s.layoutSpec, null) : null,
+    layoutSpec: LAID_OUT.includes(s.parentKey) ? parse(s.layoutSpec, null) : null,
+    theme: CARD_THEMES.includes(s.theme) ? s.theme : 'form',
+    chart: chartOf(s, options),
+    calendar: calendarOf(s, options),
     published: isPublished(s, page, shares),
     customView: customView && customViewOf(customView),
     id: s.id,

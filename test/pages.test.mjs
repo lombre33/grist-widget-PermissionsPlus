@@ -12,7 +12,7 @@ import {
   splitPageInitial,
   isPageHidden,
 } from '../js/app/pages/pages-tree.js';
-import { formNotes, defaultLayout, references } from '../js/ui/stage/form-view.js';
+import { formNotes, defaultLayout, references } from '../js/ui/views/form-view.js';
 import { widgetNotes, hostOf } from '../js/ui/widget/widget-frame.js';
 
 const view = (o = {}) => ({
@@ -70,15 +70,20 @@ test("formulaire : ce que les droits changent à l'envoi", () => {
   assert.match(formNotes({ widget, view: ok, tableId: 'T', removed: ['Salaire', 'Note'] }).at(-1).text, /Champs retirés.*Salaire, Note/);
 });
 
-test('formulaire : sans mise en page enregistrée, la même que Grist construit (titre, description, neuf champs, envoi)', () => {
+test('formulaire : sans mise en page enregistrée, la même que Grist construit (titre, description, section avec son titre et sa description puis neuf champs, envoi)', () => {
   const fieldDefs = Array.from({ length: 12 }, (_, i) => ({ id: 100 + i, colId: `C${i}`, options: {} }));
   const layout = defaultLayout({ fieldDefs });
   assert.deepEqual(
     layout.children.map(n => n.type),
     ['Paragraph', 'Paragraph', 'Section', 'Submit'],
   );
-  assert.equal(layout.children[2].children.length, 9);
-  assert.deepEqual(layout.children[2].children[0], { type: 'Field', leaf: 100 });
+  const section = layout.children[2].children;
+  assert.deepEqual(
+    section.map(n => n.type),
+    ['Paragraph', 'Paragraph', ...Array(9).fill('Field')],
+    'la section ouvre sur son titre et sa description, comme celle de Grist',
+  );
+  assert.deepEqual(section[2], { type: 'Field', leaf: 100 });
 });
 
 test("formulaire : les choix d'une référence sont les fiches que la personne lit, par la valeur montrée", () => {

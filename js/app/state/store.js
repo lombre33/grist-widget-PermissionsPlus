@@ -48,6 +48,8 @@ function initialState() {
     // L'interface : la barre flottante épinglée (clé de l'élément), les panneaux dépliés, les types d'utilisateurs montrés, le guide.
     docSettings: {},
     rowsShown: new Map(),
+    cardAt: new Map(), // par widget (fiche seule) : la ligne montrée (js/ui/views/card-view.js)
+    calendarAt: new Map(), // par widget (calendrier) : { mode, day } affichés, à défaut la perspective du widget et le premier événement (js/ui/views/calendar-view.js)
     rowFilters: new Map(), // la langue et la devise du document ; par table : combien de lignes on montre, le filtre
     pin: null,
     rulesStatus: null,

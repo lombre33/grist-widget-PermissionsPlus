@@ -7,6 +7,7 @@ import { cellTarget, focusable, keyOf } from '../float/float.js';
 import { plural } from '../../acl/words/wording.js';
 import { icon } from '../parts/icons.js';
 import { leakNote } from '../review/leaks.js';
+import { cellState } from '../../app/views/card-model.js';
 
 const ROWS_SHOWN = 15;
 
@@ -29,7 +30,7 @@ function chips(list, colors = []) {
   );
 }
 
-function cellContent(view) {
+export function cellContent(view) {
   if (view.kind === 'bool')
     return h('span', { class: `box ${view.checked ? 'checked' : ''}`, role: 'img', 'aria-label': view.checked ? 'coché' : 'décoché' });
   if (view.kind === 'chips') return chips(view.chips, view.colors);
@@ -57,7 +58,7 @@ function headCell(table, col, { locked, leaks }) {
 }
 
 // Les petits repères d'une ligne : modification ou suppression interdites (sauf si toute la table l'est déjà).
-function marks(view, access) {
+export function marks(view, access) {
   const out = [];
   if (access.update === 'deny' && view.table.update !== 'deny')
     out.push(h('span', { class: 'mk', title: 'Modification interdite' }, icon('pencil', { slash: true, size: 11 })));
@@ -69,7 +70,6 @@ function marks(view, access) {
 function bodyRow(store, table, view, cols, row, index) {
   const access = view.rowAccess[row.id] || {};
   const sel = store.state.cell;
-  const readOnlyRow = view.table.update === 'deny' || access.update === 'deny';
   return h(
     'tr',
     { class: 'row', dataset: { row: row.id } },
@@ -80,10 +80,8 @@ function bodyRow(store, table, view, cols, row, index) {
       marks(view, access),
     ),
     cols.map((c, at) => {
-      const censored = (view.censored[row.id] || []).includes(c.colId);
+      const { censored, locked } = cellState(view, c.colId, row.id);
       const selected = sel && sel.tableId === table.tableId && sel.colId === c.colId && sel.rowId === row.id;
-      const lockedHere = (view.readOnlyCells[row.id] || []).includes(c.colId); // une règle de colonne sous condition : seulement sur cette ligne
-      const locked = readOnlyRow || lockedHere || (view.colState[c.colId] && view.colState[c.colId].update === 'deny');
       return h(
         'td',
         {

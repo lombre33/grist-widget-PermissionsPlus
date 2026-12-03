@@ -17,10 +17,10 @@ const GLYPH = {
 };
 const KIND_WORD = {
   single: 'Fiche',
-  detail: 'Fiche',
+  detail: 'Liste de fiches',
   chart: 'Graphique',
   form: 'Formulaire',
-  custom: 'Widget',
+  custom: 'Personnalisée',
   'custom.calendar': 'Calendrier',
   calendar: 'Calendrier',
 };

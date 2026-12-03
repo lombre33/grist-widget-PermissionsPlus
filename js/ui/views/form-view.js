@@ -8,18 +8,29 @@ import { refRowLabel } from '../../acl/formula/ref-labels.js';
 import { icon } from '../parts/icons.js';
 import { tipMark } from '../parts/tips.js';
 
+// Les textes d'un formulaire neuf, ceux de Grist en français (FormView, Section et FormRenderer de fr.client.json).
 const TITLE = '# **Titre du formulaire**';
-const DESCRIPTION = 'La description de votre formulaire se place ici.';
+const DESCRIPTION = 'Votre description se place ici.';
+const SECTION_HEADER = '## **Titre**';
+const SECTION_DESCRIPTION = 'Description';
 const INITIAL_FIELDS = 9; // Grist met les neuf premiers champs dans un formulaire neuf
 
-// La mise en page quand le document n'en a pas encore (formulaire jamais modifié) : celle que Grist construit.
+// La mise en page quand le document n'en a pas encore (formulaire jamais modifié) : celle que Grist construit (un titre, sa description, une section avec son titre et sa
+// description puis les champs, le bouton d'envoi).
 export function defaultLayout(widget) {
   return {
     type: 'Layout',
     children: [
       { type: 'Paragraph', text: TITLE, alignment: 'center' },
       { type: 'Paragraph', text: DESCRIPTION, alignment: 'center' },
-      { type: 'Section', children: widget.fieldDefs.slice(0, INITIAL_FIELDS).map(f => ({ type: 'Field', leaf: f.id })) },
+      {
+        type: 'Section',
+        children: [
+          { type: 'Paragraph', text: SECTION_HEADER },
+          { type: 'Paragraph', text: SECTION_DESCRIPTION },
+          ...widget.fieldDefs.slice(0, INITIAL_FIELDS).map(f => ({ type: 'Field', leaf: f.id })),
+        ],
+      },
       { type: 'Submit' },
     ],
   };
@@ -87,7 +98,7 @@ const list = (kind, labels, horizontal) =>
 
 const isRefType = type => type.startsWith('Ref:') || type.startsWith('RefList:');
 const radioOrSelect = (opts, labels, horizontal) =>
-  opts.formSelectFormat === 'radio' ? list('fradio', labels, horizontal) : select('Sélectionner…');
+  opts.formSelectFormat === 'radio' ? list('fradio', labels, horizontal) : select('Sélectionner...');
 
 // Le contrôle d'un champ, d'après le type de la colonne et les options du formulaire.
 function control(store, sim, column, opts) {
@@ -104,7 +115,7 @@ function control(store, sim, column, opts) {
 
 // Une référence : une liste de choix tirés des fiches de la table visée (une case à cocher par fiche pour une liste de références).
 function refControl(labels, type, opts, horizontal) {
-  if (!labels.length) return select('Sélectionner…');
+  if (!labels.length) return select('Sélectionner...');
   if (type.startsWith('RefList:')) return list('fbox', labels, horizontal);
   return radioOrSelect(opts, labels, horizontal);
 }
@@ -188,7 +199,7 @@ export function formNotes({ widget, view, tableId, removed }) {
 
 export function renderForm(store, sim, widget, table, view) {
   const layout = widget.layoutSpec && Array.isArray(widget.layoutSpec.children) ? widget.layoutSpec : defaultLayout(widget);
-  const ctx = { sim, widget, table, view, removed: [], submitText: layout.submitText || 'Envoyer' };
+  const ctx = { sim, widget, table, view, removed: [], submitText: layout.submitText || 'Soumettre' };
   const nodes = render(store, ctx, layout);
   const readonly = sim.user && sim.user.Access === 'viewers';
   const notes = formNotes({ widget, view, tableId: table.tableId, removed: ctx.removed });

@@ -9,7 +9,7 @@ import { EDITORS, freshStore, newRun, wait } from './aides.mjs';
 import { restPort } from './rest-port.mjs';
 import { createStore } from '../../js/app/state/store.js';
 import { validate } from '../../js/app/actions/apply.js';
-import { formNotes } from '../../js/ui/stage/form-view.js';
+import { formNotes } from '../../js/ui/views/form-view.js';
 
 const skip = !lab.enabled();
 const run = newRun();

@@ -8,10 +8,13 @@ export function markTarget(root, key, el, built) {
   const [kind, tableId, a] = key.split('|');
   if (el) el.classList.add('is-cur');
   if (kind === 't') markTable(root, tableId);
-  if (kind === 'r' && el) el.closest('tr').classList.add('cur-row');
+  if (kind === 'r' && el) {
+    const row = el.closest('tr, .cv-card'); // une ligne du tableau, ou une fiche
+    if (row) row.classList.add('cur-row');
+  }
   if (kind === 'c')
-    root.querySelectorAll('td[data-cc]').forEach(td => {
-      if (td.dataset.cc === `${tableId}|${a}`) td.classList.add('cur-col');
+    root.querySelectorAll('[data-cc]').forEach(cell => {
+      if (cell.dataset.cc === `${tableId}|${a}`) cell.classList.add('cur-col');
     });
   if (kind === 'q' && built && built.ids) markRows(root, tableId, new Set(built.ids.map(String)));
 }
@@ -30,9 +33,9 @@ function markTable(root, tableId) {
 
 // Les lignes de la table qu'une condition retient.
 function markRows(root, tableId, ids) {
-  root.querySelectorAll('tr[data-row]').forEach(tr => {
-    const section = tr.closest('.wg');
-    if (section && section.dataset.table === tableId && ids.has(tr.dataset.row)) tr.classList.add('cur-row');
+  root.querySelectorAll('tr[data-row], .cv-card[data-row]').forEach(row => {
+    const section = row.closest('.wg');
+    if (section && section.dataset.table === tableId && ids.has(row.dataset.row)) row.classList.add('cur-row');
   });
 }
 
