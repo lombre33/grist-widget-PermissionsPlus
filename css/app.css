@@ -51,6 +51,9 @@ a.lk { cursor: pointer; }
 .uph .lk.help + .lk { margin-left: 8px; }
 .shelp { margin: 4px 12px 8px; font-size: 12px; color: var(--text-muted); }
 .banner { padding: 8px 12px; border-radius: var(--radius-sm); margin-bottom: 12px; background: var(--accent-soft); border: 1px solid var(--accent-soft-border); color: var(--accent-ink); }
+/* La bande « Premiers pas » : les trois gestes sur une ligne (elle passe à la ligne si la place manque), le tutoriel et « Compris » à droite */
+.banner.steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.banner.steps .btn { height: 26px; }
 .banner.warn { background: var(--surface-sunken); border: 1px dashed var(--text-muted); color: var(--text); }
 .banner.bad { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
 .banner.good { background: var(--good-soft); border-color: var(--good-soft-border); color: var(--good); }

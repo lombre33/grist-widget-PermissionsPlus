@@ -606,6 +606,18 @@
         "test/regles-vue.test.mjs"
       ]
     },
+    "premiers-pas-2026-12-03": {
+      "titre": "Onboarding du premier lancement : la bande « Premiers pas » (trois gestes, tutoriel, « Compris »), montrée une fois par onglet, dans un document où rien n'a été appliqué, jusqu'à « Compris » ou au premier changement ; sans changement, la barre du bas dit le geste",
+      "code": [
+        "js/ui/stage/banners.js",
+        "js/ui/stage/bottombar.js",
+        "js/main.js"
+      ],
+      "essais": [
+        "test/reel/premiers-pas.test.mjs",
+        "test/reel/audit-ui.test.mjs"
+      ]
+    },
     "arrivee-et-volet-replie-2026-12-03": {
       "titre": "Le faux Grist s'ouvre sur la première page que le type regardé voit (comme Grist), et le volet de gauche se replie quand un panneau s'ouvre à droite (un bouton le ramène)",
       "code": [
