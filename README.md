@@ -15,7 +15,7 @@ Adresse du widget : `https://lombre33.github.io/grist-widget-PermissionsPlus/` (
 1. **Choisir qui regarder** : un rôle de Grist, les visiteurs sans compte, un groupe, une personne précise.
 2. **Voir le document comme cette personne le voit**, dans un faux Grist fidèle (volet des pages, tableaux, formulaires, widgets personnalisés qu'on peut exécuter sur un clic).
 3. **Poser les règles en un clic** par des icônes qui s'ouvrent au survol (cacher, pas d'ajout, pas de modification, pas de suppression ; « rien sauf ça »), sur une table, une colonne, une ligne ou une cellule.
-4. **Relire** : les règles existantes dites avec des mots, la relecture de sécurité (« Points à vérifier »), la grille « Qui voit quoi ».
+4. **Relire** : les règles existantes dites avec des mots, la relecture de sécurité (« Points à vérifier », dont les colonnes calculées qui montrent ce qui est fermé), la grille « Qui voit quoi ».
 5. **Valider sans risque** : « ce qui change pour qui » avant d'appliquer, sauvegarde automatique, retour en arrière, modèles de règles.
 
 Le détail, fonction par fonction, avec ce qui a été mesuré dans un vrai Grist : [docs/fonctionnalites.md](docs/fonctionnalites.md). Deux tutoriels pour découvrir les règles d'accès, en français et en anglais : `tuto/` ([docs/tutoriels.md](docs/tutoriels.md)).

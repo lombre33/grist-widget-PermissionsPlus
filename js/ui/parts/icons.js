@@ -71,6 +71,10 @@ const GLYPHS = {
   ],
   chevron: [['path', { d: 'M6 15l6-6 6 6' }]],
   check: [['path', { d: 'M5 12l5 5 9-10' }]],
+  alert: [
+    ['path', { d: 'M12 4l9 16H3z' }],
+    ['path', { d: 'M12 10v4M12 17v.01' }],
+  ],
   copy: [
     ['rect', { x: 9, y: 9, width: 11, height: 11, rx: 2 }],
     ['path', { d: 'M5 15V6a2 2 0 012-2h9' }],

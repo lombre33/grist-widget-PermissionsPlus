@@ -3,6 +3,7 @@
 // _grist_Views_section, _grist_Pages). Ce fichier ne dépend pas du navigateur : il reçoit les lignes.
 
 const HIDDEN_COLUMN = /^(gristHelper_|manualSort$)/;
+const STYLE_RULE_COLUMN = /^gristHelper_ConditionalRule/; // la colonne cachée qui calcule une règle de mise en forme conditionnelle
 
 const parse = (text, fallback) => {
   try {
@@ -44,10 +45,20 @@ function readTables(meta) {
   const tables = new Map();
   const byRef = new Map();
   for (const t of meta.tables) {
-    const info = { id: t.id, tableId: t.tableId, summary: Boolean(t.summarySourceTable), columns: [], pages: [], widgets: [] };
+    const info = {
+      id: t.id,
+      tableId: t.tableId,
+      summary: Boolean(t.summarySourceTable),
+      summarySource: null,
+      columns: [],
+      styleRules: [],
+      pages: [],
+      widgets: [],
+    };
     tables.set(t.tableId, info);
     byRef.set(t.id, info);
   }
+  for (const t of meta.tables) if (byRef.get(t.summarySourceTable)) byRef.get(t.id).summarySource = byRef.get(t.summarySourceTable).tableId; // la table dont une table de synthèse est le résumé
   return { tables, byRef };
 }
 
@@ -61,6 +72,9 @@ function columnInfo(column, colRef) {
     label: column.label || column.colId,
     type: column.type || 'Text',
     isFormula: Boolean(column.isFormula && column.formula),
+    formula: column.formula || '', // le texte de la formule d'une colonne calculée, ou de la formule d'une colonne de donnée qui se calcule à la création (déclencheur)
+    trigger: Boolean(!column.isFormula && column.formula),
+    summarySourceCol: colIdOf(column.summarySourceCol, colRef), // dans une table de synthèse : la colonne de la table source qu'elle regroupe
     choices: choicesOf(column.widgetOptions),
     widgetOptions: column.widgetOptions || '',
     display: colIdOf(column.displayCol, colRef), // la colonne cachée qui porte la valeur affichée d'une référence
@@ -73,7 +87,10 @@ function addColumns(meta, byRef) {
   const colRef = new Map(meta.columns.map(c => [c.id, c]));
   for (const column of [...meta.columns].sort(byParentPos)) {
     const table = byRef.get(column.parentId);
-    if (table && !HIDDEN_COLUMN.test(column.colId)) table.columns.push(columnInfo(column, colRef));
+    if (!table) continue;
+    if (!HIDDEN_COLUMN.test(column.colId)) table.columns.push(columnInfo(column, colRef));
+    else if (STYLE_RULE_COLUMN.test(column.colId) && column.formula)
+      table.styleRules.push({ colId: column.colId, formula: column.formula });
   }
 }
 

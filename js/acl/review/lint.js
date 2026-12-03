@@ -10,6 +10,7 @@ import { lenientPermissions } from '../rules/permissions.js';
 import { shadowFindings, subjectsOf, whoText } from '../simulate/shadow.js';
 import { listed, quote } from '../words/wording.js';
 import { censoredCheck, dataCheck, ownersCheck, peopleCheck, publicCheck, storageCheck } from './lint-document.js';
+import { formulaChecks } from './lint-formulas.js';
 
 const LEVELS = { danger: 0, warn: 1, info: 2 };
 // ---- Les contrôles ----
@@ -168,6 +169,7 @@ export function lintRules(ctx) {
     ...publicCheck(ruler, model, schema, userOf, { publicAccess, storage: storageTable }),
     ...ruleChecks(model, schema, people, words),
     ...shadowChecks(model, { userOf, people, publicAccess, storageTable, words }),
+    ...formulaChecks(ruler, schema, { userOf, people, publicAccess, storageTable, words }),
     ...dataCheck(people),
   ];
   return points.sort((a, b) => LEVELS[a.level] - LEVELS[b.level]);

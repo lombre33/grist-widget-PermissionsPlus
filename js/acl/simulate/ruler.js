@@ -152,6 +152,11 @@ export class Ruler {
     return out;
   }
 
+  // Les droits que donnent les règles de la table elle-même, sans celles de ses colonnes : 'mixed' quand ils dépendent de la ligne (des lignes sont retirées).
+  rowsAccess(tableId, input) {
+    return capViewer(this._tableDefault(tableId, input), input);
+  }
+
   // Droits sur la table entière (toutes ses règles de colonnes et la sienne) : 'allow', 'deny',
   // 'mixedColumns' (selon la colonne) ou 'mixed' (selon la ligne). Avec `rec`, c'est le droit sur la ligne :
   // Grist retire une ligne dont la lecture vaut 'deny'.

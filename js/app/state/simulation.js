@@ -9,10 +9,21 @@ import { choiceLabel } from '../../acl/words/wording.js';
 import { appliedByTable } from '../../acl/simulate/rules-applied.js';
 import { ruleRows } from '../../acl/words/rules-view.js';
 import { createWords, refTablesOfRules } from '../../acl/formula/ref-labels.js';
-import { STORAGE_MEMO } from '../actions/storage.js';
+import { STORAGE_MEMO, STORAGE_TABLE } from '../actions/storage.js';
+import { leaksOf } from '../../acl/review/formula-leaks.js';
 
 // Les règles que le widget pose pour lui-même (la table des sauvegardes réservée aux propriétaires) : jamais montrées comme des règles de la personne, ni comptées.
 const TECHNICAL_MEMOS = [STORAGE_MEMO];
+
+// Les colonnes calculées qui montrent à cette personne ce qui lui est fermé, par colonne : 'table|colonne' (ou 'table|' pour la mise en forme d'une table) → [entrée de leaksOf].
+function leaksByColumn(schema, ruler, user) {
+  const found = new Map();
+  for (const leak of leaksOf({ schema, ruler, user, skipTables: [STORAGE_TABLE] })) {
+    const key = `${leak.tableId}|${leak.colId || ''}`;
+    found.set(key, [...(found.get(key) || []), leak]);
+  }
+  return found;
+}
 
 export function createSimulation({ state, people, userOf, rowsOf }) {
   const memoOf = choice => choiceLabel(choice, people());
@@ -41,6 +52,7 @@ export function createSimulation({ state, people, userOf, rowsOf }) {
       tables,
       structure: ruler.schemaAccess({ user }),
       errors: ruler.errors,
+      leaks: leaksByColumn(state.schema, ruler, user),
       applied: appliedByTable({ next, user, people: people(), words, choices: state.draft.choices, ignoreMemos: TECHNICAL_MEMOS }),
     };
   }

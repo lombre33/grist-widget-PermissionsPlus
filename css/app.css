@@ -371,6 +371,12 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .fb.fo.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 .fb.fo.is-on.is-existing { border-style: dashed; }
 .fb.fo.is-locked { opacity: .6; }
+.lkbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 12px; border-top: 1px dashed var(--danger); background: var(--surface-sunken); color: var(--danger-ink); font-size: 12px; font-weight: 500; }
+.lkbar.lv-danger { background: var(--danger-soft); }
+.lkbar svg, .leakmark svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.leakmark { display: inline-flex; margin-left: 6px; color: var(--danger-ink); vertical-align: -2px; }
+.leakmark .ico { margin-left: 0; }
+table.grid thead th.has-leak { box-shadow: inset 0 -2px 0 var(--danger); }
 .hc.only { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
 .fb:not(.is-on):not(.is-locked) .slash { opacity: .35; }
 
