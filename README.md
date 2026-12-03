@@ -76,6 +76,10 @@ Le détail, fonction par fonction, avec ce qui a été mesuré dans un vrai Gris
 3. Il faut être **propriétaire** du document pour appliquer des règles : Grist ne laisse lire et changer les règles qu'aux propriétaires. Un éditeur ou un lecteur peut ouvrir le widget et essayer l'aperçu : un bandeau le dit tout de suite et « Valider » reste éteint.
 4. À la première ouverture, une bande « Premiers pas » rappelle les trois gestes. Pour donner des droits **par groupe**, reliez votre table de personnes (bouton « Types d'utilisateurs ») : les groupes apparaissent.
 
+   <p>
+     <img src="docs/img/r-arrivee.webp" width="760" alt="Le widget à la première ouverture : types d'utilisateurs en haut, faux Grist au centre, bande « Premiers pas » avec les trois gestes.">
+   </p>
+
 Pas à pas, avec le document d'exemple « Suivi des projets » : [tutoriel du widget](https://lombre33.github.io/grist-widget-PermissionsPlus/tuto/widget.html).
 
 ## Sécurité et confidentialité

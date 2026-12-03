@@ -651,9 +651,9 @@ prise('p-regles-du-widget', 'Les règles posées par le widget, vues dans Grist'
 
 // ---- Images du README (docs/img/) --------------------------------------------------------------------------------------------------------------------
 // Le widget seul, sans légende : la même série sert au README français et au README anglais (le widget n'a qu'une langue). Prises à l'échelle 1 (WebP d'une centaine de Ko) ; en dessous de 700 px de haut le widget passe en barre compacte (sans pastilles), donc la fenêtre garde la taille des autres prises.
-async function ouvrirReadme(browser) {
+async function ouvrirReadme(browser, viewport = C.VIEWPORT) {
   const w = await monde.creer({ widgetUrl: `${C.PAGES}/` });
-  const s = await C.ouvrir(browser, { doc: w.doc, viewRef: w.pages.widget.viewRef, email: claire, racine });
+  const s = await C.ouvrir(browser, { doc: w.doc, viewRef: w.pages.widget.viewRef, email: claire, racine, viewport });
   s.w = w;
   return s;
 }
@@ -668,6 +668,13 @@ async function imageReadme(s, nom, panneau = null) {
   await s.ctx.close();
   return [`${nom}.png`];
 }
+
+prise('r-arrivee', "README : l'arrivée dans le widget, avec la bande « Premiers pas »", async ({ browser }) => {
+  const s = await ouvrirReadme(browser);
+  await s.$('#pp-first-steps').waitFor();
+  await C.attendre(s.page, 400);
+  return imageReadme(s, 'r-arrivee');
+});
 
 prise('r-stagiaires', 'README : ce que voit le groupe Stagiaires (colonne et lignes cachées)', async ({ browser }) => {
   const s = await ouvrirReadme(browser);
@@ -684,7 +691,8 @@ prise('r-regles', "README : le panneau « Règles d'accès »", async ({ browser
 });
 
 prise('r-qui-voit-quoi', "README : « Qui voit quoi », tous les types d'utilisateurs d'un coup d'œil", async ({ browser }) => {
-  const s = await ouvrirReadme(browser);
+  // Fenêtre plus large : le panneau prend 72 % de la largeur, la grille doit montrer ses sept colonnes.
+  const s = await ouvrirReadme(browser, { width: 1750, height: 960 });
   await preparer(s, { colonneBudget: true, lignes: true });
   await s.$('#pp-open-matrix').click();
   await s.$('#pp-matrix').waitFor();

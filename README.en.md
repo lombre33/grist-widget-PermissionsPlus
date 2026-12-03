@@ -78,6 +78,10 @@ The details, feature by feature, with what was measured in a real Grist: [docs/f
 3. You must be an **owner** of the document to apply rules: Grist only lets owners read and change the rules. An editor or a viewer can open the widget and try the preview: a banner says so right away and « Valider » stays off.
 4. On first opening, a « Premiers pas » (First steps) band recalls the three gestures. To give rights **by group**, link your table of people (« Types d'utilisateurs » button, user types): your groups appear.
 
+   <p>
+     <img src="docs/img/r-arrivee.webp" width="760" alt="The widget on first opening: user types at the top, fake Grist in the middle, and the « Premiers pas » (First steps) band with the three gestures.">
+   </p>
+
 Step by step, with the sample document « Suivi des projets » (project tracker): [widget tutorial](https://lombre33.github.io/grist-widget-PermissionsPlus/tuto/en/widget.html).
 
 ## Security and privacy
