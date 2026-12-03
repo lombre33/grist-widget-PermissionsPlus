@@ -68,7 +68,7 @@ test('non-propriétaire : bandeau, « Valider » éteint, règles non lisibles, 
     await ed.$('#pp-unreadable').waitFor();
     assert.match(await ed.$('#pp-unreadable').innerText(), /Grist ne montre pas les règles d'accès à un éditeur/);
     const panel = await ed.$('#pp-rules').innerText();
-    assert.doesNotMatch(panel, /Aucune règle d'accès dans ce document/, 'ne pas dire « aucune règle » à tort');
+    assert.doesNotMatch(panel, /Aucune règle : Grist applique/, 'ne pas dire « aucune règle » à tort');
     assert.doesNotMatch(panel, /0 existante/);
     assert.match(panel, /règles existantes non lisibles/);
     // Si on force quand même (le bouton éteint ne laisse pas faire, on passe par le widget), Grist refuse et le widget le dit en français.

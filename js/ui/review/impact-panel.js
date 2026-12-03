@@ -5,6 +5,7 @@ import { h } from '../../../kit/js/dom.js';
 import { changeLines, changesText } from '../../app/actions/changes.js';
 import { reportRows, toMarkdown, toTsv } from '../../app/actions/impact-report.js';
 import { impactGroup, impactStrip, untouchedNote } from './impact-entries.js';
+import { WORDS } from '../parts/basics.js';
 import { exportMenu, today } from '../parts/export-menu.js';
 import { withTip } from '../parts/tips.js';
 
@@ -118,8 +119,14 @@ function footer(store, actions, { impact, count, blocked, ready }) {
     h('span', { class: 'sp' }),
     h(
       'button',
-      { type: 'button', class: 'btn', id: 'pp-impact-back', on: { click: () => store.set({ impactOpen: false, rulesOpen: true }) } },
-      'Revenir aux règles',
+      {
+        type: 'button',
+        class: 'btn',
+        id: 'pp-impact-back',
+        title: 'Ne rien appliquer et revenir aux règles',
+        on: { click: () => store.set({ impactOpen: false, rulesOpen: true }) },
+      },
+      WORDS.cancel,
     ),
     h(
       'button',

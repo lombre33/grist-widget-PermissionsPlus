@@ -160,6 +160,8 @@ button.step { font: inherit; cursor: pointer; }
 
 /* Les détails d'une info-bulle, montrés au toucher ou à Entrée (js/ui/tips.js) */
 .tip { cursor: help; }
+.qm { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; border: 1px solid var(--border-strong); border-radius: 50%; color: var(--text-muted); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; vertical-align: 1px; }
+.qm:hover { border-color: var(--accent); color: var(--accent-ink); }
 .tipbubble { position: fixed; z-index: var(--z-tip); max-width: min(420px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 8px; background: var(--text); color: var(--surface); font-size: 12.5px; line-height: 1.45; box-shadow: var(--shadow-float); }
 
 /* Le faux Grist */
@@ -578,6 +580,8 @@ code.others { color: var(--text-muted); }
 /* Les fenêtres de saisie (conditions, personnes) */
 .pp-form { display: grid; gap: 10px; padding-bottom: 4px; }
 .pp-form label { display: grid; gap: 4px; font-size: 12.5px; }
+/* Dans toutes les fenêtres, le nom d'un champ ou d'une rubrique s'écrit pareil : 12,5 px, demi-gras, couleur du texte (les options à cocher restent en texte normal). */
+.pp-form label:not(.radio), .pp-form .label, .pp-dialog-label { color: var(--text); font-size: 12.5px; font-weight: 600; }
 .pp-form .radio { display: flex; gap: 8px; align-items: flex-start; }
 .pp-form .hint { color: var(--text-muted); font-size: 12px; padding: 0; }
 .pp-form select, .pp-form input[type="text"], .pp-form input[type="email"] { width: 100%; }

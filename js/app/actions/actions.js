@@ -1,7 +1,7 @@
 // Les actions de la personne que l'interface déclenche : valider et appliquer, enregistrer un modèle, revenir à une sauvegarde, lire le partage public…
 // Chacune parle au store (l'état), au port de Grist (les écritures) et, quand il faut une confirmation, aux fenêtres du kit.
-import { Dialogs } from '../../../kit/js/dialogs.js';
 import { newChoiceId } from '../../acl/rules/draft.js';
+import { plural } from '../../acl/words/wording.js';
 import { saveItem, usableChoices, validate, verifyApplied } from './apply.js';
 import { changeList, changesText } from './changes.js';
 import { keep } from '../state/persist.js';
@@ -36,7 +36,7 @@ const unreadAfterApply = e => ({
 });
 
 // Valider, appliquer, et reprendre une application que le rechargement de la page a interrompue.
-function applyActions({ store, port, warn }) {
+function applyActions({ store, port, warn, windows }) {
   // Après l'application : Grist a rechargé le document, on relit ce qu'il a rangé, puis une ligne courte avec le geste « revenir en arrière ».
   async function finishApply(expected, saved, backup = true) {
     let check;
@@ -103,23 +103,22 @@ function applyActions({ store, port, warn }) {
 
     // « Autres options… » : appliquer sans sauvegarde, après une confirmation qui dit ce qu'on perd.
     async applyOptions() {
-      const other = await Dialogs.choose({
+      const ok = await windows.confirm({
         title: 'Appliquer sans sauvegarde ?',
-        message:
-          "Vos règles actuelles ne seraient pas sauvegardées : vous ne pourriez pas revenir en arrière d'un clic. Une sauvegarde reste recommandée.",
-        choices: [{ value: 'no-backup', label: 'Appliquer sans sauvegarde' }],
-        cancelLabel: 'Retour',
+        message: "Vous ne pourrez pas revenir en arrière d'un clic. Une sauvegarde reste recommandée.",
+        okLabel: 'Appliquer sans sauvegarde',
+        danger: true,
       });
-      if (other === 'no-backup') await apply(false);
+      if (ok) await apply(false);
     },
   };
 }
 
 // Les modèles et les sauvegardes que le widget range dans le document.
-function itemActions({ store, port, fail }) {
+function itemActions({ store, port, fail, windows }) {
   return {
     async saveModel() {
-      const name = await Dialogs.prompt({ title: 'Enregistrer comme modèle', label: 'Nom du modèle', confirmLabel: 'Enregistrer' });
+      const name = await windows.prompt({ title: 'Enregistrer comme modèle', label: 'Nom du modèle', okLabel: 'Enregistrer' });
       if (!name || !name.trim()) return;
       const content = {
         choices: store.state.draft.choices.map(({ id, ...choice }) => choice),
@@ -140,7 +139,10 @@ function itemActions({ store, port, fail }) {
       const ignored = skipped.length ? `, ${skipped.length} ignoré(s) (table ou colonne absente)` : '';
       store.set({
         panelTab: 'rules',
-        ...say(skipped.length ? 'warn' : 'good', `${usable.length} choix ajouté(s) au brouillon${ignored}.`),
+        ...say(
+          skipped.length ? 'warn' : 'good',
+          `${plural(usable.length, 'changement ajouté', 'changements ajoutés')} au brouillon${ignored}.`,
+        ),
       });
     },
 
@@ -150,10 +152,10 @@ function itemActions({ store, port, fail }) {
     },
 
     async removeItem(item) {
-      const ok = await Dialogs.confirm({
-        title: 'Supprimer ?',
-        message: `« ${item.name} » sera supprimé définitivement.`,
-        confirmLabel: 'Supprimer',
+      const ok = await windows.confirm({
+        title: item.type === 'modele' ? 'Supprimer ce modèle ?' : 'Supprimer cette sauvegarde ?',
+        message: `« ${item.name} » : suppression définitive.`,
+        okLabel: 'Supprimer',
         danger: true,
       });
       if (!ok) return;
@@ -213,7 +215,8 @@ function documentActions({ store, port, fail }) {
   };
 }
 
-export function createActions({ store, port }) {
+// `windows` : les fenêtres que l'écran sait ouvrir ({ confirm, prompt }, js/ui/parts/window.js) ; ce dossier ne connaît pas l'écran, il les reçoit.
+export function createActions({ store, port, windows }) {
   const warn = text => store.set(say('warn', text));
   const fail = e => warn(`Grist a refusé : ${friendlyGristError(String((e && e.message) || e))}`);
   // Une erreur que personne n'avait prévue (promesse perdue) : dite en une ligne, au lieu de disparaître dans la console.
@@ -222,12 +225,12 @@ export function createActions({ store, port }) {
     const text = `Quelque chose n'a pas fonctionné : ${friendlyGristError(String((e && e.message) || e))}`;
     if (!(store.state.notice && store.state.notice.text === text)) warn(text);
   };
-  const { resumePendingApply, ...applying } = applyActions({ store, port, warn });
+  const { resumePendingApply, ...applying } = applyActions({ store, port, warn, windows });
   const actions = {
     discard: () => store.discard(),
     ...documentActions({ store, port, fail }),
     ...applying,
-    ...itemActions({ store, port, fail }),
+    ...itemActions({ store, port, fail, windows }),
   };
   return { actions, fail, report, resumePendingApply, publicUnreadable: PUBLIC_UNREADABLE };
 }

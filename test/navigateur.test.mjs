@@ -333,7 +333,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     assert.equal(await dialog.count(), 0);
     await $('#pp-impact-options').click();
     await dialog.getByRole('button', { name: 'Appliquer sans sauvegarde' }).waitFor();
-    await dialog.getByRole('button', { name: 'Retour' }).click();
+    await dialog.getByRole('button', { name: 'Annuler' }).click();
     await $('#pp-impact-apply').click();
     await page.waitForTimeout(4000);
     await $('.status.good').waitFor({ timeout: 30000 });

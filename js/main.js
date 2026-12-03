@@ -28,6 +28,7 @@ import { createScreenMemory } from './ui/stage/screen-memory.js';
 import { renderStage, renderWindow, stageView } from './ui/stage/stage.js';
 import { renderStructurePanel } from './ui/panels/structure-panel.js';
 import { installTips, withTip } from './ui/parts/tips.js';
+import { confirmWindow, promptWindow } from './ui/parts/window.js';
 import { fitTopbar, renderGuide, renderTopbar } from './ui/stage/topbar.js';
 import { renderUsersPanel } from './ui/users/users-panel.js';
 import { createWidgetHost } from './ui/widget/widget-host.js';
@@ -46,7 +47,11 @@ installGridKeys(root);
 const tips = installTips(root);
 const widgetHost = createWidgetHost({ store, root });
 const memory = createScreenMemory(root);
-const { actions, fail, report, resumePendingApply, publicUnreadable } = createActions({ store, port });
+const { actions, fail, report, resumePendingApply, publicUnreadable } = createActions({
+  store,
+  port,
+  windows: { confirm: confirmWindow, prompt: promptWindow },
+});
 
 let scheduled = false;
 let resumed = false; // tant que ce que la personne avait gardé n'est pas relu, on n'écrit rien par-dessus

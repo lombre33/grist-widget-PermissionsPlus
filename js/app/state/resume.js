@@ -28,7 +28,7 @@ async function resumeDraft(store, saved) {
   const dropped = skipped.length ? `, ${skipped.length} écarté(s) car leur table ou colonne n'existe plus` : '';
   store.state.notice = {
     kind: skipped.length ? 'warn' : 'good',
-    text: `Brouillon retrouvé (gardé dans cet onglet) : ${usable.length} choix${dropped}.`,
+    text: `Brouillon retrouvé (gardé dans cet onglet)${dropped}.`,
   };
 }
 
