@@ -54,7 +54,6 @@ function initialState() {
     structureOpen: false,
     lintOpen: false,
     lintPoint: null, // le point de la relecture montré en grand (son identifiant) ; à défaut le premier (js/ui/review/lint-panel.js)
-    lintShow: 'list', // sur une fenêtre étroite : la liste des points ('list') ou le point choisi ('detail')
     lintMore: new Set(), // les listes de pastilles dépliées dans la relecture
     impactOpen: false,
     impactAck: null,

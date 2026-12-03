@@ -14,7 +14,7 @@ export function renderUsersPanel(store, actions) {
     h(
       'div',
       { class: 'uph' },
-      h('h3', {}, "Types d'utilisateurs : qui sont-ils dans ce document ?"),
+      h('h3', { title: 'Qui sont-ils dans ce document ?' }, "Types d'utilisateurs"),
       helpLink('Aide', 'widget.html#qui', { title: "Tutoriel : choisir qui regarder (s'ouvre dans un nouvel onglet)" }),
       btn(WORDS.close, () => store.set({ usersOpen: false }), 'lk'),
     ),

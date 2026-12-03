@@ -61,13 +61,12 @@ export function createLint({ state, link, people, effectiveModel, addChoice, set
       emit();
     }
   }
-  // Le plein écran de la relecture : le point choisi (`open` : sur une fenêtre étroite, passer à son détail), le retour à la liste, une liste de pastilles dépliée ou repliée.
-  const pickLintPoint = (id, { open = true } = {}) => set({ lintPoint: id, ...(open ? { lintShow: id ? 'detail' : 'list' } : {}) });
-  const showLintList = () => set({ lintShow: 'list' });
+  // Le plein écran de la relecture : le point choisi, une liste de pastilles dépliée ou repliée.
+  const pickLintPoint = id => set({ lintPoint: id });
   const toggleLintMore = key => {
     if (state.lintMore.has(key)) state.lintMore.delete(key);
     else state.lintMore.add(key);
     emit();
   };
-  return { lint, lintAvailable, fixPoint, showRule, countLintRows, pickLintPoint, showLintList, toggleLintMore };
+  return { lint, lintAvailable, fixPoint, showRule, countLintRows, pickLintPoint, toggleLintMore };
 }

@@ -565,6 +565,23 @@
         "test/code.test.mjs",
         "test/pages.test.mjs"
       ]
+    },
+    "audit-ui-2026-12-03": {
+      "titre": "Défauts relevés par l'audit UI/UX du 03/12 : la barre du haut ne saute plus au premier changement (« Abandonner le brouillon » est dans la barre du bas), titre du panneau des types en une ligne, rôles en français partout (Propriétaires, Éditeurs, Lecteurs), messages vides alignés, panneaux dans la largeur d'un téléphone, contraste mesuré aussi en mode sombre",
+      "code": [
+        "js/ui/stage/bottombar.js",
+        "js/ui/stage/topbar.js",
+        "js/ui/users/users-panel.js",
+        "js/ui/panels/rules-blocks.js",
+        "js/ui/panels/storage-tab.js",
+        "js/acl/words/rules-who.js",
+        "js/app/state/persona.js"
+      ],
+      "essais": [
+        "test/reel/audit-ui.test.mjs",
+        "test/reel/accessibilite.test.mjs",
+        "test/regles-vue.test.mjs"
+      ]
     }
   }
 }

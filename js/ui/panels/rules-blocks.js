@@ -7,10 +7,10 @@ import { fixedRights, pill, ruleLine, ruleText } from './rule-line.js';
 const DEFAULTS = [
   [
     'user.Access in [EDITOR, OWNER]',
-    'Owners et Editors : tout est permis',
+    'Propriétaires et éditeurs : tout est permis',
     { read: 'allow', create: 'allow', update: 'allow', delete: 'allow' },
   ],
-  ['user.Access in [VIEWER]', 'Viewers : lecture seule', { read: 'allow', create: 'deny', update: 'deny', delete: 'deny' }],
+  ['user.Access in [VIEWER]', 'Lecteurs : lecture seule', { read: 'allow', create: 'deny', update: 'deny', delete: 'deny' }],
   ['', 'Tous les autres : rien', { read: 'deny', create: 'deny', update: 'deny', delete: 'deny' }],
 ];
 
