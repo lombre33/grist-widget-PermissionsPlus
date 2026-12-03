@@ -35,6 +35,6 @@ La forme du code est **tenue par un essai** (`test/code.test.mjs`) : fichiers de
 
 ## Le README et ses captures
 
-`README.md` (français) et `README.en.md` (anglais) montrent des images des tutoriels (`tuto/img/`, `tuto/en/img/`) et cinq images propres au README, rangées dans `docs/img/` (prises `r-…` du même script, refaites avec la version française seulement : le widget n'a qu'une langue). Quand l'interface change, `GRIST_URL=http://localhost:8484 node outils/tuto/captures.mjs` (et `--lang en`) refait les images, puis `node outils/tuto/tailles.mjs` remet à jour les tailles dites. `test/readme.test.mjs` vérifie que chaque image et chaque lien du README existent et que les deux langues disent la même chose.
+`README.md` (français) et `README.en.md` (anglais) montrent des images des tutoriels (`tuto/img/`, `tuto/en/img/`) et six images propres au README, rangées dans `docs/img/` (prises `r-…` du même script, refaites avec la version française seulement : le widget n'a qu'une langue). Quand l'interface change, `GRIST_URL=http://localhost:8484 node outils/tuto/captures.mjs` (et `--lang en`) refait les images, puis `node outils/tuto/tailles.mjs` remet à jour les tailles dites. `test/readme.test.mjs` vérifie que chaque image et chaque lien du README existent et que les deux langues disent la même chose.
 
 Pour ajouter une instance Grist à celles dont le partage public se lit, écrire son hôte aux trois endroits dits dans [securite.md](securite.md) (`test/partage.test.mjs` échoue s'ils ne sont pas identiques) et dans la liste du README.
