@@ -149,6 +149,7 @@ function widgetOf(s, { byRef, viewById, pageOfView, fields, shares }) {
     pageName: view ? view.name : '',
     onPage: pageOfView.has(s.parentId),
     pagePos: page?.pagePos || 0,
+    parentPos: s.parentPos || 0, // sa place parmi les widgets de la page : l'ordre où Grist range ceux que la disposition ne cite pas
     custom: s.parentKey === 'custom',
     raw: s.rawViewSectionRef === s.id,
   };
@@ -178,6 +179,7 @@ function readPages(meta, viewById, widgets) {
       indentation: Math.max(0, p.indentation || 0),
       pagePos: p.pagePos || 0,
       collapsed: collapsedByDefault(p.options),
+      layout: parse(view.layoutSpec, null), // la disposition des widgets de la page (_grist_Views.layoutSpec) : voir app/pages/page-layout.js
       special: SPECIAL_PAGES.includes(view.name),
       widgets: widgets.filter(w => w.viewId === p.viewRef),
     });

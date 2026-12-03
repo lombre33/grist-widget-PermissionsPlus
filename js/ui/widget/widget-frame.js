@@ -3,6 +3,7 @@
 // dans un cadre isolé (widget-host.js). Décision d'Antoine du 29/11/2026 : les widgets s'exécutent pour qu'on les teste avec les règles de chaque type d'utilisateur ; c'est une
 // exception, dite dans GFS-ETAT.md, à la consigne « aucun code chargé depuis une adresse lue dans le document ».
 import { h } from '../../../kit/js/dom.js';
+import { plural } from '../../acl/words/wording.js';
 import { icon } from '../parts/icons.js';
 import { renderGrid } from '../stage/grid.js';
 import { runnableUrl, widgetKey } from './widget-host.js';
@@ -109,15 +110,50 @@ function runButton(store, key, running, url) {
   );
 }
 
-// Une seule ligne dit ce que le widget reçoit : les colonnes (barrées quand cette personne ne les lit pas) ; les phrases entières sont derrière le « ? ».
-function receivesLine(access, view, cols) {
+// Une seule ligne dit ce que le widget reçoit : « Reçoit 80 colonnes · 3 fermées » (les fermées à cette personne, ce qui pose question, sont dites d'abord). La liste des colonnes,
+// celles que cette personne ne lit pas en premier et barrées, s'ouvre d'un clic ; les phrases entières sont derrière le « ? ».
+function receivesLine(store, key, access, view, cols) {
   if (access === 'none') return h('span', { class: 'muted' }, 'Ne reçoit aucune donnée');
   if (view.hidden) return h('span', { class: 'muted' }, 'Table cachée : ne reçoit rien');
+  if (!cols.length) return [h('span', { class: 'muted' }, 'Reçoit'), h('em', {}, 'aucune colonne')];
+  const closed = cols.filter(c => view.hiddenColumns.includes(c.colId));
+  const open = cols.filter(c => !view.hiddenColumns.includes(c.colId));
   const chip = c =>
-    view.hiddenColumns.includes(c.colId)
+    closed.includes(c)
       ? h('s', { class: 'chipc gone', title: 'Cachée pour cette personne : le widget ne la reçoit pas' }, c.label)
       : h('span', { class: 'chipc' }, c.label);
-  return [h('span', { class: 'muted' }, 'Reçoit'), cols.length ? cols.map(chip) : h('em', {}, 'aucune colonne')];
+  const help = store.state.widgetHelp;
+  const id = `${key}:colonnes`;
+  return h(
+    'details',
+    {
+      class: 'wfcols',
+      open: help.has(id),
+      on: {
+        toggle: e => {
+          if (e.target.open) help.add(id);
+          else help.delete(id);
+        },
+      },
+    },
+    h(
+      'summary',
+      { title: 'Voir les colonnes que le widget reçoit', dataset: { closed: String(closed.length) } },
+      h('span', { class: 'muted' }, 'Reçoit '),
+      h('b', {}, plural(open.length, 'colonne', 'colonnes')),
+      closed.length
+        ? [
+            ' · ',
+            h(
+              'span',
+              { class: 'wfx', title: `Fermées à cette personne, le widget ne les reçoit pas : ${closed.map(c => c.label).join(', ')}` },
+              plural(closed.length, 'fermée', 'fermées'),
+            ),
+          ]
+        : null,
+    ),
+    h('p', { class: 'wfc' }, [...closed, ...open].map(chip)),
+  );
 }
 
 // Le « ? » : les phrases sur ce que le widget reçoit et peut faire, et sur son exécution.
@@ -221,7 +257,7 @@ export function renderCustomWidget(store, sim, widget, table, view, level) {
       h('span', { class: `wfa t-${ACCESS[access].tone}`, title: ACCESS[access].says }, ACCESS[access].label),
       runButton(store, key, running, url),
     ),
-    access === 'none' || level === 'tables' ? details : h('div', { class: 'wfl' }, receivesLine(access, view, cols), details),
+    access === 'none' || level === 'tables' ? details : h('div', { class: 'wfl' }, receivesLine(store, key, access, view, cols), details),
     runNotes(run).map(n => h('p', { class: `fnote ${n.kind}` }, n.text)),
     url ? null : h('p', { class: 'fnote muted' }, "Il n'a pas d'adresse en https : non exécutable ici."),
     runningParts(run, key, def),

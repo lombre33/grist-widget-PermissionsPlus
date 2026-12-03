@@ -3,7 +3,7 @@
 import { h } from '../../../kit/js/dom.js';
 import { keyOf } from '../float/float.js';
 import { icon } from '../parts/icons.js';
-import { hiddenPages, tablesOf } from '../../app/state/pages-tree.js';
+import { hiddenPages, tablesOf } from '../../app/pages/pages-tree.js';
 
 const FLAG_ICON = {
   nocreate: ['plus', "Pas d'ajout"],

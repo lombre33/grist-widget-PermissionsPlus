@@ -7,7 +7,7 @@ import * as lab from './lab.mjs';
 import { chromium, contextAs, dismissPrompts, newRun, openWidgetPage, people, root, simulatePages, skip } from './aides.mjs';
 import { MEASURE } from './mesure-accessibilite.mjs';
 import { serve } from './serveur.mjs';
-import { rawOnlyTables } from '../../js/app/state/pages-tree.js';
+import { rawOnlyTables } from '../../js/app/pages/pages-tree.js';
 
 const run = newRun();
 // [nom, retrait, table] : la page « EnfantMixte » est sous « ParentFerme » (table fermée aux non-propriétaires) : pour un éditeur, toute la branche disparaît.

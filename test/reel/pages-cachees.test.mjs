@@ -16,7 +16,7 @@ import {
   skip,
 } from './aides.mjs';
 import { serve } from './serveur.mjs';
-import { hiddenPages, pageRows } from '../../js/app/state/pages-tree.js';
+import { hiddenPages, pageRows } from '../../js/app/pages/pages-tree.js';
 
 const run = newRun();
 // [nom, retrait, table]

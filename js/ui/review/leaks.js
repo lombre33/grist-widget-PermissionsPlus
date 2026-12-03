@@ -25,15 +25,11 @@ export function renderLeaks(store, sim, table) {
       title: detail,
     },
     icon('alert', { size: 13 }),
-    h(
-      'span',
-      {},
-      `${plural(items.length, 'colonne calculée montre', 'colonnes calculées montrent')} ce qui est fermé à ce type d'utilisateur`,
-    ),
+    h('span', {}, `${plural(items.length, 'colonne calculée montre', 'colonnes calculées montrent')} ce qui est fermé`),
     h(
       'button',
       { type: 'button', class: 'btn link', dataset: { act: 'open-lint' }, on: { click: () => store.set({ lintOpen: true }) } },
-      'Voir la relecture',
+      'Relecture',
     ),
   );
 }
