@@ -36,7 +36,7 @@ test(
       assert.match(await status(), /n'existe plus/, 'la barre du bas le dit');
       assert.equal(await $('button.pc[data-persona^="group:"]').count(), 0, 'plus de groupe proposé sans table des personnes');
       await $('footer.bot .status .lk', { hasText: 'Fermer' }).click();
-      await $('footer.bot .status', { hasText: 'Aucun changement' }).waitFor();
+      await $('footer.bot .status', { hasText: 'Survolez un élément pour agir' }).waitFor();
       await shot('parcours-2-abandonne');
       // Les icônes agissent sur les éditeurs, sans dire « choisissez d'abord » devant une pastille qui paraît choisie.
       await $('#pp-data').check();

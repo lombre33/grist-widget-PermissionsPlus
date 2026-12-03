@@ -310,6 +310,7 @@ test(
       page.on('pageerror', e => errors.push(String(e)));
       await page.goto(`${server.url}/index.html`);
       await page.locator('.gwin').waitFor({ timeout: 15000 });
+      await page.locator('#pp-steps-ok').click(); // la bande « Premiers pas » est un lien de l'application (le tutoriel), pas un lien du document : on la ferme avant de compter les liens
       await page.locator('#pp-data').check();
       const look = async name => {
         await page.locator('.gnav .gp', { hasText: name }).first().click();

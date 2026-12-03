@@ -35,6 +35,7 @@ function initialState() {
     collapsed: new Set(),
     peek: new Set(), // les widgets réduits que la personne a ouverts en cliquant leur étiquette (js/ui/stage/layout-view.js)
     navShown: false, // le volet de gauche, ramené d'un clic pendant qu'un panneau est ouvert à droite (il se replie dès qu'un panneau s'ouvre : js/ui/stage/stage.js)
+    firstSteps: false, // la bande « Premiers pas », montrée une fois par navigateur (js/app/state/first-steps.js)
     navFilter: '', // ce qui est tapé dans le champ de recherche du volet de gauche (js/app/pages/nav-filter.js)
     foldsRead: false,
     widgetRuns: new Map(),

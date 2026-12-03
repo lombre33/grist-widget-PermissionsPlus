@@ -36,10 +36,10 @@ test(
       assert.ok(bottom < 50, `la barre du bas tient sur une ligne : la phrase et le geste ne passent pas à la ligne (${bottom} px)`);
       await discard.click();
       await $('footer.bot #pp-discard').waitFor({ state: 'detached' });
-      // Le lien vers « Personnes » part avec le brouillon : le groupe regardé n'existe plus, la barre du bas le dit une fois.
+      // Le lien vers « Personnes » part avec le brouillon : le groupe regardé n'existe plus, la barre du bas le dit une fois, puis redit le geste.
       assert.match(await $('footer.bot .status').innerText(), /n'existe plus/);
       await $('footer.bot .status .lk', { hasText: 'Fermer' }).click();
-      await $('footer.bot .status', { hasText: 'Aucun changement' }).waitFor();
+      await $('footer.bot .status', { hasText: 'Survolez un élément pour agir' }).waitFor();
       assert.equal(await $('#pp-validate').isDisabled(), true, 'plus rien à valider');
 
       // Le panneau des types : un titre d'une ligne (la question va en infobulle), pas de « ? » seul sur la ligne suivante.
@@ -62,6 +62,43 @@ test(
       const empty = $('.stoempty').first();
       await empty.waitFor();
       assert.notEqual(await empty.evaluate(e => getComputedStyle(e).textAlign), 'center');
+      assert.deepEqual(errors, [], 'aucune erreur dans la page');
+      await ctx.close();
+    } finally {
+      await browser.close();
+      await server.close?.();
+    }
+  },
+);
+
+test(
+  'sous une table serrée par un panneau large, « Limité » et « Tout rétablir » ne se chevauchent pas',
+  { skip, timeout: 240000 },
+  async () => {
+    const { owner, doc, server, browser } = await startLab(`au2-${run}`, `audit-ui-serre-${run}`);
+    try {
+      const { ctx, page, $, errors } = await openWidget(browser, { server, doc, who: owner });
+      await lookAsStagiaires($);
+      for (const col of ['Salaire', 'Statut']) {
+        await page.mouse.move(5, 5);
+        await $(`section[data-table="Projets"] th[data-col="${col}"]`).first().hover();
+        await $('#pp-float .fb[data-effect="hide"]').click();
+      }
+      await $('section[data-table="Projets"] .hbar').waitFor();
+      await $('#pp-open-matrix').click();
+      await $('#pp-matrix').waitFor();
+      await page.mouse.move(5, 5);
+      const { stage, rects } = await $('section[data-table="Projets"] .hbar').evaluate(bar => ({
+        stage: document.querySelector('.stage').getBoundingClientRect().width,
+        rects: [...bar.children]
+          .map(c => c.getBoundingClientRect())
+          .map(r => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })),
+      }));
+      assert.ok(stage >= 200, `le faux Grist garde de la place à côté du panneau large (${stage} px)`);
+      assert.equal(rects.length, 2, 'le résumé et « Tout rétablir »');
+      const [a, b] = rects;
+      const apart = a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5;
+      assert.ok(apart, `« Limité » et « Tout rétablir » ne se recouvrent pas (${JSON.stringify(rects)})`);
       assert.deepEqual(errors, [], 'aucune erreur dans la page');
       await ctx.close();
     } finally {

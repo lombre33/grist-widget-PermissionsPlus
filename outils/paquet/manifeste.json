@@ -1,0 +1,210 @@
+{
+  "_lisez-moi": "Ce que contient le paquet à publier dans un dépôt Grist Factory, et pourquoi. Chaque fichier suivi par git doit tomber dans UNE entrée de « inclus » ou de « exclus » (un chemin qui finit par / vaut pour tout son dossier) : un fichier non classé fait échouer la construction, pour qu'un fichier ajouté plus tard ne parte pas (ou ne reste pas) par oubli. Le dossier kit/ n'est pas listé ici : le script y copie seulement les fichiers du kit que la page charge (voir « kit »). Mode d'emploi : docs/migration.md.",
+  "depot_dev": "lombre33/grist-widget-PermissionsPlus",
+  "depot_publie_par_defaut": "grist-factory/grist-widget-PermissionsPlus",
+  "kit": {
+    "depot": "lombre33/grist-factory-kit",
+    "licence": "kit/LICENSE",
+    "raison": "Le kit commun est un sous-module du dépôt de développement. Dans le paquet il est copié, sans le modifier, pour les seuls fichiers que la page charge (comme Grist BI dans l'organisation) : un dépôt publié sans sous-module à initialiser, que GitHub Pages sert tel quel."
+  },
+  "inclus": [
+    {
+      "chemin": "index.html",
+      "raison": "La page du widget : c'est l'adresse qu'on colle dans Grist."
+    },
+    {
+      "chemin": "css/",
+      "raison": "Les feuilles de style de la page."
+    },
+    {
+      "chemin": "js/",
+      "raison": "Le code exécuté, en modules ES chargés tels quels (aucune étape de construction)."
+    },
+    {
+      "chemin": "partage/",
+      "raison": "La page isolée (cadre en bac à sable) qui lit si le document est public, et son script : le widget la charge."
+    },
+    {
+      "chemin": "tuto/",
+      "raison": "Le site des tutoriels français et anglais (pages, feuille, script, captures et animations) : le widget y renvoie par des liens relatifs."
+    },
+    {
+      "chemin": "README.md",
+      "raison": "La présentation, en français."
+    },
+    {
+      "chemin": "README.en.md",
+      "raison": "La présentation, en anglais."
+    },
+    {
+      "chemin": "docs/img/",
+      "raison": "Les captures du README."
+    },
+    {
+      "chemin": "docs/fonctionnalites.md",
+      "raison": "Le détail des fonctions, avec ce qui a été mesuré dans un vrai Grist (lu par un auditeur)."
+    },
+    {
+      "chemin": "docs/limites.md",
+      "raison": "Les limites connues, que le README annonce."
+    },
+    {
+      "chemin": "docs/securite.md",
+      "raison": "La politique de sécurité du contenu et ce que le widget lit et écrit."
+    },
+    {
+      "chemin": "docs/architecture.md",
+      "raison": "Le plan commenté du code, pour qui le relit."
+    },
+    {
+      "chemin": "GFS-ETAT.md",
+      "raison": "L'état pour Grist Factory Suite : adresses appelées, règles de sécurité S1 à S9, données lues et écrites."
+    },
+    {
+      "chemin": "SECURITY.md",
+      "raison": "Où signaler une faille, en privé."
+    },
+    {
+      "chemin": "LICENSE",
+      "raison": "Le texte officiel de la GNU GPL 3.0."
+    },
+    {
+      "chemin": ".nojekyll",
+      "raison": "Sans lui GitHub Pages passe les .md dans Jekyll et peut laisser le site sur l'ancienne version."
+    }
+  ],
+  "exclus": [
+    {
+      "chemin": "test/",
+      "raison": "Les essais (moteur, page, vrai Grist) : ils restent dans le dépôt de développement."
+    },
+    {
+      "chemin": "outils/",
+      "raison": "Le lanceur d'essais, les scripts de captures et celui qui construit ce paquet : outillage de développement."
+    },
+    {
+      "chemin": ".github/",
+      "raison": "La CI des essais et Dependabot (qui suit le sous-module du kit) : sans essais ni sous-module dans le paquet, ils n'ont plus d'objet."
+    },
+    {
+      "chemin": "package.json",
+      "raison": "Ne sert qu'à lancer les essais : le widget n'a ni dépendance ni étape de construction."
+    },
+    {
+      "chemin": "eslint.config.mjs",
+      "raison": "Réglage de l'outil de contrôle des essais."
+    },
+    {
+      "chemin": ".prettierrc.json",
+      "raison": "Réglage de la mise en forme du code des essais et du dépôt de développement."
+    },
+    {
+      "chemin": ".editorconfig",
+      "raison": "Réglage d'éditeur du dépôt de développement."
+    },
+    {
+      "chemin": ".gitmodules",
+      "raison": "Le kit est copié dans le paquet : plus de sous-module."
+    },
+    {
+      "chemin": "docs/tutoriels.md",
+      "raison": "Explique comment refaire les captures avec les scripts de outils/ : document de développement."
+    },
+    {
+      "chemin": "docs/developpement.md",
+      "raison": "Cloner, lancer les essais : document de développement (lié seulement depuis un bloc « dev » du README)."
+    },
+    {
+      "chemin": "docs/migration.md",
+      "raison": "Mode d'emploi de ce paquet : il parle du dépôt de développement."
+    }
+  ],
+  "bandeau_essais": {
+    "fichiers": [
+      "docs/fonctionnalites.md",
+      "docs/limites.md",
+      "docs/securite.md",
+      "docs/architecture.md",
+      "GFS-ETAT.md"
+    ],
+    "texte": "Les essais et scripts nommés ici (`test/…`, `outils/…`) ne sont pas dans ce dépôt : ils vivent dans le dépôt de développement, {DEPOT_DEV_LIEN}."
+  },
+  "reecritures": [
+    {
+      "fichier": "GFS-ETAT.md",
+      "de": "- S7 · tenue · Dependabot (sous-module du kit, actions)",
+      "vers": "- S7 · tenue · rien à suivre dans ce dépôt : aucune bibliothèque tierce, et le kit commun y est copié sans changement (`kit/SOURCE.md` dit sa version) ; le dépôt de développement le suit avec Dependabot"
+    },
+    {
+      "fichier": "docs/architecture.md",
+      "de": "(le kit commun Grist Factory est un sous-module, dossier `kit/`)",
+      "vers": "(le kit commun Grist Factory est copié sans changement dans le dossier `kit/` : `kit/SOURCE.md` dit sa version)"
+    },
+    {
+      "fichier": "docs/architecture.md",
+      "de": "| `kit/` | Le kit commun Grist Factory (sous-module). |",
+      "vers": "| `kit/` | Le kit commun Grist Factory (les fichiers que la page charge, copiés sans changement). |"
+    },
+    {
+      "fichier": "docs/architecture.md",
+      "de": "(voir [tutoriels.md](tutoriels.md))",
+      "vers": "(voir `docs/tutoriels.md` du dépôt de développement)"
+    },
+    {
+      "fichier": "tuto/index.html",
+      "de": "<p>Les captures et animations sont refaites par un script du dépôt (<code>outils/tuto/captures.mjs</code>) quand l'interface change.</p>",
+      "vers": "<p>Les captures et animations sont refaites quand l'interface change.</p>"
+    },
+    {
+      "fichier": "tuto/en/index.html",
+      "de": "<p>The screenshots and animations are redone by a script in the repository (<code>outils/tuto/captures.mjs</code>, with <code>--lang en</code> for these pages) whenever the interface changes.</p>",
+      "vers": "<p>The screenshots and animations are redone whenever the interface changes.</p>"
+    },
+    {
+      "fichier": "README.md",
+      "de": "le kit commun Grist Factory (sous-module)",
+      "vers": "le kit commun Grist Factory (les fichiers chargés, copiés : voir kit/SOURCE.md)",
+      "facultatif": true
+    },
+    {
+      "fichier": "README.en.md",
+      "de": "the Grist Factory common kit (submodule)",
+      "vers": "the Grist Factory common kit (the files it loads, copied: see kit/SOURCE.md)",
+      "facultatif": true
+    }
+  ],
+  "prenoms": [
+    {
+      "de": "choix d'Antoine",
+      "vers": "choix du porteur du projet"
+    },
+    {
+      "de": "décision d'Antoine",
+      "vers": "décision du porteur du projet"
+    },
+    {
+      "de": "Choix d'Antoine",
+      "vers": "Choix du porteur du projet"
+    },
+    {
+      "de": "Décision d'Antoine",
+      "vers": "Décision du porteur du projet"
+    },
+    {
+      "de": "maquette d'Antoine",
+      "vers": "maquette du porteur du projet"
+    },
+    {
+      "de": "par Antoine",
+      "vers": "par le porteur du projet"
+    },
+    {
+      "de": "d'Antoine",
+      "vers": "du porteur du projet"
+    },
+    {
+      "de": "Antoine",
+      "vers": "le porteur du projet"
+    }
+  ]
+}

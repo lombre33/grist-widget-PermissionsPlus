@@ -1,5 +1,5 @@
 // La forme du code, tenue par des essais : ce qu'une personne qui relit le code vérifie d'un coup d'œil reste vrai quand le code change.
-// Le plan est dans README.md (« Où est quoi ») et docs/architecture.md ; ces essais le gardent.
+// Le plan est dans docs/developpement.md (« Où est quoi ») et docs/architecture.md ; ces essais le gardent.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';

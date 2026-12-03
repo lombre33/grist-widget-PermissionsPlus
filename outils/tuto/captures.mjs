@@ -27,6 +27,7 @@ if (!['fr', 'en'].includes(lang)) {
 }
 C.config.lang = lang;
 const OUT = join(racine, lang === 'en' ? 'tuto/en/img' : 'tuto/img');
+const OUT_README = join(racine, 'docs/img'); // les images « r-… » du README, communes aux deux langues : refaites avec la version française seulement
 const TMP = join(tmpdir(), `pp-tuto-prises-${lang}`);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
 if (!process.env.GRIST_URL && !args.includes('--liste')) {
@@ -147,6 +148,9 @@ prise('w-ajouter', 'Les réglages du widget personnalisé dans Grist', async ({ 
   const s = await C.ouvrir(browser, { doc: w.doc, viewRef: w.pages.widget.viewRef, email: claire, racine, scale: 2 });
   await s.page.locator('.test-right-opener').click();
   await s.page.waitForTimeout(1500);
+  // Grist 1.7.23 ouvre le panneau sur l'onglet « Colonne » : on veut l'onglet de la page du widget (« Personnalisée »), où se règlent l'adresse et l'accès.
+  await s.page.locator('.test-right-panel').getByText(G.custom, { exact: true }).first().click();
+  await s.page.waitForTimeout(700);
   const rz = await s.page.locator('.test-right-resizer').boundingBox();
   await s.page.mouse.move(rz.x + 3, 400);
   await s.page.mouse.down();
@@ -221,9 +225,9 @@ prise('w-tour', "Le widget en un coup d'œil (numéroté)", async ({ browser }) 
   });
   await C.pastille(page, 2, s.$('#pp-users'), { dx: 20, dy: 8, droite: true });
   await C.pastille(page, 3, s.$('#pp-cols'), { dx: -80, dy: 9 });
-  await C.pastille(page, 4, s.$('.gnav').first(), { dx: 9, dy: 16 });
-  await C.pastille(page, 5, s.$('section[data-table="Projets"]').first(), { dx: 0, dy: 0 });
-  await C.pastille(page, 6, s.frame.locator('#pp-float'), { dx: 6, dy: -2, droite: true });
+  await C.pastille(page, 4, s.$('.gnav').first(), { dx: 12, dy: 250 });
+  await C.pastille(page, 5, s.$('section[data-table="Projets"]').first(), { dx: 330, dy: 300 });
+  await C.pastille(page, 6, s.frame.locator('#pp-float'), { dx: -16, dy: -14 });
   await C.pastille(page, 7, s.$('#pp-open-matrix'), { dx: -4, dy: -20 });
   await C.pastille(page, 8, s.$('#pp-open-rules'), { dx: -4, dy: -20 });
   await C.pastille(page, 9, s.$('#pp-undo'), { dx: -4, dy: -20 });
@@ -269,25 +273,33 @@ prise('w-cacher-colonne', 'Cacher une colonne en un clic', ({ browser }) =>
       const { page } = s;
       await C.legende(page, t("2. Survolez l'en-tête de la colonne Budget", '2. Hover the header of the Budget column'));
       await C.attendre(page, 800);
-      // La barre flottante de la table recouvre les en-têtes si la souris arrive d'en haut : on arrive par la marge gauche, puis le long de la ligne d'en-têtes.
-      const coin = await s.$('section[data-table="Projets"] thead th').first().boundingBox();
-      await C.glisser(page, coin.x - 14, coin.y + coin.height / 2, { pause: 200 });
-      await C.survoler(page, s.$('section[data-table="Projets"] thead th').first(), { pause: 250 });
-      await C.survoler(page, colonne(s, 'Budget'), { pause: 1100 });
-      await s.frame.locator('#pp-float .fb[data-effect="hide"]').waitFor();
+      // La barre de la table se pose sous la souris et recouvre les en-têtes si la souris arrive par le tableau : on contourne par la marge de droite du widget, puis on suit la ligne d'en-têtes
+      // de droite à gauche jusqu'à Budget (chaque colonne montre sa barre au passage).
+      const budget = await colonne(s, 'Budget').boundingBox();
+      const yEntetes = budget.y + budget.height / 2;
+      const marge = zone.x + zone.width - 10;
+      await C.glisser(page, marge, zone.y + 8, { pause: 150 });
+      await C.glisser(page, marge, yEntetes, { pause: 250 });
+      await C.glisser(page, budget.x + budget.width / 2, yEntetes, { pause: 1100 });
+      // La barre de la colonne (et non celle de la table, qui se montre aussi en passant sur la ligne d'en-têtes).
+      const oeil = s.frame.locator('#pp-float .fb[data-effect="hide"][data-scope="column"]');
+      await oeil.waitFor();
       await C.legende(
         page,
         t("Un clic sur l'œil : la colonne disparaît pour ce groupe", 'One click on the eye: the column disappears for this group'),
       );
-      await C.cliquer(page, s.frame.locator('#pp-float .fb[data-effect="hide"]'), { pause: 400 });
+      await C.cliquer(page, oeil, { pause: 400 });
       await C.enfin(() => s.$('section[data-table="Projets"] th[data-col="Budget"]').count(), 0, 'Budget cachée');
       await C.glisser(page, zone.x + 150, zone.y + 660, { pause: 1000 });
       await C.legende(
         page,
-        t('Elle reste signalée sous le tableau ; la pastille la rétablit', 'It stays flagged under the table; its chip restores it'),
+        t(
+          'Elle reste signalée sous le tableau ; « Rétablir » la ramène',
+          'It stays flagged under the table; « Rétablir » (Restore) brings it back',
+        ),
       );
       await fixe(s, s.nom, zone);
-      await C.cliquer(page, s.$('section[data-table="Projets"] .hc', { hasText: 'Budget' }), { pause: 1500 });
+      await C.cliquer(page, s.$('section[data-table="Projets"] .hbar .hall'), { pause: 1500 });
       await C.enfin(() => s.$('section[data-table="Projets"] th[data-col="Budget"]').count(), 1, 'Budget rétablie');
     },
   }),
@@ -637,6 +649,72 @@ prise('p-regles-du-widget', 'Les règles posées par le widget, vues dans Grist'
   return ['p-regles-du-widget.png'];
 });
 
+// ---- Images du README (docs/img/) --------------------------------------------------------------------------------------------------------------------
+// Le widget seul, sans légende : la même série sert au README français et au README anglais (le widget n'a qu'une langue). Prises à l'échelle 1 (WebP d'une centaine de Ko) ; en dessous de 700 px de haut le widget passe en barre compacte (sans pastilles), donc la fenêtre garde la taille des autres prises.
+async function ouvrirReadme(browser, viewport = C.VIEWPORT) {
+  const w = await monde.creer({ widgetUrl: `${C.PAGES}/` });
+  const s = await C.ouvrir(browser, { doc: w.doc, viewRef: w.pages.widget.viewRef, email: claire, racine, viewport });
+  s.w = w;
+  return s;
+}
+// `panneau` : le sélecteur d'un panneau à cadrer seul (quand le reste de l'écran, rétréci par ce panneau, n'est pas ce qu'on veut montrer).
+async function imageReadme(s, nom, panneau = null) {
+  await s.page.mouse.move(5, 5);
+  await C.attendre(s.page, 600);
+  const z = await C.zoneWidget(s.page);
+  const p = panneau ? await s.$(panneau).boundingBox() : null;
+  await C.image(s.page, join(TMP, `${nom}.png`), p || { x: z.x, y: z.y + 46, width: z.width, height: z.height - 46 });
+  if (s.problems.length) throw new Error(s.problems.join(' ; '));
+  await s.ctx.close();
+  return [`${nom}.png`];
+}
+
+prise('r-arrivee', "README : l'arrivée dans le widget, avec la bande « Premiers pas »", async ({ browser }) => {
+  const s = await ouvrirReadme(browser);
+  await s.$('#pp-first-steps').waitFor();
+  await C.attendre(s.page, 400);
+  return imageReadme(s, 'r-arrivee');
+});
+
+prise('r-stagiaires', 'README : ce que voit le groupe Stagiaires (colonne et lignes cachées)', async ({ browser }) => {
+  const s = await ouvrirReadme(browser);
+  await preparer(s, { colonneBudget: true, lignes: true });
+  return imageReadme(s, 'r-stagiaires');
+});
+
+prise('r-regles', "README : le panneau « Règles d'accès »", async ({ browser }) => {
+  const s = await ouvrirReadme(browser);
+  await preparer(s, { colonneBudget: true, lignes: true });
+  await s.$('#pp-open-rules').click();
+  await s.$('#pp-rules').waitFor();
+  return imageReadme(s, 'r-regles');
+});
+
+prise('r-qui-voit-quoi', "README : « Qui voit quoi », tous les types d'utilisateurs d'un coup d'œil", async ({ browser }) => {
+  // Fenêtre plus large : le panneau prend 72 % de la largeur, la grille doit montrer ses sept colonnes.
+  const s = await ouvrirReadme(browser, { width: 1750, height: 960 });
+  await preparer(s, { colonneBudget: true, lignes: true });
+  await s.$('#pp-open-matrix').click();
+  await s.$('#pp-matrix').waitFor();
+  return imageReadme(s, 'r-qui-voit-quoi', '#pp-matrix');
+});
+
+prise('r-relecture', 'README : la relecture de sécurité (« Points à vérifier »)', async ({ browser }) => {
+  const s = await ouvrirReadme(browser);
+  await preparer(s, { colonneBudget: true, lignes: true });
+  await s.$('#pp-open-lint').click();
+  await s.$('#pp-lint').waitFor();
+  return imageReadme(s, 'r-relecture');
+});
+
+prise('r-impact', 'README : « ce qui change pour qui » avant de valider', async ({ browser }) => {
+  const s = await ouvrirReadme(browser);
+  await preparer(s, { colonneBudget: true, lignes: true });
+  await s.$('#pp-validate').click();
+  await s.$('#pp-impact').waitFor();
+  return imageReadme(s, 'r-impact');
+});
+
 // ---- programme ---------------------------------------------------------------------------------------------------------------------------------------
 if (args.includes('--liste')) {
   for (const p of PRISES) console.log(`${p.nom}\t${p.titre}`);
@@ -645,15 +723,18 @@ if (args.includes('--liste')) {
 
 mkdirSync(TMP, { recursive: true });
 mkdirSync(OUT, { recursive: true });
+mkdirSync(OUT_README, { recursive: true });
 const browser = await C.chromium.launch();
 const echecs = [];
 try {
   for (const p of PRISES) {
     if (only && !only.includes(p.nom)) continue;
+    if (p.nom.startsWith('r-') && lang === 'en') continue;
     console.log(`→ ${p.nom} : ${p.titre}`);
     try {
       const fichiers = await p.run({ browser });
       for (const f of fichiers) {
+        const dest = f.startsWith('r-') ? OUT_README : OUT;
         if (f.endsWith('.png')) {
           // Les images fixes passent en WebP (bien plus léger, sans perte visible) ; les posters des GIF aussi.
           execFileSync('ffmpeg', [
@@ -668,9 +749,9 @@ try {
             '88',
             '-compression_level',
             '6',
-            join(OUT, f.replace(/\.png$/, '.webp')),
+            join(dest, f.replace(/\.png$/, '.webp')),
           ]);
-        } else copyFileSync(join(TMP, f), join(OUT, f));
+        } else copyFileSync(join(TMP, f), join(dest, f));
       }
     } catch (e) {
       console.error(`  ÉCHEC ${p.nom} : ${String(e.message || e).split('\n')[0]}`);
