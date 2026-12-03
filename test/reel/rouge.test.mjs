@@ -106,13 +106,15 @@ test(
         'le bouton lui-même (contour, texte, fond) reste neutre',
       );
       await shot('rouge-a-verifier');
+      // La relecture en plein écran : le point « à vérifier » (liste, détail, bouclier, source fermée) est calme aussi.
       await $('#pp-open-lint').click();
       const point = $('.lintpt.lv-warn').first();
       await point.waitFor();
-      assert.deepEqual(await redIn(point, reds), [], 'le point à vérifier du volet est calme');
-      await $('#pp-open-lint').click();
+      assert.deepEqual(await redIn($('#pp-lint'), reds), [], 'la relecture d’un point à vérifier est sans rouge');
+      await $('#pp-lint-close').click();
+      await $('#pp-lint').waitFor({ state: 'detached' });
 
-      // 3. Un point « Danger » garde le rouge, bouton comme point du volet.
+      // 3. Un point « Danger » garde le rouge : bouton, liste et détail.
       await lab.setRules(owner, doc, DANGER_RULES);
       const again = await openWidget(browser, { server, doc, who: owner });
       const danger = again.$('#pp-open-lint');
@@ -121,7 +123,7 @@ test(
       assert.ok((await redIn(danger, reds)).length, 'un danger est en rouge');
       await danger.click();
       await again.$('.lintpt.lv-danger').first().waitFor();
-      assert.ok((await redIn(again.$('.lintpt.lv-danger').first(), reds)).length, 'son point aussi');
+      assert.ok((await redIn(again.$('#pp-lint .ls-detail'), reds)).length, 'le détail du danger aussi');
       await again.shot('rouge-danger');
       assert.deepEqual(errors, [], 'aucune erreur dans la page');
       assert.deepEqual(again.errors, [], 'ni dans la seconde');

@@ -56,14 +56,20 @@ test(
       const point = $('#pp-lint li.lintpt[data-code="shadowed-rule"]');
       assert.equal(await point.count(), 1);
       assert.match(await point.locator('.ttl').innerText(), /Règle masquée pour les éditeurs du groupe « RH » \(« Projets »\)/);
-      assert.match(await point.locator('.lvl').innerText(), /À vérifier/);
-      assert.match(await point.getAttribute('title'), /placée au-dessus, décide avant/, "le détail est dans l'info-bulle");
-      const causes = point.locator('.cx[data-cause]');
+      const detail = $('#pp-lint .ls-detail');
+      assert.match(await detail.locator('.lvl').innerText(), /À vérifier/);
+      assert.match(await detail.locator('.ls-why').innerText(), /placée au-dessus, décide avant/, "l'explication est écrite à droite");
+      const causes = detail.locator('.ls-rule[data-cause]');
       assert.equal(await causes.count(), 2, 'deux règles : la masquée, puis celle du dessus');
       assert.match(await causes.nth(0).innerText(), /^Règle masquée\s+Les personnes du groupe « RH » peuvent voir la table « Projets »\./);
       assert.match(await causes.nth(1).innerText(), /^Règle au-dessus\s+Les éditeurs ne voient pas la table « Projets »\./);
-      assert.equal(await causes.nth(0).locator('.cx-v').getAttribute('title'), `Formule : ${RH}`, "la formule est dans l'info-bulle");
-      assert.equal(await point.locator('button.fix').count(), 0, 'pas de correctif : le widget ne réordonne pas les règles');
+      assert.equal(await causes.nth(0).locator('.ls-rule-s').getAttribute('title'), `Formule : ${RH}`, "la formule est dans l'info-bulle");
+      assert.equal(await detail.locator('button.fix').count(), 0, 'pas de correctif : le widget ne réordonne pas les règles');
+      assert.match(
+        await detail.locator('.ls-todo').innerText(),
+        /À faire\s*Pour que la règle du dessous compte/,
+        "ce qu'il faut faire à la main est dit",
+      );
 
       await $('body').evaluate(() => document.activeElement && document.activeElement.blur());
       assert.deepEqual(

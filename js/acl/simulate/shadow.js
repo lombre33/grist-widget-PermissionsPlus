@@ -150,15 +150,21 @@ function roleParts(word, mine, hit, people) {
   return parts;
 }
 
-// Les personnes touchées, en une phrase : « les éditeurs du groupe « RH » », « les lecteurs », « jean@x.fr (éditeur) »… `affected` : les sujets (de `subjects`) touchés.
+// Les personnes touchées, en morceaux : « les éditeurs du groupe « RH » », « les lecteurs », « jean@x.fr (éditeur) »… `affected` : les sujets (de `subjects`) touchés.
 // Un rôle dont tous les sujets sont touchés se dit seul (« les éditeurs ») ; sinon on nomme ses groupes ; une personne n'est nommée que si son rôle n'a ni groupe ni type touché.
-export function whoText(affected, subjects, people = null) {
+export function whoParts(affected, subjects, people = null) {
   const hit = new Set(affected.map(s => s.id));
   const parts = ROLES.flatMap(([role, word]) => {
     const mine = subjects.filter(s => s.role === role && s.kind !== 'anon');
     return mine.some(s => hit.has(s.id)) ? roleParts(word, mine, hit, people) : [];
   });
   if (hit.has('anon')) parts.push('les visiteurs sans compte');
+  return parts;
+}
+
+// Les mêmes personnes en une phrase, les trois premiers morceaux seulement : « les éditeurs du groupe « RH », les lecteurs et 2 autres ».
+export function whoText(affected, subjects, people = null) {
+  const parts = whoParts(affected, subjects, people);
   return parts.length > MAX_WHO
     ? `${parts.slice(0, MAX_WHO).join(', ')} et ${plural(parts.length - MAX_WHO, 'autre', 'autres')}`
     : listed(parts);

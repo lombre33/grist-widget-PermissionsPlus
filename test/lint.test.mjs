@@ -252,7 +252,7 @@ test('propriétaires : des lignes que Grist cache déjà au widget ne se compten
 
 test('propriétaires : une colonne cachée, une table fermée, des cases vides', () => {
   const column = ownersPoint([['Projets', 'Nom', 'user.Access != EDITOR', '-R']]).context;
-  assert.deepEqual(column.hides, [{ kind: 'columns', label: 'Colonnes cachées', text: '« Nom »' }]);
+  assert.deepEqual(column.hides, [{ kind: 'columns', label: 'Colonnes cachées', text: '« Nom »', names: ['Nom'] }]);
   assert.equal(column.causes[0].partial, false);
   assert.equal(column.causes[0].sentence, "Toute personne qui n'est pas éditeur ne voit pas la colonne « Nom » de « Projets ».");
   const closed = ownersPoint([['Projets', '*', '', '-R']]);
@@ -270,6 +270,7 @@ test('propriétaires : une colonne cachée, une table fermée, des cases vides',
       kind: 'cells',
       label: 'Cases vides',
       text: 'colonne « Nom » sur les lignes où Service est égal à « RH »',
+      names: ['Nom'],
       stat: '4 sur 5 (#1 Alpha, #3 Gamma, #4 Delta…)',
       needsRows: false,
       note: null,
@@ -435,6 +436,32 @@ test('les points sont rangés du plus grave au moins grave, chacun avec un titre
   );
   assert.ok(points.every(p => p.title && p.detail && p.id && p.code));
   assert.equal(new Set(points.map(p => p.id)).size, points.length, 'des identifiants distincts');
+});
+
+test("chaque point dit pourquoi, et ce qu'il y a à faire : le détail (info-bulle) les met bout à bout", () => {
+  const points = lintRules(
+    context({
+      rules: [
+        ['Projets', '*', 'user.Access == VIEWER', '+U'],
+        ['Projets', '*', 'user.Acces == OWNER', '+R'],
+        ['Projets', '*', 'user.Email in rec.Emails', '+R'],
+        ['Projets', '*', '"RH" in user.Personne.Groupes', '+R'],
+        ['Projets', '*', '', '-R'],
+      ],
+      publicAccess: 'viewers',
+    }),
+  );
+  const found = new Set(points.map(p => p.code));
+  for (const code of ['viewer-write', 'unknown-names', 'substring', 'people-open', 'backup-open', 'owners-limited'])
+    assert.ok(found.has(code), `le contrôle « ${code} » est essayé ici`);
+  for (const p of points) {
+    assert.ok(p.why, `« ${p.code} » dit pourquoi`);
+    assert.equal(p.detail, [p.why, p.advice].filter(Boolean).join(' '), `« ${p.code} » : le détail = pourquoi + à faire`);
+  }
+  const substring = points.find(p => p.code === 'substring');
+  assert.equal(substring.advice, 'Utilisez une liste ou « == ».', 'le conseil est à part');
+  assert.doesNotMatch(substring.why, /Utilisez une liste/);
+  assert.equal(points.find(p => p.code === 'viewer-write').advice, '', "un point qui n'a rien à faire n'a pas de conseil");
 });
 
 test("relecture et rôle : un éditeur ne lit pas les règles, la relecture n'est pas proposée ; une relecture qui échoue devient un point d'information", async () => {

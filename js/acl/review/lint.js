@@ -33,9 +33,8 @@ function checkRule({ res, rule }, { attrs, columnsOf, schema, people, words }) {
       level: 'warn',
       target: `${target}:${hit.rec}`,
       title: `Une ligne vide s'ouvre à une personne vide (${hit.rec})`,
-      detail:
-        `${quote(formula)} compare ${quote(hit.rec)} à une valeur de la personne : une personne sans valeur voit les lignes sans valeur (mesuré dans Grist). ` +
-        `Forme sûre : rec.${hit.rec} and ${dotted(hit.person)} and (la comparaison).`,
+      why: `${quote(formula)} compare ${quote(hit.rec)} à une valeur de la personne : une personne sans valeur voit les lignes sans valeur (mesuré dans Grist).`,
+      advice: `Forme sûre : rec.${hit.rec} and ${dotted(hit.person)} and (la comparaison).`,
       ...base,
     }),
   );
@@ -47,7 +46,7 @@ function checkRule({ res, rule }, { attrs, columnsOf, schema, people, words }) {
         level: 'warn',
         target,
         title: `${quote(unknown[0])} n'existe pas : la condition est toujours fausse`,
-        detail: `La règle ${quote(formula)} (${where(res)}) lit ${unknown.join(', ')}, que Grist lit « vide » sans rien dire : faute de frappe ?`,
+        why: `La règle ${quote(formula)} (${where(res)}) lit ${unknown.join(', ')}, que Grist lit « vide » sans rien dire : faute de frappe ?`,
         ...base,
       }),
     );
@@ -60,9 +59,8 @@ function checkRule({ res, rule }, { attrs, columnsOf, schema, people, words }) {
         level: 'warn',
         target,
         title: `« in » sur du texte teste une partie du texte (${where(res)})`,
-        detail:
-          `${quote(formula)} : ${substr[0]} est un texte, « in » cherche donc dedans au lieu de comparer : « a@x.fr » est trouvé dans « ba@x.fr ». ` +
-          'Utilisez une liste ou « == ».',
+        why: `${quote(formula)} : ${substr[0]} est un texte, « in » cherche donc dedans au lieu de comparer : « a@x.fr » est trouvé dans « ba@x.fr ».`,
+        advice: 'Utilisez une liste ou « == ».',
         ...base,
       }),
     );
@@ -76,7 +74,7 @@ function checkRule({ res, rule }, { attrs, columnsOf, schema, people, words }) {
         level: 'info',
         target,
         title: `Un lecteur n'écrit jamais (${where(res)})`,
-        detail: `La règle ${quote(formula)} donne à des lecteurs un droit d'écriture : Grist le refuse quand même (mesuré), elle ne sert à rien.`,
+        why: `La règle ${quote(formula)} donne à des lecteurs un droit d'écriture : Grist le refuse quand même (mesuré), elle ne sert à rien.`,
         ...base,
       }),
     );
@@ -131,13 +129,12 @@ function shadowChecks(model, { userOf, people, publicAccess, storageTable, words
     const wording = grants.length
       ? {
           title: `Règle masquée pour ${who} (${place(res)})`,
-          detail:
-            `${formulaOf(rule)} donne le droit de ${what} à ${who}, mais ${top}, placée au-dessus, décide avant. ${ORDER_RULE} ` +
-            "Pour que la règle du dessous compte, elle doit se trouver au-dessus de l'autre.",
+          why: `${formulaOf(rule)} donne le droit de ${what} à ${who}, mais ${top}, placée au-dessus, décide avant. ${ORDER_RULE}`,
+          advice: "Pour que la règle du dessous compte, elle doit se trouver au-dessus de l'autre.",
         }
       : {
           title: `Un refus ne s'applique pas à ${who} (${place(res)})`,
-          detail: `${formulaOf(rule)} refuse le droit de ${what} à ${who}, mais ${top}, placée au-dessus, l'accorde d'abord : ce refus ne leur retire rien. ${ORDER_RULE}`,
+          why: `${formulaOf(rule)} refuse le droit de ${what} à ${who}, mais ${top}, placée au-dessus, l'accorde d'abord : ce refus ne leur retire rien. ${ORDER_RULE}`,
         };
     const columns = res.colIds === '*' ? '*' : res.colIds.join(',');
     out.push(
