@@ -190,6 +190,7 @@ export function viewOfTable(ruler, tableId, columns, rows, user) {
   const removedRows = [];
   const censored = {};
   const rowAccess = {}; // par ligne visible : { update, delete } valant 'allow' ou 'deny'
+  const readOnlyCells = {}; // par ligne visible : les colonnes (visibles, pas déjà en lecture seule) dont une règle de colonne sur cette ligne interdit la modification
   for (const row of rows) {
     const input = { user, rec: row.view, newRec: row.view };
     const access = ruler.tableAccess(tableId, input);
@@ -203,6 +204,16 @@ export function viewOfTable(ruler, tableId, columns, rows, user) {
       const cells = columns.filter(c => !hiddenColumns.includes(c) && ruler.columnAccess(tableId, c, input).read === 'deny');
       if (cells.length) censored[row.id] = cells;
     }
+    if (access.update !== 'allow') {
+      const locked = columns.filter(
+        c =>
+          !hiddenColumns.includes(c) &&
+          colState[c].update !== 'deny' &&
+          !(censored[row.id] || []).includes(c) &&
+          ruler.columnAccess(tableId, c, input).update === 'deny',
+      );
+      if (locked.length) readOnlyCells[row.id] = locked;
+    }
   }
   return {
     hidden: table.read === 'deny',
@@ -212,6 +223,7 @@ export function viewOfTable(ruler, tableId, columns, rows, user) {
     visibleRows,
     removedRows,
     censored,
+    readOnlyCells,
     rowAccess,
   };
 }

@@ -161,7 +161,14 @@ function ruleDenials(res, rule, { user, people, words, wordsOf, choiceOf = new M
   );
   const source = { choiceId: rule.choiceId || null, ruleId: rule.id || null, origin: rule.origin };
   if (res.colIds !== '*')
-    return { flags: [], items: columnItems(res, rights, { partial: Boolean(split.cond) || hit === 'maybe', source }) };
+    return {
+      flags: [],
+      items: columnItems(res, rights, {
+        partial: Boolean(split.cond) || hit === 'maybe',
+        source,
+        when: whenOf(res, rule, split, { words, wordsOf }),
+      }),
+    };
   if (!split.cond && hit === true)
     return {
       flags: unshielded(denials(rights, true), shield).map(effect => ({ scope: 'table', effect, tableId: res.tableId, ...source })),
@@ -170,10 +177,18 @@ function ruleDenials(res, rule, { user, people, words, wordsOf, choiceOf = new M
   return { flags: [], items: rowItems(res, rule, rights, { split, words, wordsOf, choiceOf, source }) };
 }
 
+// Les lignes où une règle de colonne s'applique, dites avec des mots (« Statut est égal à « Secret » »), avec la formule : rien quand la règle vise toute la colonne.
+// Le choix du brouillon garde ses propres mots (ceux de la fenêtre).
+function whenOf(res, rule, split, { words, wordsOf }) {
+  if (!split.cond) return {};
+  const conditionText = wordsOf.get(rule.choiceId) || rowConditionSentence(split.cond, res, words) || '';
+  return { condition: split.cond, conditionText };
+}
+
 // Les colonnes cachées ou non modifiables par une règle de colonnes.
-function columnItems(res, rights, { partial, source }) {
+function columnItems(res, rights, { partial, source, when = {} }) {
   return res.colIds.flatMap(colId =>
-    denials(rights, false).map(effect => ({ scope: 'column', effect, tableId: res.tableId, colId, partial, ...source })),
+    denials(rights, false).map(effect => ({ scope: 'column', effect, tableId: res.tableId, colId, partial, ...when, ...source })),
   );
 }
 
@@ -215,18 +230,22 @@ const EFFECT_ONE = { hide: 'cachée', noupdate: 'non modifiable', nodelete: 'non
 
 const ONLY_WORD = { onlyread: 'Visible seulement', onlyupdate: 'Modifiable seulement', onlydelete: 'Supprimable seulement' };
 
+// Ce qui limite une colonne à certaines lignes : les lignes où la règle s'applique quand on sait les dire, sinon « sur certaines lignes ».
+const partialText = item =>
+  item.conditionText ? ` (sur les lignes où ${item.conditionText})` : item.partial ? ' (sur certaines lignes)' : '';
+
 // La phrase d'une pastille : « Colonne Salaire cachée », « Ligne n° 2 non modifiable », « Lignes où Statut = « Secret » cachées » ; « Modifiable seulement : colonne Note » pour un « rien sauf ça ».
 export function itemText(item) {
   if (ONLY_WORD[item.effect]) {
     const where =
       item.scope === 'column'
-        ? `colonne ${item.colId}${item.partial ? ' (sur certaines lignes)' : ''}`
+        ? `colonne ${item.colId}${partialText(item)}`
         : item.rowId
           ? `ligne n° ${item.rowId}`
           : `lignes où ${item.conditionText || item.condition}`;
     return `${ONLY_WORD[item.effect]} : ${where}`;
   }
-  if (item.scope === 'column') return `Colonne ${item.colId} ${EFFECT_ONE[item.effect]}${item.partial ? ' (sur certaines lignes)' : ''}`;
+  if (item.scope === 'column') return `Colonne ${item.colId} ${EFFECT_ONE[item.effect]}${partialText(item)}`;
   if (item.rowId) return `Ligne n° ${item.rowId} ${EFFECT_ONE[item.effect]}`;
   return `Lignes où ${item.conditionText || item.condition} ${EFFECT_WORD[item.effect]}`;
 }

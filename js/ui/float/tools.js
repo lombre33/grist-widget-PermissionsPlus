@@ -6,6 +6,7 @@ import { EFFECTS, EFFECTS_OF, ONLY_EFFECTS, ONLY_OF, effectState, findChoice } f
 import { isOnly } from '../../acl/rules/only.js';
 import { lockedEffects } from '../../app/state/persona.js';
 import { icon } from '../parts/icons.js';
+import { askChoice } from './choice-form.js';
 
 const GLYPH = {
   hide: 'eye',
@@ -105,5 +106,32 @@ export function onlySwitch(store, sim, scope, target) {
     },
     icon('check', { size: 14 }),
     h('span', {}, 'Rien sauf ça'),
+  );
+}
+
+// « Condition… » d'une colonne : ouvre la fenêtre des conditions, pour cacher la colonne ou interdire de la modifier seulement sur les lignes où une condition est vraie.
+// Pas d'effet à retirer ici : la fenêtre pose le choix au brouillon, avec sa phrase. Grisé pour les propriétaires, à qui l'on ne retire rien (comme les autres boutons de la barre).
+export function conditionButton(store, target) {
+  const lock = lockedEffects(store.state.persona);
+  const tip = `Poser une condition : cacher « ${target.colId} » ou interdire de la modifier seulement sur les lignes où une condition est vraie`;
+  return h(
+    'button',
+    {
+      type: 'button',
+      class: ['fb', 'fcond', lock.all ? 'is-locked' : ''].filter(Boolean).join(' '),
+      title: lock.all ? `Condition… : ${lock.why}` : tip,
+      'aria-label': `Condition… : ${lock.all ? lock.why : tip}`,
+      disabled: lock.all,
+      dataset: { condition: 'column', key: ['fb', 'column', target.tableId, target.colId, 'condition'].join('|') },
+      on: {
+        click: ev => {
+          ev.stopPropagation();
+          store.closeFloat();
+          askChoice(store, { scope: 'column', ...target });
+        },
+      },
+    },
+    icon('sliders', { size: 14 }),
+    h('span', {}, 'Condition…'),
   );
 }

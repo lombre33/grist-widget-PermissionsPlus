@@ -82,7 +82,8 @@ function bodyRow(store, table, view, cols, row, index) {
     cols.map((c, at) => {
       const censored = (view.censored[row.id] || []).includes(c.colId);
       const selected = sel && sel.tableId === table.tableId && sel.colId === c.colId && sel.rowId === row.id;
-      const locked = readOnlyRow || (view.colState[c.colId] && view.colState[c.colId].update === 'deny');
+      const lockedHere = (view.readOnlyCells[row.id] || []).includes(c.colId); // une règle de colonne sous condition : seulement sur cette ligne
+      const locked = readOnlyRow || lockedHere || (view.colState[c.colId] && view.colState[c.colId].update === 'deny');
       return h(
         'td',
         {
