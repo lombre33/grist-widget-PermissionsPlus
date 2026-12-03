@@ -3,6 +3,7 @@
 // « Et » / « Ou » se change d'un clic, la phrase du résultat suit la saisie, et le choix pose une pastille et rend la case concernée masquée ou en lecture seule. Le même cas, côté Grist : condition-colonne.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as lab from './lab.mjs';
 import { lookAsStagiaires, newRun, openWidget, skip, startLab } from './aides.mjs';
 
 const run = newRun();
@@ -143,6 +144,92 @@ test(
       // Rien de tout cela n'a écrit dans le document : « Valider » n'a pas été touché ; aucune erreur dans la page.
       assert.deepEqual(errors, []);
       await page.keyboard.press('Escape');
+      await ctx.close();
+    } finally {
+      await browser.close();
+      server.close();
+    }
+  },
+);
+
+test(
+  'des groupes entre parenthèses : « Statut est Secret ou (Nom est a et Salaire est au moins 20) », un « Retirer » par groupe et par ligne, une valeur qui manque se dit, la règle posée masque les bonnes cases',
+  { skip, timeout: 240000 },
+  async () => {
+    const { owner, doc, server, browser } = await startLab(`ccg-${run}`, `condition-groupes-ui-${run}`);
+    try {
+      await lab.apply(owner, doc, [
+        ['AddRecord', 'Projets', null, { Nom: 'a', Salaire: 30, Statut: 'Ok' }],
+        ['AddRecord', 'Projets', null, { Nom: 'z', Salaire: 50, Statut: 'Ok' }],
+      ]);
+      const { ctx, $, shot, errors } = await openWidget(browser, { server, doc, who: owner });
+      await lookAsStagiaires($);
+      const dialog = $('#pp-form-modal');
+      await $('section[data-table="Projets"] th[data-col="Salaire"]').first().hover();
+      await $('#pp-float .fb[data-condition="column"]').click();
+      await dialog.waitFor();
+      const inner = dialog.locator('.cgroup .crow');
+
+      // Une ligne, puis un groupe : il se relie par « Et » (le niveau du dessus), ses lignes entre elles par « Ou », avec deux lignes neuves.
+      await setRow(dialog, 0, { column: 'Statut', op: 'eq', value: 'Secret' });
+      await dialog.locator('button', { hasText: '+ Groupe' }).click();
+      assert.equal(await dialog.locator('.cgroup').count(), 1);
+      assert.equal(await inner.count(), 2, 'deux lignes neuves dans le groupe');
+      assert.deepEqual(await dialog.locator('.cgroup > .clead .cconn:visible').allInnerTexts(), ['Et']);
+      assert.deepEqual(
+        await dialog.locator('.cgroup .cbox .cconn:visible').allInnerTexts(),
+        ['Ou'],
+        "les lignes du groupe se relient par l'autre mot",
+      );
+      assert.equal(await dialog.locator('.cgroup > .cdel').count(), 1, 'le groupe a son « Retirer »');
+      assert.equal(await dialog.locator('.cgroup .cbox .cdel').count(), 2, 'et chaque ligne du groupe aussi');
+
+      // Une valeur manque (la deuxième ligne du groupe) : la fenêtre le dit et reste ouverte.
+      await setRow(dialog, 1, { column: 'Nom', op: 'eq', value: 'a' });
+      await dialog.locator('button.pp-modal-primary').click();
+      await $('#pp-form-modal .err').filter({ hasText: 'Complétez la condition : une valeur manque.' }).waitFor();
+      assert.equal(await dialog.isVisible(), true, 'la fenêtre reste ouverte');
+      await dialog.locator('.cgroup .crow').nth(1).locator('input[aria-label="Valeur"]:not([hidden])').fill('x');
+      assert.equal(await dialog.locator('.err').count(), 0, "l'erreur disparaît dès qu'on change la saisie");
+
+      // « Ou » devient « Et » dans le groupe, le niveau du dessus passe en « Ou » : Statut est Secret ou (Nom est a et Salaire est au moins 20).
+      await dialog.locator('.cgroup .cbox .cconn:visible').click();
+      const second = inner.nth(1);
+      await second.locator('select[aria-label="Colonne"]').selectOption('Salaire');
+      await second.locator('select[aria-label="Condition"]').selectOption('gte');
+      await second.locator('input[aria-label="Valeur"]:not([hidden])').fill('20');
+      await dialog.locator('.cgroup > .clead .cconn:visible').click();
+      await $('#pp-cond-sentence')
+        .filter({
+          hasText:
+            'Masquer la colonne « Salaire » de « Projets » (sur les lignes où Statut est égal à « Secret » ou (Nom est égal à « a » et Salaire est au moins « 20 »)) pour le groupe « Stagiaires ».',
+        })
+        .waitFor();
+      await $('#pp-cond-preview').filter({ hasText: '2 lignes sur 4' }).waitFor(); // la ligne « Secret » et la ligne « a » à 30 ; pas « a » à 10, pas « z »
+      await shot('condition-groupes');
+
+      // Retirer une ligne du groupe en laisse une ; retirer la dernière retire le groupe ; la ligne du dessus reste.
+      await dialog.locator('.cgroup .cbox .cdel').first().click();
+      assert.equal(await inner.count(), 1);
+      await dialog.locator('.cgroup .cbox .cdel').first().click();
+      assert.equal(await dialog.locator('.cgroup').count(), 0, 'un groupe sans ligne disparaît');
+      assert.equal(await dialog.locator('.conds > .clevel > .crow').count(), 1, 'la ligne du dessus est restée');
+
+      // Remettre le groupe, et poser le choix : les cases des lignes 2 (Secret) et 3 (« a » à 30) sont masquées, pas celles des lignes 1 et 4.
+      await dialog.locator('button', { hasText: '+ Groupe' }).click();
+      await setRow(dialog, 1, { column: 'Nom', op: 'eq', value: 'a' });
+      await inner.nth(1).locator('select[aria-label="Colonne"]').selectOption('Salaire');
+      await inner.nth(1).locator('select[aria-label="Condition"]').selectOption('gte');
+      await inner.nth(1).locator('input[aria-label="Valeur"]:not([hidden])').fill('20');
+      // Le niveau du dessus est resté en « Ou » : le groupe neuf prend l'autre mot, « Et » : Statut est Secret ou (Nom est a et Salaire est au moins 20).
+      assert.deepEqual(await dialog.locator('.cgroup > .clead .cconn:visible').allInnerTexts(), ['Ou']);
+      assert.deepEqual(await dialog.locator('.cgroup .cbox .cconn:visible').allInnerTexts(), ['Et']);
+      await dialog.locator('button.pp-modal-primary').click();
+      await $('#pp-validate', { hasText: 'Valider (2)' }).waitFor();
+      for (const id of [2, 3]) await $(`section[data-table="Projets"] td.cell.censored[data-cell$="|Salaire|${id}"]`).waitFor();
+      for (const id of [1, 4])
+        assert.equal(await $(`section[data-table="Projets"] td.cell.censored[data-cell$="|Salaire|${id}"]`).count(), 0);
+      assert.deepEqual(errors, []);
       await ctx.close();
     } finally {
       await browser.close();

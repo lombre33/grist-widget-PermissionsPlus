@@ -1,11 +1,12 @@
 // Le formulaire « Masquer ceci » : l'effet, les conditions (pour des lignes, ou pour une colonne seulement sur certaines lignes) et le public. Un seul clic sur
 // une table, une colonne ou une cellule l'ouvre déjà rempli ; « Condition… » sur une table ou sur l'en-tête d'une colonne l'ouvre pour poser une condition.
 import { h } from '../../../kit/js/dom.js';
-import { combineConditions } from '../../acl/formula/condition.js';
+import { combineConditions, missingValue } from '../../acl/formula/condition.js';
 import { choiceLabel } from '../../acl/words/wording.js';
 import { findChoice } from '../../app/actions/effects.js';
 import { audienceField, suggestAudience } from './audience.js';
-import { conditionsField, previewField, refOptions } from './condition-editor.js';
+import { conditionsField, previewField } from './condition-editor.js';
+import { refOptions } from './condition-row.js';
 import { openWindow } from '../parts/window.js';
 
 // Un mot par droit, les mêmes que dans la barre d'icônes et dans les phrases : voir, ajouter, modifier, supprimer.
@@ -64,7 +65,7 @@ function readChoice(store, target, { effect, audience, conditions }) {
   if (conditions) {
     const group = conditions.read();
     const formula = combineConditions(group, people && people.attrName);
-    if (!formula) return 'Complétez la condition.';
+    if (!formula || missingValue(group)) return 'Complétez la condition : une valeur manque.';
     choice.condition = formula;
     choice.conditionText = group.sentence;
   }
@@ -107,6 +108,10 @@ export async function askChoice(store, target) {
     ...(people ? [] : [h('p', { class: 'hint' }, "Pour viser un groupe, reliez d'abord une table de personnes (onglet « Personnes »).")]),
   );
   fields.node.append(sentenceField(store, target, fields));
+  // Une erreur dite à la validation (« une valeur manque ») disparaît dès qu'on change la saisie : elle ne reste pas affichée sous une condition devenue complète.
+  const clearError = () => fields.node.querySelector('.err')?.remove();
+  fields.node.addEventListener('input', clearError);
+  fields.node.addEventListener('change', clearError);
   let added = false;
   await openWindow({
     title: titleOf(target),

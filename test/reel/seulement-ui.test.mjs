@@ -86,7 +86,8 @@ test(
       assert.match(await $('p.status').first().innerText(), /remplacé/, 'et on le dit');
       assert.doesNotMatch((await pills().allInnerTexts()).join(' | '), /Visible seulement/, 'le « Voir seulement » est remplacé');
       await $('#pp-undo').click();
-      await validate(2);
+      // Le compte de « Valider » ne change pas à l'annulation : on attend la pastille rendue, pas le compte.
+      await $('section[data-table="Projets"] .hc.only', { hasText: 'Visible seulement : colonne Nom' }).first().waitFor();
       assert.match((await pills().allInnerTexts()).join(' | '), /Visible seulement : colonne Nom/, '« Annuler » rend le choix remplacé');
       await $('#pp-undo').click();
       await validate(1);

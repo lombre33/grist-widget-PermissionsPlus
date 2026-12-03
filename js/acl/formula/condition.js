@@ -18,7 +18,7 @@ export const OPERATORS = {
   text: ['eq', 'ne', 'contains', 'empty', 'filled', 'mine'],
   choice: ['eq', 'ne', 'empty', 'filled', 'mine'],
   list: ['contains', 'notcontains', 'empty', 'filled'],
-  number: ['eq', 'ne', 'gt', 'lt', 'empty', 'filled'],
+  number: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'empty', 'filled'],
   bool: ['true', 'false'],
   ref: ['eq', 'ne', 'empty', 'filled', 'mineRef'],
   reflist: ['contains', 'notcontains', 'empty', 'filled', 'mineRef'],
@@ -42,7 +42,9 @@ const FORMULA_OF = {
   contains: ({ col, value }) => `${pyLiteral(value)} in ${col}`,
   notcontains: ({ col, value }) => `${pyLiteral(value)} not in ${col}`,
   gt: ({ col, value }) => `${col} > ${Number(value)}`,
+  gte: ({ col, value }) => `${col} >= ${Number(value)}`,
   lt: ({ col, value }) => `${col} < ${Number(value)}`,
+  lte: ({ col, value }) => `${col} <= ${Number(value)}`,
   empty: ({ col }) => `not ${col}`,
   false: ({ col }) => `not ${col}`,
   filled: ({ col }) => col,
@@ -57,9 +59,16 @@ export function conditionFormula(cond, attrName) {
   return Object.hasOwn(FORMULA_OF, cond.op) ? FORMULA_OF[cond.op](parts) : null;
 }
 
-// Combine plusieurs conditions : { join: 'and' | 'or', items: [condition…] } -> une formule.
+// Un groupe (les « parenthèses » d'une condition : « A et (B ou C) ») est { join, items } ; une condition simple a une colonne (`colId`) et un opérateur.
+export const isGroup = item => Boolean(item) && Array.isArray(item.items);
+
+// Une condition qui compare à une valeur (« est égal à », « contient », « est au moins »…) sans qu'on l'ait donnée, dans la condition ou dans un de ses groupes : elle ne pourrait rien retenir de voulu.
+export const missingValue = group =>
+  (group.items || []).some(item => (isGroup(item) ? missingValue(item) : needsValue(item.op) && String(item.value ?? '').trim() === ''));
+
+// Combine plusieurs conditions : { join: 'and' | 'or', items: [condition ou groupe…] } -> une formule. Un groupe s'écrit entre parenthèses, il compte pour un seul élément.
 export function combineConditions(group, attrName) {
-  const parts = (group.items || []).map(c => conditionFormula(c, attrName)).filter(Boolean);
+  const parts = (group.items || []).map(c => (isGroup(c) ? combineConditions(c, attrName) : conditionFormula(c, attrName))).filter(Boolean);
   if (!parts.length) return '';
   if (parts.length === 1) return parts[0];
   return parts.map(p => `(${p})`).join(group.join === 'or' ? ' or ' : ' and ');
@@ -72,7 +81,9 @@ const OP_TEXT = {
   contains: 'contient',
   notcontains: 'ne contient pas',
   gt: 'est supérieur à',
+  gte: 'est au moins',
   lt: 'est inférieur à',
+  lte: 'est au plus',
   empty: 'est vide',
   filled: 'est rempli',
   true: 'est coché',
@@ -81,10 +92,20 @@ const OP_TEXT = {
   mineRef: 'désigne la personne connectée',
 };
 export const operatorLabel = op => OP_TEXT[op] || op;
-export const needsValue = op => ['eq', 'ne', 'contains', 'notcontains', 'gt', 'lt'].includes(op);
+export const needsValue = op => ['eq', 'ne', 'contains', 'notcontains', 'gt', 'gte', 'lt', 'lte'].includes(op);
 export function conditionSentence(cond, colLabel) {
   const value = needsValue(cond.op) ? ` « ${cond.valueLabel ?? cond.value} »` : ''; // une référence se dit avec la valeur de la fiche, pas son numéro
   return `${colLabel || cond.colId} ${operatorLabel(cond.op)}${value}`;
+}
+
+// La condition entière dite avec des mots, groupes compris : « Statut est égal à « Secret » et (Salaire est au moins « 20 » ou Nom est vide) ». Une condition simple porte
+// `colLabel` (le libellé de sa colonne, pour la dire comme à l'écran) ; un groupe d'un seul élément se dit sans parenthèses.
+export function groupSentence(group) {
+  const glue = group.join === 'or' ? ' ou ' : ' et ';
+  const parts = (group.items || [])
+    .map(item => (isGroup(item) ? groupSentence(item) : conditionSentence(item, item.colLabel)))
+    .filter(Boolean);
+  return parts.map((part, at) => (isGroup(group.items[at]) && group.items[at].items.length > 1 ? `(${part})` : part)).join(glue);
 }
 
 // La condition « les lignes où cette colonne vaut comme dans cette cellule » : un clic sur une cellule suffit.

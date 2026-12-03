@@ -1,154 +1,102 @@
-// L'éditeur de conditions des fenêtres « Lignes de… » et « Colonne… » : une ligne par condition (colonne, opérateur, valeur), reliées par « Et » ou « Ou » (un clic sur le mot change
-// le lien de toutes les lignes, comme dans Publipostage+), un bouton « Retirer » sur chaque ligne (la dernière retirée laisse une ligne neuve : la fenêtre ne se vide jamais) et, sous
-// les lignes, ce que la condition retient : combien de lignes, ou qu'aucune ne correspond. Les lignes sont rangées en colonnes alignées (css/app.css, `.crow`).
+// L'éditeur de conditions des fenêtres « Lignes de… » et « Colonne… » : des lignes (colonne, opérateur, valeur) reliées par « Et » ou « Ou » (un clic sur le mot change le lien de tout le
+// niveau), des groupes entre parenthèses pour mêler les deux (« A et (B ou C) », un seul niveau de groupe), un « Retirer » sur chaque ligne et chaque groupe, et, sous les conditions, ce que la
+// condition retient : combien de lignes, ou qu'aucune ne correspond. Les fonctions sont celles de Publipostage+ (Et / Ou, groupes) ; l'écran est celui de ce widget. La ligne seule est dans condition-row.js.
 import { h } from '../../../kit/js/dom.js';
-import { OPERATORS, columnKind, combineConditions, conditionSentence, needsValue, operatorLabel } from '../../acl/formula/condition.js';
+import { combineConditions, groupSentence } from '../../acl/formula/condition.js';
 import { matchingRows } from '../../acl/simulate/rules-applied.js';
-import { refRowLabel, refTarget } from '../../acl/formula/ref-labels.js';
-import { icon } from '../parts/icons.js';
-
-// Les fiches qu'une colonne référence, pour les proposer par leur vraie valeur (celle que la référence montre) et non par leur numéro :
-// [{ value: numéro, label }] ; rien si la table visée n'est pas chargée.
-export function refOptions(store, column) {
-  const target = refTarget(column);
-  if (!target || !store.state.rows.has(target)) return null;
-  return store.rowsOf(target).map(r => ({ value: String(r.id), label: refRowLabel(column, r) }));
-}
-
-// Les valeurs qu'une colonne peut prendre quand la liste est connue : les choix d'une colonne à choix, les fiches d'une référence (par leur vraie valeur). null sinon (saisie libre).
-function valueOptions(column, refsOf = () => null) {
-  const kind = columnKind(column.type);
-  if (kind === 'ref' || kind === 'reflist') return refsOf(column);
-  if ((kind === 'choice' || kind === 'list') && (column.choices || []).length)
-    return column.choices.map(c => ({ value: String(c), label: String(c) }));
-  return null;
-}
-
-// La colonne qu'on propose d'abord : la première dont les valeurs se choisissent dans une liste (choix, référence, case à cocher), sinon la première.
-const defaultColumn = columns => columns.find(c => ['choice', 'list', 'ref', 'reflist', 'bool'].includes(columnKind(c.type))) || columns[0];
-
-// La valeur d'une ligne : une liste des valeurs possibles quand on les connaît (aucune faute de frappe possible), sinon une saisie libre.
-function valueFields(columnOf, opOf, refsOf) {
-  const value = h('input', { type: 'text', 'aria-label': 'Valeur', placeholder: 'valeur' });
-  const pick = h('select', { 'aria-label': 'Valeur', hidden: true });
-  const show = () => {
-    const list = needsValue(opOf()) ? valueOptions(columnOf(), refsOf) : null;
-    // Une valeur de départ absente de la liste (une case cliquée) reste proposée : on ne la perd pas.
-    if (list && list.length && value.value && !list.some(o => o.value === value.value))
-      list.push({ value: value.value, label: value.value });
-    if (list && list.length) {
-      pick.replaceChildren(...list.map(o => h('option', { value: o.value }, o.label)));
-      if (value.value && list.some(o => o.value === value.value)) pick.value = value.value;
-    }
-    pick.hidden = !(list && list.length);
-    value.hidden = !needsValue(opOf()) || !pick.hidden;
-  };
-  return { value, pick, show };
-}
-
-// Une ligne de condition : le mot qui la relie à la précédente (« Si », « Et », « Ou »), colonne, opérateur, valeur, « Retirer ».
-function conditionRow(columns, initial, { onRemove, onJoin, refsOf }) {
-  const col = h('select', { 'aria-label': 'Colonne' }, ...columns.map(c => h('option', { value: c.colId }, c.label)));
-  const op = h('select', { 'aria-label': 'Condition' });
-  const columnOf = () => columns.find(c => c.colId === col.value);
-  const kindOf = () => columnKind(columnOf().type);
-  const { value, pick, show } = valueFields(columnOf, () => op.value, refsOf);
-  const fillOps = () => {
-    const previous = op.value;
-    op.replaceChildren(...OPERATORS[kindOf()].map(o => h('option', { value: o }, operatorLabel(o))));
-    if ([...op.options].some(o => o.value === previous)) op.value = previous;
-    show();
-  };
-  col.addEventListener('change', () => {
-    value.value = '';
-    fillOps();
-  });
-  op.addEventListener('change', show);
-  col.value = (initial ? columns.find(c => c.colId === initial.colId) || defaultColumn(columns) : defaultColumn(columns)).colId;
-  fillOps();
-  if (initial) {
-    if ([...op.options].some(o => o.value === initial.op)) op.value = initial.op;
-    value.value = initial.value ?? '';
-    show();
-  }
-  const first = h('span', { class: 'cword' }, 'Si');
-  const join = h('button', { type: 'button', class: 'cconn', on: { click: onJoin } });
-  const remove = h(
-    'button',
-    { type: 'button', class: 'cdel', title: 'Retirer cette condition', 'aria-label': 'Retirer cette condition', on: { click: onRemove } },
-    icon('close', { size: 14 }),
-  );
-  const node = h(
-    'div',
-    { class: 'crow' },
-    h('span', { class: 'clead' }, first, join),
-    col,
-    op,
-    h('div', { class: 'cval' }, value, pick),
-    remove,
-  );
-  const read = () => {
-    const picked = !pick.hidden && pick.selectedOptions[0];
-    return {
-      colId: col.value,
-      op: op.value,
-      value: picked ? pick.value : value.value,
-      kindOf: kindOf(),
-      ...(picked ? { valueLabel: picked.textContent } : {}),
-    };
-  };
-  return { node, read, first, join, focus: () => col.focus(), colLabel: () => columnOf().label };
-}
+import { conditionRow, leadWord, removeButton } from './condition-row.js';
 
 const WORD = { and: 'Et', or: 'Ou' };
 const OTHER = { and: 'or', or: 'and' };
 
-// Les lignes de condition d'une fenêtre : { node, read() }, `read` rend { join: 'and' | 'or', items, sentence }. `firstCondition` : la condition de départ (une case cliquée), ou rien.
-// `label` : la phrase au-dessus des lignes.
-export function conditionsField(columns, firstCondition, refsOf, label = 'Lignes concernées : celles où') {
-  const rows = [];
-  const state = { join: 'and' };
-  const holder = h('div', { class: 'pp-form conds' });
-  const add = h('button', { type: 'button', class: 'btn link', on: { click: () => addRow() } }, '+ Ajouter une condition');
-  const sync = () => {
-    rows.forEach((row, i) => {
-      row.first.hidden = i > 0;
-      row.join.hidden = i === 0;
-      row.join.textContent = WORD[state.join];
-      const next = WORD[OTHER[state.join]];
-      row.join.title = `Relier les conditions par « ${WORD[state.join]} ». Cliquez pour passer à « ${next} »`;
-      row.join.setAttribute('aria-label', `Les conditions sont reliées par « ${WORD[state.join]} ». Cliquer pour passer à « ${next} »`);
+// Le mot qui relie un élément au précédent, et ce que son info-bulle dit.
+function showJoin(item, at, join) {
+  const next = WORD[OTHER[join]];
+  item.first.hidden = at > 0;
+  item.join.hidden = at === 0;
+  item.join.textContent = WORD[join];
+  item.join.title = `Relier les conditions par « ${WORD[join]} ». Cliquez pour passer à « ${next} »`;
+  item.join.setAttribute('aria-label', `Les conditions sont reliées par « ${WORD[join]} ». Cliquer pour passer à « ${next} »`);
+}
+
+// Un niveau : une pile de lignes et de groupes reliés par un seul mot. `onEmpty` : ce qu'on fait quand il n'a plus rien (la fenêtre garde une ligne neuve, un groupe vide disparaît).
+function createLevel({ columns, refsOf, join = 'and', onEmpty }) {
+  const items = [];
+  const state = { join };
+  const node = h('div', { class: 'clevel' });
+  const sync = () => items.forEach((item, at) => showJoin(item, at, state.join));
+  const put = item => {
+    items.push(item);
+    node.append(item.node);
+    item.join.addEventListener('click', () => {
+      state.join = OTHER[state.join];
+      sync();
     });
+    sync();
+    return item;
   };
-  function removeRow(row) {
-    const at = rows.indexOf(row);
-    rows.splice(at, 1);
-    row.node.remove();
-    if (!rows.length) addRow();
-    sync();
-    rows[Math.min(at, rows.length - 1)].focus();
-  }
-  function addRow(initial) {
-    const row = conditionRow(columns, initial, {
-      onRemove: () => removeRow(row),
-      onJoin: () => {
-        state.join = OTHER[state.join];
-        sync();
-      },
-      refsOf,
-    });
-    rows.push(row);
-    holder.insertBefore(row.node, add);
-    sync();
-  }
-  holder.append(h('span', { class: 'label' }, label), add);
-  addRow(firstCondition);
-  const read = () => ({
-    join: state.join,
-    items: rows.map(r => r.read()),
-    sentence: rows.map(r => conditionSentence(r.read(), r.colLabel())).join(state.join === 'or' ? ' ou ' : ' et '),
-  });
-  return { node: holder, read };
+  const level = {
+    node,
+    state,
+    read: () => ({ join: state.join, items: items.map(item => item.read()) }),
+    focusAt: at => items[Math.min(at, items.length - 1)]?.focus(),
+    remove(item) {
+      const at = items.indexOf(item);
+      items.splice(at, 1);
+      item.node.remove();
+      if (!items.length) onEmpty();
+      sync();
+      level.focusAt(at);
+    },
+    addRow(initial) {
+      const row = conditionRow(columns, initial, { onRemove: () => level.remove(row), refsOf });
+      return put(row);
+    },
+    addGroup: () => put(conditionGroup(level, { columns, refsOf })),
+  };
+  return level;
+}
+
+// Un groupe : ses propres lignes entre parenthèses, reliées par l'autre mot que le niveau du dessus (« A et (B ou C) »), deux lignes neuves au départ.
+function conditionGroup(parent, { columns, refsOf }) {
+  const lead = leadWord();
+  const inner = createLevel({ columns, refsOf, join: OTHER[parent.state.join], onEmpty: () => parent.remove(group) });
+  const add = h('button', { type: 'button', class: 'btn link', on: { click: () => inner.addRow() } }, '+ Ajouter une condition');
+  const box = h('div', { class: 'cbox' }, inner.node, h('div', { class: 'cfoot' }, add));
+  const node = h(
+    'div',
+    { class: 'cgroup' },
+    lead.node,
+    box,
+    removeButton('Retirer ce groupe', () => parent.remove(group)),
+  );
+  const group = { node, first: lead.first, join: lead.join, read: () => inner.read(), focus: () => inner.focusAt(0) };
+  inner.addRow();
+  inner.addRow();
+  return group;
+}
+
+const GROUP_TIP = "Un groupe réunit des conditions entre parenthèses, reliées par l'autre mot : « A et (B ou C) »";
+
+// Les conditions d'une fenêtre : { node, read() }, `read` rend { join, items, sentence } (les éléments sont des conditions { colId, op, value, … } et des groupes { join, items }).
+// `firstCondition` : la condition de départ (une case cliquée), ou rien ; `label` : la phrase au-dessus des lignes.
+export function conditionsField(columns, firstCondition, refsOf, label = 'Lignes concernées : celles où') {
+  const level = createLevel({ columns, refsOf, onEmpty: () => level.addRow() });
+  const add = h('button', { type: 'button', class: 'btn link', on: { click: () => level.addRow() } }, '+ Ajouter une condition');
+  const group = h('button', { type: 'button', class: 'btn link', title: GROUP_TIP, on: { click: () => level.addGroup() } }, '+ Groupe');
+  const node = h(
+    'div',
+    { class: 'pp-form conds' },
+    h('span', { class: 'label' }, label),
+    level.node,
+    h('div', { class: 'cfoot' }, add, group),
+  );
+  level.addRow(firstCondition);
+  const read = () => {
+    const all = level.read();
+    return { ...all, sentence: groupSentence(all) };
+  };
+  return { node, read };
 }
 
 // L'aperçu sous les conditions : combien de lignes elles retiennent, ou le dire quand aucune ne correspond (une faute de frappe pose une règle qui ne touche rien).

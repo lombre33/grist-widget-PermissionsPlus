@@ -7,6 +7,7 @@ import { loadedStore, newRun, people, validateAndSettle } from './aides.mjs';
 import { createStore } from '../../js/app/state/store.js';
 import { changeList } from '../../js/app/actions/changes.js';
 import { appliedByTable, itemText } from '../../js/acl/simulate/rules-applied.js';
+import { combineConditions, groupSentence } from '../../js/acl/formula/condition.js';
 
 const skip = !lab.enabled();
 const run = newRun();
@@ -153,5 +154,40 @@ test(
       'Projets',
     ).items;
     assert.equal(itemText(items[0]), 'Colonne Salaire non modifiable (sur les lignes où Statut est égal à « Secret »)');
+  },
+);
+
+test(
+  'une condition avec « au moins », « au plus » et un groupe entre parenthèses : Grist la lit comme la simulation (mêmes cases masquées)',
+  { skip, timeout: 240000 },
+  async () => {
+    const { stag, rh, doc, port, store } = await build('groupe');
+    // Salaire au plus 10, ou (Statut est « Secret » et Salaire au moins 20) : la ligne 1 (10) et la ligne 2 (Secret, 20) ; pas la ligne 3 (30, Ok), pas la 4 (40, Ok).
+    const group = {
+      join: 'or',
+      items: [
+        { colId: 'Salaire', op: 'lte', value: '10', kindOf: 'number', colLabel: 'Salaire' },
+        {
+          join: 'and',
+          items: [
+            { colId: 'Statut', op: 'eq', value: 'Secret', kindOf: 'text', colLabel: 'Statut' },
+            { colId: 'Salaire', op: 'gte', value: '20', kindOf: 'number', colLabel: 'Salaire' },
+          ],
+        },
+      ],
+    };
+    store.addChoice({
+      ...choiceOf(store, 'hide'),
+      condition: combineConditions(group),
+      conditionText: groupSentence(group),
+    });
+    assert.deepEqual(store.simulate().tables.get('Projets').censored, { 1: ['Salaire'], 2: ['Salaire'] });
+    await validateAndSettle(store, port);
+    assert.deepEqual(
+      await salaries(stag, doc),
+      [['C'], ['C'], 30, 40],
+      'Grist : les cases des lignes 1 et 2 sont masquées, pas les autres',
+    );
+    assert.deepEqual(await salaries(rh, doc), [10, 20, 30, 40], 'un autre groupe voit tout');
   },
 );

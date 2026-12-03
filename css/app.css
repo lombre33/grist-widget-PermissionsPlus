@@ -539,7 +539,13 @@ code.others { color: var(--text-muted); }
 .pp-form .inline { display: flex; gap: 6px; align-items: center; }
 .pp-form .inline > * { flex: 1; min-width: 0; }
 /* Les conditions : une ligne par condition, en colonnes alignées (le mot qui relie, colonne, opérateur, valeur, « Retirer » sur chaque ligne). */
-.pp-modal-box[data-size="cond"] { --pp-modal-w: 640px; }
+.pp-modal-box[data-size="cond"] { --pp-modal-w: 720px; }
+.pp-form .clevel { display: grid; gap: 8px; }
+.pp-form .cgroup { display: grid; grid-template-columns: 2.8em minmax(0, 1fr) 28px; gap: 6px; align-items: start; }
+.pp-form .cgroup > .clead { padding-top: 14px; }
+.pp-form .cgroup > .cdel { margin-top: 10px; }
+.pp-form .cbox { display: grid; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--surface-sunken); min-width: 0; }
+.pp-form .cfoot { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
 .pp-form .conds { gap: 8px; }
 .pp-form .crow { display: grid; grid-template-columns: 2.8em minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 28px; gap: 6px; align-items: center; }
 .pp-form .clead { display: flex; justify-content: flex-end; }
