@@ -636,6 +636,21 @@
         "test/reel/impact-ui.test.mjs"
       ]
     },
+    "paquet-grist-factory": {
+      "titre": "Le paquet à publier dans un dépôt Grist Factory : fichiers classés, adresses changées, liens et prénoms contrôlés, branche release",
+      "code": [
+        "outils/paquet/manifeste.json",
+        "outils/paquet/regles.mjs",
+        "outils/paquet/fermeture.mjs",
+        "outils/paquet/controles.mjs",
+        "outils/paquet/assembler.mjs",
+        "outils/paquet/branche.mjs",
+        "outils/paquet/construire.mjs"
+      ],
+      "essais": [
+        "test/paquet.test.mjs"
+      ]
+    },
     "readme-2026-12-03": {
       "titre": "README français et anglais : liens et images qui existent, mêmes images et mêmes parties dans les deux langues, blocs « dev » qui ne laissent rien du développement dans le paquet livré, images du README refaites par outils/tuto/captures.mjs (prises « r-… »)",
       "code": [
