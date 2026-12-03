@@ -208,6 +208,18 @@
         "test/reel/console.test.mjs"
       ]
     },
+    "pannes": {
+      "titre": "Pannes et fausses manœuvres : une lecture qui échoue n'est pas redemandée en boucle, une application refusée ou non relue est dite, un double clic n'envoie qu'un lot, une promesse perdue et un dessin qui plante sont dits, le volet de gauche sans « Données source »",
+      "code": [
+        "js/main.js",
+        "js/app/actions/actions.js",
+        "js/app/state/store-load.js",
+        "js/ui/nav/nav.js"
+      ],
+      "essais": [
+        "test/abus.test.mjs"
+      ]
+    },
     "structure": {
       "titre": "Structure du document : lire qui peut la changer (droit S), dire ce que ça change pour les gens, la réserver aux propriétaires ou la rouvrir",
       "code": [

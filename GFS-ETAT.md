@@ -4,14 +4,14 @@ Widget autonome pour l'instant ; son intégration à GFS viendra plus tard.
 
 ## Adresses que l'app appelle
 - https://docs.getgrist.com/grist-plugin-api.js · script · le script d'API des widgets de Grist (aucune donnée n'est envoyée à cette adresse) · envoie des données de la personne : non
-- **le serveur Grist du document** (adresse lue dans le jeton d'accès de Grist, jamais le jeton) · une seule requête `GET /api/docs/{id}`, **sans clé ni cookie**, faite par la page `partage/` dans un cadre en bac à sable (seule page dont la politique a `connect-src https:` ; la page du widget garde `connect-src 'self'`) · lit seulement si le document est public et à quel niveau (le visiteur sans compte le voit ; trouvé dans le dépôt GCTMT, vérifié ici) · envoie des données de la personne : non (l'identifiant du document est dans l'adresse, rien d'autre) · à défaut de lecture, la personne l'indique elle-même
+- **le serveur Grist du document** (adresse lue dans le jeton d'accès de Grist, jamais le jeton) · une seule requête `GET /api/docs/{id}`, **sans clé ni cookie**, faite par la page `partage/` dans un cadre en bac à sable (seule page dont la politique a un `connect-src` autre que `'self'`, limité à `https://grist.numerique.gouv.fr`, `https://grist.incubateur.anct.gouv.fr`, `https://*.getgrist.com` et `https://*.lasuite.coop` ; la page du widget garde `connect-src 'self'`) · lit seulement si le document est public et à quel niveau (le visiteur sans compte le voit ; trouvé dans le dépôt GCTMT, vérifié ici) · envoie des données de la personne : non (l'identifiant du document est dans l'adresse, rien d'autre) · à défaut de lecture, la personne l'indique elle-même
 - une adresse **en https lue dans le document**, dans un cadre isolé, seulement sur un clic (le widget personnalisé de la page regardée : voir « Formulaires et widgets personnalisés du document ») · `frame-src 'self' https:` (`'self'` : la page `partage/`)
 - aucune autre : `connect-src 'self'`, `img-src 'self' data:`
 
 ## Sécurité
 - S1 · tenue · politique dans une balise `<meta>` de `index.html`
 - S2 · tenue · `default-src 'none'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`
-- S3 · tenue sauf une exception décidée · `connect-src 'self'`, `worker-src 'none'` sur la page du widget ; `frame-src 'self' https:` pour les widgets exécutés (exception ci-dessous) ; la page `partage/` a `connect-src https:` seule (adresse du serveur Grist inconnue d'avance), `default-src 'none'`, `script-src 'self'`
+- S3 · tenue sauf une exception décidée · `connect-src 'self'`, `worker-src 'none'` sur la page du widget ; `frame-src 'self' https:` pour les widgets exécutés (exception ci-dessous) ; la page `partage/` a un `connect-src` limité à quatre hôtes (liste fermée, voir le README), `default-src 'none'`, `script-src 'self'`
 - S4 · tenue · `script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js` (le `'unsafe-eval'` est celui que le script d'API exige)
 - S5 · tenue · aucune bibliothèque externe
 - S6 · tenue (gardes dans `test/securite.test.mjs`) · rien ne quitte le document ; les sauvegardes restent dans une table réservée aux propriétaires, mais cette réserve ne tient que structure fermée (voir le README)

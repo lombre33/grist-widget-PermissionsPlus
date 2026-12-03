@@ -202,7 +202,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
       }));
     assert.ok(chip.size < sizes, 'la mention de table est plus petite que le nom de la page');
     assert.equal(chip.border, '0px', 'sans cadre');
-    await $('.gnav .gp', { hasText: 'Données source' }).click();
+    assert.equal(await $('.gnav .gp[data-page="raw"]').count(), 0, 'le volet ne montre plus « Données source » (Antoine, 03/12 : inutile)');
     await $('section[data-table="Projets"]').waitFor();
     await $('.gnav .tchip[data-table="Projets"]').first().hover();
     await frame().locator('#pp-float .fb[data-effect="nocreate"]').waitFor();
@@ -218,7 +218,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     );
     assert.match(await $('.fwrap .fnote.good').innerText(), /peut ajouter des lignes/);
     assert.match(await $('.fwrap .fnote.warn').innerText(), /Champs retirés.*Salaire/);
-    await $('.gnav .gp', { hasText: 'Données source' }).click();
+    await $('.gnav .gp[title="Projets"]').click();
     await $('section[data-table="Projets"]').waitFor();
 
     // Le clic droit sur un objet ouvre la même barre d'icônes, à la souris ; Échap la referme.

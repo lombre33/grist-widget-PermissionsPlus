@@ -26,6 +26,7 @@ function initialState() {
     link: null,
     groupsColId: null,
     rows: new Map(),
+    rowsFailed: new Set(), // les tables dont la lecture a échoué (remis à zéro à chaque relecture du document)
     meta: new Map(),
     draft: emptyDraft(),
     persona: { ...DEFAULT_PERSONA },

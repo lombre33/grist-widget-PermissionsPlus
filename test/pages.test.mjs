@@ -307,8 +307,8 @@ test("pages : la tuile d'une page, découpée comme Grist (emoji en tête, sinon
     'un drapeau se compose de deux lettres régionales',
   );
   assert.deepEqual(
-    splitPageInitial('👨‍👩‍👧 Famille'),
-    { initial: '👨‍👩‍👧', displayName: 'Famille', hasEmoji: true },
+    splitPageInitial('👨\u200d👩\u200d👧 Famille'),
+    { initial: '👨\u200d👩\u200d👧', displayName: 'Famille', hasEmoji: true },
     'un emoji composé (liés par des jonctions) reste entier',
   );
   assert.deepEqual(splitPageInitial('Interface Suivi'), { initial: 'I', displayName: 'Interface Suivi', hasEmoji: false });

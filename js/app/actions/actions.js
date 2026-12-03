@@ -10,6 +10,8 @@ import { friendlyGristError } from '../state/role.js';
 
 const ONLY_OWNERS = 'Seul un propriétaire peut appliquer des règles.';
 const PUBLIC_UNREADABLE = 'Lecture impossible depuis ce navigateur : indiquez le partage vous-même.';
+const PUBLIC_UNLISTED =
+  "Ce serveur Grist n'est pas dans la liste de ceux que le widget interroge (voir le README) : indiquez le partage vous-même.";
 const VERIFY_MAX_AGE = 10 * 60 * 1000; // une application dont la page a été rechargée n'est reprise que si elle date de moins de dix minutes
 
 // Le nombre de changements d'un ancien enregistrement : un nombre, ou { new, mod, del } (ou { added, changed, removed }).
@@ -22,15 +24,31 @@ const countChanges = saved => {
 // Le message de la barre du bas, à poser avec store.set.
 const say = (kind, text, extra = {}) => ({ notice: { kind, text, ...extra } });
 
+// Le message quand l'application a réussi mais que le document ne se relit pas : l'écran est périmé, donc « Valider » reste éteint (un deuxième envoi doublerait les règles) ;
+// la vérification en attente est gardée, une page rechargée la reprend.
+const unreadAfterApply = e => ({
+  busy: true,
+  ...say(
+    'warn',
+    `Les règles ont été envoyées à Grist, mais le widget n'a pas pu relire le document (${friendlyGristError(String((e && e.message) || e))}). Rechargez la page avant de continuer.`,
+    { actions: [{ label: 'Recharger', run: () => window.location.reload() }] },
+  ),
+});
+
 // Valider, appliquer, et reprendre une application que le rechargement de la page a interrompue.
 function applyActions({ store, port, warn }) {
   // Après l'application : Grist a rechargé le document, on relit ce qu'il a rangé, puis une ligne courte avec le geste « revenir en arrière ».
   async function finishApply(expected, saved, backup = true) {
-    const check = await verifyApplied(port, expected);
-    keep('verify', null);
-    store.discard();
-    keep('draft', null);
-    await store.load();
+    let check;
+    try {
+      check = await verifyApplied(port, expected);
+      keep('verify', null);
+      store.discard();
+      keep('draft', null);
+      await store.load();
+    } catch (e) {
+      return store.set(unreadAfterApply(e));
+    }
     const total = countChanges(saved);
     const actions = backup
       ? [{ label: 'Revenir en arrière', run: () => store.set({ panelTab: 'saves', rulesOpen: true, notice: null }) }]
@@ -55,14 +73,19 @@ function applyActions({ store, port, warn }) {
   // Applique le brouillon, avec ou sans sauvegarde des règles actuelles.
   async function apply(backup = true) {
     if (!store.canApply()) return warn(ONLY_OWNERS);
+    if (store.state.busy) return; // un clic de plus pendant l'application : rien à renvoyer
     const list = changeList(store);
     store.set({ busy: true });
-    const result = await validate(store, port, {
-      backup,
-      label: 'Avant application',
-      persist: v => keep('verify', v && { ...v, counts: list.length, backup, data: store.state.detail === 'data' }),
-    });
-    store.set({ busy: false });
+    let result;
+    try {
+      result = await validate(store, port, {
+        backup,
+        label: 'Avant application',
+        persist: v => keep('verify', v && { ...v, counts: list.length, backup, data: store.state.detail === 'data' }),
+      });
+    } finally {
+      store.set({ busy: false }); // même si la validation a échoué de façon imprévue : « Valider » ne reste pas éteint
+    }
     if (!result.ok) return warn(`Rien n'a été appliqué : ${result.error}`);
     store.set({ impactOpen: false, impactText: null });
     await finishApply(result.expected, list.length, backup);
@@ -134,7 +157,11 @@ function itemActions({ store, port, fail }) {
         danger: true,
       });
       if (!ok) return;
-      await store.storage.remove(item.id);
+      try {
+        await store.storage.remove(item.id);
+      } catch (e) {
+        return fail(e);
+      }
       await store.load();
     },
   };
@@ -152,7 +179,7 @@ function documentActions({ store, port, fail }) {
       if (found.state === 'public') store.setPublicAccess(found.role, 'lu');
       else if (found.state === 'private') store.setPublicAccess('none', 'lu');
       else {
-        store.state.publicNote = PUBLIC_UNREADABLE;
+        store.state.publicNote = found.unlisted ? PUBLIC_UNLISTED : PUBLIC_UNREADABLE;
         store.emit();
       }
       return found.state;
@@ -189,6 +216,12 @@ function documentActions({ store, port, fail }) {
 export function createActions({ store, port }) {
   const warn = text => store.set(say('warn', text));
   const fail = e => warn(`Grist a refusé : ${friendlyGristError(String((e && e.message) || e))}`);
+  // Une erreur que personne n'avait prévue (promesse perdue) : dite en une ligne, au lieu de disparaître dans la console.
+  // Le même message n'est pas redit tant qu'il est à l'écran : une erreur qui se répète ne redessine pas sans fin.
+  const report = e => {
+    const text = `Quelque chose n'a pas fonctionné : ${friendlyGristError(String((e && e.message) || e))}`;
+    if (!(store.state.notice && store.state.notice.text === text)) warn(text);
+  };
   const { resumePendingApply, ...applying } = applyActions({ store, port, warn });
   const actions = {
     discard: () => store.discard(),
@@ -196,5 +229,5 @@ export function createActions({ store, port }) {
     ...applying,
     ...itemActions({ store, port, fail }),
   };
-  return { actions, fail, resumePendingApply, publicUnreadable: PUBLIC_UNREADABLE };
+  return { actions, fail, report, resumePendingApply, publicUnreadable: PUBLIC_UNREADABLE };
 }

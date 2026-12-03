@@ -1,10 +1,10 @@
 // Le volet de gauche du faux Grist, tel que Grist le montre au type d'utilisateur regardé : l'arbre de ses pages (une page imbriquée est sous sa page
-// parente, qu'on peut replier), puis « Données source ». L'arbre est celui de Grist, au pixel près (app/client/ui/Pages.ts, ui2018/pages.ts, TreeViewComponent.ts) : un retrait
+// parente, qu'on peut replier). L'arbre est celui de Grist, au pixel près (app/client/ui/Pages.ts, ui2018/pages.ts, TreeViewComponent.ts) : un retrait
 // de 10 px par niveau, une flèche de 24 px (cachée sans sous-page, tournée quand la page est repliée), la tuile de la page (son emoji, ou la première lettre du nom sur un fond gris ;
 // l'emoji ne se répète pas dans le nom), puis le nom, le tout sur une ligne de 30 px. L'état replié du document (« Replier par défaut ») est repris. Une page dont une table est cachée disparaît
 // avec toutes ses sous-pages (comme dans Grist). Ce que le widget ajoute tient à droite de la même ligne, sans rien déplacer : la ou les tables que la page montre, en petit et pâle ; cette mention est la poignée
 // des droits de la table (survol : la même barre d'icônes que sur la table elle-même ; clic : on va à la page et la barre reste ouverte).
-// Sous « Outils », hors de Grist (nav-tables.js) : les tables que la personne lit sans qu'aucune page les montre, puis, en rouge et en pointillés, les pages et les tables qui lui sont cachées.
+// Sous l'arbre, hors de Grist (nav-tables.js) : les tables que la personne lit sans qu'aucune page les montre, puis, en rouge et en pointillés, les pages et les tables qui lui sont cachées.
 // Quelles pages la personne voit, et dans quel ordre, se calcule dans app/state/pages-tree.js : ici, seulement le dessin.
 import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
@@ -77,39 +77,11 @@ function pageEntry(store, sim, row, current) {
   );
 }
 
-// « Données source » : une ligne comme celle d'une page, avec l'icône de base de données à la place de la tuile.
-function rawRow(store, current) {
-  return h(
-    'div',
-    { class: `prow ${current ? 'is-current' : ''}` },
-    h('span', { class: 'poff', vars: { '--lvl': '0' } }),
-    h(
-      'div',
-      { class: 'phead' },
-      h('span', { class: 'pchev ph' }),
-      h(
-        'button',
-        {
-          type: 'button',
-          class: `gp ${current ? 'is-current' : ''}`,
-          dataset: { page: 'raw' },
-          title: 'Toutes les tables du document, comme la page « Données source » de Grist',
-          on: { click: () => store.select({ kind: 'raw' }) },
-        },
-        h('span', { class: 'ptile is-icon' }, icon('database', { size: 16 })),
-        h('span', { class: 'nm' }, 'Données source'),
-      ),
-    ),
-  );
-}
-
 export function renderNav(store, sim) {
   const { selected } = store.state;
   const rows = pageRows(store, sim);
   const orphans = rawOnlyTables(store, sim);
   const currentPage = selected.kind === 'page' && rows.some(r => r.page.viewId === selected.viewId) ? selected.viewId : null;
-  // Une table sans page a sa propre ligne : « Données source » n'est alors pas la ligne choisie.
-  const onOrphan = selected.kind === 'table' && orphans.some(o => o.table.tableId === selected.tableId);
   return h(
     'nav',
     { class: 'gnav', 'aria-label': 'Pages du document' },
@@ -119,12 +91,6 @@ export function renderNav(store, sim) {
       rows.length
         ? rows.map(r => pageEntry(store, sim, r, currentPage === r.page.viewId))
         : [h('li', { class: 'none' }, 'Aucune page visible')],
-    ),
-    h('h2', { class: 'gh' }, 'Outils'),
-    h(
-      'ul',
-      { class: 'navlist' },
-      h('li', { class: 'pg' }, rawRow(store, selected.kind === 'raw' || (selected.kind === 'table' && !onOrphan))),
     ),
     ...zonesBelow(store, sim, orphans),
   );

@@ -46,7 +46,7 @@ installGridKeys(root);
 const tips = installTips(root);
 const widgetHost = createWidgetHost({ store, root });
 const memory = createScreenMemory(root);
-const { actions, fail, resumePendingApply, publicUnreadable } = createActions({ store, port });
+const { actions, fail, report, resumePendingApply, publicUnreadable } = createActions({ store, port });
 
 let scheduled = false;
 let resumed = false; // tant que ce que la personne avait gardé n'est pas relu, on n'écrit rien par-dessus
@@ -115,13 +115,17 @@ function layout({ sim, stage, drawer, check, changes, points }) {
 
 // Les lignes ne se chargent que si « Données » est coché, et seulement pour les tables que le centre montre. Les références que des règles lisent se disent par leur valeur,
 // pas par leur numéro : on lit les lignes des tables qu'elles désignent, même sans « Données ».
+// Une table dont la lecture a échoué n'est pas redemandée à chaque dessin (le dessin qui suit l'échec la redemanderait, et l'échec dessinerait encore) : l'échec est dit une fois,
+// et la table se retente à la prochaine relecture du document.
 function loadWantedRows(sim) {
+  const { rowsFailed } = store.state;
+  const wanted = tables => store.wantRows(tables.filter(id => !rowsFailed.has(id))).catch(fail);
   if (store.state.detail === 'data') {
     const view = stageView(store, sim);
-    store.wantRows([...view.tables, ...(view.also || [])]).catch(fail);
+    wanted([...view.tables, ...(view.also || [])]);
   }
   const refTables = store.refTables();
-  if (refTables.length) store.wantRows(refTables).catch(fail);
+  if (refTables.length) wanted(refTables);
 }
 
 function render() {
@@ -179,14 +183,30 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('resize', () => fitTopbar(root));
 
+const showBanner = text => root.replaceChildren(h('p', { class: 'banner warn', role: 'alert' }, text));
+
+// Un dessin qui échoue ne laisse pas un écran figé et muet : on le dit, avec le moyen de recharger. Le prochain changement d'état redessine (et remplace ce message si tout va bien).
+function safeRender() {
+  try {
+    render();
+  } catch (e) {
+    console.error(e);
+    root.replaceChildren(
+      h('p', { class: 'banner warn', role: 'alert' }, `L'affichage a rencontré une erreur (${(e && e.message) || e}). Rechargez la page.`),
+      h('button', { type: 'button', class: 'btn primary', id: 'pp-reload', on: { click: () => window.location.reload() } }, 'Recharger'),
+    );
+  }
+}
+
 store.subscribe(() => {
   if (!scheduled) {
     scheduled = true;
-    requestAnimationFrame(render);
+    requestAnimationFrame(safeRender);
   }
 });
 
-const showBanner = text => root.replaceChildren(h('p', { class: 'banner warn', role: 'alert' }, text));
+// Une promesse perdue (une écriture ou une lecture que personne n'attendait) est dite à la personne au lieu de disparaître dans la console.
+window.addEventListener('unhandledrejection', event => report(event.reason));
 
 async function boot() {
   // Le script d'API de Grist n'est pas chargé (adresse filtrée par un pare-feu, politique de sécurité qui refuse `'unsafe-eval'`, page ouverte hors de Grist) :
@@ -217,4 +237,4 @@ async function boot() {
   store.emit();
 }
 
-boot();
+boot().catch(report);
