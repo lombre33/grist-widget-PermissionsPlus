@@ -25,8 +25,10 @@ const KIND_WORD = {
   calendar: 'Calendrier',
 };
 
-// Le titre d'un widget comme Grist l'écrit : son titre, sinon sa table (et son genre quand ce n'est pas un tableau).
-export const widgetTitle = widget => widget.title || [widget.tableId, KIND_WORD[widget.kind]].filter(Boolean).join(' ');
+// Le titre d'un widget comme Grist l'écrit : son titre, sinon sa table, suivie de son genre quand ce n'est pas un tableau (Grist met la table en capitales et le genre en minuscules : « TACHES Chart »).
+export const titleParts = widget =>
+  widget.title ? { name: widget.title, kind: '' } : { name: widget.tableId, kind: KIND_WORD[widget.kind] || '' };
+export const widgetTitle = widget => Object.values(titleParts(widget)).filter(Boolean).join(' ');
 
 // Une étiquette de la barre du haut : le genre du widget en icône, son titre ; ouverte, elle montre le widget en dessous.
 function chip(store, widget, open) {
@@ -41,7 +43,7 @@ function chip(store, widget, open) {
       on: { click: () => store.togglePeek(widget.id) },
     },
     icon(GLYPH[widget.kind] || 'table', { size: 16 }),
-    h('span', {}, widgetTitle(widget)),
+    h('span', {}, titleParts(widget).name, titleParts(widget).kind ? h('small', {}, titleParts(widget).kind) : null),
   );
 }
 
