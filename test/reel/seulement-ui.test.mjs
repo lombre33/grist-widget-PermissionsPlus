@@ -87,6 +87,7 @@ test(
       assert.doesNotMatch((await pills().allInnerTexts()).join(' | '), /Visible seulement/, 'le « Voir seulement » est remplacé');
       await $('#pp-undo').click();
       await validate(2);
+      await pills().first().waitFor(); // « Valider (2) » vaut aussi avant l'annulation : on attend la pastille rendue
       assert.match((await pills().allInnerTexts()).join(' | '), /Visible seulement : colonne Nom/, '« Annuler » rend le choix remplacé');
       await $('#pp-undo').click();
       await validate(1);

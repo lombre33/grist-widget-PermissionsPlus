@@ -52,7 +52,7 @@ function headCell(table, col, { locked, leaks }) {
     ),
     col.label,
     locked ? icon('lock', { size: 12 }) : null,
-    leaks.length ? h('span', { class: 'leakmark', role: 'img', 'aria-label': note }, icon('alert', { size: 12 })) : null,
+    leaks.length ? h('span', { class: 'leakmark', role: 'img', 'aria-label': note }) : null,
   );
 }
 
@@ -186,7 +186,7 @@ export function renderGrid(store, sim, table, view, { columns, showData }) {
   const body =
     showData && loaded
       ? gridBody(store, table, view, cols, kept)
-      : [placeholderRow(cols, showData ? 'Chargement des lignes…' : 'Cochez « Données » pour voir et régler les lignes.')];
+      : [placeholderRow(cols, showData ? 'Chargement des lignes…' : 'Cochez « Données » pour voir les lignes.')];
   const info =
     showData && loaded
       ? rowsInfo(store, table, rows.filter(r => !view.removedRows.includes(r.id)).length, kept.length, rows.length < 2000)

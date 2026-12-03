@@ -45,6 +45,12 @@ export function createUiActions(state, emit) {
       else state.collapsed.add(viewId);
       emit();
     },
+    // Un widget réduit de la page, ouvert ou refermé en cliquant son étiquette.
+    togglePeek(widgetId) {
+      if (state.peek.has(widgetId)) state.peek.delete(widgetId);
+      else state.peek.add(widgetId);
+      emit();
+    },
     select(selected) {
       state.selected = selected;
       state.cell = null;

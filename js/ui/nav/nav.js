@@ -5,12 +5,30 @@
 // avec toutes ses sous-pages (comme dans Grist). Ce que le widget ajoute tient à droite de la même ligne, sans rien déplacer : la ou les tables que la page montre, en petit et pâle ; cette mention est la poignée
 // des droits de la table (survol : la même barre d'icônes que sur la table elle-même ; clic : on va à la page et la barre reste ouverte).
 // Sous l'arbre, hors de Grist (nav-tables.js) : les tables que la personne lit sans qu'aucune page les montre, puis, en rouge et en pointillés, les pages et les tables qui lui sont cachées.
-// Quelles pages la personne voit, et dans quel ordre, se calcule dans app/state/pages-tree.js : ici, seulement le dessin.
+// Quelles pages la personne voit, et dans quel ordre, se calcule dans app/pages/pages-tree.js : ici, seulement le dessin.
 import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
-import { isOwnPage, pageRows, rawOnlyTables, splitPageInitial } from '../../app/state/pages-tree.js';
+import { isOwnPage, pageRows, rawOnlyTables, splitPageInitial } from '../../app/pages/pages-tree.js';
 import { rightsHandle, zonesBelow } from './nav-tables.js';
 import { keyOf } from '../float/float.js';
+
+// Une page qui montre plusieurs tables n'en nomme qu'une dans le volet (la ligne reste lisible) ; « +2 » dit les autres, au survol, et mène à la page.
+function moreTables(store, page, others) {
+  if (!others.length) return null;
+  const names = others.join(', ');
+  return h(
+    'button',
+    {
+      type: 'button',
+      class: 'tchip tmore',
+      dataset: { more: String(page.viewId) },
+      title: `Autres tables de cette page : ${names}`,
+      'aria-label': `${others.length} autre${others.length > 1 ? 's' : ''} table${others.length > 1 ? 's' : ''} sur cette page : ${names}`,
+      on: { click: () => store.select({ kind: 'page', viewId: page.viewId }) },
+    },
+    `+${others.length}`,
+  );
+}
 
 function pageEntry(store, sim, row, current) {
   const { page, depth, hasChildren } = row;
@@ -62,7 +80,7 @@ function pageEntry(store, sim, row, current) {
           ? h(
               'div',
               { class: 'pt' },
-              tableIds.map(id =>
+              tableIds.slice(0, 1).map(id =>
                 rightsHandle(store, sim, {
                   tableId: id,
                   key: keyOf.nav(id, page.viewId),
@@ -70,6 +88,7 @@ function pageEntry(store, sim, row, current) {
                   named: true,
                 }),
               ),
+              moreTables(store, page, tableIds.slice(1)),
             )
           : null,
       ),

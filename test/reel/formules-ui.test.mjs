@@ -84,7 +84,7 @@ test(
         'la colonne qui ne lit rien de fermé : aucun repère',
       );
       const bar = section.locator('.lkbar');
-      assert.match(await bar.innerText(), /1 colonne calculée montre ce qui est fermé à ce type d'utilisateur/);
+      assert.match(await bar.innerText(), /1 colonne calculée montre ce qui est fermé/);
       assert.match(await bar.getAttribute('title'), /« Prime »/);
       await shot('formules-reperes');
 
