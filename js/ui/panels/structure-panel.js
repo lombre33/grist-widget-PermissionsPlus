@@ -24,7 +24,7 @@ export function structureButton(store, { risk = false } = {}) {
         : 'Qui peut changer la structure du document (tables, colonnes, formules, pages) : ce que ça change pour les gens',
       on: { click: () => store.set({ structureOpen: !open }) },
     },
-    h('b', {}, icon('lock', { size: 12 })),
+    h('b', {}, icon(risk ? 'alert' : 'lock', { size: 12 })),
     h('span', {}, 'Structure : ', h('em', {}, structureLabel(next)), changed ? ' (au brouillon)' : ''),
   );
 }

@@ -149,7 +149,7 @@ test(
       });
       await page.locator('#pp-data').check();
       await page
-        .locator('#app p.banner.warn[role="alert"]', { hasText: "L'affichage a rencontré une erreur (dessin impossible)" })
+        .locator('#app p.banner.bad[role="alert"]', { hasText: "L'affichage a rencontré une erreur (dessin impossible)" })
         .waitFor();
       assert.equal(await page.locator('#pp-reload').count(), 1);
     });

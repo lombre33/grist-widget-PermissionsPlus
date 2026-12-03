@@ -155,7 +155,7 @@ function notices(store, { check, view, status }) {
           h('button', { type: 'button', class: 'btn link', on: { click: () => store.discard() } }, 'Abandonner le retour'),
         )
       : null,
-    ...check.errors.map(e => h('p', { class: 'banner warn', role: 'alert' }, e)),
+    ...check.errors.map(e => h('p', { class: 'banner bad', role: 'alert' }, e)),
     state.problems.length
       ? banner(
           'warn',

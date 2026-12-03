@@ -182,7 +182,7 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('resize', () => fitTopbar(root));
 
-const showBanner = text => root.replaceChildren(h('p', { class: 'banner warn', role: 'alert' }, text));
+const showBanner = text => root.replaceChildren(h('p', { class: 'banner bad', role: 'alert' }, text));
 
 // Un dessin qui échoue ne laisse pas un écran figé et muet : on le dit, avec le moyen de recharger. Le prochain changement d'état redessine (et remplace ce message si tout va bien).
 function safeRender() {
@@ -191,7 +191,7 @@ function safeRender() {
   } catch (e) {
     console.error(e);
     root.replaceChildren(
-      h('p', { class: 'banner warn', role: 'alert' }, `L'affichage a rencontré une erreur (${(e && e.message) || e}). Rechargez la page.`),
+      h('p', { class: 'banner bad', role: 'alert' }, `L'affichage a rencontré une erreur (${(e && e.message) || e}). Rechargez la page.`),
       h('button', { type: 'button', class: 'btn primary', id: 'pp-reload', on: { click: () => window.location.reload() } }, 'Recharger'),
     );
   }
