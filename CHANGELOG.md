@@ -7,6 +7,7 @@ Ce que chaque version apporte, en clair. Le détail de chaque fonction est dans 
 - **Sauvegardes décrites** : « Décrire ce changement » dans le volet « ce qui change pour qui » (comme le message d'un commit) titre la sauvegarde ; chaque sauvegarde se déplie sur ce qui a changé.
 - **Simuler une sauvegarde** sans rien appliquer (« Simuler », puis « Revenir à ces règles » ou « Abandonner la simulation »), à la place de « Revenir à celle-ci ».
 - **Correctif** : revenir à la toute première sauvegarde rouvrait la table des sauvegardes aux éditeurs et aux lecteurs ; elle reste réservée aux propriétaires.
+- **Correctif** : « Valider » ne reste plus éteint sans rien dire. Quand un obstacle l'empêche (une règle du document vise une table ou une colonne qui n'existe plus, des règles fermeraient une table aux propriétaires, une formule invalide, un rôle sans droit d'appliquer), la barre du bas dit la raison et propose le geste (« Réparer », « Annuler le dernier »), et un clic sur le bouton la redit. Si la table des sauvegardes (« PermissionsPlus ») a été supprimée à la main, la règle qui la protégeait, restée dans le document, est retirée avec le premier changement et dite avant d'appliquer ; Grist refusait auparavant tout changement de règles.
 
 ## 0.1.0 — Alpha (décembre 2026)
 

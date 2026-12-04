@@ -123,3 +123,7 @@ export function missingEntities(model, schema) {
   }
   return problems;
 }
+
+// Ce problème est-il sûr ? Quand une règle ferme des tables aux propriétaires, Grist leur rend un nom vide : une table « introuvable » est alors peut-être seulement fermée, et la
+// retirer avec « Réparer » ouvrirait ce que la règle ferme. Une colonne introuvable est toujours disparue.
+export const certainlyMissing = (problem, schema) => problem.kind === 'column' || !schema.tables.has('');
