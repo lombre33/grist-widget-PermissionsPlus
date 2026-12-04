@@ -371,8 +371,8 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .fnote.muted { color: var(--text-muted); background: none; border-style: dashed; }
 /* Un widget personnalisé : son cadre, son niveau d'accès, ce que Grist lui remet */
 .wfr { display: grid; gap: 6px; margin: 8px 12px 10px; }
-.wfh { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
-.wfu { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wfh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 2px 0; }
+.wfu { font-weight: 700; flex: 1 1 90px; min-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wfa { padding: 0 8px; border-radius: 10px; border: 1px solid var(--border-strong); font-size: 12px; font-weight: 500; flex: none; }
 .wfa.t-accent { background: var(--accent-soft); border-color: var(--accent-soft-border); color: var(--accent-ink); }
 .wfa.t-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-ink); }
@@ -386,14 +386,22 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .wframe { position: absolute; border: 0; visibility: hidden; pointer-events: auto; background: var(--surface); }
 .wfm s { color: var(--text-muted); }
 .wfc { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.chipc { padding: 0 7px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; }
-.chipc.gone { background: none; color: var(--text-muted); text-decoration: line-through; }
 .wfl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; }
-.wfcols { flex: 1 1 auto; min-width: 0; }
-.wfcols[open] { flex: 1 0 100%; }
-.wfcols summary { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; }
+.wfcols { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px; min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .wfcols .wfx { color: var(--text-muted); font-weight: 600; }
-.wfcols .wfc { margin: 6px 0 0; }
+.wfcols .chev { color: var(--text-muted); } .wfcols:hover .chev { color: var(--accent-ink); }
+.wfcols[aria-expanded="true"] .chev { transform: none; }
+/* Les colonnes reçues, par table : une colonne par table, une ligne par colonne ; la boîte défile et l'en-tête reste en haut. */
+.wft { margin: 0; width: fit-content; min-width: 220px; max-width: 100%; max-height: 280px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: 12px; }
+.wft table { border-collapse: separate; border-spacing: 0; }
+.wft th, .wft td { padding: 2px 10px; text-align: left; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--border); }
+.wft th + th, .wft td + td { border-left: 1px solid var(--border); }
+.wft th { position: sticky; top: 0; z-index: 1; background: var(--surface-sunken); font-weight: 600; border-bottom-color: var(--border-strong); }
+.wft th span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.wft .wftc { color: var(--text-muted); font-weight: 400; }
+.wft tbody tr:last-child td { border-bottom: 0; }
+.wft td.gone { color: var(--text-muted); }
+.wft td.none { background: var(--surface-sunken); }
 .wfd { margin-left: auto; font-size: 12px; } .wfd[open] { flex: 1 0 100%; margin-left: 0; }
 .wfd summary { list-style: none; cursor: pointer; width: 24px; height: 24px; line-height: 22px; text-align: center; border: 1px solid var(--border-strong); border-radius: 50%; color: var(--text-muted); font-weight: 600; margin-left: auto; }
 .wfd summary::-webkit-details-marker { display: none; }
