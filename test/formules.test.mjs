@@ -8,6 +8,9 @@ import { buildSchema } from '../js/grist/schema.js';
 import { leaksOf } from '../js/acl/review/formula-leaks.js';
 import { lintRules } from '../js/acl/review/lint.js';
 import { Ruler } from '../js/acl/simulate/ruler.js';
+import { markFormula } from '../js/acl/review/formula-words.js';
+import { familyOf } from '../js/acl/review/lint-context.js';
+import { lookAs, subjectsOf, whoBrief } from '../js/acl/simulate/shadow.js';
 import { userForPersona } from '../js/app/state/people-view.js';
 import { modelOfRules } from './modele-de-regles.mjs';
 
@@ -371,8 +374,24 @@ test('la relecture : un point par table et par groupe de personnes, qui nomme le
   const points = lintOf([OPEN_OWNER('Salaires'), ['Salaires', '*', '', '-R']]);
   const formulas = points.find(p => p.code === 'formula-leak');
   assert.equal(formulas.level, 'danger');
-  assert.match(formulas.title, /^\d+ colonnes de « Projets » montrent ce qui est fermé pour les éditeurs et les lecteurs$/);
-  assert.match(formulas.head, /^\d+ colonnes de « Projets » montrent ce qui est fermé$/, "le titre court de l'écran ne dit pas pour qui");
+  assert.equal(
+    formulas.head,
+    'Les éditeurs et les lecteurs lisent, dans « Projets », des données qui leur sont fermées',
+    'qui lit quoi, où : une phrase',
+  );
+  assert.equal(formulas.title, formulas.head, 'le titre complet est la même phrase');
+  assert.equal(formulas.short, '« Projets » recopie des données fermées', 'le titre de la liste');
+  assert.match(
+    formulas.lead,
+    /^Ces données viennent de « Salaires » : \d+ colonnes de « Projets » les recopient avec une formule\.$/,
+    "d'où ça vient",
+  );
+  assert.match(formulas.meta, /^\d+ colonnes · éditeurs, lecteurs$/, 'sa deuxième ligne dans la liste');
+  assert.deepEqual(
+    formulas.look,
+    { persona: { kind: 'role', value: 'editors', role: 'editors' }, label: 'un éditeur' },
+    'de quoi le voir comme un éditeur',
+  );
   assert.deepEqual(formulas.who, ['les éditeurs', 'les lecteurs'], 'les personnes touchées, en morceaux');
   assert.match(formulas.why, /^Grist calcule les formules avec tous les droits/);
   assert.match(formulas.advice, /^Cachez-les à ces personnes/);
@@ -393,7 +412,8 @@ test('la relecture : un point par table et par groupe de personnes, qui nomme le
   assert.match(formulas.detail, /Grist calcule les formules avec tous les droits/);
   const refs = points.find(p => p.code === 'ref-display');
   assert.equal(refs.level, 'warn');
-  assert.match(refs.title, /^La référence « Salaire » \(Projets\) montre ce qui est fermé pour/);
+  assert.match(refs.head, /^Les éditeurs et les lecteurs peuvent lire, dans « Projets », des noms tirés d'une table qui leur est fermée$/);
+  assert.equal(refs.short, '« Salaire » de « Projets » montre peut-être des noms de lignes cachées');
 });
 
 test('la relecture : le correctif cache les colonnes aux rôles entiers, la table entière quand toutes ses colonnes le sont', () => {
@@ -461,4 +481,88 @@ test('la relecture : un document public ajoute les visiteurs, la table des sauve
   );
   const spec = { PermissionsPlus: { Contenu: { type: 'Text', formula: 'Salaires.lookupOne(Nom=1).Nom' } }, Salaires: { Nom: 'Text' } };
   assert.deepEqual(lintOf(rules, { spec }), [], 'la table des sauvegardes du widget : jamais signalée');
+});
+
+// ---- Le chemin de la donnée : la formule en face de sa source ----
+
+test("markFormula : les noms fermés sont marqués en entier, jamais au milieu d'un autre nom", () => {
+  const text = parts => parts.map(p => (p.mark ? `[${p.text}]` : p.text)).join('');
+  assert.equal(text(markFormula('Salaires.lookupOne(Nom=$Nom).Montant / 10', ['Salaires'])), '[Salaires].lookupOne(Nom=$Nom).Montant / 10');
+  assert.equal(text(markFormula('$Corps2 + Corps', ['Corps'])), '$Corps2 + [Corps]', "« Corps » n'est pas dans « Corps2 »");
+  assert.equal(text(markFormula('$Téléphone.upper()', ['Téléphone'])), '$[Téléphone].upper()', 'les lettres accentuées font partie du nom');
+  assert.equal(text(markFormula('a.b + (x)', ['a.b', '(x)'])), '[a.b] + [(x)]', 'les signes du nom sont pris tels quels');
+  assert.deepEqual(markFormula('$Nom', []), [{ text: '$Nom', mark: false }], 'rien à marquer');
+  assert.deepEqual(markFormula('', ['A']), [{ text: '', mark: false }], 'pas de formule');
+});
+
+test('le point dit la formule de chaque colonne, rangée sous sa source, avec ce qui est fermé marqué', () => {
+  const points = lintOf([OPEN_OWNER('Salaires'), ['Salaires', '*', '', '-R']]);
+  const formulas = points.find(p => p.code === 'formula-leak');
+  const [source] = formulas.context.hides[0].groups.filter(g => g.kind === 'table');
+  assert.equal(source.name, 'Salaires', 'le nom, sans guillemets');
+  assert.equal(source.tableId, 'Salaires');
+  const prime = source.rows.find(r => r.label === 'Prime');
+  assert.equal(prime.formula, 'Salaires.lookupOne(Nom=$Nom).Montant / 10', 'le texte de la formule');
+  assert.ok(prime.marks.includes('Salaires'), 'la table fermée est marquée');
+  const via = formulas.context.hides[0].groups.find(g => g.kind === 'via');
+  assert.ok(
+    via.rows.some(r => r.label === 'Derive' && r.formula === '$Prime + 1'),
+    'une colonne qui reprend une autre : sa formule aussi',
+  );
+  const refs = points.find(p => p.code === 'ref-display');
+  const shown = refs.context.hides[0].groups[0].rows[0];
+  assert.equal(shown.formula, '', "une référence n'a pas de formule");
+  assert.equal(shown.says, 'Référence vers « Salaires » : affiche sa colonne « Nom »', "elle dit ce qu'elle fait");
+});
+
+test('les sources fermées sont toutes expliquées : une règle par table fermée, sans doublon', () => {
+  const spec = {
+    Projets: {
+      Nom: 'Text',
+      A: { type: 'Text', formula: 'Salaires.lookupOne(Nom=$Nom).Service' },
+      B: { type: 'Text', formula: 'Primes.lookupOne(Nom=$Nom).Montant' },
+    },
+    Salaires: { Nom: 'Text', Service: 'Text' },
+    Primes: { Nom: 'Text', Montant: 'Numeric' },
+  };
+  const rules = [OPEN_OWNER('Salaires'), ['Salaires', '*', '', '-R'], OPEN_OWNER('Primes'), ['Primes', '*', '', '-R']];
+  const [formulas] = lintOf(rules, { spec });
+  assert.equal(
+    formulas.lead,
+    'Ces données viennent de « Salaires » et « Primes » : 2 colonnes de « Projets » les recopient avec une formule.',
+  );
+  assert.equal(formulas.context.causes.length, 2, 'la règle de chaque table fermée');
+  assert.deepEqual(
+    formulas.context.causes.map(c => c.sentence.includes('Salaires') || c.sentence.includes('Primes')),
+    [true, true],
+  );
+});
+
+test('whoBrief : le rôle entier, « certains » quand une partie seulement, les visiteurs ; lookAs : le premier type, au singulier', () => {
+  const all = subjectsOf({ people: PEOPLE, publicAccess: 'viewers' });
+  const pick = ids => all.filter(s => ids.includes(s.id));
+  assert.deepEqual(
+    whoBrief(pick(['editors', 'viewers']), all),
+    ['certains éditeurs', 'certains lecteurs'],
+    'le type sans groupe seulement : certains',
+  );
+  const editors = all.filter(s => s.role === 'editors' && s.kind !== 'anon');
+  assert.deepEqual(whoBrief(editors, all), ['les éditeurs'], 'tous les sujets du rôle : le rôle entier');
+  assert.deepEqual(whoBrief(pick(['editors:group:RH']), all), ['certains éditeurs'], 'un seul groupe : certains');
+  assert.deepEqual(whoBrief(pick(['anon']), all), ['les visiteurs sans compte']);
+  assert.deepEqual(lookAs(all.find(s => s.id === 'editors')), {
+    persona: { kind: 'role', value: 'editors', role: 'editors' },
+    label: 'un éditeur',
+  });
+  assert.equal(lookAs(all.find(s => s.id === 'viewers:group:RH')).label, 'un lecteur du groupe « RH »');
+  assert.equal(lookAs(all.find(s => s.id === 'anon')).label, 'un visiteur sans compte');
+  assert.equal(lookAs(all.find(s => s.kind === 'person')), null, 'une personne seule ne se regarde pas par un type');
+});
+
+test('chaque contrôle de la relecture a sa famille', () => {
+  assert.equal(familyOf('formula-leak'), 'Colonnes calculées');
+  assert.equal(familyOf('owners-limited'), 'Droits des propriétaires');
+  assert.equal(familyOf('people-open'), 'Groupes et personnes');
+  assert.equal(familyOf('shadowed-rule'), 'Règles');
+  assert.equal(familyOf('inconnu'), '');
 });

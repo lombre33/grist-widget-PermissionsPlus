@@ -25,6 +25,8 @@ export const skip = !lab.enabled() || !chromium;
 export const root = new URL('../..', import.meta.url).pathname;
 export const newRun = () => Date.now().toString(36);
 export const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+// Les guillemets français des titres de la relecture tiennent à leur mot (espace insécable) : un texte lu à l'écran se compare avec des espaces ordinaires.
+export const plain = text => text.replace(/\u00a0/g, ' ');
 export const EDITORS = { kind: 'role', value: 'editors', role: 'editors' };
 
 // Un contexte de navigateur connecté comme `who` (connexion de test de Grist), qui sert le script d'API des widgets depuis le Grist de test (l'adresse officielle n'est pas jointe).

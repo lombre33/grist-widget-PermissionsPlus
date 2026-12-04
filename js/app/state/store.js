@@ -66,6 +66,9 @@ function initialState() {
     saveNote: '', // la description de la sauvegarde que « Appliquer » va faire (ce que la personne tape dans le volet « ce qui change pour qui »)
     matrixOpen: false,
     matrixPeople: false,
+    matrixOrder: [], // « Qui voit quoi » : les colonnes dans l'ordre rangé (identifiants), celles qui sont décochées, le menu « Colonnes » ouvert (matrix-columns.js)
+    matrixOff: [],
+    matrixColumnsOpen: false,
     matrixCell: null,
     onlyMode: false,
     rulesOpen: false,

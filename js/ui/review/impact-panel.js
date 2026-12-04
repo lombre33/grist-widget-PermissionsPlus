@@ -6,7 +6,7 @@ import { changeLines, changesText } from '../../app/actions/changes.js';
 import { NOTE_MAX } from '../../app/actions/backups.js';
 import { reportRows, toMarkdown, toTsv } from '../../app/actions/impact-report.js';
 import { impactGroup, impactStrip, untouchedNote } from './impact-entries.js';
-import { partialTablesText } from '../../acl/words/wording.js';
+import { listed, partialTablesText, quoted } from '../../acl/words/wording.js';
 import { ROW_LIMIT } from '../../app/state/store-load.js';
 import { WORDS } from '../parts/basics.js';
 import { exportMenu, today } from '../parts/export-menu.js';
@@ -36,6 +36,15 @@ const partialTables = state => {
   const text = partialTablesText(state.rowTotals, ROW_LIMIT);
   return text ? note('muted', text) : null;
 };
+// Les tables dont on ne dit pas le nombre de lignes : une règle du document en cache déjà aux propriétaires, et Grist ne les montre alors pas non plus au widget (qui lit comme un propriétaire).
+const uncountedNote = ({ uncounted }) =>
+  uncounted.length
+    ? h(
+        'p',
+        { class: 'fnote muted', id: 'pp-impact-uncounted' },
+        `Les lignes de ${uncounted.length > 3 ? `${uncounted.length} tables` : listed(quoted(uncounted))} ne sont pas comptées : une règle du document les cache déjà aux propriétaires, et Grist ne les montre pas non plus à ce widget.`,
+      )
+    : null;
 const linkButton = (id, label, run, extra = {}) => h('button', { type: 'button', class: 'lk', id, on: { click: run }, ...extra }, label);
 
 // La description de la sauvegarde : une ligne, gardée dans l'état à chaque frappe (sans redessiner : le champ garde son point d'insertion).
@@ -78,7 +87,11 @@ function header(store, impact, list) {
         textOf: format => (format === 'md' ? toMarkdown(impact, { changes: list, date: today() }) : toTsv(reportRows(impact))),
       }),
     ),
-    h('p', { class: 'imp-sub', ...withTip({}, SAVE_TIP) }, "Une sauvegarde est faite avant d'appliquer."),
+    h(
+      'p',
+      { class: 'imp-sub', ...withTip({}, SAVE_TIP) },
+      "Pour tous les types d'utilisateurs, pas seulement celui que vous regardez. Une sauvegarde est faite avant d'appliquer.",
+    ),
     noteField(store),
   ];
 }
@@ -105,12 +118,10 @@ function notes(store, actions, { impact, check, toCheck }) {
       ? h('p', { class: 'fnote good', id: 'pp-impact-none' }, 'Aucun accès ne change pour personne.')
       : null,
     impactGroup(
-      "Ce qui s'ouvre",
       'opens',
       impact.entries.filter(e => e.kind === 'opens'),
     ),
     impactGroup(
-      'Ce qui se ferme',
       'closes',
       impact.entries.filter(e => e.kind === 'closes'),
     ),
@@ -118,6 +129,7 @@ function notes(store, actions, { impact, check, toCheck }) {
       ? h('p', { class: 'fnote muted', id: 'pp-impact-rows' }, 'Un accès dépend des lignes. ', countRows)
       : null,
     untouchedNote(impact),
+    uncountedNote(impact),
     partialTables(state),
     people.capped ? note('muted', `Les ${hidden} dernières personnes de la table ne sont pas comparées une à une.`) : null,
     state.impactText
@@ -182,6 +194,12 @@ function footer(store, actions, { impact, count, blocked, ready }) {
   );
 }
 
+// La table des personnes d'où vient « 6 sur 9 personnes » : son nom et le rôle sous lequel chacune est comparée.
+function peopleSource(store) {
+  const people = store.people();
+  return people ? { table: people.tableId, role: store.state.groupRole } : null;
+}
+
 // `list` : les changements (changeList) ; `check` : { errors, warnings } de checkBeforeApply ; `toCheck` : le nombre de points de la relecture de sécurité à relire.
 export function renderImpactPanel(store, actions, { impact, list, check, toCheck }) {
   const { state } = store;
@@ -191,14 +209,14 @@ export function renderImpactPanel(store, actions, { impact, list, check, toCheck
   const changes = h(
     'details',
     { class: 'imp-changes', id: 'pp-impact-changes' },
-    h('summary', {}, `Voir les ${changesText(count)}`),
+    h('summary', {}, count > 1 ? `Voir les ${changesText(count)}` : 'Voir le changement'),
     h('pre', {}, changeLines(list, 20)),
   );
   return h(
     'section',
     { class: 'spanel impactp', id: 'pp-impact', 'aria-label': 'Impact avant validation' },
     ...header(store, impact, list),
-    impactStrip(impact, count),
+    impactStrip(impact, count, peopleSource(store)),
     count ? changes : null,
     ...notes(store, actions, { impact, check, toCheck }),
     footer(store, actions, { impact, count, blocked, ready }),

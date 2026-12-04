@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
 import { MEASURE } from './mesure-accessibilite.mjs';
-import { chromium, newRun, openWidget, people, root, skip } from './aides.mjs';
+import { chromium, newRun, openWidget, people, plain, root, skip } from './aides.mjs';
 import { serve } from './serveur.mjs';
 
 const run = newRun();
@@ -39,7 +39,7 @@ async function seed(owner, editor, name) {
 }
 
 const frame = async $ => $('html').evaluate(() => ({ width: innerWidth, height: innerHeight }));
-const picked = async $ => $('#pp-lint .ls-item[aria-current="true"] .ttl').innerText();
+const picked = async $ => plain(await $('#pp-lint .ls-item[aria-current="true"] .ttl').innerText());
 // Attend (le dessin suit le clic à l'image suivante) que le point choisi soit celui-là, et qu'il ait le focus si `focused`.
 const waitPicked = ($, text, focused = false) =>
   $(`#pp-lint .ls-item[aria-current="true"]${focused ? ':focus' : ''}`, { hasText: text }).waitFor();
@@ -84,31 +84,40 @@ test(
       assert.match(await $('#pp-lint .ls-sub').first().innerText(), /\d+ dangers?/, "le compte des gravités dans l'en-tête");
       assert.match(await picked($), /Les éditeurs peuvent s'ajouter à un groupe/, 'le premier point est choisi');
 
-      await $('#pp-lint .ls-item', { hasText: 'colonnes de « Projets »' }).click();
+      await $('#pp-lint .ls-item', { hasText: '« Projets » recopie des données fermées' }).click();
       const detail = $('#pp-lint .ls-detail[data-code="formula-leak"]');
       await detail.waitFor();
-      assert.match(
-        await detail.locator('.ls-h').innerText(),
-        /^8 colonnes de « Projets » montrent ce qui est fermé$/,
-        'une phrase courte, sans la liste des personnes',
+      assert.equal(
+        plain(await detail.locator('.ls-h').innerText()),
+        'Les éditeurs et les lecteurs lisent, dans « Projets », des données qui leur sont fermées',
+        'une phrase : qui lit quoi, où',
       );
-      assert.deepEqual(await detail.locator('.ls-block', { hasText: 'Personnes concernées' }).locator('.ls-chip').allInnerTexts(), [
-        'les éditeurs',
-        'les lecteurs',
-      ]);
-      const source = detail.locator('.ls-src');
-      assert.match(await source.locator('.ls-src-h').innerText(), /« Salaires »\s*table fermée\s*8 colonnes/);
-      assert.equal(await source.locator('.ls-chip').count(), 6, 'six pastilles de colonnes au départ');
-      await source.locator('.ls-more').click();
-      await source.locator('.ls-chip').nth(7).waitFor();
-      assert.deepEqual(await source.locator('.ls-chip').allInnerTexts(), COLUMNS, 'tout se déplie');
-      assert.equal(await source.locator('.ls-more').innerText(), 'Réduire');
+      assert.match(
+        plain(await detail.locator('.ls-lead').innerText()),
+        /^Ces données viennent de « Salaires » : 8 colonnes de « Projets » les recopient avec une formule\.$/,
+      );
+      assert.deepEqual(await detail.locator('.lf-flow .lf-node.is-who .lf-name').allInnerTexts(), ['les éditeurs', 'les lecteurs']);
+      const source = detail.locator('.lf-src');
+      assert.match(await source.locator('.lf-src-h').innerText(), /Va chercher dans « Salaires »\s*table fermée\s*8 colonnes/);
+      assert.equal(await source.locator('.lf-row').count(), 8, 'les huit colonnes, chacune avec sa formule');
+      assert.deepEqual(await source.locator('.lf-col').allInnerTexts(), COLUMNS);
+      assert.equal(await source.locator('.lf-code').first().innerText(), 'Salaires.lookupOne(Nom=$Nom).Montant');
+      await source.locator('.lf-src-h').click();
+      await source.locator('.lf-row').first().waitFor({ state: 'detached' });
+      assert.equal(await source.locator('.lf-src-h').getAttribute('aria-expanded'), 'false', 'la source se replie');
+      await source.locator('.lf-src-h').click();
+      await source.locator('.lf-row').first().waitFor();
       assert.match(await detail.locator('.ls-rule-s').innerText(), /ne voit pas la table « Salaires »/, 'la règle en cause');
 
       // L'action reste à l'écran, en bas du point.
       const act = await detail.locator('.ls-act').evaluate(el => el.getBoundingClientRect().toJSON());
       assert.ok(act.bottom <= size.height + 1 && act.bottom >= size.height - 4, "la barre d'action est collée au bas de l'écran");
       assert.match(await detail.locator('button.fix').innerText(), /Cacher ces colonnes pour les éditeurs et les lecteurs/);
+      assert.match(
+        await detail.locator('button.look').innerText(),
+        /Voir « Projets » comme un éditeur/,
+        'et voir la table comme la personne',
+      );
       await shot('relecture-plein-ecran');
 
       // Les mesures d'accessibilité de l'écran (contraste, taille du texte, cibles, noms).
@@ -123,12 +132,23 @@ test(
       await $('#pp-lint .ls-item').first().click();
       await waitPicked($, "Les éditeurs peuvent s'ajouter à un groupe", true);
       await page.keyboard.press('ArrowDown');
-      await waitPicked($, 'colonnes de « Projets »', true);
+      await waitPicked($, '« Projets » recopie des données fermées', true);
       await page.keyboard.press('ArrowUp');
       await waitPicked($, "Les éditeurs peuvent s'ajouter à un groupe", true);
 
+      // « Voir « Projets » comme un éditeur » ferme l'écran : le faux Grist regarde les éditeurs, sur la table du point, et la colonne en cause porte son repère.
+      await $('#pp-lint .ls-item', { hasText: '« Projets » recopie des données fermées' }).click();
+      await $('#pp-lint button.look').click();
+      await $('#pp-lint').waitFor({ state: 'detached' });
+      await $('button.pc[data-persona="role:editors"][aria-checked="true"]').waitFor();
+      await $('section[data-table="Projets"] th.col[data-col="A1"] .leakmark').waitFor();
+      assert.equal(await $('.bot').evaluate(el => el.inert), false, 'la page est de nouveau active');
+      await $('button.pc[data-persona="owner"]').click();
+      await $('#pp-open-lint').click();
+      await $('#pp-lint').waitFor();
+
       // « Voir la règle » ferme l'écran et ouvre les règles.
-      await $('#pp-lint .ls-item', { hasText: 'colonnes de « Projets »' }).click();
+      await $('#pp-lint .ls-item', { hasText: '« Projets » recopie des données fermées' }).click();
       await $('#pp-lint .ls-rule button[data-act="show-rule"]').click();
       await $('#pp-rules').waitFor();
       assert.equal(await $('#pp-lint').count(), 0, 'un seul panneau à la fois : les règles remplacent la relecture');
@@ -137,7 +157,7 @@ test(
       // Le point choisi se retrouve à la réouverture ; le correctif ajoute au brouillon et passe au point suivant.
       await $('#pp-open-lint').click();
       await $('#pp-lint').waitFor();
-      assert.match(await picked($), /colonnes de « Projets »/, 'le point choisi est gardé');
+      assert.match(await picked($), /« Projets » recopie des données fermées/, 'le point choisi est gardé');
       await $('#pp-lint button.fix').click();
       await $('#pp-lint li.lintpt[data-code="formula-leak"]').waitFor({ state: 'detached' });
       await waitPicked($, "Les éditeurs peuvent s'ajouter à un groupe"); // le point suivant est choisi

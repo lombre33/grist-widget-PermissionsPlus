@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, newRun, openWidget, people, root, skip } from './aides.mjs';
+import { chromium, newRun, openWidget, people, plain, root, skip } from './aides.mjs';
 import { serve } from './serveur.mjs';
 import { MEASURE } from './mesure-accessibilite.mjs';
 
@@ -53,7 +53,10 @@ test(
       await $('#pp-open-lint').click();
       await $('#pp-lint').waitFor();
       await shot('relecture-contexte');
-      assert.match(await $('#pp-lint li.lintpt .ttl').innerText(), /Les propriétaires ne voient pas toutes les lignes de « Projets »/);
+      assert.match(
+        plain(await $('#pp-lint li.lintpt .ttl').innerText()),
+        /Les propriétaires ne voient pas toutes les lignes de « Projets »/,
+      );
       const cause = $('#pp-lint .ls-rule[data-cause]');
       assert.match(
         await cause.locator('.ls-rule-s').innerText(),
@@ -123,7 +126,10 @@ test(
       await $('#pp-rules .rr[data-status="mod"]').waitFor();
       await $('#pp-open-lint').click();
       await $('#pp-lint').waitFor();
-      assert.match(await $('#pp-lint li.lintpt .ttl').innerText(), /Les propriétaires ne voient pas toutes les lignes de « Projets »/);
+      assert.match(
+        plain(await $('#pp-lint li.lintpt .ttl').innerText()),
+        /Les propriétaires ne voient pas toutes les lignes de « Projets »/,
+      );
       const rows = $('#pp-lint .ls-block[data-hides="rows"]');
       assert.match(await rows.innerText(), /celles où Statut est égal à « Secret »/);
       assert.equal(await $('#pp-lint .ls-rule[data-cause] .ls-rule-s').getAttribute('title'), 'Formule : rec.Statut == "Secret"');

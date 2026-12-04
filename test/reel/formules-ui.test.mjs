@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, newRun, openWidget, people, root, skip } from './aides.mjs';
+import { chromium, newRun, openWidget, people, plain, root, skip } from './aides.mjs';
 import { serve } from './serveur.mjs';
 
 const run = newRun();
@@ -91,26 +91,42 @@ test(
       await bar.locator('button').click();
       await $('#pp-lint').waitFor();
       const item = $('#pp-lint li.lintpt[data-code="formula-leak"]');
-      assert.match(await item.locator('.ttl').innerText(), /^« Prime » \(Projets\) montre ce qui est fermé$/, 'le titre court de la liste');
-      assert.match(await item.locator('.ls-sub').innerText(), /^Pour les éditeurs et les lecteurs$/, 'et pour qui');
+      assert.match(await item.locator('.ls-kind').innerText(), /colonnes calculées/i, 'la famille du point');
+      assert.equal(
+        plain(await item.locator('.ttl').innerText()),
+        '« Prime » de « Projets » recopie des données fermées',
+        'le titre court de la liste',
+      );
+      assert.equal(await item.locator('.ls-sub').innerText(), '1 colonne · éditeurs, lecteurs', 'combien, et pour qui');
       assert.match(
         await item.locator('.ls-item').getAttribute('title'),
-        /montre ce qui est fermé pour les éditeurs et les lecteurs/,
-        'le titre entier en info-bulle',
+        /Les éditeurs et les lecteurs lisent, dans « Projets », des données qui leur sont fermées/,
+        'la phrase entière en info-bulle',
       );
       const detail = $('#pp-lint .ls-detail[data-code="formula-leak"]');
       assert.match(await detail.locator('.lvl').innerText(), /Danger/);
-      assert.deepEqual(await detail.locator('.ls-block', { hasText: 'Personnes concernées' }).locator('.ls-chip').allInnerTexts(), [
-        'les éditeurs',
-        'les lecteurs',
-      ]);
-      const source = detail.locator('.ls-src');
+      assert.equal(
+        plain(await detail.locator('.ls-h').innerText()),
+        'Les éditeurs et les lecteurs lisent, dans « Projets », des données qui leur sont fermées',
+        'qui lit quoi, où : une phrase',
+      );
       assert.match(
-        await source.locator('.ls-src-h').innerText(),
-        /« Salaires »\s*table fermée\s*1 colonne/,
+        plain(await detail.locator('.ls-lead').innerText()),
+        /Ces données viennent de « Salaires » : 1 colonne de « Projets » la recopie avec une formule\./,
+      );
+      const flow = detail.locator('.lf-flow');
+      assert.match(await flow.locator('.lf-node.is-closed').innerText(), /Salaires/, 'la case « fermé »');
+      assert.match(await flow.locator('.lf-node.is-cols').innerText(), /1 colonne de « Projets »/, 'la case « colonnes »');
+      assert.deepEqual(await flow.locator('.lf-node.is-who .lf-name').allInnerTexts(), ['les éditeurs', 'les lecteurs'], 'la case « qui »');
+      const source = detail.locator('.lf-src');
+      assert.match(
+        await source.locator('.lf-src-h').innerText(),
+        /Va chercher dans « Salaires »\s*table fermée\s*1 colonne/,
         'la source fermée, et combien de colonnes la lisent',
       );
-      assert.deepEqual(await source.locator('.ls-chip').allInnerTexts(), ['Prime'], 'la colonne qui la lit, en pastille');
+      assert.equal(await source.locator('.lf-col').innerText(), 'Prime', 'la colonne qui la lit');
+      assert.equal(await source.locator('.lf-code').innerText(), 'Salaires.lookupOne(Nom=$Nom).Montant / 10', 'sa formule');
+      assert.deepEqual(await source.locator('.lf-code mark').allInnerTexts(), ['Salaires'], 'ce qui est fermé est marqué dans la formule');
       assert.match(
         await detail.locator('.ls-why').innerText(),
         /lit la colonne lit aussi ce qu'elle est allée chercher/,

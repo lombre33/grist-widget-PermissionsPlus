@@ -3,8 +3,8 @@
 // Fait mesuré dans Grist 1.7.23 (test/reel/formules.test.mjs) : une formule se calcule avec tous les droits et sa valeur reste dans la colonne.
 import { causeOf, point } from './lint-context.js';
 import { leaksOf } from './formula-leaks.js';
-import { subjectsOf, whoParts, whoText } from '../simulate/shadow.js';
-import { listed, quote } from '../words/wording.js';
+import { lookAs, subjectsOf, whoBrief, whoParts, whoText } from '../simulate/shadow.js';
+import { listed, plural, quote } from '../words/wording.js';
 import { nameOf, rootOf, sourceGroups, sourcesOfItems } from './formula-words.js';
 
 const MAX_PEOPLE = 40; // les types et les groupes couvrent le reste
@@ -15,16 +15,43 @@ const WHY_FORMULA =
   "Grist calcule les formules avec tous les droits et garde le résultat dans la colonne : qui lit la colonne lit aussi ce qu'elle est allée chercher.";
 const WHY_DISPLAY = "Grist garde le texte qu'une référence affiche dans la colonne même : il se lit sans lire la table visée.";
 
-// Le titre court (ce qui montre ce qui est fermé), sans les personnes : l'écran les dit à part.
-function headOf(items, tableId) {
-  const [one] = items;
-  if (items.length === 1) return `${one.kind === 'display' ? 'La référence ' : ''}${nameOf(one)} (${tableId}) montre ce qui est fermé`;
-  const noun = items.every(i => i.kind === 'display')
-    ? 'références'
-    : items.some(i => i.kind === 'style')
-      ? 'éléments calculés'
-      : 'colonnes';
-  return `${items.length} ${noun} de ${quote(tableId)} montrent ce qui est fermé`;
+const cap = text => text.charAt(0).toUpperCase() + text.slice(1);
+const MAX_CAUSES = 4;
+const MAX_SOURCES = 3;
+
+// Ce que sont les éléments concernés, au pluriel et au singulier : des références, des éléments calculés (mise en forme), sinon des colonnes.
+function nounOf(items) {
+  if (items.every(i => i.kind === 'display')) return ['référence', 'références'];
+  return items.some(i => i.kind === 'style') ? ['élément calculé', 'éléments calculés'] : ['colonne', 'colonnes'];
+}
+
+// Les cinq façons de dire un point : `head` (la phrase de l'écran : qui lit quoi, où), `lead` (d'où ça vient, en une ligne), `short` (le titre de la liste), `meta` (sa deuxième ligne) et `title`
+// (la phrase complète, pour les lecteurs d'écran et l'info-bulle).
+function wordingOf(items, tableId, { level, brief, groups }) {
+  const who = cap(listed(brief));
+  const display = items.every(i => i.kind === 'display');
+  const [one, many] = nounOf(items);
+  const sources = groups.filter(g => g.kind !== 'via').map(g => g.source);
+  const from = sources.length
+    ? `Ces données viennent de ${listed(sources.slice(0, MAX_SOURCES))}${sources.length > MAX_SOURCES ? ` et ${plural(sources.length - MAX_SOURCES, 'autre', 'autres')}` : ''}`
+    : 'Ces données viennent de colonnes qui montrent déjà ce qui est fermé';
+  const count = plural(items.length, one, many);
+  const subject = items.length === 1 ? `${nameOf(items[0])} de ${quote(tableId)}` : quote(tableId);
+  let verb;
+  if (display) verb = level === 'danger' ? 'recopie des noms de lignes fermées' : 'montre peut-être des noms de lignes cachées';
+  else verb = level === 'danger' ? 'recopie des données fermées' : 'recopie peut-être des données cachées';
+  const read = level === 'danger' ? 'lisent' : 'peuvent lire';
+  const what = display
+    ? "des noms tirés d'une table qui leur est fermée"
+    : level === 'danger'
+      ? 'des données qui leur sont fermées'
+      : 'des données que les règles leur cachent en partie';
+  return {
+    head: `${who} ${read}, dans ${quote(tableId)}, ${what}`,
+    lead: `${from} : ${count} de ${quote(tableId)} ${display ? (items.length > 1 ? 'en affichent' : 'en affiche') : items.length > 1 ? 'les recopient' : 'la recopie'}${display ? ' le texte' : ' avec une formule'}.`,
+    short: `${subject} ${verb}`,
+    meta: `${count} · ${brief.map(part => part.replace(/^les /, '')).join(', ')}`,
+  };
 }
 
 function detailOf(code, items, who) {
@@ -32,21 +59,29 @@ function detailOf(code, items, who) {
   return `Pour ${who} : ${lines.join(' ; ')}. ${code === 'ref-display' ? WHY_DISPLAY : WHY_FORMULA} ${ADVICE}`;
 }
 
-// Les règles qui ferment la première source de ces colonnes, pour la première personne touchée : « Voir la règle » y mène.
-function contextOf(items, { ruler, subject, people, words }) {
-  const root = rootOf(items[0]);
-  const causes = ruler.readDenials(root.tableId, { user: subject.user }).slice(0, 3);
+// Les règles qui ferment les sources de ces colonnes (pour la première personne touchée), sans doublon : « Voir la règle » y mène.
+function contextOf(items, { ruler, subject, people, words, groups }) {
+  const seen = new Set();
+  const causes = [];
+  for (const group of groups.filter(g => g.tableId)) {
+    for (const denial of ruler.readDenials(group.tableId, { user: subject.user })) {
+      const cause = causeOf(denial, { people, words });
+      const key = `${cause.ref.rule}|${cause.sentence}`;
+      if (!seen.has(key)) causes.push(cause);
+      seen.add(key);
+    }
+  }
   const names = items.map(i => (i.kind === 'style' ? 'mise en forme conditionnelle' : i.label));
   return {
-    tableId: root.tableId,
-    causes: causes.map(d => causeOf(d, { people, words })),
-    more: 0,
+    tableId: rootOf(items[0]).tableId, // « Voir les règles » mène à la source
+    causes: causes.slice(0, MAX_CAUSES),
+    more: Math.max(0, causes.length - MAX_CAUSES),
     hides: [
       {
         kind: 'formulas',
         label: items.every(i => i.kind === 'display') ? 'Références' : 'Colonnes',
         text: listed(names.map(quote)),
-        groups: sourceGroups(items),
+        groups,
       },
     ],
   };
@@ -104,18 +139,22 @@ export function formulaChecks(ruler, schema, ctx) {
     const who = whoText(subjects, all, people);
     const level = LEVELS.find(l => items.some(i => i.level === l));
     const fix = fixOf(items, subjects, all, { who, schema });
+    const sources = sourceGroups(items);
+    const wording = wordingOf(items, tableId, { level, brief: whoBrief(subjects, all), groups: sources });
+    const look = lookAs(subjects[0]);
     return point({
       code,
       level,
       target: `${tableId}:${who}:${items.map(i => i.colId).join(',')}`,
-      title: `${headOf(items, tableId)} pour ${who}`,
-      head: headOf(items, tableId),
+      ...wording,
+      title: wording.head,
       who: whoParts(subjects, all, people),
       why: code === 'ref-display' ? WHY_DISPLAY : WHY_FORMULA,
       advice: ADVICE,
       detail: detailOf(code, items, who),
       tableId,
-      context: contextOf(items, { ruler, subject: subjects[0], people, words }),
+      context: contextOf(items, { ruler, subject: subjects[0], people, words, groups: sources }),
+      ...(look ? { look } : {}),
       ...(fix ? { fix } : {}),
     });
   });

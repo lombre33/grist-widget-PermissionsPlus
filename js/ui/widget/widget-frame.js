@@ -4,8 +4,10 @@
 // exception, dite dans GFS-ETAT.md, à la consigne « aucun code chargé depuis une adresse lue dans le document ».
 import { h } from '../../../kit/js/dom.js';
 import { plural } from '../../acl/words/wording.js';
+import { icon } from '../parts/icons.js';
 import { renderGrid } from '../stage/grid.js';
 import { runnableUrl, widgetKey } from './widget-host.js';
+import { receivedTables } from './widget-data.js';
 import { stopButton, widgetPane, writesList } from './widget-pane.js';
 
 // Le niveau d'accès demandé : un mot court dans la carte, la phrase entière dans l'infobulle.
@@ -90,50 +92,95 @@ function mappedColumns(def, table) {
   }));
 }
 
-// Une seule ligne dit ce que le widget reçoit : « Reçoit 80 colonnes · 3 fermées » (les fermées à cette personne, ce qui pose question, sont dites d'abord). La liste des colonnes,
-// celles que cette personne ne lit pas en premier et barrées, s'ouvre d'un clic ; les phrases entières sont derrière le « ? ».
-function receivesLine(store, key, access, view, cols) {
-  if (access === 'none') return h('span', { class: 'muted' }, 'Ne reçoit aucune donnée');
-  if (view.hidden) return h('span', { class: 'muted' }, 'Table cachée : ne reçoit rien');
-  if (!cols.length) return [h('span', { class: 'muted' }, 'Reçoit'), h('em', {}, 'aucune colonne')];
-  const closed = cols.filter(c => view.hiddenColumns.includes(c.colId));
-  const open = cols.filter(c => !view.hiddenColumns.includes(c.colId));
-  const chip = c =>
-    closed.includes(c)
-      ? h('s', { class: 'chipc gone', title: 'Cachée pour cette personne : le widget ne la reçoit pas' }, c.label)
-      : h('span', { class: 'chipc' }, c.label);
+// Le tableau des colonnes reçues : une colonne par table (celle du widget, puis, avec l'accès complet, les autres tables que la personne lit), une ligne par colonne reçue.
+// Les colonnes que cette personne ne lit pas viennent en premier, barrées et en gris : le widget ne les reçoit pas. La boîte défile, l'en-tête reste en haut.
+const CLOSED_TITLE = 'Cachée pour cette personne : le widget ne la reçoit pas';
+
+function receivedGrid(tables, id) {
+  const head = t =>
+    h(
+      'th',
+      { scope: 'col' },
+      h('span', { class: 'wftn' }, t.tableId),
+      h('span', { class: 'wftc' }, plural(t.open, 'colonne', 'colonnes'), t.closed ? ` · ${plural(t.closed, 'fermée', 'fermées')}` : ''),
+    );
+  const cell = c =>
+    c
+      ? h('td', { class: c.closed ? 'gone' : null, title: c.closed ? CLOSED_TITLE : c.label }, c.closed ? h('s', {}, c.label) : c.label)
+      : h('td', { class: 'none' });
+  const lines = Math.max(...tables.map(t => t.columns.length));
+  return h(
+    'div',
+    { id, class: 'wft', role: 'region', tabindex: '0', 'aria-label': 'Colonnes que le widget reçoit, par table' },
+    h(
+      'table',
+      {},
+      h('thead', {}, h('tr', {}, tables.map(head))),
+      h(
+        'tbody',
+        {},
+        Array.from({ length: lines }, (_, i) =>
+          h(
+            'tr',
+            {},
+            tables.map(t => cell(t.columns[i])),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+// Une seule ligne dit ce que le widget reçoit : « Reçoit 81 colonnes · 3 fermées ⌄ » (les fermées à cette personne, ce qui pose question, sont dites d'abord). Un clic sur la
+// ligne (le chevron le dit) déplie ou replie, sous l'en-tête de la carte, le tableau des colonnes par table ; les phrases entières sont derrière le « ? ».
+// Rend { line, grid } : la ligne va dans l'en-tête, le tableau (caché tant que la ligne est repliée, sans que la page se redessine) dessous.
+function receivesLine(store, key, access, view, tables) {
+  const plain = line => ({ line, grid: null });
+  if (access === 'none') return plain(h('span', { class: 'muted' }, 'Ne reçoit aucune donnée'));
+  if (view.hidden) return plain(h('span', { class: 'muted' }, 'Table cachée : ne reçoit rien'));
+  const open = tables.reduce((n, t) => n + t.open, 0);
+  const closed = tables.reduce((n, t) => n + t.closed, 0);
+  if (!open && !closed) return plain([h('span', { class: 'muted' }, 'Reçoit'), h('em', {}, 'aucune colonne')]);
   const help = store.state.widgetHelp;
   const id = `${key}:colonnes`;
-  return h(
-    'details',
+  const gridId = `wft-${String(key).replace(/[^\w-]/g, '_')}`;
+  const grid = receivedGrid(tables, gridId);
+  grid.hidden = !help.has(id);
+  const closedNames = tables.flatMap(t => t.columns.filter(c => c.closed).map(c => c.label));
+  const button = h(
+    'button',
     {
+      type: 'button',
       class: 'wfcols',
-      open: help.has(id),
+      'aria-expanded': String(help.has(id)),
+      'aria-controls': gridId,
+      title: `Voir les colonnes que le widget reçoit, par table : ${tables.map(t => t.tableId).join(', ')}`,
+      dataset: { closed: String(closed) },
       on: {
-        toggle: e => {
-          if (e.target.open) help.add(id);
-          else help.delete(id);
+        click: () => {
+          if (help.has(id)) help.delete(id);
+          else help.add(id);
+          grid.hidden = !help.has(id);
+          button.setAttribute('aria-expanded', String(help.has(id)));
         },
       },
     },
-    h(
-      'summary',
-      { title: 'Voir les colonnes que le widget reçoit', dataset: { closed: String(closed.length) } },
-      h('span', { class: 'muted' }, 'Reçoit '),
-      h('b', {}, plural(open.length, 'colonne', 'colonnes')),
-      closed.length
-        ? [
-            ' · ',
-            h(
-              'span',
-              { class: 'wfx', title: `Fermées à cette personne, le widget ne les reçoit pas : ${closed.map(c => c.label).join(', ')}` },
-              plural(closed.length, 'fermée', 'fermées'),
-            ),
-          ]
-        : null,
-    ),
-    h('p', { class: 'wfc' }, [...closed, ...open].map(chip)),
+    h('span', { class: 'muted' }, 'Reçoit '),
+    h('b', {}, plural(open, 'colonne', 'colonnes')),
+    tables.length > 1 ? ` de ${plural(tables.length, 'table', 'tables')}` : null,
+    closed
+      ? [
+          ' · ',
+          h(
+            'span',
+            { class: 'wfx', title: `Fermées à cette personne, le widget ne les reçoit pas : ${closedNames.join(', ')}` },
+            plural(closed, 'fermée', 'fermées'),
+          ),
+        ]
+      : null,
+    h('span', { class: 'chev' }, icon('chevron', { size: 14 })),
   );
+  return { line: button, grid };
 }
 
 // Le « ? » : les phrases sur ce que le widget reçoit et peut faire, et sur son exécution.
@@ -198,8 +245,10 @@ export function renderCustomWidget(store, sim, widget, table, view, level) {
   );
   const notes = widgetNotes({ widget, table, view, user: sim.user, tables: readable });
   const cols = columnsOfWidget(widget, table);
+  const tables = receivedTables({ schema: store.state.schema, sim, tableId: table.tableId, columns: cols, access });
   const mapped = mappedColumns(def, table);
   const details = detailsBox(store, key, { notes, running, url, def });
+  const received = access === 'none' || level === 'tables' ? null : receivesLine(store, key, access, view, tables);
   const showsData = access !== 'none' && level === 'data' && cols.some(c => !view.hiddenColumns.includes(c.colId)) && !view.hidden;
   return h(
     'div',
@@ -210,9 +259,10 @@ export function renderCustomWidget(store, sim, widget, table, view, level) {
       { class: 'wfh' },
       h('span', { class: 'wfu', title: def.url || 'Aucune adresse' }, def.url ? hostOf(def.url) : 'Widget non configuré'),
       h('span', { class: `wfa t-${ACCESS[access].tone}`, title: ACCESS[access].says }, ACCESS[access].label),
-      access === 'none' || level === 'tables' ? details : [receivesLine(store, key, access, view, cols), details],
+      received ? [received.line, details] : details,
       running ? stopButton(store, key) : null,
     ),
+    received ? received.grid : null,
     runNotes(run).map(n => h('p', { class: `fnote ${n.kind}` }, n.text)),
     writesList(run),
     mapped.length ? mappingLine(mapped, view) : null,

@@ -232,6 +232,121 @@ test('lignes : sans les lignes chargées, « certaines lignes » ; avec, le comp
   );
 });
 
+// Le cas d'Antoine (04/12) : une règle qui cache des lignes à tout le monde, une autre seulement aux éditeurs. Retirer la première ouvre les propriétaires (la table passe de
+// « en partie » à « tout »), mais les éditeurs restent « en partie » avant comme après : leurs lignes changent quand même, et le dire est tout l'intérêt de l'impact.
+const withoutRules = (base, removed) =>
+  applyDraft(base, { choices: [], removed, edits: {}, structure: null }, { people: PEOPLE, memoOf: () => 'test' });
+const LIGNES = [
+  { id: 1, Service: 'RH', Nom: 'a' },
+  { id: 2, Service: 'IT', Nom: 'Test' },
+  { id: 3, Service: 'IT', Nom: 'b' },
+];
+
+test('une condition sur les lignes qui change alors que la table reste « selon les lignes » : dite pour tous ceux qu’elle touche', () => {
+  const before = model([
+    ['Projets', '*', 'user.Access == EDITOR and rec.Service == "RH"', '-R'],
+    ['Projets', '*', 'rec.Nom == "Test"', '-R'],
+  ]);
+  const after = withoutRules(before, [2]);
+  const result = impact(before, after, { pages: [] });
+  assert.equal(entryOf(result, 'Propriétaires').after.label, 'Modifie', 'les propriétaires ne subissent plus que la condition retirée');
+  const editors = entryOf(result, 'Éditeurs');
+  assert.ok(editors, 'les éditeurs restent « en partie » avant et après : leurs lignes changent quand même');
+  assert.equal(editors.kind, 'opens');
+  assert.deepEqual(
+    editors.lines.map(l => l.text),
+    ['peut voir plus de lignes (la condition change)'],
+  );
+  assert.equal(entryOf(result, 'Groupe « RH »'), undefined, 'un groupe subit ce que subissent les éditeurs : pas redit');
+  assert.deepEqual(editors.who.includes, ['Groupe « RH »', 'Groupe « Achats »'], "…mais l'entrée des éditeurs dit qu'il en fait partie");
+  // La règle en cause est dite en phrase, avec pour qui elle valait : c'est ce qui explique pourquoi les propriétaires sont touchés.
+  const sentence = 'Tout le monde ne voit pas les lignes de « Projets » où Nom est égal à « Test ».';
+  assert.deepEqual(entryOf(result, 'Propriétaires').causes, [{ kind: 'removed', text: sentence }]);
+  assert.deepEqual(
+    editors.causes,
+    [{ kind: 'removed', text: sentence }],
+    'la règle de gauche vise les éditeurs seulement : elle ne change pas',
+  );
+  assert.deepEqual(result.people.touched, ['ana@x.fr', 'ben@x.fr', 'cle@x.fr'], 'les personnes de la table sont touchées aussi');
+  assert.equal(result.opens, 3, 'propriétaires, éditeurs et lecteurs');
+  // Dans l'autre sens, une condition ajoutée ferme.
+  const back = entryOf(impact(after, before, { pages: [] }), 'Éditeurs');
+  assert.equal(back.kind, 'closes');
+  assert.deepEqual(
+    back.lines.map(l => l.text),
+    ['peut voir moins de lignes (la condition change)'],
+  );
+  // Des lignes chargées : le widget les lit comme un propriétaire, or la règle retirée les cache aussi aux propriétaires. Il n'a donc qu'une partie des lignes (pas la ligne « Test ») :
+  // les compter dirait « rien ne change ». On s'en tient aux règles, et le dit.
+  const loaded = impact(before, after, { pages: [], rowsOf: t => (t === 'Projets' ? LIGNES.filter(r => r.Nom !== 'Test') : []) });
+  assert.deepEqual(
+    entryOf(loaded, 'Éditeurs').lines.map(l => l.text),
+    ['peut voir plus de lignes (la condition change)'],
+  );
+  assert.deepEqual(loaded.uncounted, ['Projets']);
+  assert.equal(loaded.rowsUnknown, false, '« Compter les lignes » ne servirait à rien pour cette table');
+  assert.deepEqual(impact(before, after, { pages: [] }).uncounted, [], 'sans lignes chargées, rien à dire');
+});
+
+test('une règle des éditeurs seuls qui change : les lignes chargées sont complètes, on les compte', () => {
+  const before = model([
+    ['Projets', '*', 'user.Access == EDITOR and rec.Service == "RH"', '-R'],
+    ['Projets', '*', 'user.Access == EDITOR and rec.Nom == "Test"', '-R'],
+  ]);
+  const after = withoutRules(before, [2]);
+  const unknown = entryOf(impact(before, after, { pages: [] }), 'Éditeurs');
+  assert.deepEqual(
+    unknown.lines.map(l => l.text),
+    ['peut voir plus de lignes (la condition change)'],
+  );
+  const result = impact(before, after, { pages: [], rowsOf: t => (t === 'Projets' ? LIGNES : []) });
+  assert.deepEqual(
+    entryOf(result, 'Éditeurs').lines.map(l => l.text),
+    ['voit 1 ligne de plus'],
+  );
+  assert.equal(entryOf(result, 'Propriétaires'), undefined, 'les propriétaires ne subissent aucune de ces règles');
+  assert.deepEqual(result.uncounted, []);
+});
+
+test('une condition qui en remplace une autre : sans les lignes « ne voit plus les mêmes lignes », avec les lignes ce qui entre et ce qui sort', () => {
+  const before = model([['Projets', '*', 'user.Access == EDITOR and rec.Service == "RH"', '-R']]);
+  const after = model([['Projets', '*', 'user.Access == EDITOR and rec.Service == "IT"', '-R']]);
+  const unknown = entryOf(impact(before, after, { subjects: TYPES, pages: [] }), 'Éditeurs');
+  assert.deepEqual(
+    unknown.lines.map(l => l.text),
+    ['ne voit plus les mêmes lignes (la condition change)'],
+  );
+  assert.equal(unknown.kind, 'opens', 'on ne sait pas dire si elle élargit : à relire');
+  const counted = entryOf(impact(before, after, { subjects: TYPES, pages: [], rowsOf: t => (t === 'Projets' ? LIGNES : []) }), 'Éditeurs');
+  assert.deepEqual(
+    counted.lines.map(l => l.text),
+    ['voit 1 ligne de plus', 'ne voit plus 2 lignes'],
+  );
+  assert.equal(counted.kind, 'opens');
+});
+
+test('une condition qui ne change pas ne dit rien, ni sans les lignes ni avec', () => {
+  const same = model([['Projets', '*', 'user.Access == EDITOR and rec.Service == "RH"', '-R']]);
+  assert.deepEqual(impact(same, same, { pages: [] }).entries, []);
+  assert.deepEqual(impact(same, same, { pages: [], rowsOf: t => (t === 'Projets' ? LIGNES : []) }).entries, []);
+});
+
+test('une condition sur la modification qui change : dite aussi (même mécanisme que la lecture)', () => {
+  const before = model([['Projets', '*', 'user.Access == EDITOR and rec.Service == "RH"', '-U']]);
+  const after = model([['Projets', '*', 'user.Access == EDITOR and rec.Service == "IT"', '-U']]);
+  const entry = entryOf(impact(before, after, { subjects: TYPES, pages: [] }), 'Éditeurs');
+  assert.deepEqual(
+    entry.lines.map(l => l.text),
+    ['ne peut plus modifier les mêmes lignes (la condition change)'],
+  );
+  const wider = entryOf(impact(before, model(), { subjects: TYPES, pages: [] }), 'Éditeurs');
+  assert.deepEqual(
+    wider.lines.map(l => l.text),
+    ['peut modifier des lignes sans condition'],
+    'quand la condition disparaît, les phrases existantes suffisent',
+  );
+});
+
 test("une colonne en lecture seule : se ferme, puis s'ouvre dans l'autre sens", () => {
   const base = model();
   const locked = withDraft(base, [choice('a', { effect: 'noupdate', scope: 'column', tableId: 'Budgets', colId: 'Marge' })]);

@@ -15,6 +15,9 @@ export const partialTablesText = (totals, limit) => {
 };
 
 export const quote = text => `« ${text} »`;
+
+// Une phrase dont les guillemets français tiennent à leur mot (espaces insécables) : un titre ne se coupe pas entre « et le nom.
+export const tight = text => text.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»');
 export const quoted = names => names.map(quote);
 
 // « a, b et c » (ou « a, b ni c » pour une négation) ; un seul élément se dit tel quel.
@@ -63,9 +66,10 @@ const SCOPE = {
   rows: c => `des lignes de « ${c.tableId} »`,
 };
 
-export function choiceLabel(choice, people) {
+// `said.who` : le public déjà dit en mots (une règle écrite à la main, dont le public n'est pas un de ceux du widget), à la place du public du choix.
+export function choiceLabel(choice, people, said = {}) {
   const what = SCOPE[choice.scope](choice);
-  const who = audienceLabel(choice.audience, people);
+  const who = said.who || audienceLabel(choice.audience, people);
   // Des lignes se disent par leur condition ; une colonne sous condition, par les lignes où elle s'applique (« sur les lignes où Statut est égal à « Secret » »).
   const cond = !choice.conditionText
     ? ''

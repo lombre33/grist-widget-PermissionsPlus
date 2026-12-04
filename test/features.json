@@ -298,6 +298,8 @@
       "titre": "Impact avant validation : « Valider » ouvre un volet qui dit, avant → après, ce qui change pour chaque type d'utilisateur et chaque personne (ce qui s'ouvre, ce qui se ferme, pages, structure, lignes comptées à la demande), exige de relire un accès élargi, exporte le rapport (tabulations, Markdown) et applique avec sauvegarde",
       "code": [
         "js/acl/simulate/impact.js",
+        "js/acl/simulate/impact-lines.js",
+        "js/acl/simulate/impact-causes.js",
         "js/acl/simulate/access-snapshot.js",
         "js/acl/words/wording.js",
         "js/app/state/store-impact.js",
@@ -333,6 +335,23 @@
         "test/store.test.mjs"
       ]
     },
+    "grille-colonnes": {
+      "titre": "Qui voit quoi : cocher les types d'utilisateurs (et les personnes) que la grille montre, et ranger les colonnes pour les comparer côte à côte (menu « Colonnes » avec cases et flèches, glisser-déposer des en-têtes) ; le choix est gardé dans l'onglet ; seules les colonnes cochées sont calculées et exportées",
+      "code": [
+        "js/app/state/matrix-columns.js",
+        "js/app/state/store-impact.js",
+        "js/app/state/resume.js",
+        "js/ui/review/matrix-columns.js",
+        "js/ui/review/matrix-grid.js",
+        "js/ui/review/matrix-panel.js",
+        "js/ui/stage/screen-memory.js"
+      ],
+      "essais": [
+        "test/matrix-columns.test.mjs",
+        "test/reel/matrice-colonnes.test.mjs",
+        "test/reel/matrice-ui.test.mjs"
+      ]
+    },
     "pages-rangees": {
       "titre": "Les tables que le widget crée (personnes, groupes, sauvegardes) : leur page, que Grist crée à la racine, est rangée en sous-page indentée de la page où tourne le widget (retrouvée par l'adresse du widget, jamais devinée) ; un rangement qui échoue ne fait pas échouer l'action",
       "code": [
@@ -363,10 +382,11 @@
       ]
     },
     "relecture-plein-ecran": {
-      "titre": "La relecture de sécurité en plein écran par-dessus le widget : liste des points à gauche (par gravité, titre court, pour qui), point choisi à droite (personnes concernées, pourquoi, colonnes en pastilles repliables rangées par source fermée, règle en cause avec « Voir la règle »), action toujours à l'écran (correctif au brouillon ou « À faire »), flèches du clavier, passage au point suivant après un correctif, reste de la page inerte, Échap et retour du focus, fenêtre étroite (la liste puis le point)",
+      "titre": "La relecture de sécurité en plein écran par-dessus le widget : liste des points à gauche (par gravité, famille, titre court, combien et pour qui), point choisi à droite en une phrase (qui lit quoi, où) ; une colonne calculée se raconte en trois cases (fermé → colonnes → qui) puis colonne par colonne avec sa formule et ce qui est fermé marqué, sources repliables ; règle en cause avec « Voir la règle » ; action toujours à l'écran (correctif au brouillon, « À faire », « Voir la table comme un éditeur »), flèches du clavier, passage au point suivant après un correctif, reste de la page inerte, Échap et retour du focus",
       "code": [
         "js/ui/review/lint-panel.js",
         "js/ui/review/lint-detail.js",
+        "js/ui/review/lint-flow.js",
         "js/ui/stage/screen-memory.js",
         "js/app/state/store-lint.js",
         "js/acl/review/lint-context.js",
@@ -374,6 +394,7 @@
       ],
       "essais": [
         "test/lint.test.mjs",
+        "test/formules.test.mjs",
         "test/store.test.mjs",
         "test/reel/relecture-plein-ecran.test.mjs",
         "test/reel/relecture-ui.test.mjs",
@@ -484,7 +505,7 @@
       ]
     },
     "condition-reprise": {
-      "titre": "« Condition… » reprend ce qui est déjà posé : les règles du document pour le public choisi se montrent en haut de la fenêtre (une phrase chacune), « Modifier » les reprend (effet, lignes, groupes, Et / Ou) pour les remplacer, et une règle identique à celle du document n'est pas posée deux fois",
+      "titre": "« Condition… » reprend ce qui est déjà posé : toutes les règles du document qui limitent le public choisi (celles du widget comme celles écrites à la main) se montrent en haut de la fenêtre (une phrase chacune), « Modifier » reprend celles du widget (effet, lignes, groupes, Et / Ou) pour les remplacer, « Voir la règle » ouvre les autres dans le panneau des règles, et une règle identique à celle du document n'est pas posée deux fois",
       "code": [
         "js/acl/formula/condition-read.js",
         "js/acl/rules/existing-conditions.js",
@@ -495,7 +516,8 @@
       ],
       "essais": [
         "test/condition-reprise.test.mjs",
-        "test/reel/condition-reprise.test.mjs"
+        "test/reel/condition-reprise.test.mjs",
+        "test/reel/condition-existantes.test.mjs"
       ]
     },
     "forme-du-code": {

@@ -1,95 +1,20 @@
 // L'impact des règles : ce qui change, pour qui, entre les règles du document (avant) et celles qu'on s'apprête à appliquer (après).
 // Aucun DOM : on rejoue le simulateur (ruler.js) pour chaque type d'utilisateur et chaque table, avant puis après, et on dit les différences en phrases.
 // Une entrée dit ce qui change pour un type d'utilisateur (ou des personnes précises) sur une ou plusieurs tables, les pages ou la structure :
-// { id, who: { label, names }, target: { kind: 'table' | 'pages' | 'structure', tableIds? }, before, after, lines: [{ kind: 'opens' | 'closes', text }], kind, public }.
+// { id, who: { label, names, includes? }, target: { kind: 'table' | 'pages' | 'structure', tableIds? }, before, after, lines: [{ kind: 'opens' | 'closes', text }], causes: [{ kind: 'removed' | 'added', text }], kind, public }.
+// `causes` : les règles qui changent entre le document et le brouillon et qui visent ce sujet sur cette table, dites en phrase (« Tout le monde ne voit pas les lignes… ») ;
+// `who.includes` : les groupes et « autres connectés » qui subissent la même chose que ce type (leur entrée n'est pas répétée).
 // `kind` vaut 'opens' dès qu'une ligne élargit un accès (c'est ce qu'on relit avant d'appliquer), sinon 'closes'.
 import { Ruler } from './ruler.js';
 import { rowViews } from '../formula/formula-eval.js';
-import { ROWS_UNKNOWN, WRITES, detailLines, sideOf, snapshot, structureSide } from './access-snapshot.js';
-import { columnsPhrase, listed, plural, quoted } from '../words/wording.js';
+import { ruleSentence } from '../words/phrase.js';
+import { ROWS_UNKNOWN, detailLines, sideOf, snapshot, structureSide } from './access-snapshot.js';
+import { closes, opens, rank, tableLines } from './impact-lines.js';
+import { causesOf, partialTables, ruleChanges, ruleKey } from './impact-causes.js';
+import { listed, plural, quoted } from '../words/wording.js';
 
-const RANK = { deny: 0, mixed: 1, mixedColumns: 1, allow: 2 };
-const rank = value => (Object.hasOwn(RANK, value) ? RANK[value] : 1);
 const MAX_PEOPLE = 300; // au-delà, la comparaison par personne s'arrête (le reste du document est comparé par type d'utilisateur)
 const MAX_NAMED_TABLES = 3; // au-delà, une entrée nomme deux tables puis dit « et N autres tables »
-
-const opens = text => ({ kind: 'opens', text });
-const closes = text => ({ kind: 'closes', text });
-const without = (list, other) => list.filter(c => !other.includes(c));
-
-// ---- Ce qui change pour une table entre deux instantanés, en phrases ----
-
-// Les phrases d'un droit d'écriture qui change : ce que la personne peut, avant puis après.
-// `implied` : un changement « selon les lignes » déjà dit par la lecture (les lignes qu'on ne voit pas ne s'écrivent pas non plus), à ne pas répéter.
-function writeLines(before, after, implied = null) {
-  const groups = new Map(); // « avant>après » (les rangs) -> les verbes qui changent de la même façon
-  for (const { key, verb } of WRITES) {
-    const from = rank(before[key]);
-    const to = rank(after[key]);
-    const id = `${from}>${to}`;
-    if (from === to || id === implied) continue;
-    if (!groups.has(id)) groups.set(id, { from, to, verbs: [] });
-    groups.get(id).verbs.push(verb);
-  }
-  return [...groups.values()].map(({ from, to, verbs }) => {
-    const text = writeText(from, to, verbs);
-    return to > from ? opens(text) : closes(text);
-  });
-}
-
-function writeText(from, to, verbs) {
-  if (to === 0) return `ne peut plus ${listed(verbs, 'ni')} de ligne`;
-  if (to === 1 && from === 2) return `ne peut ${listed(verbs)} des lignes que sous condition`;
-  if (to === 2 && from === 1) return `peut ${listed(verbs)} des lignes sans condition`;
-  return `peut ${listed(verbs)} des lignes${to === 1 ? ' sous condition' : ''}`;
-}
-
-// La table apparaît ou disparaît pour cette personne.
-function visibilityLines(after) {
-  if (after.hidden) return [closes('ne voit plus la table')];
-  const except = after.hiddenColumns.length ? ` (sauf ${listed(quoted(after.hiddenColumns))})` : '';
-  return [opens(`voit la table${except}`)];
-}
-
-// Les lignes : combien de plus ou de moins quand on les compte, sinon seulement « toutes » ou « certaines » (une condition apparaît ou disparaît).
-// `implied` : le changement de rang de la lecture, que les phrases d'écriture ne répètent pas.
-function rowLines(before, after) {
-  const countChanged = before.rows && after.rows && before.rows.visible !== after.rows.visible;
-  const conditionMoved = (before.read === 'mixed') !== (after.read === 'mixed');
-  const readRank = snap => (snap.read === 'mixed' ? 1 : 2);
-  const implied = countChanged || conditionMoved ? `${readRank(before)}>${readRank(after)}` : null;
-  if (countChanged) {
-    const gap = after.rows.visible - before.rows.visible;
-    const text = `voit ${plural(Math.abs(gap), 'ligne', 'lignes')} de ${gap > 0 ? 'plus' : 'moins'}`;
-    return { lines: [gap > 0 ? opens(text) : closes(text)], implied };
-  }
-  if (!conditionMoved) return { lines: [], implied };
-  const lines =
-    after.read === 'mixed' ? [closes('ne voit plus que certaines lignes (selon une condition)')] : [opens('voit toutes les lignes')];
-  return { lines, implied };
-}
-
-// Les colonnes qui entrent dans la liste (« masquées », « en lecture seule ») ferment un accès, celles qui en sortent l'ouvrent.
-function columnLines(was, now, [whenAdded, whenRemoved]) {
-  const added = without(now, was);
-  const removed = without(was, now);
-  return [
-    ...(added.length ? [closes(`${whenAdded} ${columnsPhrase(added)}`)] : []),
-    ...(removed.length ? [opens(`${whenRemoved} ${columnsPhrase(removed)}`)] : []),
-  ];
-}
-
-function tableLines(before, after) {
-  if (before.hidden && after.hidden) return [];
-  if (before.hidden !== after.hidden) return visibilityLines(after);
-  const rows = rowLines(before, after);
-  return [
-    ...rows.lines,
-    ...columnLines(before.hiddenColumns, after.hiddenColumns, ['ne voit plus', 'voit']),
-    ...writeLines(before, after, rows.implied),
-    ...columnLines(before.lockedColumns, after.lockedColumns, ['ne peut plus modifier', 'peut modifier']),
-  ];
-}
 
 // ---- Les pages et la structure ----
 
@@ -127,7 +52,7 @@ function structureEntry(rulerBefore, rulerAfter, user) {
 // ---- Les entrées d'un sujet, puis de tous ----
 
 // Les entrées d'un sujet (un type d'utilisateur ou une personne), table par table puis pages et structure.
-function entriesOf({ subject, tables, rowsByTable, pages, before, after }) {
+function entriesOf({ subject, tables, rowsByTable, pages, before, after, causes }) {
   const entries = [];
   const hiddenBefore = new Set();
   const hiddenAfter = new Set();
@@ -139,10 +64,16 @@ function entriesOf({ subject, tables, rowsByTable, pages, before, after }) {
     if (now.hidden) hiddenAfter.add(table.tableId);
     const lines = tableLines(was, now);
     if (lines.length)
-      entries.push({ target: { kind: 'table', tableIds: [table.tableId] }, before: sideOf(was), after: sideOf(now), lines });
+      entries.push({
+        target: { kind: 'table', tableIds: [table.tableId] },
+        before: sideOf(was),
+        after: sideOf(now),
+        lines,
+        causes: causes(table.tableId, subject.user),
+      });
   }
   entries.push(pagesEntry(pages, hiddenBefore, hiddenAfter), structureEntry(before, after, subject.user));
-  return entries.filter(Boolean).map(e => ({ ...e, kind: kindOf(e.lines) }));
+  return entries.filter(Boolean).map(e => ({ causes: [], ...e, kind: kindOf(e.lines) }));
 }
 
 // Plusieurs tables qui changent de la même façon pour le même sujet ne font qu'une entrée (« Projets, Budgets et 3 autres tables »).
@@ -156,9 +87,11 @@ function mergeTables(entries) {
     }
     const signature = JSON.stringify([entry.before, entry.after, entry.lines]);
     const same = bySignature.get(signature);
-    if (same) same.target.tableIds.push(...entry.target.tableIds);
-    else {
-      const copy = { ...entry, target: { ...entry.target, tableIds: [...entry.target.tableIds] } };
+    if (same) {
+      same.target.tableIds.push(...entry.target.tableIds);
+      for (const cause of entry.causes) if (!same.causes.some(c => c.kind === cause.kind && c.text === cause.text)) same.causes.push(cause);
+    } else {
+      const copy = { ...entry, target: { ...entry.target, tableIds: [...entry.target.tableIds] }, causes: [...entry.causes] };
       bySignature.set(signature, copy);
       merged.push(copy);
     }
@@ -176,20 +109,30 @@ function distinctEntries({ compared, found, typeIds }) {
   const signaturesOf = ids => new Set(ids.flatMap(id => (found.get(id) || []).map(signatureOf)));
   const kept = [];
   const people = new Map(); // signature -> entrée
+  const typeEntries = new Map(); // « identifiant du type|signature » -> l'entrée gardée de ce type
   for (const subject of compared) {
     const isPerson = subject.group === 'person';
-    const covered = signaturesOf((subject.coveredBy || (isPerson ? typeIds : [])).filter(id => id !== subject.id));
-    for (const entry of found.get(subject.id).filter(e => !covered.has(signatureOf(e)))) {
-      if (!isPerson) {
-        kept.push({ ...entry, who: { label: subject.label, names: [subject.label] }, public: Boolean(subject.public) });
+    const coveredBy = (subject.coveredBy || (isPerson ? typeIds : [])).filter(id => id !== subject.id);
+    const covered = signaturesOf(coveredBy);
+    for (const entry of found.get(subject.id)) {
+      const signature = signatureOf(entry);
+      if (covered.has(signature)) {
+        // Un groupe (ou « autres connectés ») qui subit ce que subit son type : l'entrée du type le dit, pas besoin de la répéter.
+        const owner = !isPerson && coveredBy.map(id => typeEntries.get(`${id}|${signature}`)).find(Boolean);
+        if (owner) owner.who.includes.push(subject.label);
         continue;
       }
-      const key = signatureOf(entry);
-      if (!people.has(key)) {
-        people.set(key, { ...entry, who: { names: [] }, public: false });
-        kept.push(people.get(key));
+      if (!isPerson) {
+        const own = { ...entry, who: { label: subject.label, names: [subject.label], includes: [] }, public: Boolean(subject.public) };
+        typeEntries.set(`${subject.id}|${signature}`, own);
+        kept.push(own);
+        continue;
       }
-      people.get(key).who.names.push(subject.label);
+      if (!people.has(signature)) {
+        people.set(signature, { ...entry, who: { names: [] }, public: false });
+        kept.push(people.get(signature));
+      }
+      people.get(signature).who.names.push(subject.label);
     }
   }
   for (const { who } of people.values())
@@ -199,25 +142,34 @@ function distinctEntries({ compared, found, typeIds }) {
 
 // `before`, `after` : les modèles de règles (model.js) ; `schema.tables` : les tables du document ; `subjects` : [{ id, label, group: 'type' | 'person', user, public?, coveredBy? }]
 // (les types d'utilisateurs, puis les personnes de la table des personnes) ; `rowsOf(tableId)` : les lignes déjà chargées (vide sinon : on ne compte alors pas les lignes) ;
-// `pages` : les pages du schéma. `coveredBy` : les identifiants des sujets dont un sujet subit déjà ce que subissent ceux-là (un groupe d'éditeurs est couvert par
+// `pages` : les pages du schéma ; `wording` : { people, words, ignoreMemos } pour dire les règles en cause (les groupes et les colonnes par leur nom ; les règles techniques du widget ne sont pas dites). `coveredBy` : les identifiants des sujets dont un sujet subit déjà ce que subissent ceux-là (un groupe d'éditeurs est couvert par
 // « les éditeurs ») : ses entrées identiques ne sont pas répétées. Une personne est couverte par tous les types d'utilisateurs, sauf indication contraire.
-// Rend { entries, rowsUnknown (vrai si un accès dépend des lignes qu'on n'a pas pour les compter), opens, closes (sans les entrées des pages, voir isDerived),
+// Rend { entries, rowsUnknown (vrai si un accès dépend des lignes qu'on n'a pas pour les compter), uncounted (les tables dont les lignes lues ne sont qu'une partie : non comptées), opens, closes (sans les entrées des pages, voir isDerived),
 // types: { total, touched, untouched }, people: { total, touched, untouched, capped } }.
-export function impactOf({ before, after, schema, subjects, rowsOf = () => [], pages = [] }) {
+export function impactOf({ before, after, schema, subjects, rowsOf = () => [], pages = [], wording = {} }) {
   const rulerBefore = new Ruler(before);
   const rulerAfter = new Ruler(after);
   const tables = [...schema.tables.values()].filter(t => !t.summary);
-  const rowsByTable = new Map(tables.map(t => [t.tableId, rowViews(rowsOf(t.tableId))]));
+  const partial = partialTables(rulerBefore, tables, subjects);
+  const uncounted = tables.filter(t => partial.has(t.tableId) && rowsOf(t.tableId).length).map(t => t.tableId);
+  const rowsByTable = new Map(tables.map(t => [t.tableId, rowViews(partial.has(t.tableId) ? [] : rowsOf(t.tableId))]));
   const types = subjects.filter(s => s.group !== 'person');
   const allPeople = subjects.filter(s => s.group === 'person');
   const people = allPeople.slice(0, MAX_PEOPLE);
   const compared = [...types, ...people];
+  const changes = ruleChanges(before, after, wording.ignoreMemos || []);
+  const said = new Map();
+  const sentences = ({ res, rule }) => {
+    const key = ruleKey(res, rule);
+    if (!said.has(key)) said.set(key, ruleSentence(rule, res, { people: wording.people || null, words: wording.words || null }).text);
+    return said.get(key);
+  };
 
   const found = new Map(
-    compared.map(subject => [
-      subject.id,
-      mergeTables(entriesOf({ subject, tables, rowsByTable, pages, before: rulerBefore, after: rulerAfter })),
-    ]),
+    compared.map(subject => {
+      const causes = (tableId, user) => causesOf({ changes, sentences, tableId, user });
+      return [subject.id, mergeTables(entriesOf({ subject, tables, rowsByTable, pages, before: rulerBefore, after: rulerAfter, causes }))];
+    }),
   );
   const entries = distinctEntries({ compared, found, typeIds: types.map(s => s.id) });
 
@@ -232,8 +184,14 @@ export function impactOf({ before, after, schema, subjects, rowsOf = () => [], p
   const count = kind => entries.filter(e => e.kind === kind && !isDerived(e)).length;
   return {
     entries,
-    // « selon les lignes » : une table dont l'accès dépend des lignes, sans les lignes pour les compter.
-    rowsUnknown: entries.some(e => [e.before, e.after].some(side => side.sub.includes(ROWS_UNKNOWN))),
+    // « selon les lignes » : une table dont l'accès dépend des lignes, sans les lignes pour les compter (« Compter les lignes » n'y change rien pour les tables de `uncounted`).
+    rowsUnknown: entries.some(
+      e =>
+        e.target.kind === 'table' &&
+        e.target.tableIds.some(id => !partial.has(id)) &&
+        [e.before, e.after].some(side => side.sub.includes(ROWS_UNKNOWN)),
+    ),
+    uncounted,
     opens: count('opens'),
     closes: count('closes'),
     types: split(types),
