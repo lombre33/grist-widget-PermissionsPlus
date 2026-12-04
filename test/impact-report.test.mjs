@@ -41,20 +41,21 @@ test('les lignes du rapport : un en-tête, puis une ligne par entrée', () => {
       }),
     ]),
   );
-  assert.deepEqual(rows[0], ['Qui', 'Où', 'Avant', 'Après', 'Effet', 'Détail']);
+  assert.deepEqual(rows[0], ['Qui', 'Où', 'Avant', 'Après', 'Effet', 'Détail', 'Règle en cause']);
   assert.deepEqual(rows[1], [
     'Éditeurs',
     '« Projets »',
     'Modifie (3 lignes)',
     'Lit (1 colonne masquée)',
-    'ferme',
+    'réduit',
     'ne peut plus modifier de ligne',
+    '',
   ]);
   assert.equal(rows[2][0], 'a@x.fr, b@x.fr', 'les noms de personnes sont dits');
   assert.equal(rows[2][1], '« A », « B » et 2 autres tables');
   assert.equal(
     rows[2][5],
-    'voit la table (ouvre) ; ne voit plus la colonne « X » (ferme)',
+    'voit la table (élargit) ; ne voit plus la colonne « X » (réduit)',
     'une entrée qui ouvre et ferme dit lequel pour chaque phrase',
   );
 });
@@ -69,14 +70,32 @@ test('tabulations : une ligne par entrée, jamais de retour à la ligne dans une
   );
   const lines = tsv.split('\n');
   assert.equal(lines.length, 2);
-  assert.ok(lines.every(l => l.split('\t').length === 6));
+  assert.ok(lines.every(l => l.split('\t').length === 7));
   assert.ok(lines[1].startsWith('\'=HYPERLINK("x")\t'), 'une formule de tableur est neutralisée');
   assert.ok(lines[1].includes('« Ligne Deux Tab »'), 'retours à la ligne et tabulations deviennent des espaces');
   for (const bad of ['+1', '-1', '@SUM(A1)']) assert.ok(toTsv([[bad]]).startsWith("'"), bad);
   assert.equal(toTsv([['a', 'b']]), 'a\tb');
 });
 
-test("Markdown : les changements, ce qui s'ouvre puis ce qui se ferme, qui n'est pas touché ; rien d'interprétable", () => {
+test('la règle en cause est dite dans la dernière colonne, avec « retirée » ou « ajoutée »', () => {
+  const rows = reportRows(
+    result([
+      entry({
+        causes: [
+          { kind: 'removed', text: 'Tout le monde ne voit pas les lignes de « Projets » où Nom est égal à « Test ».' },
+          { kind: 'added', text: 'Les éditeurs ne peuvent pas supprimer.' },
+        ],
+      }),
+    ]),
+  );
+  assert.equal(
+    rows[1][6],
+    'retirée : Tout le monde ne voit pas les lignes de « Projets » où Nom est égal à « Test ». ; ajoutée : Les éditeurs ne peuvent pas supprimer.',
+  );
+  assert.match(toMarkdown(result([entry({ causes: [{ kind: 'removed', text: 'Une règle.' }] })])), /\| retirée : Une règle\. \|/);
+});
+
+test("Markdown : les changements, les accès élargis puis réduits, qui n'est pas touché ; rien d'interprétable", () => {
   const md = toMarkdown(
     result([
       entry({
@@ -97,10 +116,10 @@ test("Markdown : les changements, ce qui s'ouvre puis ce qui se ferme, qui n'est
   );
   assert.match(md, /^# Impact des règles d'accès du 2026-11-30/);
   assert.match(md, /## 2 changements\n\n- Masquer la table « Projets »\n- Retirer une règle/);
-  assert.ok(md.indexOf("## Ce qui s'ouvre (1)") < md.indexOf('## Ce qui se ferme (1)'), "l'ouverture d'abord");
+  assert.ok(md.indexOf('## Accès élargis (1)') < md.indexOf('## Accès réduits (1)'), "l'élargissement d'abord");
   assert.match(
     md,
-    /\| Qui \| Où \| Avant \| Après \| Détail \|\n\| --- \| --- \| --- \| --- \| --- \|/,
+    /\| Qui \| Où \| Avant \| Après \| Détail \| Règle en cause \|\n\| --- \| --- \| --- \| --- \| --- \| --- \|/,
     'un tableau Markdown, sans la colonne « Effet » (le titre le dit)',
   );
   assert.ok(md.includes('A\\|B &lt;b&gt;'), 'la barre verticale est protégée et les balises neutralisées');

@@ -7,6 +7,8 @@
 import { compileFormula } from '../formula/formula-eval.js';
 import { emptySet, makePartial, map, mergePartial, mergeSets, parsePermissions, toMixed } from '../rules/permissions.js';
 
+const ROW_RIGHTS = ['read', 'create', 'update', 'delete'];
+
 const DEFAULT_BODY = [
   {
     aclFormula: 'user.Access in [EDITOR, OWNER]',
@@ -146,6 +148,36 @@ export class Ruler {
             out.push({ rule, tableId: set.tableId, colIds: set.colIds, partial: verdict === 'row' });
           }
           if (verdict === 'yes') break walk;
+        }
+      }
+    }
+    return out;
+  }
+
+  // Pour chaque droit des lignes (lire, ajouter, modifier, supprimer), les règles de la table puis du document qui le décident ligne par ligne pour cette personne, dans l'ordre
+  // de Grist : celles qui la visent, qui disent ce droit et qui lisent la ligne, jusqu'à la première qui le tranche sans la lire. Rend { read: [{ key, deny }], … } ; `key` est le texte
+  // de la règle (formule et droits), pour comparer deux jeux de règles : quand une table reste « selon les lignes » avant et après, c'est ce qui dit que les lignes ne sont plus les mêmes.
+  rowRules(tableId, input) {
+    const chain = [this.tableSets.get(tableId), this.docDefault].filter(Boolean);
+    const out = {};
+    for (const right of ROW_RIGHTS) {
+      out[right] = [];
+      walk: for (const set of chain) {
+        for (const rule of set.body) {
+          if (!rule.permissions[right]) continue;
+          try {
+            if (!rule.match(input)) continue;
+          } catch (e) {
+            if (e && e.code === 'NEED_ROW_DATA') {
+              out[right].push({
+                key: `${set.tableId}|${rule.aclFormula}|${rule.permissionsText}`,
+                deny: rule.permissions[right] === 'deny',
+              });
+              continue;
+            }
+            if (rule.permissions[right] !== 'deny') continue; // une règle qui échoue ne donne pas ce qu'elle permet (voir `evaluate`)
+          }
+          break walk;
         }
       }
     }

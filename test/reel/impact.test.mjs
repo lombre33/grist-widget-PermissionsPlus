@@ -190,3 +190,59 @@ test(
     );
   },
 );
+
+// Le cas d'Antoine (04/12) : une règle cache des lignes à tout le monde, une autre seulement aux éditeurs. Retirer la première ouvre les propriétaires (la table passe de « en partie »
+// à « tout ») ; les éditeurs restent « en partie » avant comme après, mais leurs lignes changent. Le widget disait « 0 sur 9 personnes touchées » : il doit dire les éditeurs aussi.
+test(
+  'une condition sur les lignes qui change alors que la table reste « en partie » : le widget le dit, et Grist rend vraiment d’autres lignes',
+  { skip, timeout: 240000 },
+  async () => {
+    const { owner, rh, it, doc } = await seed(`condition-${run}`);
+    await lab.setRules(owner, doc, [
+      ['Projets', '*', 'user.Access == EDITOR and rec.Service == "IT"', '-R'],
+      ['Projets', '*', 'rec.Nom == "c"', '-R'],
+    ]);
+    const names = async who => (await lab.records(who, doc, 'Projets')).json.records.map(r => r.fields.Nom);
+    assert.deepEqual(await names(rh), ['a'], 'au départ, un éditeur ne voit ni la ligne « IT » ni la ligne « c »');
+    assert.deepEqual(await names(owner), ['a', 'b'], 'et le propriétaire, non exempté, ne voit pas la ligne « c »');
+    const store = await open(owner, doc);
+    const everyone = store.state.model.resources.flatMap(r => r.rules).find(r => r.aclFormula === 'rec.Nom == "c"');
+    store.removeExisting(everyone.id);
+    const unknown = store.impact();
+    assert.deepEqual(texts(unknown, 'Propriétaires'), ['voit toutes les lignes']);
+    assert.deepEqual(
+      texts(unknown, 'Éditeurs'),
+      ['peut voir plus de lignes (la condition change)'],
+      'les éditeurs restent « en partie » : leurs lignes changent quand même',
+    );
+    assert.deepEqual(unknown.people.touched.sort(), [rh.email, it.email].sort(), 'les deux personnes de la table sont touchées');
+    assert.equal(unknown.types.touched.includes('Éditeurs'), true);
+    const editors = unknown.entries.find(e => e.who.label === 'Éditeurs' && e.target.kind === 'table');
+    assert.match(
+      editors.causes[0].text,
+      /^Tout le monde ne voit pas les lignes de « Projets » où Nom est égal à « c »/,
+      'la règle en cause dit pour qui elle valait : tout le monde',
+    );
+    assert.equal(editors.causes[0].kind, 'removed');
+    assert.ok(
+      editors.who.includes.some(label => label.startsWith('Groupe')),
+      'les groupes subissent la même chose que les éditeurs',
+    );
+    assert.equal(unknown.opens, 3, 'propriétaires, éditeurs, lecteurs');
+    // Le widget lit les lignes comme un propriétaire : la règle retirée lui cache la ligne « c » (Grist ne la lui envoie pas). Compter les lignes dirait « rien ne change » :
+    // le widget s'en tient donc aux règles, et dit pourquoi il ne compte pas.
+    await store.countRows();
+    const counted = store.impact();
+    assert.deepEqual(
+      texts(counted, 'Éditeurs'),
+      ['peut voir plus de lignes (la condition change)'],
+      'toujours dit, malgré les lignes chargées',
+    );
+    assert.deepEqual(counted.uncounted, ['Projets'], 'les lignes de « Projets » ne sont pas toutes lues par le widget');
+    assert.equal(counted.rowsUnknown, false);
+    await apply(store, owner, doc);
+    assert.deepEqual(await names(rh), ['a', 'c'], 'Grist rend vraiment la ligne « c » aux éditeurs');
+    assert.deepEqual(await names(it), ['a', 'c']);
+    assert.deepEqual(await names(owner), ['a', 'b', 'c'], 'et toutes les lignes au propriétaire');
+  },
+);

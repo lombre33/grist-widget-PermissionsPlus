@@ -298,6 +298,8 @@
       "titre": "Impact avant validation : « Valider » ouvre un volet qui dit, avant → après, ce qui change pour chaque type d'utilisateur et chaque personne (ce qui s'ouvre, ce qui se ferme, pages, structure, lignes comptées à la demande), exige de relire un accès élargi, exporte le rapport (tabulations, Markdown) et applique avec sauvegarde",
       "code": [
         "js/acl/simulate/impact.js",
+        "js/acl/simulate/impact-lines.js",
+        "js/acl/simulate/impact-causes.js",
         "js/acl/simulate/access-snapshot.js",
         "js/acl/words/wording.js",
         "js/app/state/store-impact.js",

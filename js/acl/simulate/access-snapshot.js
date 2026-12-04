@@ -15,7 +15,8 @@ export const WRITES = [
 // « mixedColumns » (le droit dépend de la colonne) n'est pas une condition sur les lignes : les colonnes concernées sont dites à part (masquées, en lecture seule).
 const norm = value => (value === 'mixedColumns' ? 'allow' : value);
 
-// { hidden, read, create, update, delete, hiddenColumns, lockedColumns, rows: { visible, total } | null } ; `rows` : les lignes chargées de la table (vide : on ne les compte pas).
+// { hidden, read, create, update, delete, hiddenColumns, lockedColumns, rows: { visible, total } | null, visibleIds, rowRules } ; `rows` : les lignes chargées de la table (vide : on ne les compte pas),
+// `visibleIds` : celles que la personne voit (vide si on ne les a pas), `rowRules` : les règles qui décident des lignes pour elle (Ruler.rowRules).
 export function snapshot(ruler, table, rows, user) {
   const columns = table.columns.map(c => c.colId);
   const view = viewOfTable(ruler, table.tableId, columns, rows, user);
@@ -30,6 +31,8 @@ export function snapshot(ruler, table, rows, user) {
     hiddenColumns: view.hiddenColumns,
     lockedColumns: view.hidden || norm(access.update) === 'deny' ? [] : readOnly,
     rows: rows.length ? { visible: view.visibleRows.length, total: rows.length } : null,
+    visibleIds: rows.length ? view.visibleRows : null,
+    rowRules: ruler.rowRules(table.tableId, { user }),
   };
 }
 
