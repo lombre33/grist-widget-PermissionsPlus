@@ -111,6 +111,7 @@ function section(store, sim, table, { title, subtitle, note, body, widget }) {
           ? 'Refermer la barre des droits de la table'
           : "Droits de la table (voir, ajouter, modifier, supprimer) : garde la barre d'icônes ouverte, sans avoir à rester sur le titre",
         'aria-label': 'Droits de la table',
+        dataset: { ownFloat: '' },
         on: {
           click: ev => {
             ev.stopPropagation();

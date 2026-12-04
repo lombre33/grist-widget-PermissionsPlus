@@ -49,6 +49,9 @@ export function openWindow({ title, content, okLabel = WORDS.ok, size = 'md', on
   });
 }
 
+// Referme la fenêtre ouverte, sans rien valider (comme « Annuler »).
+export const closeWindow = () => current && current.finish(false);
+
 function showError(content, text) {
   let box = content.querySelector('.err');
   if (!box) {

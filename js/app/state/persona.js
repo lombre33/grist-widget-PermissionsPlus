@@ -87,6 +87,32 @@ export function audienceOf(persona, people) {
   }
 }
 
+// L'inverse : le type d'utilisateur qui représente un public, pour lire ce que les règles lui font (null : pas de type pour ce public, comme « tous sauf un groupe »).
+// Le rôle regardé est gardé quand le public est celui du type regardé.
+export function personaOfAudience(audience, people, current = null) {
+  if (current) {
+    const mine = audienceOf(current, people);
+    if (mine && mine.kind === audience.kind && String(mine.value ?? '') === String(audience.value ?? '')) return current;
+  }
+  switch (audience.kind) {
+    case 'all':
+    case 'outsider':
+      return { kind: audience.kind, role: 'editors' };
+    case 'anon':
+      return { kind: 'anon', role: 'viewers' };
+    case 'group':
+      return { kind: 'group', value: audience.value, role: 'editors' };
+    case 'role':
+      return { kind: 'role', value: audience.value, role: audience.value };
+    case 'email':
+      return /^\S+@\S+$/.test(String(audience.value || '').trim())
+        ? { kind: 'email', email: String(audience.value).trim(), role: 'editors' }
+        : null;
+    default:
+      return null;
+  }
+}
+
 // Le rôle a un sens pour tous sauf le propriétaire et « les éditeurs / les lecteurs » (qui sont déjà un rôle).
 export const hasRoleChoice = persona => !['owner', 'role', 'anon'].includes(persona.kind);
 

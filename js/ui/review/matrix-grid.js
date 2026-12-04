@@ -2,6 +2,7 @@
 // Chaque case est un bouton qui dit en une pastille ce que le type obtient ; toucher une case en donne le détail (matrix-panel.js).
 import { h } from '../../../kit/js/dom.js';
 import { toneChip } from '../parts/basics.js';
+import { DRAG_HINT, headerDrag } from './matrix-columns.js';
 
 // Ce que dit une case, pour les lecteurs d'écran : « Éditeurs, Projets : Modifie en partie (1 colonne masquée) ».
 const sayCell = (subject, where, cell) => `${subject.label}, ${where} : ${cell.label}${cell.sub ? ` (${cell.sub})` : ''}`;
@@ -26,7 +27,7 @@ function cellButton(store, { subject, where, key, tone, label, sub, target, open
   );
 }
 
-function headRow(matrix) {
+function headRow(store, matrix) {
   return h(
     'tr',
     {},
@@ -34,7 +35,13 @@ function headRow(matrix) {
     matrix.subjects.map(s =>
       h(
         'th',
-        { scope: 'col', title: s.public ? `${s.label} : le document est public` : s.label, dataset: { subject: s.id } },
+        {
+          scope: 'col',
+          class: 'mx-col',
+          title: `${s.public ? `${s.label} : le document est public` : s.label}. ${DRAG_HINT}`,
+          dataset: { subject: s.id },
+          ...headerDrag(store, s),
+        },
         s.label,
         s.public ? h('small', {}, 'lien public') : null,
       ),
@@ -109,7 +116,7 @@ export function matrixTable(store, matrix, storageTable) {
   return h(
     'table',
     { class: 'mx' },
-    h('thead', {}, headRow(matrix)),
+    h('thead', {}, headRow(store, matrix)),
     h(
       'tbody',
       {},

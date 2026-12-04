@@ -131,6 +131,8 @@ function render() {
   if (state.firstSteps && store.isDirty()) dismissSteps();
   // Plus rien à valider (tout a été annulé ou abandonné) : le volet d'impact se referme.
   if (state.impactOpen && !store.isDirty() && !state.busy) state.impactOpen = false;
+  // Le menu « Colonnes » de « Qui voit quoi » se referme avec la grille.
+  if (!state.matrixOpen) state.matrixColumnsOpen = false;
   const sim = store.simulate();
   const check = store.isDirty() ? checkBeforeApply(store) : { errors: [], warnings: [] };
   const view = store.rulesView();
@@ -159,6 +161,12 @@ function render() {
   if (resumed) persistWork(state);
 }
 
+// Le menu « Colonnes » de « Qui voit quoi » se referme sans redessiner : un clic sur « Exporter » le ferme aussi, et un redessin refermerait le menu qu'il vient d'ouvrir.
+function closeColumnsMenu() {
+  store.state.matrixColumnsOpen = false;
+  root.querySelector('.mx-cols')?.removeAttribute('open');
+}
+
 // Échap referme le panneau de droite ou le menu « Afficher » (sauf si la barre flottante, qui a son propre Échap, est ouverte) ; un clic ailleurs referme « Afficher ».
 const ALL_PANELS_CLOSED = {
   usersOpen: false,
@@ -173,10 +181,12 @@ root.addEventListener('keydown', e => {
   const { state } = store;
   if (e.key !== 'Escape' || e.defaultPrevented || state.pin || state.cell) return;
   if (state.showOpen) store.set({ showOpen: false });
+  else if (state.matrixColumnsOpen) closeColumnsMenu();
   else if (Object.keys(ALL_PANELS_CLOSED).some(flag => state[flag])) store.set(ALL_PANELS_CLOSED);
 });
 document.addEventListener('click', e => {
   if (store.state.showOpen && !e.target.closest('.show')) store.set({ showOpen: false });
+  if (store.state.matrixColumnsOpen && !e.target.closest('.mx-cols')) closeColumnsMenu();
 });
 window.addEventListener('resize', () => fitTopbar(root));
 

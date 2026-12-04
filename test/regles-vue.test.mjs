@@ -142,6 +142,16 @@ test('les éléments cachés ou limités pour une personne', () => {
     projets.items.every(i => i.choiceId || i.ruleId),
     'chaque élément sait quelle règle le pose',
   );
+  assert.deepEqual(
+    [...new Set(projets.items.map(i => i.who))],
+    ['les personnes du groupe « Stagiaires »'],
+    'et dit qui cette règle vise, avec les mots du panneau des règles',
+  );
+  assert.deepEqual(
+    [...new Set(projets.flags.map(f => f.who))].sort(),
+    ['les personnes du groupe « Stagiaires »', 'les éditeurs'].sort(),
+    'les droits retirés à la table disent aussi qui ils visent',
+  );
   assert.equal(map.get('Interne'), undefined, "le groupe RH n'est pas concerné");
   const owner = appliedByTable({
     next: next({ choices }),

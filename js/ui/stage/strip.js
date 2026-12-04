@@ -3,7 +3,7 @@
 // présente dans le document : la rétablir la retire du document à la validation (et le panneau « Règles d'accès » le dit).
 import { h } from '../../../kit/js/dom.js';
 import { matchingRows, itemText, EFFECT_WORD } from '../../acl/simulate/rules-applied.js';
-import { viewFor, lockedEffects } from '../../app/state/persona.js';
+import { personaLabel, viewFor, lockedEffects } from '../../app/state/persona.js';
 import { isOnly } from '../../acl/rules/only.js';
 import { plural } from '../../acl/words/wording.js';
 import { icon } from '../parts/icons.js';
@@ -64,7 +64,26 @@ export function chipText(item) {
   return `${word[0].toUpperCase()}${word.slice(1)} : ${shortSentence(item.conditionText || item.condition)}`;
 }
 
-const source = item => (item.choiceId ? 'Ce choix du brouillon sera retiré.' : 'Cette règle du document sera retirée à la validation.');
+// Ce que devient une règle quand on la rétablit, et qui elle vise : retirer une règle du document vaut pour tous ceux qu'elle vise, pas seulement pour le type regardé.
+const source = item => {
+  const who = item.who ? ` (elle vise ${item.who})` : '';
+  return item.choiceId ? `Ce choix du brouillon sera retiré${who}.` : `Cette règle du document sera retirée à la validation${who}.`;
+};
+
+// Pour qui valent des règles, en une phrase : « Pour les éditeurs du groupe « RH » » ; une formule écrite à la main peut ne pas se lire.
+const UNREADABLE_WHO = "Permissions+ ne sait pas dire en mots à qui s'adresse cette règle : sa formule se lit dans « Règles d'accès ».";
+const audienceTitle = who => (who ? `Pour ${who}` : 'Pour qui : voir la formule de la règle');
+
+// Les éléments rangés par public (ceux d'une même règle ou de règles qui visent les mêmes personnes ensemble), dans l'ordre où ils paraissent : [{ who, items }].
+export function groupByAudience(items) {
+  const groups = new Map();
+  for (const item of items) {
+    const who = item.who || '';
+    if (!groups.has(who)) groups.set(who, []);
+    groups.get(who).push(item);
+  }
+  return [...groups].map(([who, list]) => ({ who, items: list }));
+}
 
 // Les pastilles de la table entière, pour le titre : les droits retirés par une règle, et ceux que le rôle retire d'office.
 export function tablePills(store, sim, table) {
@@ -149,6 +168,21 @@ function limitLine(store, table, item, rows, user) {
   );
 }
 
+// Un public et les règles qui le visent : « Pour les éditeurs du groupe « RH » », puis une ligne par règle.
+function audienceBlock(store, table, { who, items }, rows, user) {
+  const title = audienceTitle(who);
+  return h(
+    'li',
+    { class: 'hgroup' },
+    h('p', { class: 'hwho', title: who ? null : UNREADABLE_WHO }, title),
+    h(
+      'ul',
+      { class: 'hgl', 'aria-label': title },
+      items.map(item => limitLine(store, table, item, rows, user)),
+    ),
+  );
+}
+
 // Le bandeau du bas d'une table, sur une ligne : ce qui est caché ou limité en un résumé, « Tout rétablir » à côté, le détail (une phrase par règle, qu'un clic rétablit) au dépliage.
 export function renderStrip(store, sim, table) {
   const items = (sim.applied.get(table.tableId) || { items: [] }).items;
@@ -158,6 +192,7 @@ export function renderStrip(store, sim, table) {
   const help = store.state.widgetHelp;
   const id = `${table.tableId}:limites`;
   const who = viewFor(store.state.persona, store.people());
+  const whoFull = personaLabel(store.state.persona, store.people());
   const open = help.has(id);
   return h(
     'div',
@@ -168,10 +203,10 @@ export function renderStrip(store, sim, table) {
         type: 'button',
         class: 'hsumbtn',
         'aria-expanded': String(open),
-        title: `Limité pour ${who} : ${items.map(detailText).join(' · ')}. Cliquer pour voir le détail et rétablir règle par règle.`,
+        title: `Limité pour ${whoFull} : ${items.map(detailText).join(' · ')}. Cliquer pour voir le détail et rétablir règle par règle.`,
         on: { click: () => store.toggleHelp(id) },
       },
-      h('span', { class: 'hl' }, icon('eye', { slash: true, size: 13 }), 'Limité'),
+      h('span', { class: 'hl' }, icon('eye', { slash: true, size: 13 }), h('span', { class: 'hlt' }, `Limité pour ${who}`)),
       h('span', { class: 'hsum' }, summaryText(items, rows, user, store.state.rowTotals.has(table.tableId))),
       icon('chevron', { size: 12 }),
     ),
@@ -189,7 +224,7 @@ export function renderStrip(store, sim, table) {
       ? h(
           'ul',
           { class: 'hlist' },
-          items.map(item => limitLine(store, table, item, rows, user)),
+          groupByAudience(items).map(group => audienceBlock(store, table, group, rows, user)),
         )
       : null,
   );

@@ -66,9 +66,10 @@ const SCOPE = {
   rows: c => `des lignes de « ${c.tableId} »`,
 };
 
-export function choiceLabel(choice, people) {
+// `said.who` : le public déjà dit en mots (une règle écrite à la main, dont le public n'est pas un de ceux du widget), à la place du public du choix.
+export function choiceLabel(choice, people, said = {}) {
   const what = SCOPE[choice.scope](choice);
-  const who = audienceLabel(choice.audience, people);
+  const who = said.who || audienceLabel(choice.audience, people);
   // Des lignes se disent par leur condition ; une colonne sous condition, par les lignes où elle s'applique (« sur les lignes où Statut est égal à « Secret » »).
   const cond = !choice.conditionText
     ? ''
