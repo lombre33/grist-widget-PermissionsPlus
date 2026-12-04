@@ -484,7 +484,7 @@
       ]
     },
     "condition-reprise": {
-      "titre": "« Condition… » reprend ce qui est déjà posé : les règles du document pour le public choisi se montrent en haut de la fenêtre (une phrase chacune), « Modifier » les reprend (effet, lignes, groupes, Et / Ou) pour les remplacer, et une règle identique à celle du document n'est pas posée deux fois",
+      "titre": "« Condition… » reprend ce qui est déjà posé : toutes les règles du document qui limitent le public choisi (celles du widget comme celles écrites à la main) se montrent en haut de la fenêtre (une phrase chacune), « Modifier » reprend celles du widget (effet, lignes, groupes, Et / Ou) pour les remplacer, « Voir la règle » ouvre les autres dans le panneau des règles, et une règle identique à celle du document n'est pas posée deux fois",
       "code": [
         "js/acl/formula/condition-read.js",
         "js/acl/rules/existing-conditions.js",
@@ -495,7 +495,8 @@
       ],
       "essais": [
         "test/condition-reprise.test.mjs",
-        "test/reel/condition-reprise.test.mjs"
+        "test/reel/condition-reprise.test.mjs",
+        "test/reel/condition-existantes.test.mjs"
       ]
     },
     "forme-du-code": {

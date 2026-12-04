@@ -672,7 +672,7 @@ code.others { color: var(--text-muted); }
 .pp-form .conds { gap: 8px; }
 .pp-form .already { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--surface-sunken); }
 .pp-form .already[hidden] { display: none; }
-.pp-form .already ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pp-form .already ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 184px; overflow-y: auto; } /* beaucoup de règles : la liste défile, le formulaire reste à portée */
 .pp-form .already li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; }
 .pp-form .already li.is-editing { font-weight: 600; }
 .pp-form .already li .btn { flex: none; }
