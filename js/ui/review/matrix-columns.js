@@ -8,6 +8,7 @@ const WORDS = {
   group: 'Colonnes de la grille',
   reset: 'Tout remettre',
   last: 'Au moins une colonne reste affichée',
+  lastWhy: 'Au moins une colonne reste affichée : cochez-en une autre avant de retirer celle-ci.',
 };
 
 // Ce que dit l'infobulle d'un en-tête, après son nom.
@@ -17,14 +18,15 @@ export const DRAG_HINT = 'Glisser pour déplacer cette colonne';
 function pickRow(store, column, { index, count, onlyOne }) {
   const arrow = (name, by, label) => {
     const edge = by < 0 ? index === 0 : index === count - 1;
+    const said = edge ? `${label} : déjà ${by < 0 ? 'la première' : 'la dernière'} colonne` : label;
     return h(
       'button',
       {
         type: 'button',
         class: 'mx-mv',
-        'aria-label': `${label} : ${column.label}`,
+        'aria-label': `${said} : ${column.label}`,
         'aria-disabled': edge ? 'true' : null,
-        title: label,
+        title: said,
         dataset: { mx: `${name}:${column.id}` },
         on: { click: () => (edge ? null : store.moveMatrixColumn(column.id, { by })) },
       },
@@ -43,7 +45,17 @@ function pickRow(store, column, { index, count, onlyOne }) {
         checked: column.on,
         'aria-disabled': locked ? 'true' : null,
         dataset: { mx: `on:${column.id}` },
-        on: { change: e => store.setMatrixColumn(column.id, e.target.checked) },
+        on: {
+          change: e => {
+            // La dernière colonne ne se retire pas : on le dit au lieu de la laisser cochée sans réponse.
+            if (locked && !e.target.checked) {
+              e.target.checked = true;
+              store.set({ notice: { kind: 'warn', text: WORDS.lastWhy } });
+              return;
+            }
+            store.setMatrixColumn(column.id, e.target.checked);
+          },
+        },
       }),
       h('span', {}, column.label),
     ),

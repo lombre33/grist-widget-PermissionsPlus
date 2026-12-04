@@ -32,17 +32,20 @@ export function dropOrphanedProtection(model, state) {
 const hasProtection = model => model.resources.some(r => r.tableId === STORAGE_TABLE && r.rules.some(x => x.memo === STORAGE_MEMO));
 
 export function createStorage(port, state) {
-  const api = { items: [], exists: false, isProtected: false };
+  const api = { items: [], unreadable: 0, exists: false, isProtected: false };
 
   api.refresh = async () => {
     api.exists = state.schema.tables.has(STORAGE_TABLE);
     api.isProtected = hasProtection(state.model);
     api.items = [];
+    api.unreadable = 0;
     if (!api.exists) return;
     const rows = await port.fetchRows(STORAGE_TABLE);
     api.items = rows
       .map(r => ({ id: r.id, type: r.Type, name: r.Nom, date: r.Date, content: safeParse(r.Contenu) }))
       .filter(r => r.content);
+    // Une ligne dont le contenu est abîmé (modifié à la main dans Grist) ne se lit pas : elle n'est pas montrée, mais elle est comptée, pour que la liste ne dise pas « aucune » à tort.
+    api.unreadable = rows.length - api.items.length;
   };
 
   // Les actions qui créent la table (si besoin) et la protègent (si besoin), à joindre à un lot de règles.

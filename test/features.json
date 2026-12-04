@@ -730,6 +730,34 @@
         "test/reel/valider-bloque.test.mjs",
         "test/reel/non-proprietaire.test.mjs"
       ]
+    },
+    "blocages-silencieux": {
+      "titre": "Aucun blocage silencieux : un refus de Grist (création des tables, personnes, groupes, modèle), un nom de table déjà pris (« Personnes2 »), une adresse en double, un bouton éteint (barre flottante, « Seulement », modèle, annuler/rétablir, colonnes de la grille, onglet des sauvegardes d'un non-propriétaire), un widget qui ne répond pas, une page ouverte hors de Grist ou un chargement trop long le disent, avec le geste qui en sort ; un message de réussite ne recouvre jamais un refus ; le message en cours se lit aussi dans la relecture plein écran",
+      "code": [
+        "js/app/boot/boot-errors.js",
+        "js/app/actions/people-setup.js",
+        "js/app/actions/actions.js",
+        "js/ui/users/users-source.js",
+        "js/ui/users/users-groups.js",
+        "js/ui/float/tools.js",
+        "js/ui/float/float-content.js",
+        "js/ui/panels/storage-tab.js",
+        "js/app/actions/storage.js",
+        "js/ui/panels/rule-line.js",
+        "js/ui/panels/rules-blocks.js",
+        "js/ui/review/lint-panel.js",
+        "js/ui/review/matrix-columns.js",
+        "js/ui/widget/widget-host.js",
+        "js/ui/widget/widget-frame.js",
+        "js/main.js"
+      ],
+      "essais": [
+        "test/blocages.test.mjs",
+        "test/reel/blocages.test.mjs",
+        "test/reel/blocages-balayage.test.mjs",
+        "test/reel/matrice-colonnes.test.mjs",
+        "test/reel/fenetres.test.mjs"
+      ]
     }
   }
 }

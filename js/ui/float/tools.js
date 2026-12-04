@@ -35,6 +35,15 @@ function classOf({ locked, chosen, level, only = false }) {
   return ['fb', only ? 'fo' : '', state, origin].filter(Boolean).join(' ');
 }
 
+// Pourquoi des boutons sont grisés, dit en toutes lettres au-dessus d'eux (l'info-bulle d'un bouton grisé ne se lit ni au toucher ni au clavier) : un propriétaire garde tous
+// ses droits, un lecteur ne modifie jamais rien. Rien quand aucun bouton n'est grisé.
+export function lockNote(store) {
+  const lock = lockedEffects(store.state.persona);
+  if (!lock.all && !lock.effects.length) return null;
+  const say = lock.all ? `${lock.why} Choisissez un autre type d'utilisateur, en haut, pour poser une règle.` : lock.why;
+  return h('div', { class: 'fcap fwhy', role: 'note', dataset: { why: lock.all ? 'owner' : 'role' } }, say);
+}
+
 const targetKey = spec => spec.colId ?? spec.rowId ?? (spec.condition ? 'cond' : 'table');
 
 // `spec` : { effect, scope, tableId, colId?, rowId?, condition?, conditionText? } ; `opts.fixed` : l'état sans le demander à la simulation

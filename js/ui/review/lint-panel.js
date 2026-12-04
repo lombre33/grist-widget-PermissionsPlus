@@ -134,6 +134,19 @@ function pointList(store, points, picked) {
   );
 }
 
+// Le message en cours (une lecture qui échoue, une copie refusée…) : la relecture recouvre la barre du bas où il se dit d'habitude, il se dit donc aussi ici, avec ses gestes.
+function noticeBar(store) {
+  const { notice } = store.state;
+  if (!notice) return null;
+  return h(
+    'p',
+    { class: `banner ${notice.kind || ''}`.trim(), role: 'status', id: 'pp-lint-notice' },
+    notice.text,
+    ...(notice.actions || []).map(a => h('button', { type: 'button', class: 'lk', on: { click: a.run } }, a.label)),
+    h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ notice: null }) } }, WORDS.close),
+  );
+}
+
 const nothing = store =>
   h(
     'div',
@@ -167,6 +180,7 @@ export function renderLintPanel(store, points) {
       'aria-labelledby': 'pp-lint-title',
     },
     header(store, points),
+    noticeBar(store),
     picked
       ? h('div', { class: 'ls-body' }, pointList(store, points, picked), renderPointDetail(store, picked, { onFix: fix }))
       : nothing(store),

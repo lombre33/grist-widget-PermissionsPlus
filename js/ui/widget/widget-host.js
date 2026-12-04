@@ -13,6 +13,9 @@ import { createRpc } from './widget-rpc.js';
 
 export const widgetKey = widget => `${widget.viewId}:${widget.id}`;
 
+// Un widget qui n'a rien dit au bout de ce délai (adresse injoignable, site qui refuse d'être affiché dans un cadre, widget qui ne parle pas à Grist) : la page le dit au lieu de rester sur « Chargement du widget… ».
+export const SILENT_AFTER_MS = 12000;
+
 // L'adresse du widget n'est suivie que si elle est en https : pas de javascript:, data:, http: ni adresse relative.
 export function runnableUrl(url) {
   try {
@@ -101,6 +104,10 @@ export function createWidgetHost({ store, root }) {
     frames.set(key, frame);
     layer.append(frame.iframe);
     store.noteWidget(key, { status: 'loading' });
+    frame.timer = setTimeout(() => {
+      const run = store.state.widgetRuns.get(key);
+      if (run && run.running && (run.status === 'loading' || run.status === 'starting')) store.noteWidget(key, { status: 'silent' });
+    }, SILENT_AFTER_MS);
     if (!looping) {
       looping = true;
       requestAnimationFrame(tick);
@@ -110,6 +117,7 @@ export function createWidgetHost({ store, root }) {
   function destroy(key) {
     const frame = frames.get(key);
     if (!frame) return;
+    clearTimeout(frame.timer);
     frame.rpc.stop();
     frame.iframe.remove();
     frames.delete(key);
