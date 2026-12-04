@@ -8,7 +8,7 @@
 
 Permissions+ is a [Grist](https://www.getgrist.com/) widget (Grist Factory) that makes Grist's **advanced access rules** usable by people who are not experts: pick who to look at, hover a table, a column or a row, click an icon, and the document redraws as that person sees it.
 
-[Français](README.md) · [Tutorials](https://grist-factory.github.io/grist-widget-PermissionsPlus/tuto/en/) · [All features (in French)](docs/fonctionnalites.md) · [Security (in French)](docs/securite.md) · [Changelog (in French)](CHANGELOG.md)
+[Français](README.md) · [Tutorials](https://grist-factory.github.io/grsit-widget-permissions-plus/tuto/en/) · [All features (in French)](docs/fonctionnalites.md) · [Security (in French)](docs/securite.md) · [Changelog (in French)](CHANGELOG.md)
 
 > **Alpha version.** Try it on a copy of your document first: a backup is made before every application and can be restored in one click, but a tool that sets access rules deserves that caution. Feedback is welcome in the repository's Issues.
 >
@@ -67,7 +67,7 @@ The details, feature by feature, with what was measured in a real Grist: [docs/f
 2. In the right-hand panel, « Widget » line: choose **Custom URL** and paste the address below. Then « Access level »: **Full document access** (the widget reads and sets the access rules).
 
    ```
-   https://grist-factory.github.io/grist-widget-PermissionsPlus/
+   https://grist-factory.github.io/grsit-widget-permissions-plus/
    ```
 
    <p>
@@ -82,7 +82,7 @@ The details, feature by feature, with what was measured in a real Grist: [docs/f
      <img src="docs/img/r-arrivee.webp" width="760" alt="The widget on first opening: user types at the top, fake Grist in the middle, and the « Premiers pas » (First steps) band with the three gestures.">
    </p>
 
-Step by step, with the sample document « Suivi des projets » (project tracker): [widget tutorial](https://grist-factory.github.io/grist-widget-PermissionsPlus/tuto/en/widget.html).
+Step by step, with the sample document « Suivi des projets » (project tracker): [widget tutorial](https://grist-factory.github.io/grsit-widget-permissions-plus/tuto/en/widget.html).
 
 ## Security and privacy
 
@@ -97,9 +97,9 @@ Details: [docs/securite.md](docs/securite.md) and [GFS-ETAT.md](GFS-ETAT.md) (in
 
 Two paths for people who have never written an access rule, in English and in French, with screenshots and animations:
 
-- [Using the Permissions+ widget](https://grist-factory.github.io/grist-widget-PermissionsPlus/tuto/en/widget.html): pick who to look at, hide a column or rows, review, validate, go back;
-- [Understanding Grist's advanced access rules](https://grist-factory.github.io/grist-widget-PermissionsPlus/tuto/en/permissions.html): roles, reading and writing a rule, « View as », the traps, and a link to the DINUM webinar (in French);
-- [Les mêmes tutoriels en français](https://grist-factory.github.io/grist-widget-PermissionsPlus/tuto/).
+- [Using the Permissions+ widget](https://grist-factory.github.io/grsit-widget-permissions-plus/tuto/en/widget.html): pick who to look at, hide a column or rows, review, validate, go back;
+- [Understanding Grist's advanced access rules](https://grist-factory.github.io/grsit-widget-permissions-plus/tuto/en/permissions.html): roles, reading and writing a rule, « View as », the traps, and a link to the DINUM webinar (in French);
+- [Les mêmes tutoriels en français](https://grist-factory.github.io/grsit-widget-permissions-plus/tuto/).
 
 ## Known limits
 

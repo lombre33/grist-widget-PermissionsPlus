@@ -1,6 +1,6 @@
 # Ce que fait le widget, fonction par fonction
 
-> Les essais et scripts nommés ici (`test/…`, `outils/…`) ne sont pas dans ce dépôt : ils vivent dans le dépôt de développement, [lombre33/grist-widget-PermissionsPlus](https://github.com/lombre33/grist-widget-PermissionsPlus).
+> Les essais et scripts nommés ici (`test/…`, `outils/…`) ne sont pas dans ce dépôt : ils servent au développement du widget et ne sont pas publiés.
 
 Une section par fonction. Chacune dit ce que la personne voit, ce qui a été **mesuré dans un vrai Grist** (les essais de `test/reel/` : le moteur du widget est comparé à ce que Grist rend vraiment) et, entre parenthèses, les fichiers et les essais qui la portent (le registre complet est `test/features.json`). Le plan du code est dans [architecture.md](architecture.md).
 

@@ -8,7 +8,7 @@
 
 Permissions+ est un widget [Grist](https://www.getgrist.com/) (Grist Factory) qui rend les **permissions avancées** (les règles d'accès) accessibles à celles et ceux qui ne sont pas expertes : on choisit qui regarder, on survole une table, une colonne ou une ligne, on clique une icône, et le document se redessine tel que cette personne le voit.
 
-[English](README.en.md) · [Tutoriels](https://grist-factory.github.io/grist-widget-PermissionsPlus/tuto/) · [Toutes les fonctions](docs/fonctionnalites.md) · [Sécurité](docs/securite.md) · [Journal des versions](CHANGELOG.md)
+[English](README.en.md) · [Tutoriels](https://grist-factory.github.io/grsit-widget-permissions-plus/tuto/) · [Toutes les fonctions](docs/fonctionnalites.md) · [Sécurité](docs/securite.md) · [Journal des versions](CHANGELOG.md)
 
 > **Version Alpha.** Essayez-le d'abord sur une copie de votre document : une sauvegarde est faite avant chaque application et se rétablit en un clic, mais un outil qui pose des règles d'accès mérite cette prudence. Vos retours sont bienvenus dans les « Issues » du dépôt.
 
@@ -65,7 +65,7 @@ Le détail, fonction par fonction, avec ce qui a été mesuré dans un vrai Gris
 2. Dans le panneau de droite, ligne « Widget » : choisissez **URL personnalisée** et collez l'adresse ci-dessous. Puis, « Niveau d'accès » : **Accès complet au document** (le widget lit et pose les règles d'accès).
 
    ```
-   https://grist-factory.github.io/grist-widget-PermissionsPlus/
+   https://grist-factory.github.io/grsit-widget-permissions-plus/
    ```
 
    <p>
@@ -80,7 +80,7 @@ Le détail, fonction par fonction, avec ce qui a été mesuré dans un vrai Gris
      <img src="docs/img/r-arrivee.webp" width="760" alt="Le widget à la première ouverture : types d'utilisateurs en haut, faux Grist au centre, bande « Premiers pas » avec les trois gestes.">
    </p>
 
-Pas à pas, avec le document d'exemple « Suivi des projets » : [tutoriel du widget](https://grist-factory.github.io/grist-widget-PermissionsPlus/tuto/widget.html).
+Pas à pas, avec le document d'exemple « Suivi des projets » : [tutoriel du widget](https://grist-factory.github.io/grsit-widget-permissions-plus/tuto/widget.html).
 
 ## Sécurité et confidentialité
 
@@ -95,9 +95,9 @@ Le détail : [docs/securite.md](docs/securite.md) et [GFS-ETAT.md](GFS-ETAT.md).
 
 Deux parcours pour celles et ceux qui n'ont jamais écrit une règle d'accès, en français et en anglais, avec captures et animations :
 
-- [Utiliser le widget Permissions+](https://grist-factory.github.io/grist-widget-PermissionsPlus/tuto/widget.html) : choisir qui regarder, cacher une colonne ou des lignes, relire, valider, revenir en arrière ;
-- [Comprendre les permissions avancées de Grist](https://grist-factory.github.io/grist-widget-PermissionsPlus/tuto/permissions.html) : les rôles, lire et écrire une règle, « Voir en tant que », les pièges, et un lien vers le webinaire de la DINUM ;
-- [The same tutorials in English](https://grist-factory.github.io/grist-widget-PermissionsPlus/tuto/en/).
+- [Utiliser le widget Permissions+](https://grist-factory.github.io/grsit-widget-permissions-plus/tuto/widget.html) : choisir qui regarder, cacher une colonne ou des lignes, relire, valider, revenir en arrière ;
+- [Comprendre les permissions avancées de Grist](https://grist-factory.github.io/grsit-widget-permissions-plus/tuto/permissions.html) : les rôles, lire et écrire une règle, « Voir en tant que », les pièges, et un lien vers le webinaire de la DINUM ;
+- [The same tutorials in English](https://grist-factory.github.io/grsit-widget-permissions-plus/tuto/en/).
 
 ## Limites connues
 

@@ -1,6 +1,6 @@
 # Architecture : où est quoi
 
-> Les essais et scripts nommés ici (`test/…`, `outils/…`) ne sont pas dans ce dépôt : ils vivent dans le dépôt de développement, [lombre33/grist-widget-PermissionsPlus](https://github.com/lombre33/grist-widget-PermissionsPlus).
+> Les essais et scripts nommés ici (`test/…`, `outils/…`) ne sont pas dans ce dépôt : ils servent au développement du widget et ne sont pas publiés.
 
 Sans framework, sans dépendance, sans étape de construction : HTML, CSS et modules ES chargés tels quels. **Ce qu'on lit dans le dépôt est ce qui tourne** : pas de fichier généré, pas de paquet tiers (le kit commun Grist Factory est copié sans changement dans le dossier `kit/` : `kit/SOURCE.md` dit sa version).
 
