@@ -9,6 +9,7 @@ import {
   mappingOf,
   readableTables,
   receivedColumns,
+  receivedTables,
   simulateWrites,
   systemTable,
   unmappedColumns,
@@ -80,6 +81,61 @@ test("données d'un widget : colonnes associées (numéros du document → noms)
   assert.deepEqual(unmappedColumns({ columns: ['title'] }, null), ['title']);
   assert.deepEqual(unmappedColumns({}, null), []);
   assert.equal(mappingOf({}, table), null);
+});
+
+test('colonnes reçues rangées par table : celle du widget, puis (accès complet) les autres que la personne lit ; les fermées en premier', () => {
+  const col = (colId, label = colId) => ({ colId, label });
+  const schema = {
+    tables: new Map([
+      ['T', { tableId: 'T', columns: [col('Nom'), col('Salaire'), col('Statut')] }],
+      ['U', { tableId: 'U', columns: [col('A'), col('B', 'Bé')] }],
+      ['H', { tableId: 'H', columns: [col('X')] }],
+      ['S', { tableId: 'S', summary: true, columns: [col('count')] }],
+    ]),
+  };
+  const sim = {
+    tables: new Map([
+      ['T', view({ hiddenColumns: ['Salaire'] })],
+      ['U', view({ hiddenColumns: ['B'] })],
+      ['H', view({ hidden: true })],
+      ['S', view()],
+    ]),
+  };
+  const own = [col('Nom'), col('Salaire'), col('Statut')];
+  const lecture = receivedTables({ schema, sim, tableId: 'T', columns: own, access: 'read table' });
+  assert.equal(lecture.length, 1, '« lit cette table » : une seule table');
+  assert.deepEqual(
+    lecture[0],
+    {
+      tableId: 'T',
+      columns: [
+        { colId: 'Salaire', label: 'Salaire', closed: true },
+        { colId: 'Nom', label: 'Nom', closed: false },
+        { colId: 'Statut', label: 'Statut', closed: false },
+      ],
+      open: 2,
+      closed: 1,
+    },
+    'la colonne fermée vient d’abord',
+  );
+  const complet = receivedTables({ schema, sim, tableId: 'T', columns: own, access: 'full' });
+  assert.deepEqual(
+    complet.map(t => [t.tableId, t.open, t.closed]),
+    [
+      ['T', 2, 1],
+      ['U', 1, 1],
+    ],
+    'accès complet : les autres tables lues, sans la table cachée ni celle de synthèse',
+  );
+  assert.deepEqual(
+    complet[1].columns.map(c => [c.label, c.closed]),
+    [
+      ['Bé', true],
+      ['A', false],
+    ],
+  );
+  const aucune = receivedTables({ schema, sim, tableId: 'T', columns: [], access: 'read table' });
+  assert.deepEqual([aucune[0].open, aucune[0].closed, aucune[0].columns], [0, 0, []]);
 });
 
 test('tables lisibles par la personne : sans les tables cachées ni de synthèse', () => {
