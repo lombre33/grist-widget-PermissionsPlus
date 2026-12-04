@@ -110,6 +110,13 @@ export function renderStorage(store, actions) {
       ' ',
       helpLink('Revenir en arrière (tutoriel)', 'widget.html#retour'),
     ),
+    storage.unreadable
+      ? h(
+          'p',
+          { class: 'banner warn', id: 'pp-saves-unreadable' },
+          `${storage.unreadable === 1 ? '1 ligne' : `${storage.unreadable} lignes`} de la table « PermissionsPlus » ne se ${storage.unreadable === 1 ? 'lit' : 'lisent'} pas (contenu abîmé) : ${storage.unreadable === 1 ? 'elle n’est pas montrée' : 'elles ne sont pas montrées'} ici. Ouvrez la table dans Grist pour ${storage.unreadable === 1 ? 'la corriger ou la supprimer' : 'les corriger ou les supprimer'}.`,
+        )
+      : null,
     h('h4', {}, 'Modèles de règles'),
     models.length
       ? h(

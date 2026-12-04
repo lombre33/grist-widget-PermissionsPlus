@@ -191,7 +191,8 @@ document.addEventListener('click', e => {
 window.addEventListener('resize', () => fitTopbar(root));
 
 // Un message qui remplace la page, avec le geste qui débloque : « Recharger » (il n'y a jamais de page figée sans issue).
-const reloadButton = () => h('button', { type: 'button', class: 'btn primary', id: 'pp-reload', on: { click: () => window.location.reload() } }, 'Recharger');
+const reloadButton = () =>
+  h('button', { type: 'button', class: 'btn primary', id: 'pp-reload', on: { click: () => window.location.reload() } }, 'Recharger');
 let bootFailed = false;
 const showBanner = text => {
   bootFailed = true;

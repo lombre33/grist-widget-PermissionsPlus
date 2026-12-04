@@ -119,6 +119,11 @@ test(
         'true',
         'la première ne monte pas plus haut',
       );
+      assert.match(
+        (await $('#pp-matrix-cols button[data-mx="up:owner"]').getAttribute('title')) || '',
+        /déjà la première colonne/,
+        'et elle dit pourquoi elle ne fait rien',
+      );
       // Le menu dit l'ordre complet, décochées comprises.
       assert.deepEqual(await $('#pp-matrix-cols .mx-pick-row').evaluateAll(rows => rows.map(r => r.dataset.col)), [
         'owner',
@@ -206,6 +211,7 @@ test(
       assert.equal(await last.getAttribute('aria-disabled'), 'true');
       await last.uncheck({ force: true }).catch(() => {});
       await headsAre(['Groupe « Stagiaires »'], 'la dernière reste');
+      await $('.status.warn', { hasText: 'Au moins une colonne reste affichée : cochez-en une autre' }).waitFor({ timeout: 5000 }); // le refus est dit, pas seulement empêché
       await page.waitForTimeout(400); // le redessin rend la case cochée
       assert.equal(await last.isChecked(), true);
 

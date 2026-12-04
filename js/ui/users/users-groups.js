@@ -34,7 +34,10 @@ async function editGroups(actions, people, row) {
   const checks = groupChecks(people, groupsOfCell(row.values[people.groupsColId]));
   const content = h('div', { class: 'pp-form' }, h('p', {}, String(row.values[people.lookupColId])), checks.node);
   const ok = await openWindow({ title: 'Groupes de cette personne', content, okLabel: 'Enregistrer' });
-  if (ok) await actions.data(setGroupsActions(people, people.column, row.id, checks.read()), { failed: "Les groupes de cette personne n'ont pas été changés." });
+  if (ok)
+    await actions.data(setGroupsActions(people, people.column, row.id, checks.read()), {
+      failed: "Les groupes de cette personne n'ont pas été changés.",
+    });
 }
 
 async function addPerson(actions, people) {

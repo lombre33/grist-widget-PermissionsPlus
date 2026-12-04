@@ -138,10 +138,9 @@ async function createPeopleTables(store, actions, mode, groupNames) {
   const quoted = created.map(id => `« ${id} »`).join(' et ');
   const ok = await confirmWindow({
     title: `Créer la table « ${peopleTable} » ?`,
-    message:
-      `${created.length > 1 ? 'Les tables' : 'La table'} ${quoted} (e-mail, nom, groupes) ${created.length > 1 ? 'seront ajoutées' : 'sera ajoutée'} au document. ` +
-      (renamed.length ? 'Les noms habituels sont déjà pris par des tables du document, qui ne sont pas touchées. ' : '') +
-      "Les règles ne changent qu'à « Valider ».",
+    message: renamed.length
+      ? `Des tables du document portent déjà ces noms et ne sont pas touchées : on crée ${quoted} (e-mail, nom, groupes).`
+      : `${created.length > 1 ? 'Les tables' : 'La table'} ${quoted} (e-mail, nom, groupes) ${created.length > 1 ? 'seront ajoutées' : 'sera ajoutée'} au document. Les règles ne changent qu'à « Valider ».`,
     okLabel: 'Créer',
   });
   if (!ok) return;
@@ -219,7 +218,12 @@ function newLinkView(store, actions) {
           { class: 'sel3' },
           h('label', {}, 'Groupes rangés en', mode),
           h('label', {}, 'Groupes de départ (séparés par des virgules)', names),
-          btn('Créer la table « Personnes » et la relier', () => createPeopleTables(store, actions, mode.value, names.value), 'btn cta'),
+          // Le bouton dit le nom qu'aura la table : « Personnes2 » quand « Personnes » est déjà prise.
+          btn(
+            `Créer la table « ${freeTableId(PEOPLE_TABLE, [...state.schema.tables.keys()])} » et la relier`,
+            () => createPeopleTables(store, actions, mode.value, names.value),
+            'btn cta',
+          ),
         )
       : null,
     radio('none', 'Pas de groupes', 'Seuls les rôles Grist et les visiteurs sont proposés.'),

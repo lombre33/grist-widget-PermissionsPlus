@@ -18,14 +18,15 @@ export const DRAG_HINT = 'Glisser pour déplacer cette colonne';
 function pickRow(store, column, { index, count, onlyOne }) {
   const arrow = (name, by, label) => {
     const edge = by < 0 ? index === 0 : index === count - 1;
+    const said = edge ? `${label} : déjà ${by < 0 ? 'la première' : 'la dernière'} colonne` : label;
     return h(
       'button',
       {
         type: 'button',
         class: 'mx-mv',
-        'aria-label': `${label} : ${column.label}`,
+        'aria-label': `${said} : ${column.label}`,
         'aria-disabled': edge ? 'true' : null,
-        title: label,
+        title: said,
         dataset: { mx: `${name}:${column.id}` },
         on: { click: () => (edge ? null : store.moveMatrixColumn(column.id, { by })) },
       },

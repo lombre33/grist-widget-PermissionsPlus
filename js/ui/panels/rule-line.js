@@ -66,7 +66,9 @@ function rowAction(store, row) {
   }
   // La règle qui réserve la structure aux propriétaires, posée au brouillon : elle ne vient d'aucun choix des icônes, mais elle se retire aussi d'ici.
   if (row.status === 'new' && !row.ruleId && row.memo === STRUCTURE_MEMO)
-    return act('Retirer', 'Retire cette règle du brouillon : la structure reste comme dans le document', () => store.setStructureLock(false));
+    return act('Retirer', 'Retire cette règle du brouillon : la structure reste comme dans le document', () =>
+      store.setStructureLock(false),
+    );
   if (!row.ruleId) return null;
   if (row.status === 'keep')
     return act('Supprimer', 'Supprime cette règle du document (à « Valider »)', () => store.removeExisting(row.ruleId));

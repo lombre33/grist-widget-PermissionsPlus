@@ -11,7 +11,8 @@ export function floatContent(store, sim, key) {
   const [kind, tableId, a, b] = key.split('|');
   const table = store.state.schema.tables.get(tableId);
   if (!table) return null;
-  if (kind === 't') return { nodes: [lockNote(store), ...effectButtons(store, sim, 'table', { tableId }, { what: `La table « ${tableId} »` })] };
+  if (kind === 't')
+    return { nodes: [lockNote(store), ...effectButtons(store, sim, 'table', { tableId }, { what: `La table « ${tableId} »` })] };
   if (kind === 'c') {
     const target = { tableId, colId: a };
     return {
@@ -62,5 +63,13 @@ function cellContent(store, sim, table, colId, rowKey) {
   const ids = store.state.rows.has(table.tableId) ? matchingRows(condition, store.rowsOf(table.tableId), store.userOf()) : null;
   const target = { tableId: table.tableId, condition, conditionText: text };
   const opts = { fixed: 'off', what: 'Ces lignes' };
-  return { ids, nodes: [caption(text, ids), lockNote(store), onlySwitch(store, sim, 'rows', target), ...effectButtons(store, sim, 'rows', target, opts)] };
+  return {
+    ids,
+    nodes: [
+      caption(text, ids),
+      lockNote(store),
+      onlySwitch(store, sim, 'rows', target),
+      ...effectButtons(store, sim, 'rows', target, opts),
+    ],
+  };
 }

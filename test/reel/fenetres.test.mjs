@@ -49,9 +49,11 @@ test(
       // 1. Créer la table des personnes : une confirmation.
       await $('#pp-users').click();
       await $('input[data-source="create"]').check();
-      await $('button', { hasText: 'Créer la table « Personnes » et la relier' }).click();
+      // Le document a déjà une table « Personnes » (non reliée) : la nouvelle porte un autre nom, dit avant de créer, sur le bouton comme dans la fenêtre.
+      await $('button', { hasText: 'Créer la table « Personnes2 » et la relier' }).click();
       const create = await look('créer les tables');
-      assert.equal(create.title, 'Créer la table « Personnes » ?');
+      assert.equal(create.title, 'Créer la table « Personnes2 » ?');
+      assert.match(create.sentences[0], /Des tables du document portent déjà ces noms et ne sont pas touchées : on crée « Personnes2 »/);
       await closes('créer les tables');
       await $('input[data-source="table"]').check();
       await $('#pp-users').click();

@@ -101,7 +101,14 @@ function panelButtons(store) {
 function historyButton({ id, name, title, why, enabled, run }) {
   return h(
     'button',
-    { type: 'button', id, disabled: !enabled, title: enabled ? title : why, 'aria-label': enabled ? name : `${name} : ${why}`, on: { click: run } },
+    {
+      type: 'button',
+      id,
+      disabled: !enabled,
+      title: enabled ? title : why,
+      'aria-label': enabled ? name : `${name} : ${why}`,
+      on: { click: run },
+    },
     icon(id === 'pp-undo' ? 'undo' : 'redo', { size: 14 }),
     h('span', { class: 't' }, name),
   );

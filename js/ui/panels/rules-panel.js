@@ -23,8 +23,10 @@ const countText = (status, n) => plural(n, ...PLURALS[status]);
 const LEGEND_TIP =
   "Dans chaque bloc, l'ordre compte : Grist lit les règles de haut en bas. Vert = autorisé, barré rouge = refusé, pointillé = non défini. Les règles « Nouveau », « Modifié » et « Supprimé » ne s'appliquent qu'au clic sur « Valider », après une sauvegarde.";
 const UNREADABLE_TIP = "Grist ne montre pas les règles d'accès à un éditeur";
-const PICK_TYPE_WHY = "Choisissez d'abord, en haut, un type d'utilisateur à regarder (pas « Propriétaire ») : « Seulement » ne garde que ses règles.";
-const NO_DRAFT_WHY = "Posez d'abord au moins un changement au brouillon (survolez un élément du faux Grist) : un modèle est un brouillon qu'on garde pour le rejouer.";
+const PICK_TYPE_WHY =
+  "Choisissez d'abord, en haut, un type d'utilisateur à regarder (pas « Propriétaire ») : « Seulement » ne garde que ses règles.";
+const NO_DRAFT_WHY =
+  "Posez d'abord au moins un changement au brouillon (survolez un élément du faux Grist) : un modèle est un brouillon qu'on garde pour le rejouer.";
 const OWNERS_ONLY_WHY = 'Les modèles sont réservés aux propriétaires : seuls eux peuvent écrire dans la table « PermissionsPlus ».';
 const sameAudience = (a, b) => Boolean(a && b) && JSON.stringify(a) === JSON.stringify(b);
 
@@ -104,7 +106,13 @@ function typeFilter(store, { me, filter }) {
     h('button', { type: 'button', 'aria-pressed': String(filter === 'all'), on: { click: pick('all') } }, 'Tous les types'),
     h(
       'button',
-      { type: 'button', 'aria-pressed': String(filter === 'me'), disabled: !me, title: me ? null : PICK_TYPE_WHY, on: { click: pick('me') } },
+      {
+        type: 'button',
+        'aria-pressed': String(filter === 'me'),
+        disabled: !me,
+        title: me ? null : PICK_TYPE_WHY,
+        on: { click: pick('me') },
+      },
       `Seulement ${only}`,
     ),
   );
@@ -244,7 +252,14 @@ function savesBody(store, actions) {
   const why = !store.canApply() ? OWNERS_ONLY_WHY : store.state.draft.choices.length ? '' : NO_DRAFT_WHY;
   const saveModel = h(
     'button',
-    { type: 'button', class: 'btn', id: 'pp-save-model', disabled: Boolean(why), title: why || null, on: { click: () => actions.saveModel() } },
+    {
+      type: 'button',
+      class: 'btn',
+      id: 'pp-save-model',
+      disabled: Boolean(why),
+      title: why || null,
+      on: { click: () => actions.saveModel() },
+    },
     'Enregistrer le brouillon comme modèle',
   );
   return h(
