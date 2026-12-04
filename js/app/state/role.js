@@ -64,6 +64,9 @@ export function friendlyGristError(message) {
   const stale = /Invalid tables in rules: ?([^"]*)/i.exec(text);
   if (stale)
     return `Une règle du document vise une table qui n'existe plus (${stale[1].trim() || 'inconnue'}) : Grist refuse alors tout changement de règles. Ouvrez « Règles d'accès », cliquez sur « Réparer les règles cassées », puis « Valider ».`;
+  const link = /Invalid columns in User Attribute rules: ?([^"]*)/i.exec(text);
+  if (link)
+    return `Le lien vers la table des personnes vise une table ou une colonne qui n'existe plus (${link[1].trim() || 'inconnue'}) : Grist refuse alors tout changement de règles. Ouvrez « Règles d'accès », cliquez sur « Réparer les règles cassées », puis « Valider » ; reliez ensuite la bonne table dans « Types d'utilisateurs ».`;
   if (/Blocked by (full )?structure access rules/i.test(text))
     return 'Une règle du document réserve la structure (tables, colonnes, pages) aux propriétaires : seul un propriétaire peut le faire.';
   return text.slice(0, 400);

@@ -8,6 +8,7 @@ Ce que chaque version apporte, en clair. Le détail de chaque fonction est dans 
 - **Simuler une sauvegarde** sans rien appliquer (« Simuler », puis « Revenir à ces règles » ou « Abandonner la simulation »), à la place de « Revenir à celle-ci ».
 - **Correctif** : revenir à la toute première sauvegarde rouvrait la table des sauvegardes aux éditeurs et aux lecteurs ; elle reste réservée aux propriétaires.
 - **Correctif** : « Valider » ne reste plus éteint sans rien dire. Quand un obstacle l'empêche (une règle du document vise une table ou une colonne qui n'existe plus, des règles fermeraient une table aux propriétaires, une formule invalide, un rôle sans droit d'appliquer), la barre du bas dit la raison et propose le geste (« Réparer », « Annuler le dernier »), et un clic sur le bouton la redit. Si la table des sauvegardes (« PermissionsPlus ») a été supprimée à la main, la règle qui la protégeait, restée dans le document, est retirée avec le premier changement et dite avant d'appliquer ; Grist refusait auparavant tout changement de règles.
+- **Correctif** : le lien vers la table des personnes dont la table ou la colonne des e-mails a été supprimée faisait aussi refuser à Grist tout changement de règles, sans un mot à l'écran. « Valider » dit maintenant lequel des deux manque, et « Réparer » retire ce lien avec vos changements (il suffit ensuite de relier la bonne table dans « Types d'utilisateurs »).
 
 ## 0.1.0 — Alpha (décembre 2026)
 
