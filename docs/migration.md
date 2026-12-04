@@ -17,7 +17,7 @@ node outils/paquet/construire.mjs --branche release --pousser   # et la pousse v
 ```
 
 - **Le manifeste** (`outils/paquet/manifeste.json`) classe chaque fichier du dépôt : « inclus » ou « exclus », avec la raison. Un fichier qu'aucune entrée ne couvre (ou que deux couvrent) **fait échouer** la construction : un fichier ajouté plus tard ne part pas, et ne reste pas, par oubli. `test/paquet.test.mjs` le vérifie à chaque proposition de changement.
-- **La branche `release`** est reconstruite par GitHub (`.github/workflows/paquet.yml`) à chaque fusion dans `main` : un commit par paquet qui a changé, une histoire linéaire (on ne la réécrit jamais), donc le dépôt Grist Factory se met à jour par un simple `push`. Le contenu de la branche est le paquet, rien d'autre.
+- **La branche `release`** est reconstruite par GitHub (`.github/workflows/paquet.yml`) à chaque fusion dans `main` : un commit par paquet qui a changé (signé `grist-factory`, avec l'adresse « noreply » du compte de l'organisation, message sans nom de dépôt), une histoire linéaire (on ne la réécrit jamais), donc le dépôt Grist Factory se met à jour par un simple `push`. Le contenu de la branche est le paquet, rien d'autre.
 - **Le kit** est un sous-module dans le dépôt de développement. Dans le paquet, le script copie, **sans les changer**, les seuls fichiers du kit que la page charge (11 fichiers et sa licence, calculés en suivant les imports), avec `kit/SOURCE.md` (version, commit). C'est ce que fait déjà Grist BI dans l'organisation : un dépôt publié sans sous-module à initialiser, que GitHub Pages sert tel quel. Pour avancer le kit : avancer le sous-module dans le dépôt de développement, puis reconstruire.
 
 ### Ce que le script réécrit (et ce qu'il refuse)
@@ -28,9 +28,9 @@ node outils/paquet/construire.mjs --branche release --pousser   # et la pousse v
 | Adresses | `https://lombre33.github.io/grist-widget-PermissionsPlus` → `https://<propriétaire>.github.io/<nom>` ; `https://github.com/lombre33/grist-widget-PermissionsPlus` → celle du dépôt publié ; le nom `lombre33/grist-widget-PermissionsPlus` aussi. |
 | Prénom du porteur | Remplacé par « le porteur du projet » (consigne : aucun prénom dans le code publié, commentaires compris). |
 | Phrases du manifeste | Dependabot / sous-module (GFS-ETAT.md, architecture.md), script de captures (pages d'accueil des tutoriels) : remplacées ; une phrase qui change dans le dépôt fait échouer la construction, pour qu'on relise la règle. |
-| Bandeau | Les cinq documents qui citent des essais (`docs/fonctionnalites.md`, `limites.md`, `securite.md`, `architecture.md`, `GFS-ETAT.md`) reçoivent, sous leur titre, « les essais nommés ici ne sont pas dans ce dépôt : ils vivent dans le dépôt de développement ». |
+| Bandeau | Les cinq documents qui citent des essais (`docs/fonctionnalites.md`, `limites.md`, `securite.md`, `architecture.md`, `GFS-ETAT.md`) reçoivent, sous leur titre, « les essais et scripts nommés ici ne sont pas dans ce dépôt : ils servent au développement du widget et ne sont pas publiés » (sans lien : le paquet ne nomme pas le dépôt de développement). |
 
-Contrôles du paquet construit (la construction s'arrête au premier qui échoue, rien n'est rangé) : fichiers requis (page, README, licence, `SECURITY.md`, `.nojekyll`…) ; **aucun lien ni image cassé** dans les pages, feuilles, modules et `.md` ; aucun prénom ; aucune ancienne adresse (sauf le lien du bandeau et la provenance du kit) ; ni `test/`, ni `outils/`, ni `.github/` cités dans un document sans bandeau ; aucun `console.log` ; aucun nom de fichier que GitHub Pages ne sert pas (commençant par `_` ou `.`) ; aucune clé ni aucun jeton.
+Contrôles du paquet construit (la construction s'arrête au premier qui échoue, rien n'est rangé) : fichiers requis (page, README, licence, `SECURITY.md`, `.nojekyll`…) ; **aucun lien ni image cassé** dans les pages, feuilles, modules et `.md` ; aucun prénom ; aucune ancienne adresse (sauf la provenance du kit) ; ni `test/`, ni `outils/`, ni `.github/` cités dans un document sans bandeau ; aucun `console.log` ; aucun nom de fichier que GitHub Pages ne sert pas (commençant par `_` ou `.`) ; aucune clé ni aucun jeton.
 
 ## Ce qui est dans le paquet, ce qui reste
 
@@ -94,7 +94,7 @@ Inventaire fait le 03/12/2026 (recherche de `lombre33`, `github.io`, `Permission
 
 ## Marche à suivre (depuis la machine du porteur)
 
-1. Choisir le nom du dépôt dans l'organisation. Le paquet est construit pour `grist-factory/grist-widget-PermissionsPlus` ; un autre nom : `node outils/paquet/construire.mjs --depot grist-factory/<nom> --branche release` (un commit de plus sur `release`, avec les adresses de ce nom).
+1. Choisir le nom du dépôt dans l'organisation. Le paquet est construit pour `grist-factory/grsit-widget-permissions-plus` ; un autre nom : `node outils/paquet/construire.mjs --depot grist-factory/<nom> --branche release` (un commit de plus sur `release`, avec les adresses de ce nom).
 2. Créer le dépôt **vide** (sans README, sans licence) dans l'organisation, public.
 3. Pousser le paquet :
 

@@ -24,7 +24,9 @@ test(
       await $('#pp-existing-col').selectOption('Email');
       await $('button', { hasText: 'Relier cette table' }).click();
       await $('button.pc[data-persona="group:Stagiaires"]').waitFor();
-      await $('#pp-person').scrollIntoViewIfNeeded();
+      // Le panneau se redessine à l'affichage suivant (une lecture du document qui finit, le partage public) : `scrollIntoViewIfNeeded` ne se rejoue pas quand le champ vient d'être remplacé
+      // (« Element is not attached to the DOM »), alors que le survol attend le nouveau champ et l'amène à l'écran lui aussi.
+      await $('#pp-person').hover();
 
       // Avec la table reliée : le champ propose les adresses de la table (une option par personne), et le rôle est « Éditeur » au départ.
       assert.equal(await $('#pp-person').getAttribute('placeholder'), 'Personne ou adresse e-mail');

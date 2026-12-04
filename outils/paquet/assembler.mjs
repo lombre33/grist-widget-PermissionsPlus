@@ -53,8 +53,7 @@ function reecrire(chemin, texte, { manifeste, depotPublie }) {
   sortie = adresses.texte;
   if (adresses.remplacements) notes.push(`adresse changée (${adresses.remplacements})`);
   if (manifeste.bandeau_essais.fichiers.includes(chemin)) {
-    const lien = `[${manifeste.depot_dev}](https://github.com/${manifeste.depot_dev})`;
-    sortie = poserBandeau(sortie, manifeste.bandeau_essais.texte.replace('{DEPOT_DEV_LIEN}', lien));
+    sortie = poserBandeau(sortie, manifeste.bandeau_essais.texte);
     notes.push('bandeau « essais » posé');
   }
   return { texte: sortie, notes };

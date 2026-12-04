@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, normalize } from 'node:path';
+import { join, posix } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const MAX_LINES = 300;
@@ -28,7 +28,8 @@ function walk(dir, ext) {
 
 const read = path => readFileSync(join(ROOT, path), 'utf8');
 const sources = walk('js', ['.js']);
-const folderOf = path => dirname(path);
+// Les chemins du dépôt s'écrivent toujours avec « / » (posix), sous Windows aussi : seuls les accès au disque passent par `join(ROOT, …)`.
+const folderOf = path => posix.dirname(path);
 
 // Les imports relatifs d'un fichier : [{ names | null, target }] ; `names` est null pour `import * as`.
 function importsOf(path) {
@@ -41,7 +42,7 @@ function importsOf(path) {
             .split(',')
             .map(n => n.split(' as ')[0].trim())
             .filter(Boolean);
-    found.push({ names, target: normalize(join(dirname(path), m[2])) });
+    found.push({ names, target: posix.normalize(posix.join(posix.dirname(path), m[2])) });
   }
   return found;
 }
@@ -150,7 +151,7 @@ test("les adresses relatives qu'un fichier calcule à partir de lui-même (`new 
   const problems = [];
   for (const path of sources)
     for (const m of read(path).matchAll(/new URL\('(\.[^']+)',\s*import\.meta\.url\)/g)) {
-      const target = normalize(join(dirname(path), m[1]));
+      const target = posix.normalize(posix.join(posix.dirname(path), m[1]));
       try {
         statSync(join(ROOT, target));
       } catch (e) {
