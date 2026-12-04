@@ -140,3 +140,59 @@ test(
     }
   },
 );
+
+// Le lien vers la table des personnes (« propriété d'utilisateur » de Grist) dont la table ou la colonne a été supprimée : Grist refuse alors tout changement de règles
+// (« Invalid columns in User Attribute rules: Personnes.Email », mesuré le 04/12). Avant, le widget ne le voyait pas : « Valider » restait éteint sans un mot.
+for (const [label, kill, said, via] of [
+  [
+    'la colonne des e-mails supprimée',
+    [['RemoveColumn', 'Personnes', 'Email']],
+    /vise la colonne « Email » de « Personnes », qui n'existe plus/,
+    'barre',
+  ],
+  ['la table des personnes supprimée', [['RemoveTable', 'Personnes']], /vise la table « Personnes », qui n'existe plus/, 'panneau'],
+]) {
+  test(
+    `le lien vers les personnes, ${label} : « Valider » dit pourquoi, « Réparer » retire le lien, Grist accepte`,
+    { skip, timeout: 300000 },
+    async () => {
+      const { owner, stag, doc, server, browser } = await startLab(`vb4-${run}-${label.length}`, `valider-lien-${run}-${label.length}`);
+      try {
+        await lab.setRules(owner, doc, [['Projets', 'Statut', 'user.Access == EDITOR and "RH" not in user.Personne.Groupes', '-R']]);
+        assert.equal((await lab.apply(owner, doc, kill)).status, 200);
+        const refused = await lab.apply(owner, doc, [
+          ['AddRecord', '_grist_ACLRules', null, { resource: -1, aclFormula: '', permissionsText: '+R', rulePos: 99 }],
+        ]);
+        assert.notEqual(refused.status, 200, 'Grist refuse en effet : le lien vise une table ou une colonne disparue');
+
+        const { ctx, $, page, errors } = await openWidget(browser, { server, doc, who: owner });
+        await hideSalaire({ $, page });
+        assert.equal(await $('#pp-validate').getAttribute('aria-disabled'), 'true');
+        assert.match(await $('#pp-blocked-why').innerText(), said);
+        assert.equal((await $('#pp-blocked-fix').innerText()).trim(), 'Réparer');
+        await $('#pp-validate').click({ force: true });
+        await $('footer.bot .status.warn', { hasText: 'Grist refuserait tout changement de règles' }).waitFor();
+        // Le geste est dit à deux endroits : dans la barre du bas, et dans le panneau « Règles d'accès » (la bannière disparaît une fois le lien retiré du brouillon).
+        if (via === 'barre') await $('footer.bot .status .lk', { hasText: 'Réparer' }).click();
+        else {
+          await $('#pp-open-rules').click();
+          await $('#pp-repair').click();
+          await $('#pp-open-rules').click();
+          assert.equal(await $('#pp-repair').count(), 0, 'plus rien à réparer : la bannière part');
+        }
+        await $('#pp-validate:not([aria-disabled="true"])').waitFor();
+        assert.equal(await $('#pp-blocked-why').count(), 0);
+        await validateAndApply($);
+        const links = (await lab.metaTable(owner, doc, '_grist_ACLRules')).filter(r => r.userAttributes);
+        assert.equal(links.length, 0, 'le lien cassé est parti du document');
+        const columns = Object.keys((await lab.records(stag, doc, 'Projets')).json.records[0].fields);
+        assert.ok(!columns.includes('Salaire'), 'le changement est appliqué');
+        assert.deepEqual(errors, []);
+        await ctx.close();
+      } finally {
+        await browser.close();
+        await server.close?.();
+      }
+    },
+  );
+}

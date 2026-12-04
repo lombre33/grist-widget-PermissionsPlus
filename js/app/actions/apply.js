@@ -2,7 +2,7 @@
 // Grist a rangé et revenir en arrière si ce n'est pas ce qu'on voulait. Grist recharge le document après un
 // changement de règles (donc le widget) : ce qui doit survivre au rechargement est écrit avant (voir persist.js).
 import { diffActions, summarize } from '../../acl/rules/diff.js';
-import { certainlyMissing, readModel } from '../../acl/rules/model.js';
+import { certainlyMissing, problemSettled, readModel } from '../../acl/rules/model.js';
 import { Ruler, viewOfTable } from '../../acl/simulate/ruler.js';
 import { STORAGE_TABLE, storageOrphaned } from './storage.js';
 import { NO_DESCRIPTION, backupContent } from './backups.js';
@@ -34,46 +34,64 @@ function formulaIssues(next) {
   );
 }
 
+// Ce que dit un problème de règle ou de lien qui vise une table ou une colonne disparue (`model.js`, missingEntities) : l'obstacle, avec le geste « Réparer ».
+const WHAT = {
+  table: p => ({
+    code: 'stale-table',
+    what: `Une règle du document vise la table « ${p.tableId} »`,
+    gone: "qui n'existe plus",
+    fix: 'cette règle sera retirée en même temps que vos changements',
+  }),
+  column: p => ({
+    code: 'stale-column',
+    what: `Une règle du document vise la colonne « ${p.colId} » de « ${p.tableId} »`,
+    gone: "qui n'existe plus",
+    fix: 'cette règle sera retirée en même temps que vos changements',
+  }),
+  attribute: p => ({
+    code: 'stale-link',
+    what: `Le lien « ${p.attr.name} » vers la table des personnes vise la table « ${p.tableId} »`,
+    gone: "qui n'existe plus",
+    fix: "ce lien sera retiré en même temps que vos changements ; reliez ensuite la bonne table dans « Types d'utilisateurs »",
+  }),
+  'attribute-column': p => ({
+    code: 'stale-link',
+    what: `Le lien « ${p.attr.name} » vers la table des personnes vise la colonne « ${p.colId} » de « ${p.tableId} »`,
+    gone: "qui n'existe plus",
+    fix: "ce lien sera retiré en même temps que vos changements ; reliez ensuite la bonne table dans « Types d'utilisateurs »",
+  }),
+};
+
+function staleIssue(p) {
+  const { code, what, gone, fix } = WHAT[p.kind](p);
+  return issue(
+    code,
+    `${what}, ${gone} : Grist refuserait tout changement de règles. Cliquez sur « Réparer » : ${fix}.`,
+    `${what[0].toLowerCase()}${what.slice(1)}, ${gone}`,
+    'repair',
+  );
+}
+
+// Ce que dit une table introuvable que des règles ferment peut-être aux propriétaires : « Réparer » n'y touche pas (il ouvrirait ce que la règle ferme), la raison renvoie aux points à vérifier.
+const closedIssue = p =>
+  issue(
+    'closed-table',
+    `Une règle du document vise la table « ${p.tableId} », que les propriétaires ne peuvent plus lire (ou qui n'existe plus) : le widget ne la voit plus. Ouvrez « Points à vérifier » : il dit quelle règle la ferme et comment la retirer dans la page « Règles d'accès » de Grist.`,
+    `la table « ${p.tableId} » est fermée aux propriétaires`,
+    'lint',
+  );
+
 // Les règles du document qui visent une table ou une colonne disparue : Grist refuse alors tout changement de règles. Celle de la table des sauvegardes supprimée est retirée par le
-// widget lui-même (`repairs`) ; quand des tables sont fermées aux propriétaires, une table « disparue » est peut-être seulement fermée : « Réparer » n'y touche pas (il ouvrirait ce que la
-// règle ferme), la raison renvoie aux points à vérifier.
+// widget lui-même (`repairs`).
 function brokenRuleIssues(state) {
   const issues = [];
   const repairs = [];
-  const stale = state.problems.filter(p => !p.resource.rules.every(r => r.id && state.draft.removed.includes(r.id)));
-  for (const p of stale) {
+  for (const p of state.problems.filter(p => !problemSettled(p, state.draft))) {
     if (p.kind === 'table' && p.tableId === STORAGE_TABLE && storageOrphaned(state)) {
       repairs.push(
         `La règle qui protégeait la table « ${STORAGE_TABLE} » (supprimée du document) est retirée en même temps : sans cela, Grist refuserait tout changement de règles.`,
       );
-    } else if (!certainlyMissing(p, state.schema)) {
-      issues.push(
-        issue(
-          'closed-table',
-          `Une règle du document vise la table « ${p.tableId} », que les propriétaires ne peuvent plus lire (ou qui n'existe plus) : le widget ne la voit plus. Ouvrez « Points à vérifier » : il dit quelle règle la ferme et comment la retirer dans la page « Règles d'accès » de Grist.`,
-          `la table « ${p.tableId} » est fermée aux propriétaires`,
-          'lint',
-        ),
-      );
-    } else if (p.kind === 'table') {
-      issues.push(
-        issue(
-          'stale-table',
-          `Une règle du document vise la table « ${p.tableId} », qui n'existe plus : Grist refuserait tout changement de règles. Cliquez sur « Réparer » : cette règle sera retirée en même temps que vos changements.`,
-          `une règle du document vise la table « ${p.tableId} », qui n'existe plus`,
-          'repair',
-        ),
-      );
-    } else {
-      issues.push(
-        issue(
-          'stale-column',
-          `Une règle du document vise la colonne « ${p.colId} » de « ${p.tableId} », qui n'existe plus : Grist refuserait tout changement de règles. Cliquez sur « Réparer » : cette règle sera retirée en même temps que vos changements.`,
-          `une règle du document vise la colonne « ${p.colId} » de « ${p.tableId} », qui n'existe plus`,
-          'repair',
-        ),
-      );
-    }
+    } else issues.push(certainlyMissing(p, state.schema) ? staleIssue(p) : closedIssue(p));
   }
   return { issues, repairs };
 }
