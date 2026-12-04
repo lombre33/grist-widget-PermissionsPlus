@@ -140,7 +140,7 @@ test('décrire une sauvegarde, la relire, la simuler sans rien appliquer, puis y
     await $('.item[data-save]').first().locator('button', { hasText: 'Simuler' }).click();
     await $('#pp-restore-go').click();
     await $('#pp-impact').waitFor();
-    assert.match(await $('.imp-group.closes h4').innerText(), /Ce qui se ferme/);
+    assert.match(await $('.imp-group.closes h4').innerText(), /Accès réduits/);
     assert.equal(await $('#pp-impact-note').inputValue(), '', 'la description du retour est à écrire de nouveau');
     await $('#pp-impact-apply').click();
     await page.waitForTimeout(4000);
