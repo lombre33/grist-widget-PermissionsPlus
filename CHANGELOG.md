@@ -2,6 +2,12 @@
 
 Ce que chaque version apporte, en clair. Le détail de chaque fonction est dans [docs/fonctionnalites.md](docs/fonctionnalites.md), ce qui reste à faire dans [docs/limites.md](docs/limites.md).
 
+## À venir
+
+- **Sauvegardes décrites** : « Décrire ce changement » dans le volet « ce qui change pour qui » (comme le message d'un commit) titre la sauvegarde ; chaque sauvegarde se déplie sur ce qui a changé.
+- **Simuler une sauvegarde** sans rien appliquer (« Simuler », puis « Revenir à ces règles » ou « Abandonner la simulation »), à la place de « Revenir à celle-ci ».
+- **Correctif** : revenir à la toute première sauvegarde rouvrait la table des sauvegardes aux éditeurs et aux lecteurs ; elle reste réservée aux propriétaires.
+
 ## 0.1.0 — Alpha (décembre 2026)
 
 Première version publiée. **Essayez-la d'abord sur une copie de votre document** : une sauvegarde est faite avant chaque application et se rétablit en un clic, mais un outil qui pose des règles d'accès mérite cette prudence.

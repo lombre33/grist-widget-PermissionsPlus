@@ -5,7 +5,8 @@
 import { h } from '../../../kit/js/dom.js';
 import { plural } from '../../acl/words/wording.js';
 import { audienceOf, viewFor } from '../../app/state/persona.js';
-import { helpLink } from '../parts/basics.js';
+import { NO_DESCRIPTION } from '../../app/actions/backups.js';
+import { dateText, helpLink } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
 import { tipMark } from '../parts/tips.js';
 import { attributesBlock, defaultsBlock, tableBlocks } from './rules-blocks.js';
@@ -144,18 +145,30 @@ const legend = () =>
     helpLink('Tutoriel', 'widget.html#valider'),
   );
 
+// La sauvegarde qu'on simule, dite par sa description ; sans description, par sa date.
+const restoreLabel = ({ name, date }) => (name === NO_DESCRIPTION && date ? `la sauvegarde du ${dateText(date)}` : `« ${name} »`);
+
 const banner = (cls, ...children) => h('p', { class: cls ? `banner ${cls}` : 'banner' }, ...children);
 
 // Ce qui précède les règles : un retour à une sauvegarde en attente, les erreurs de la vérification, les règles cassées, le filtre d'état en cours.
-function notices(store, { check, view, status }) {
+function notices(store, actions, { check, view, status }) {
   const { state } = store;
   const repair = () => state.problems.forEach(p => p.resource.rules.forEach(r => r.id && store.removeExisting(r.id)));
   return [
     state.draft.restore
       ? banner(
           '',
-          `Retour à la sauvegarde « ${state.draft.restore.name} » en attente. `,
-          h('button', { type: 'button', class: 'btn link', on: { click: () => store.discard() } }, 'Abandonner le retour'),
+          h('span', { id: 'pp-restore-note' }, `Simulation de ${restoreLabel(state.draft.restore)} : rien n'est appliqué.`),
+          h(
+            'button',
+            { type: 'button', class: 'btn', id: 'pp-restore-go', on: { click: () => actions.validate() } },
+            'Revenir à ces règles',
+          ),
+          h(
+            'button',
+            { type: 'button', class: 'btn link', id: 'pp-restore-abandon', on: { click: () => store.discard() } },
+            'Abandonner la simulation',
+          ),
         )
       : null,
     ...check.errors.map(e => h('p', { class: 'banner bad', role: 'alert' }, e)),
@@ -184,7 +197,7 @@ function emptyText(store, filter) {
   return 'Aucune règle : Grist applique ses règles par défaut.';
 }
 
-function rulesBody(store, { view, check, me, filter }) {
+function rulesBody(store, actions, { view, check, me, filter }) {
   const mineOf = row => sameAudience(row.audience, me);
   const status = statusFilter(store.state, view.counts);
   const blocks = tableBlocks(store, view, mineOf, row => (filter === 'all' || mineOf(row)) && (!status || row.status === status));
@@ -200,7 +213,7 @@ function rulesBody(store, { view, check, me, filter }) {
     ' La table « PermissionsPlus » (sauvegardes et modèles) est réservée aux propriétaires : règle posée et gardée par Permissions+.',
   );
   return [
-    ...notices(store, { check, view, status }),
+    ...notices(store, actions, { check, view, status }),
     h(
       'div',
       { class: 'rpb' },
@@ -230,7 +243,7 @@ export function renderRulesPanel(store, actions, check) {
     'section',
     { class: 'rp', id: 'pp-rules', 'aria-label': "Règles d'accès du document" },
     header(store, { tally: view.counts, me, filter }),
-    store.state.panelTab === 'rules' ? [legend(), ...rulesBody(store, { view, check, me, filter })] : savesBody(store, actions),
+    store.state.panelTab === 'rules' ? [legend(), ...rulesBody(store, actions, { view, check, me, filter })] : savesBody(store, actions),
   );
 }
 

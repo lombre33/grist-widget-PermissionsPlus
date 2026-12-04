@@ -5,6 +5,7 @@ import { diffActions, summarize } from '../../acl/rules/diff.js';
 import { readModel } from '../../acl/rules/model.js';
 import { Ruler, viewOfTable } from '../../acl/simulate/ruler.js';
 import { STORAGE_TABLE } from './storage.js';
+import { NO_DESCRIPTION, backupContent } from './backups.js';
 import { friendlyGristError } from '../state/role.js';
 
 // Une règle du brouillon, en une ligne comparable à ce que Grist rendra.
@@ -61,9 +62,10 @@ export function snapshot(state) {
   };
 }
 
-// Applique le brouillon. `opts.backup` : enregistrer la sauvegarde dans le document (avec l'accord de la personne).
-// Rend { ok, summary } ou { ok: false, error }. `persist` garde ce qui doit survivre au rechargement.
-export async function validate(store, port, { backup = true, label = '', persist = null } = {}) {
+// Applique le brouillon. `backup` : enregistrer la sauvegarde dans le document (avec l'accord de la personne), sous le nom `label` (la description que la personne a écrite)
+// et avec `changes` (changeList : ce que cette application change, en phrases) ; `persist` garde ce qui doit survivre au rechargement.
+// Rend { ok, summary } ou { ok: false, error }.
+export async function validate(store, port, { backup = true, label = '', changes = [], persist = null } = {}) {
   const { state, storage } = store;
   const check = checkBeforeApply(store);
   if (check.errors.length) return { ok: false, error: check.errors.join('\n') };
@@ -90,7 +92,12 @@ export async function validate(store, port, { backup = true, label = '', persist
       'AddRecord',
       STORAGE_TABLE,
       null,
-      { Type: 'sauvegarde', Nom: label || 'Avant application', Date: new Date().toISOString(), Contenu: JSON.stringify(before) },
+      {
+        Type: 'sauvegarde',
+        Nom: label || NO_DESCRIPTION,
+        Date: new Date().toISOString(),
+        Contenu: JSON.stringify(backupContent(before, changes)),
+      },
     ]);
   }
   actions.push(...aclActions);

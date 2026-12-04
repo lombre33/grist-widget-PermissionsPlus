@@ -82,29 +82,14 @@ function restoreItems(ctx, items) {
 }
 
 // Le brouillon a-t-il quelque chose à valider ?
-function draftIsDirty({ structure, choices, removed, edits, link, restore }) {
+export function draftIsDirty({ structure, choices, removed, edits, link, restore }) {
   return Boolean(structure || choices.length || removed.length || Object.keys(edits).length || link || restore);
 }
 
-export function createDraftActions(ctx) {
-  const { state, emit, record, effectiveModel, loadLinked } = ctx;
-  // Un geste du brouillon : garde l'état pour pouvoir l'annuler, change `state.draft`, puis prévient l'interface.
-  const change = mutate => {
-    record();
-    mutate(state.draft);
-    emit();
-  };
-  const isDirty = () => draftIsDirty(state.draft);
-
+// Les gestes sur les règles qui sont déjà dans le document : les retirer, les garder, les remplacer par un choix, changer leurs droits.
+function existingRuleActions(ctx, change) {
+  const { state, record, emit } = ctx;
   return {
-    isDirty,
-    toggle: (spec, label) => toggle(ctx, spec, label),
-    restoreItems: items => restoreItems(ctx, items),
-    restoreItem: item => restoreItems(ctx, [item]),
-    addChoice: choice => change(draft => draft.choices.push({ ...choice, id: choice.id || newChoiceId() })),
-    removeChoice: id => change(draft => (draft.choices = draft.choices.filter(c => c.id !== id))),
-    // Plusieurs choix d'un coup (une règle « rien sauf ça » qui en rassemble plusieurs) : un seul geste à annuler.
-    removeChoices: ids => change(draft => (draft.choices = draft.choices.filter(c => !ids.includes(c.id)))),
     removeExisting(ruleId) {
       if (!state.draft.removed.includes(ruleId)) {
         record();
@@ -132,6 +117,29 @@ export function createDraftActions(ctx) {
         delete draft.edits[ruleId];
         draft.removed = draft.removed.filter(id => id !== ruleId);
       }),
+  };
+}
+
+export function createDraftActions(ctx) {
+  const { state, emit, record, effectiveModel, loadLinked } = ctx;
+  // Un geste du brouillon : garde l'état pour pouvoir l'annuler, change `state.draft`, puis prévient l'interface.
+  const change = mutate => {
+    record();
+    mutate(state.draft);
+    emit();
+  };
+  const isDirty = () => draftIsDirty(state.draft);
+
+  return {
+    isDirty,
+    toggle: (spec, label) => toggle(ctx, spec, label),
+    restoreItems: items => restoreItems(ctx, items),
+    restoreItem: item => restoreItems(ctx, [item]),
+    addChoice: choice => change(draft => draft.choices.push({ ...choice, id: choice.id || newChoiceId() })),
+    removeChoice: id => change(draft => (draft.choices = draft.choices.filter(c => c.id !== id))),
+    // Plusieurs choix d'un coup (une règle « rien sauf ça » qui en rassemble plusieurs) : un seul geste à annuler.
+    removeChoices: ids => change(draft => (draft.choices = draft.choices.filter(c => !ids.includes(c.id)))),
+    ...existingRuleActions(ctx, change),
     // Réserver la structure aux propriétaires (true) ou la rouvrir aux éditeurs (false) : le brouillon pose la règle standard, ou retire celle du document.
     setStructureLock(lock) {
       const { standard } = structureState(state.model);
@@ -156,8 +164,15 @@ export function createDraftActions(ctx) {
     discard({ settle = true } = {}) {
       if (isDirty()) record();
       state.draft = emptyDraft();
+      state.saveNote = '';
       emit();
       if (settle) settlePersona(ctx);
+    },
+    // Simuler une sauvegarde : ses règles prennent la place de celles du document dans le brouillon (rien n'est appliqué avant « Valider ») ; un brouillon en cours est remplacé.
+    // Un seul geste à annuler.
+    setRestore(restore) {
+      change(draft => Object.assign(draft, emptyDraft(), { restore }));
+      settlePersona(ctx);
     },
     settlePersona: () => settlePersona(ctx),
     // La structure : l'état dans le document, et dans le document avec le brouillon.

@@ -36,6 +36,10 @@ function rowChanges(row, context) {
   return [{ kind: 'del', text: removedText(row) }];
 }
 
+// Les changements que dit une vue des règles (ruleRows) : un par ligne qui change, dans l'ordre de la vue.
+export const changesOfView = (view, { choices = new Map(), people = null } = {}) =>
+  view.rows.flatMap(row => rowChanges(row, { choices, people }));
+
 // `view` : store.rulesView() (déjà calculée par l'appelant, qui s'en sert aussi pour ses compteurs).
 // Rend [{ kind: 'new' | 'mod' | 'del' | 'link' | 'restore', text }] dans l'ordre : retour à une sauvegarde, lien aux personnes, puis les règles.
 export function changeList(store, view = store.rulesView()) {
@@ -50,7 +54,7 @@ export function changeList(store, view = store.rulesView()) {
       text: `Relier la table « ${draft.link.tableId} » (colonne ${draft.link.lookupColId}) pour reconnaître les personnes`,
     });
   }
-  for (const row of view.rows) out.push(...rowChanges(row, { choices, people }));
+  out.push(...changesOfView(view, { choices, people }));
   return out;
 }
 

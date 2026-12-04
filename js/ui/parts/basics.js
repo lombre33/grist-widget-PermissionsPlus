@@ -5,6 +5,12 @@ import { icon } from './icons.js';
 // Les mots que toute fenêtre et tout volet partagent : « Annuler » à gauche (on ne change rien), le bouton qui fait l'action à droite, en bleu ; « Fermer » en haut à droite d'un volet.
 export const WORDS = { cancel: 'Annuler', ok: 'Valider', close: 'Fermer' };
 
+// Une date et une heure courtes, comme on les lit en France (« 03/12/2026 18:39 ») ; un texte qui n'est pas une date est rendu tel quel.
+export const dateText = iso => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? String(iso ?? '') : date.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+};
+
 // Un bouton de texte : `cls` dit son style (« btn », « btn link », « btn cta », « lk »), `extra` ses autres attributs (id, title, disabled…).
 export const btn = (label, onClick, cls = 'btn link', extra = {}) =>
   h('button', { type: 'button', class: cls, on: { click: onClick }, ...extra }, label);
