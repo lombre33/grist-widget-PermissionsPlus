@@ -668,6 +668,26 @@
       "essais": [
         "test/readme.test.mjs"
       ]
+    },
+    "sauvegardes-decrites": {
+      "titre": "Sauvegardes décrites et relues : la description écrite dans le volet « ce qui change pour qui » (comme le message d'un commit) sert de titre à la sauvegarde, les changements appliqués sont gardés avec ses règles et se relisent en dépliant la ligne (retrouvés en comparant les règles pour une sauvegarde plus ancienne), et « Simuler » montre le document avec les règles d'une sauvegarde sans rien appliquer (« Revenir à ces règles » ou « Abandonner la simulation »)",
+      "code": [
+        "js/app/actions/backups.js",
+        "js/app/actions/apply.js",
+        "js/app/actions/actions.js",
+        "js/app/actions/changes.js",
+        "js/app/actions/draft-actions.js",
+        "js/app/state/simulation.js",
+        "js/ui/panels/storage-tab.js",
+        "js/ui/panels/rules-panel.js",
+        "js/ui/review/impact-panel.js",
+        "js/ui/parts/basics.js"
+      ],
+      "essais": [
+        "test/sauvegardes.test.mjs",
+        "test/reel/sauvegardes.test.mjs",
+        "test/reel/sauvegardes-ui.test.mjs"
+      ]
     }
   }
 }

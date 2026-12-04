@@ -38,6 +38,11 @@ if (!process.env.GRIST_URL && !args.includes('--liste')) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Une légende ou un libellé de Grist, dans les deux langues : t(français, anglais). Les libellés du widget, eux, restent ceux du widget (en français).
 const t = (fr, en) => (lang === 'en' ? en : fr);
+// La description de la sauvegarde que les films écrivent (« Décrire ce changement »).
+const DESCRIPTION = t(
+  'Cacher le budget et les lignes confidentielles aux stagiaires',
+  'Hide the budget and confidential rows from interns',
+);
 // Les libellés de Grist qu'on cherche à l'écran (relevés dans Grist 1.7.22, interface française puis anglaise).
 const G = {
   addPage: t('Ajouter une page', 'Add page'),
@@ -107,9 +112,11 @@ async function preparer(s, { colonneBudget = false, lignes = false, structure = 
 }
 
 // « Valider » ouvre le volet « ce qui change pour qui » ; son bouton « Appliquer » écrit les règles (après la sauvegarde). Un accès qui s'élargit demande d'abord « J'ai relu ».
-async function valider(s) {
+// `description` : ce qu'on écrit dans « Décrire ce changement » (le titre de la sauvegarde).
+async function valider(s, description = '') {
   await s.$('#pp-validate').click();
   await s.$('#pp-impact').waitFor();
+  if (description) await s.$('#pp-impact-note').fill(description);
   if (await s.$('#pp-impact-ack').count()) await s.$('#pp-impact-ack').check();
   await s.$('#pp-impact-apply').click();
   await s.$('.status.good').waitFor({ timeout: 40000 });
@@ -389,6 +396,13 @@ prise('w-valider', 'Valider : sauvegarde, application, relecture', ({ browser })
       );
       await s.$('#pp-impact').waitFor();
       await C.attendre(page, 1800);
+      await C.legende(
+        page,
+        t('Décrivez le changement : ce sera le titre de la sauvegarde', 'Describe the change: it becomes the title of the backup'),
+      );
+      await C.cliquer(page, s.$('#pp-impact-note'), { pause: 500 });
+      await s.$('#pp-impact-note').fill(DESCRIPTION);
+      await C.attendre(page, 1600);
       if (await s.$('#pp-impact-ack').count()) await C.cliquer(page, s.$('#pp-impact-ack'), { pause: 600 });
       await C.cliquer(page, s.$('#pp-impact-apply'), { pause: 500 });
       await s.$('.status.good').waitFor({ timeout: 40000 });
@@ -433,7 +447,7 @@ prise('w-retour', 'Revenir en arrière avec la sauvegarde', ({ browser }) =>
   gif(browser, 'w-retour', {
     async preparer(s) {
       await preparer(s, { colonneBudget: true, lignes: true });
-      await valider(s);
+      await valider(s, DESCRIPTION);
       await s.$('section.wg').first().waitFor({ timeout: 30000 });
       await C.attendre(s.page, 1200);
     },
@@ -446,16 +460,27 @@ prise('w-retour', 'Revenir en arrière avec la sauvegarde', ({ browser }) =>
       await C.legende(
         page,
         t(
-          'Chaque application a laissé une sauvegarde : « Revenir à celle-ci »',
-          'Each application left a backup: « Revenir à celle-ci » (Go back to this one)',
+          'Chaque application a laissé une sauvegarde, avec sa description et ses changements',
+          'Each application left a backup, with its description and its changes',
         ),
       );
-      await C.cliquer(page, s.$('button', { hasText: 'Revenir à celle-ci' }).first(), { pause: 1500 });
+      await C.cliquer(page, s.$('.item[data-save] details.recap summary').first(), { pause: 1600 });
       await C.legende(
         page,
-        t('Les règles posées sont marquées « Supprimé » : validez', 'The rules you set are marked « Supprimé » (Deleted): validate'),
+        t(
+          '« Simuler » montre le document avec ces règles, sans rien appliquer',
+          '« Simuler » (Simulate) shows the document with those rules, without applying anything',
+        ),
       );
-      await C.cliquer(page, s.$('#pp-validate'), { pause: 1100 });
+      await C.cliquer(page, s.$('button', { hasText: 'Simuler' }).first(), { pause: 1500 });
+      await C.legende(
+        page,
+        t(
+          'Les règles posées sont marquées « Supprimé » : « Revenir à ces règles »',
+          'The rules you set are marked « Supprimé » (Deleted): « Revenir à ces règles » (Go back to these rules)',
+        ),
+      );
+      await C.cliquer(page, s.$('#pp-restore-go'), { pause: 1100 });
       await s.$('#pp-impact').waitFor();
       await C.attendre(page, 900);
       if (await s.$('#pp-impact-ack').count()) await C.cliquer(page, s.$('#pp-impact-ack'), { pause: 600 });

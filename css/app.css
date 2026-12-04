@@ -158,6 +158,12 @@ a.lk { cursor: pointer; }
 .item .row { display: flex; gap: 8px; align-items: flex-start; }
 .item .row > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .item small { display: block; color: var(--text-muted); }
+.item .nodesc { font-weight: 400; font-style: italic; color: var(--text-muted); }
+.recap { margin-top: 6px; }
+.recap summary { cursor: pointer; color: var(--text-muted); font-size: 12px; min-height: 24px; }
+.recap[open] summary { margin-bottom: 4px; }
+.recap-list { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 12.5px; overflow-wrap: anywhere; }
+.recap .hint, .recap .stoempty { margin: 0 0 4px; padding: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 /* Le guide en trois étapes */
@@ -692,6 +698,8 @@ code.others { color: var(--text-muted); }
 .impactp .uph { flex-wrap: wrap; }
 .impactp .uph h3 { flex: 1; min-width: 200px; }
 .imp-sub { margin: 0; color: var(--text-muted); font-size: 12px; }
+.imp-note { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; }
+.imp-note input { width: 100%; font-weight: 400; }
 .imp-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .imp-tile { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); min-width: 0; }
 .imp-tile b { font-size: 18px; line-height: 1.2; }

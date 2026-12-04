@@ -3,6 +3,7 @@
 // Les lignes sont courtes : le détail (les phrases de l'entrée, les noms des personnes) est dans l'info-bulle et lu par les lecteurs d'écran.
 import { h } from '../../../kit/js/dom.js';
 import { changeLines, changesText } from '../../app/actions/changes.js';
+import { NOTE_MAX } from '../../app/actions/backups.js';
 import { reportRows, toMarkdown, toTsv } from '../../app/actions/impact-report.js';
 import { impactGroup, impactStrip, untouchedNote } from './impact-entries.js';
 import { partialTablesText } from '../../acl/words/wording.js';
@@ -13,6 +14,8 @@ import { withTip } from '../parts/tips.js';
 
 const SAVE_TIP =
   "Vos règles actuelles sont sauvegardées avant d'appliquer : vous pourrez revenir en arrière. Grist rechargera ensuite le document.";
+const NOTE_TIP =
+  "Quelques mots, comme le message d'un commit : ils servent de titre à la sauvegarde (onglet « Sauvegardes et modèles »), à côté de la liste des changements. Facultatif.";
 const COUNT_TIP =
   'Lit les lignes de chaque table pour dire combien de lignes chacun voit en plus ou en moins (peut ralentir sur un gros document).';
 
@@ -35,6 +38,28 @@ const partialTables = state => {
 };
 const linkButton = (id, label, run, extra = {}) => h('button', { type: 'button', class: 'lk', id, on: { click: run }, ...extra }, label);
 
+// La description de la sauvegarde : une ligne, gardée dans l'état à chaque frappe (sans redessiner : le champ garde son point d'insertion).
+function noteField(store) {
+  return h(
+    'label',
+    { class: 'imp-note', title: NOTE_TIP },
+    h('span', {}, 'Décrire ce changement'),
+    h('input', {
+      type: 'text',
+      id: 'pp-impact-note',
+      maxlength: NOTE_MAX,
+      autocomplete: 'off',
+      placeholder: 'Ex. : les stagiaires ne voient plus le budget',
+      value: store.state.saveNote,
+      on: {
+        input: e => {
+          store.state.saveNote = e.target.value;
+        },
+      },
+    }),
+  );
+}
+
 // Le titre, l'export et la phrase qui dit qu'une sauvegarde précède l'application.
 function header(store, impact, list) {
   return [
@@ -54,6 +79,7 @@ function header(store, impact, list) {
       }),
     ),
     h('p', { class: 'imp-sub', ...withTip({}, SAVE_TIP) }, "Une sauvegarde est faite avant d'appliquer."),
+    noteField(store),
   ];
 }
 
