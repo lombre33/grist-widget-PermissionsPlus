@@ -56,7 +56,7 @@ An editor who can edit the table of people chooses their own rights; a formula c
 Before applying, « what changes for whom »: the access that closes, the one that widens (to be reviewed), the people affected. A backup is made first; go back in one click, and reuse rules as templates.
 
 <p align="center">
-  <img src="docs/img/r-impact.webp" width="880" alt="The « Avant de valider : ce qui change pour qui » (Before validating: what changes for whom) panel: 3 changes, 1 person out of 4 affected, no widened access.">
+  <img src="docs/img/r-impact.webp" width="880" alt="The « Avant de valider : ce qui change pour qui » (Before validating: what changes for whom) panel: 3 changes, 1 user type out of 7 and 1 person out of 4 affected, no widened access, and the rule behind each line.">
 </p>
 
 The details, feature by feature, with what was measured in a real Grist: [docs/fonctionnalites.md](docs/fonctionnalites.md) (in French).

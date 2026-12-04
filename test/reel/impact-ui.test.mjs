@@ -55,19 +55,48 @@ test(
       assert.match(await $('#pp-impact h3').innerText(), /Avant de valider/);
       assert.match(
         await $('.imp-group.opens h4').innerText(),
-        /Ce qui s'ouvre \(2\)/,
+        /Accès élargis \(2\)/,
         'les éditeurs et les lecteurs : la règle fermait la table à tout le monde',
       );
       assert.equal(await $('.imp-group.closes').count(), 0);
       assert.match(await $('.imp-row.opens[data-who="Éditeurs"][data-target="table"]').innerText(), /Fournisseurs/);
       assert.match(await $('.imp-row.opens[data-who="Éditeurs"][data-target="table"]').innerText(), /voit la table/);
-      assert.match(await $('.imp-row.opens[data-who="Éditeurs"][data-target="table"] .tag').innerText(), /Ouvre/);
+      assert.equal(
+        await $('.imp-row.opens[data-who="Éditeurs"][data-target="table"] .tag').count(),
+        0,
+        'le titre du groupe dit déjà « élargis » : pas de pastille de plus',
+      );
+      assert.match(
+        await $('.imp-group.opens .imp-hint').innerText(),
+        /à relire avant d'appliquer/,
+        'le titre dit ce que « élargis » veut dire',
+      );
       assert.match(
         await $('.imp-row.opens[data-who="Éditeurs"][data-target="table"]').getAttribute('title'),
-        /Éditeurs · « Fournisseurs » : voit la table/,
+        /Éditeurs \(y compris Autres connectés\) · « Fournisseurs » : voit la table\. Règle retirée : Tout le monde ne voit pas la table « Fournisseurs »\./,
         "le détail est dans l'info-bulle",
       );
       assert.match(await $('.imp-tile.warn').innerText(), /2\s*accès élargis/);
+      // Les chiffres disent leur unité et d'où vient le total : « types d'utilisateurs » d'un côté, « personnes de « Personnes » » (la table des personnes) de l'autre.
+      const tiles = await $('.imp-tile').allInnerTexts();
+      assert.ok(
+        tiles.some(t => /\d+ sur \d+\s+types d'utilisateurs touchés/.test(t)),
+        `les types touchés : ${tiles}`,
+      );
+      assert.ok(
+        tiles.some(t => /\d+ sur 1\s+personnes de « Personnes » touchées/.test(t)),
+        `les personnes de la table, nommée : ${tiles}`,
+      );
+      assert.match(
+        await $('.imp-tile', { hasText: 'personnes de' }).getAttribute('title'),
+        /La table « Personnes » compte 1 personne/,
+        'le détail dit combien et pourquoi',
+      );
+      // La règle en cause est sous l'entrée : c'est elle qui dit pour qui la règle valait.
+      assert.match(
+        await $('.imp-row.opens[data-who="Éditeurs"][data-target="table"] .imp-why').innerText(),
+        /Règle retirée : Tout le monde ne voit pas la table « Fournisseurs »/,
+      );
       assert.equal(await $('#pp-impact-apply').isDisabled(), true, "on n'applique pas un accès élargi sans l'avoir relu");
       assert.equal(await $('#pp-impact-options').isDisabled(), true, 'ni sans sauvegarde');
       assert.match(await $('#pp-impact-apply').getAttribute('title'), /J'ai relu/);
@@ -91,14 +120,14 @@ test(
       await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(process.env.GRIST_URL).origin });
       const copied = await page.evaluate(() => navigator.clipboard.readText());
       const lines = copied.split('\n');
-      assert.equal(lines[0], 'Qui\tOù\tAvant\tAprès\tEffet\tDétail', "l'en-tête, séparé par des tabulations");
+      assert.equal(lines[0], 'Qui\tOù\tAvant\tAprès\tEffet\tDétail\tRègle en cause', "l'en-tête, séparé par des tabulations");
       assert.ok(
         lines.some(l => l.startsWith('Éditeurs\t« Fournisseurs »\tRien\tModifie')),
         `une ligne par entrée : ${copied}`,
       );
       assert.ok(
-        lines.every(l => l.split('\t').length === 6),
-        'six colonnes partout',
+        lines.every(l => l.split('\t').length === 7),
+        'sept colonnes partout',
       );
 
       // Au clavier : la case se coche à Espace, le bouton « Appliquer » devient actif.
@@ -113,7 +142,7 @@ test(
       await $('.imp-row.opens[data-who="Éditeurs"][data-target="table"]', { hasText: '« Fournisseurs » et « Budgets »' }).waitFor();
       assert.match(
         await $('.imp-group.opens h4').innerText(),
-        /Ce qui s'ouvre \(2\)/,
+        /Accès élargis \(2\)/,
         "les deux tables s'ouvrent de la même façon : une entrée par type d'utilisateur",
       );
       assert.equal(await $('#pp-impact-ack').isChecked(), false, "ce qui s'ouvre a changé : la case se décoche");

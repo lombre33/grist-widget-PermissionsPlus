@@ -4,7 +4,7 @@
 import { targetText } from '../../acl/simulate/impact.js';
 import { changesText } from './changes.js';
 
-const HEADER = ['Qui', 'Où', 'Avant', 'Après', 'Effet', 'Détail'];
+const HEADER = ['Qui', 'Où', 'Avant', 'Après', 'Effet', 'Détail', 'Règle en cause'];
 const sideText = side => (side.sub ? `${side.label} (${side.sub})` : side.label);
 const oneLine = text => String(text).replace(/\s+/g, ' ').trim();
 // Un tableur lit « =… », « +… », « -… » et « @… » comme une formule : une apostrophe devant la neutralise.
@@ -16,8 +16,11 @@ const safe = text => {
 // Les phrases d'une entrée ; quand elle ouvre et ferme à la fois, chaque phrase dit lequel.
 const detailOf = e => {
   const both = new Set(e.lines.map(l => l.kind)).size > 1;
-  return e.lines.map(l => (both ? `${l.text} (${l.kind === 'opens' ? 'ouvre' : 'ferme'})` : l.text)).join(' ; ');
+  return e.lines.map(l => (both ? `${l.text} (${l.kind === 'opens' ? 'élargit' : 'réduit'})` : l.text)).join(' ; ');
 };
+
+// Les règles du brouillon qui expliquent l'entrée (« retirée : … ; ajoutée : … »).
+const causesOf = e => (e.causes || []).map(c => `${c.kind === 'removed' ? 'retirée' : 'ajoutée'} : ${c.text}`).join(' ; ');
 
 // Les lignes du rapport : [[Qui, Où, Avant, Après, Effet, Détail], …], en-tête compris.
 export function reportRows(result) {
@@ -26,8 +29,9 @@ export function reportRows(result) {
     targetText(e.target),
     sideText(e.before),
     sideText(e.after),
-    e.kind === 'opens' ? 'ouvre' : 'ferme',
+    e.kind === 'opens' ? 'élargi' : 'réduit',
     detailOf(e),
+    causesOf(e),
   ]);
   return [HEADER, ...rows];
 }
@@ -65,7 +69,7 @@ export function toMarkdown(result, { changes = [], date = '' } = {}) {
       ...changes.map(c => `- ${mdCell(c.text)}`),
       '',
       ...(result.entries.length
-        ? [...section("Ce qui s'ouvre", 'opens'), ...section('Ce qui se ferme', 'closes')]
+        ? [...section('Accès élargis', 'opens'), ...section('Accès réduits', 'closes')]
         : ['Aucun accès ne change pour personne.', '']),
       untouchedLine(result),
     ]
