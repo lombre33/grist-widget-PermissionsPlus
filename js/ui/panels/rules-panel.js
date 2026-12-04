@@ -3,7 +3,7 @@
 // défaut à la fin (rules-blocks.js, rule-line.js). Sous la condition, une phrase la dit en mots. Chaque règle dit par son état si elle est nouvelle (posée par le brouillon),
 // existante (déjà dans le document), modifiée (droits changés) ou supprimée (retirée par le brouillon) ; un clic sur le décompte de l'en-tête (« 1 nouvelle ») ne garde que celles-là.
 import { h } from '../../../kit/js/dom.js';
-import { certainlyMissing } from '../../acl/rules/model.js';
+import { certainlyMissing, problemSettled } from '../../acl/rules/model.js';
 import { plural } from '../../acl/words/wording.js';
 import { audienceOf, viewFor } from '../../app/state/persona.js';
 import { NO_DESCRIPTION } from '../../app/actions/backups.js';
@@ -154,7 +154,7 @@ const banner = (cls, ...children) => h('p', { class: cls ? `banner ${cls}` : 'ba
 // Ce qui précède les règles : un retour à une sauvegarde en attente, les erreurs de la vérification, les règles cassées, le filtre d'état en cours.
 function notices(store, actions, { check, view, status }) {
   const { state } = store;
-  const broken = state.problems.filter(p => certainlyMissing(p, state.schema));
+  const broken = state.problems.filter(p => certainlyMissing(p, state.schema) && !problemSettled(p, state.draft));
   return [
     state.draft.restore
       ? banner(
