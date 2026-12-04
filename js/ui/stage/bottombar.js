@@ -2,6 +2,8 @@
 // Un seul compteur partout : le nombre de changements (js/app/actions/changes.js), le même que dans « Valider (n) » et dans le volet d'impact avant validation.
 import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
+import { FIXES } from '../../app/actions/actions.js';
+import { blockedBy, shortReason } from '../../app/state/role.js';
 import { changesText } from '../../app/actions/changes.js';
 import { withTip } from '../parts/tips.js';
 import { lintButton } from '../review/lint-panel.js';
@@ -26,8 +28,14 @@ const discardButton = actions =>
     'Abandonner',
   );
 
-// La phrase d'état : le message en cours (avec ses gestes éventuels : { label, run }) ou, à défaut, où en est le brouillon.
-function statusLine(store, actions, count) {
+// Le geste qui lève l'obstacle (« Réparer », « Annuler le dernier »), à côté de la raison.
+const fixButton = (store, why) => {
+  const fix = FIXES[why.fix];
+  return fix ? h('button', { type: 'button', class: 'lk', id: 'pp-blocked-fix', on: { click: () => fix.run(store) } }, fix.label) : null;
+};
+
+// La phrase d'état : le message en cours (avec ses gestes éventuels : { label, run }) ou, à défaut, où en est le brouillon, et pourquoi « Valider » est éteint s'il l'est.
+function statusLine(store, actions, count, why) {
   const { notice } = store.state;
   const dirty = store.isDirty();
   if (notice) {
@@ -44,10 +52,12 @@ function statusLine(store, actions, count) {
   return h(
     'p',
     withTip(
-      { class: 'status', role: 'status', 'aria-live': 'polite' },
-      dirty ? "Ouvrez « Règles d'accès » pour les relire, puis « Valider »." : DEFAULT_WHY,
+      { class: why ? 'status warn' : 'status', id: 'pp-status', role: 'status', 'aria-live': 'polite' },
+      why ? `« Valider » est éteint : ${why.text}` : dirty ? "Ouvrez « Règles d'accès » pour les relire, puis « Valider »." : DEFAULT_WHY,
     ),
     dirty ? waiting : DEFAULT_STATUS,
+    why ? h('span', { class: 'off', id: 'pp-blocked-why' }, ` « Valider » est éteint : ${shortReason(why)}.`) : null,
+    why ? fixButton(store, why) : null,
     dirty ? discardButton(actions) : null,
   );
 }
@@ -97,22 +107,27 @@ function historyButton({ id, name, title, why, enabled, run }) {
   );
 }
 
-function validateButton(store, actions, { check, count }) {
+// « Valider ». Sans changement, il est éteint pour de bon (rien à valider). Avec un changement, un obstacle ne l'éteint jamais en silence : le bouton reste cliquable (aria-disabled), la
+// barre dit la raison et le geste qui la lève, et un clic le redit en entier.
+function validateButton(store, actions, { why, count }) {
   const { state } = store;
-  const canApply = store.canApply();
+  const dirty = store.isDirty();
+  let title = 'Voir ce que ces changements modifient pour chacun, puis appliquer.';
+  if (!dirty) title = "Rien à valider : posez d'abord un changement (survolez un élément du faux Grist).";
+  if (why) title = `« Valider » est éteint : ${why.text}`;
   return h(
     'button',
     {
       type: 'button',
-      class: 'primary',
+      class: why ? 'primary blocked' : 'primary',
       id: 'pp-validate',
-      disabled: !store.isDirty() || check.errors.length > 0 || state.busy || !canApply,
+      disabled: !dirty,
+      'aria-disabled': why ? 'true' : null,
+      'aria-describedby': why ? 'pp-blocked-why' : null,
       'aria-expanded': String(Boolean(state.impactOpen)),
       'aria-controls': 'pp-impact',
-      title: canApply
-        ? 'Voir ce que ces changements modifient pour chacun, puis appliquer.'
-        : 'Seul un propriétaire peut appliquer des règles.',
-      on: { click: () => actions.validate() },
+      title,
+      on: { click: () => (why ? actions.explainBlocked(why) : actions.validate()) },
     },
     count ? `Valider (${count})` : 'Valider',
   );
@@ -120,10 +135,11 @@ function validateButton(store, actions, { check, count }) {
 
 // `changes` : la liste des changements (changeList). `points` : les points de la relecture de sécurité (js/acl/review/lint.js).
 export function renderBottomBar(store, actions, check, changes, points = []) {
+  const why = blockedBy(store, check);
   return h(
     'footer',
     { class: 'bot' },
-    statusLine(store, actions, changes.length),
+    statusLine(store, actions, changes.length, why),
     store.lintAvailable() ? lintButton(store, points) : null,
     ...panelButtons(store),
     historyButton({
@@ -142,6 +158,6 @@ export function renderBottomBar(store, actions, check, changes, points = []) {
       enabled: store.canRedo(),
       run: () => store.redo(),
     }),
-    validateButton(store, actions, { check, count: changes.length }),
+    validateButton(store, actions, { why, count: changes.length }),
   );
 }

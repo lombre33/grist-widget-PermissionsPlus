@@ -76,6 +76,11 @@ test('non-propriétaire : bandeau, « Valider » éteint, règles non lisibles, 
     await hideNom(ed);
     assert.equal(await ed.$('#pp-validate').isDisabled(), true, 'même avec des changements préparés');
     assert.match(await ed.$('#pp-validate').getAttribute('title'), /Seul un propriétaire/);
+    assert.match(
+      await ed.$('#pp-blocked-why').innerText(),
+      /« Valider » est éteint : seul un propriétaire peut appliquer des règles/,
+      'la barre du bas dit pourquoi',
+    );
     await ed.$('#pp-open-rules').click();
     await ed.$('#pp-unreadable').waitFor();
     assert.match(await ed.$('#pp-unreadable').innerText(), /Grist ne montre pas les règles d'accès à un éditeur/);

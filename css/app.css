@@ -582,10 +582,12 @@ code.others { color: var(--text-muted); }
 .status.good { color: var(--good); }
 .status .lk { margin-left: 8px; }
 .bot button:not(.lk) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); font-weight: 600; }
-.bot button:not(.lk):hover:not(:disabled) { border-color: var(--accent); }
+.bot button:not(.lk):hover:not(:disabled):not(.blocked) { border-color: var(--accent); }
 .bot button:disabled { opacity: .45; cursor: default; }
+.bot button.blocked { opacity: .55; }
+.status .off { font-weight: 600; color: var(--text); }
 .bot button.primary { background: var(--accent-solid); border-color: var(--accent-solid); color: var(--on-accent); }
-.bot button.primary:hover:not(:disabled) { background: var(--accent-solid-hover); border-color: var(--accent-solid-hover); }
+.bot button.primary:hover:not(:disabled):not(.blocked) { background: var(--accent-solid-hover); border-color: var(--accent-solid-hover); }
 /* Annuler et Refaire : une icône chacun (le texte reste dit aux lecteurs d'écran et au survol), pour que la barre tienne sur une ligne. */
 .bot #pp-undo, .bot #pp-redo { width: 28px; padding: 0; }
 .bot #pp-undo .t, .bot #pp-redo .t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

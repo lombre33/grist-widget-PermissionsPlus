@@ -3,6 +3,7 @@
 // défaut à la fin (rules-blocks.js, rule-line.js). Sous la condition, une phrase la dit en mots. Chaque règle dit par son état si elle est nouvelle (posée par le brouillon),
 // existante (déjà dans le document), modifiée (droits changés) ou supprimée (retirée par le brouillon) ; un clic sur le décompte de l'en-tête (« 1 nouvelle ») ne garde que celles-là.
 import { h } from '../../../kit/js/dom.js';
+import { certainlyMissing } from '../../acl/rules/model.js';
 import { plural } from '../../acl/words/wording.js';
 import { audienceOf, viewFor } from '../../app/state/persona.js';
 import { NO_DESCRIPTION } from '../../app/actions/backups.js';
@@ -160,7 +161,7 @@ const banner = (cls, ...children) => h('p', { class: cls ? `banner ${cls}` : 'ba
 // Ce qui précède les règles : un retour à une sauvegarde en attente, les erreurs de la vérification, les règles cassées, le filtre d'état en cours.
 function notices(store, actions, { check, view, status }) {
   const { state } = store;
-  const repair = () => state.problems.forEach(p => p.resource.rules.forEach(r => r.id && store.removeExisting(r.id)));
+  const broken = state.problems.filter(p => certainlyMissing(p, state.schema));
   return [
     state.draft.restore
       ? banner(
@@ -179,11 +180,15 @@ function notices(store, actions, { check, view, status }) {
         )
       : null,
     ...check.errors.map(e => h('p', { class: 'banner bad', role: 'alert' }, e)),
-    state.problems.length
+    broken.length
       ? banner(
           'warn',
           "Des règles du document visent une table ou une colonne qui n'existe plus. ",
-          h('button', { type: 'button', class: 'btn', on: { click: repair } }, 'Réparer les règles cassées'),
+          h(
+            'button',
+            { type: 'button', class: 'btn', id: 'pp-repair', on: { click: () => store.repairBroken() } },
+            'Réparer les règles cassées',
+          ),
         )
       : null,
     status

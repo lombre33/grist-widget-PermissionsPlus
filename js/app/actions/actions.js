@@ -2,15 +2,21 @@
 // Chacune parle au store (l'état), au port de Grist (les écritures) et, quand il faut une confirmation, aux fenêtres du kit.
 import { newChoiceId } from '../../acl/rules/draft.js';
 import { plural } from '../../acl/words/wording.js';
-import { saveItem, usableChoices, validate, verifyApplied } from './apply.js';
+import { checkBeforeApply, saveItem, usableChoices, validate, verifyApplied } from './apply.js';
 import { changeList, changesText } from './changes.js';
 import { noteTitle } from './backups.js';
 import { draftIsDirty } from './draft-actions.js';
 import { keep } from '../state/persist.js';
 import { readPublicAccess } from './public-probe.js';
-import { friendlyGristError } from '../state/role.js';
+import { blockedBy, friendlyGristError } from '../state/role.js';
 
 const ONLY_OWNERS = 'Seul un propriétaire peut appliquer des règles.';
+// Les gestes qui lèvent un obstacle à « Valider » (apply.js, `issue`) : le libellé du bouton et ce qu'il fait au brouillon.
+export const FIXES = {
+  repair: { label: 'Réparer', run: store => store.repairBroken() },
+  undo: { label: 'Annuler le dernier', run: store => store.undo() },
+  lint: { label: 'Points à vérifier', run: store => store.set({ lintOpen: true }) },
+};
 const PUBLIC_UNREADABLE = 'Lecture impossible depuis ce navigateur : indiquez le partage vous-même.';
 const PUBLIC_UNLISTED =
   "Ce serveur Grist n'est pas dans la liste de ceux que le widget interroge (voir le README) : indiquez le partage vous-même.";
@@ -25,6 +31,21 @@ const countChanges = saved => {
 
 // Le message de la barre du bas, à poser avec store.set.
 const say = (kind, text, extra = {}) => ({ notice: { kind, text, ...extra } });
+
+// Le message d'un « Valider » éteint : la raison en une phrase entière et, quand il existe, le geste qui la lève (le message se ferme avec le geste).
+export function explainBlocked(store, why) {
+  const fix = FIXES[why.fix];
+  const actions = fix ? [{ label: fix.label, run: () => (store.set({ notice: null }), fix.run(store)) }] : [];
+  store.set(say('warn', `« Valider » est éteint : ${why.text}`, { actions }));
+}
+
+// « Valider » ouvre l'impact avant validation (ce qui change pour qui) ; c'est son bouton « Appliquer » qui applique. Quand quelque chose l'empêche, le clic le dit (et propose le geste).
+function openImpact(store, warn) {
+  const why = blockedBy(store, store.isDirty() ? checkBeforeApply(store) : { issues: [] });
+  if (why) return explainBlocked(store, why);
+  if (!store.canApply()) return warn(ONLY_OWNERS);
+  store.set({ impactOpen: true, impactText: null });
+}
 
 // Le message quand l'application a réussi mais que le document ne se relit pas : l'écran est périmé, donc « Valider » reste éteint (un deuxième envoi doublerait les règles) ;
 // la vérification en attente est gardée, une page rechargée la reprend.
@@ -99,11 +120,7 @@ function applyActions({ store, port, warn, windows }) {
     resumePendingApply,
     apply,
 
-    // « Valider » ouvre l'impact avant validation (ce qui change pour qui) ; c'est son bouton « Appliquer » qui applique.
-    validate() {
-      if (!store.canApply()) return warn(ONLY_OWNERS);
-      store.set({ impactOpen: true, impactText: null });
-    },
+    validate: () => openImpact(store, warn),
 
     // « Autres options… » : appliquer sans sauvegarde, après une confirmation qui dit ce qu'on perd.
     async applyOptions() {
@@ -248,6 +265,7 @@ export function createActions({ store, port, windows }) {
     discard: () => store.discard(),
     ...documentActions({ store, port, fail }),
     ...applying,
+    explainBlocked: why => explainBlocked(store, why),
     ...itemActions({ store, port, fail, windows }),
   };
   return { actions, fail, report, resumePendingApply, publicUnreadable: PUBLIC_UNREADABLE };
