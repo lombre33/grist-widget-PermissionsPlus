@@ -65,6 +65,9 @@ function initialState() {
     impactText: null,
     matrixOpen: false,
     matrixPeople: false,
+    matrixOrder: [], // « Qui voit quoi » : les colonnes dans l'ordre rangé (identifiants), celles qui sont décochées, le menu « Colonnes » ouvert (matrix-columns.js)
+    matrixOff: [],
+    matrixColumnsOpen: false,
     matrixCell: null,
     onlyMode: false,
     rulesOpen: false,
