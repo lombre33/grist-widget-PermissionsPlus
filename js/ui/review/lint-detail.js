@@ -1,9 +1,12 @@
-// Le point choisi de la relecture de sécurité, en grand : ce qu'il a de risqué en une phrase, pour qui, pourquoi, ce qui est caché (colonnes en pastilles, repliables), la règle en cause
-// et, toujours à l'écran, l'action : le correctif sûr (un simple choix du brouillon, rien ne change avant « Valider ») ou ce qu'il faut faire à la main.
+// Le point choisi de la relecture de sécurité, en grand. Toujours dans cet ordre : le problème en une phrase (qui lit quoi, où), d'où ça vient, pour qui, pourquoi, la règle en cause et,
+// toujours à l'écran, l'action : le correctif sûr (un simple choix du brouillon, rien ne change avant « Valider »), ce qu'il faut faire à la main, ou aller voir le résultat comme la personne.
+// Une colonne calculée qui montre ce qui est fermé se raconte en trois temps (lint-flow.js) : ce qui est fermé, la colonne qui le recopie avec sa formule, ceux qui la lisent.
 import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
 import { withTip } from '../parts/tips.js';
-import { plural } from '../../acl/words/wording.js';
+import { plural, tight } from '../../acl/words/wording.js';
+import { familyOf } from '../../acl/review/lint-context.js';
+import { flowOf, renderFlow } from './lint-flow.js';
 
 export const LEVEL_WORD = { danger: 'Danger', warn: 'À vérifier', info: 'Conseil' };
 const SHOWN = 6; // des pastilles montrées avant « + N autres »
@@ -28,33 +31,7 @@ function chips(store, key, names) {
   );
 }
 
-// Les colonnes calculées, rangées par ce qu'elles vont chercher : « Postes2 · table fermée » puis les colonnes qui la lisent.
-function formulasBlock(store, point, hide) {
-  const noun = hide.label === 'Références' ? ['référence', 'références'] : ['colonne', 'colonnes'];
-  const total = new Set(hide.groups.flatMap(g => g.names)).size;
-  return block(
-    `${hide.label} concernées (${total})`,
-    { dataset: { hides: hide.kind } },
-    hide.groups.map(group =>
-      h(
-        'div',
-        { class: 'ls-src' },
-        h(
-          'p',
-          { class: 'ls-src-h' },
-          icon('lock', { size: 14 }),
-          h('b', {}, group.source),
-          h('span', { class: 'ls-note' }, group.note),
-          h('span', { class: 'ls-n' }, plural(group.names.length, ...noun)),
-        ),
-        chips(store, `${point.id}|${group.kind}|${group.source}`, group.names),
-      ),
-    ),
-  );
-}
-
 function hideBlock(store, point, hide) {
-  if (hide.kind === 'formulas') return formulasBlock(store, point, hide);
   const loading = Boolean(store.state.loading);
   const tableId = point.context.tableId;
   return block(
@@ -113,7 +90,8 @@ function causeRow(store, cause, tableId) {
   );
 }
 
-function causesBlock(store, point) {
+// `titles` : le titre du bloc au singulier puis au pluriel (« Règle en cause », ou « Ce qui ferme la source » pour une colonne calculée).
+function causesBlock(store, point, titles) {
   const ctx = point.context;
   if (!ctx) return null;
   if (!ctx.causes.length)
@@ -130,66 +108,114 @@ function causesBlock(store, point) {
         )
       : null;
   return block(
-    ctx.causes.length > 1 ? 'Règles en cause' : 'Règle en cause',
+    titles[ctx.causes.length > 1 ? 1 : 0],
     {},
     ctx.causes.map(cause => causeRow(store, cause, ctx.tableId)),
     ctx.more ? h('p', { class: 'ls-quiet' }, `et ${plural(ctx.more, 'autre règle', 'autres règles')} : voir les règles de la table`) : null,
   );
 }
 
-// L'action, toujours à l'écran : le correctif sûr (un choix du brouillon), sinon ce qu'il faut faire à la main.
+// « Voir « Structures » comme un éditeur » : ferme la relecture et montre la table dans le faux Grist, regardée comme la personne que le point touche (les colonnes en cause y portent leur repère).
+function lookButton(store, point) {
+  if (!point.look) return null;
+  const where = point.tableId ? `« ${point.tableId} » ` : '';
+  return h(
+    'button',
+    {
+      type: 'button',
+      class: 'btn look',
+      dataset: { act: 'look' },
+      title: `Ferme la relecture et montre ${point.tableId ? `la table « ${point.tableId} »` : 'le document'} tel que ${point.look.label} le voit`,
+      on: { click: () => store.lookFromLint(point) },
+    },
+    icon('eye', { size: 14 }),
+    `Voir ${where}comme ${point.look.label}`,
+  );
+}
+
+// L'action, toujours à l'écran : le correctif sûr (un choix du brouillon), sinon ce qu'il faut faire à la main ; et voir le point comme la personne qu'il touche.
 function actionBar(store, point, onFix) {
-  if (point.fix)
-    return h(
-      'footer',
-      { class: 'ls-act' },
-      h(
-        'button',
-        { type: 'button', class: 'btn primary fix', dataset: { act: 'fix' }, on: { click: onFix } },
-        icon('lock', { size: 14 }),
-        point.fix.label,
-      ),
-      h('p', { class: 'ls-act-note' }, "S'ajoute au brouillon : rien n'est appliqué avant « Valider »."),
-    );
-  if (!point.advice) return null;
-  return h('footer', { class: 'ls-act' }, h('p', { class: 'ls-todo' }, h('b', {}, 'À faire'), point.advice));
+  const look = lookButton(store, point);
+  if (!point.fix && !point.advice && !look) return null;
+  return h(
+    'footer',
+    { class: 'ls-act' },
+    point.fix
+      ? h(
+          'button',
+          { type: 'button', class: 'btn primary fix', dataset: { act: 'fix' }, on: { click: onFix } },
+          icon('lock', { size: 14 }),
+          point.fix.label,
+        )
+      : null,
+    look,
+    point.fix
+      ? h('p', { class: 'ls-act-note' }, "S'ajoute au brouillon : rien n'est appliqué avant « Valider ».")
+      : point.advice
+        ? h('p', { class: 'ls-todo' }, h('b', {}, 'À faire'), point.advice)
+        : null,
+  );
+}
+
+function header(point) {
+  const family = familyOf(point.code);
+  return h(
+    'header',
+    { class: 'ls-dh' },
+    h(
+      'div',
+      { class: 'ls-tags' },
+      h('span', { class: 'lvl' }, LEVEL_WORD[point.level]),
+      family ? h('span', { class: 'ls-tag ls-family' }, family) : null,
+      point.tableId ? h('span', { class: 'ls-tag' }, icon('table', { size: 13 }), point.tableId) : null,
+    ),
+    h('h3', { class: 'ls-h' }, tight(point.head || point.title)),
+    point.lead ? h('p', { class: 'ls-lead' }, tight(point.lead)) : null,
+  );
+}
+
+// Un point qui ne tient pas à une formule : pour qui, pourquoi, ce que ça cache, la règle en cause.
+function plainBody(store, point, hides) {
+  return [
+    point.who && point.who.length
+      ? block(
+          'Qui est concerné',
+          {},
+          h(
+            'div',
+            { class: 'ls-chips' },
+            point.who.map(part => h('span', { class: 'ls-chip' }, part)),
+          ),
+        )
+      : null,
+    point.why ? block('Pourquoi', {}, h('p', { class: 'ls-why' }, point.why)) : null,
+    hides.map(hide => hideBlock(store, point, hide)),
+    causesBlock(store, point, ['Règle en cause', 'Règles en cause']),
+  ];
+}
+
+// Une colonne calculée : le chemin de la donnée, colonne par colonne avec sa formule, ce qui ferme la source, pourquoi.
+function flowBody(store, point, flow) {
+  return [
+    renderFlow(store, point, flow),
+    causesBlock(store, point, ['Ce qui ferme la source', 'Ce qui ferme les sources']),
+    point.why ? block('Pourquoi', {}, h('p', { class: 'ls-why' }, point.why)) : null,
+  ];
 }
 
 // `onFix` : ce que fait le bouton du correctif (le choix du brouillon, puis le point suivant à l'écran).
 export function renderPointDetail(store, point, { onFix }) {
   const ctx = point.context;
   const hides = (ctx && ctx.hides) || [];
+  const flow = flowOf(point);
   return h(
     'article',
     { class: `ls-detail lv-${point.level}`, dataset: { code: point.code }, 'aria-label': point.head || point.title },
     h(
       'div',
       { class: 'ls-scroll', dataset: { scrollKey: point.id } },
-      h(
-        'header',
-        { class: 'ls-dh' },
-        h(
-          'div',
-          { class: 'ls-tags' },
-          h('span', { class: 'lvl' }, LEVEL_WORD[point.level]),
-          point.tableId ? h('span', { class: 'ls-tag' }, icon('table', { size: 13 }), point.tableId) : null,
-        ),
-        h('h3', { class: 'ls-h' }, point.head || point.title),
-      ),
-      point.who && point.who.length
-        ? block(
-            'Personnes concernées',
-            {},
-            h(
-              'div',
-              { class: 'ls-chips' },
-              point.who.map(part => h('span', { class: 'ls-chip' }, part)),
-            ),
-          )
-        : null,
-      point.why ? block('Pourquoi', {}, h('p', { class: 'ls-why' }, point.why)) : null,
-      hides.map(hide => hideBlock(store, point, hide)),
-      causesBlock(store, point),
+      header(point),
+      flow ? flowBody(store, point, flow) : plainBody(store, point, hides),
     ),
     actionBar(store, point, onFix),
   );

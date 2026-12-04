@@ -32,16 +32,25 @@ export function sourcesOfItems(items) {
     : parts.join(', ');
 }
 
-// Ce que ces colonnes lisent de fermé, regroupé par source : [{ kind, source, note, names }] ; « Postes2 » (table fermée) avec les noms des colonnes qui la lisent. Une table fermée se dit
-// sans ses colonnes ; l'ordre est celui de sourcesOfItems (tables, lignes, colonnes, colonnes qui montrent déjà ce qui est fermé).
+// Ce que ces colonnes lisent de fermé, regroupé par source : [{ kind, source (entre guillemets), name, tableId, note, names, rows }] ; « Postes2 » (table fermée) avec les noms des colonnes qui la lisent. `rows` : pour chacune,
+// { label, kind, formula (le texte, coupé s'il est long), says (ce qu'elle fait quand elle n'a pas de formule), marks (les noms de la formule qui désignent ce qui est fermé) }, de quoi montrer la
+// formule en face de sa source. Une table fermée se dit sans ses colonnes ; l'ordre est celui de sourcesOfItems (tables, lignes, colonnes, colonnes qui montrent déjà ce qui est fermé).
 const NOTES = { table: 'table fermée', rows: 'lignes cachées', column: 'colonne cachée', via: 'montre déjà ce qui est fermé' };
 const KINDS = ['table', 'rows', 'column', 'via'];
+const MAX_FORMULA = 400;
 const sourceOf = (why, closed) => {
-  if (why.state === 'table') return { kind: 'table', key: why.tableId, source: quote(why.tableId) };
+  const table = { key: why.tableId, name: why.tableId, tableId: why.tableId, mark: why.tableId };
+  if (why.state === 'table') return { kind: 'table', ...table };
   if (closed.has(why.tableId) && why.state !== 'via') return null;
-  if (why.state === 'rows') return { kind: 'rows', key: why.tableId, source: quote(why.tableId) };
-  if (why.state === 'via') return { kind: 'via', key: why.colId, source: quote(why.colId) };
-  return { kind: 'column', key: `${why.tableId}|${why.colId}`, source: quote(`${why.tableId} · ${why.colId}`) };
+  if (why.state === 'rows') return { kind: 'rows', ...table };
+  if (why.state === 'via') return { kind: 'via', key: why.colId, name: why.colId, tableId: null, mark: why.colId };
+  return {
+    kind: 'column',
+    key: `${why.tableId}|${why.colId}`,
+    name: `${why.tableId} · ${why.colId}`,
+    tableId: why.tableId,
+    mark: why.colId,
+  };
 };
 
 export function sourceGroups(items) {
@@ -51,12 +60,50 @@ export function sourceGroups(items) {
     const name = item.kind === 'style' ? 'mise en forme conditionnelle' : item.label;
     for (const found of item.why.map(why => sourceOf(why, closed)).filter(Boolean)) {
       const id = `${found.kind}|${found.key}`;
-      if (!groups.has(id)) groups.set(id, { kind: found.kind, source: found.source, note: NOTES[found.kind], names: [] });
-      const { names } = groups.get(id);
-      if (!names.includes(name)) names.push(name);
+      if (!groups.has(id))
+        groups.set(id, {
+          kind: found.kind,
+          source: quote(found.name),
+          name: found.name,
+          tableId: found.tableId,
+          note: NOTES[found.kind],
+          names: [],
+          rows: [],
+        });
+      const group = groups.get(id);
+      if (!group.names.includes(name)) group.names.push(name);
+      const row = group.rows.find(r => r.label === name);
+      if (row) row.marks.push(found.mark);
+      else {
+        const formula = item.formula || '';
+        group.rows.push({
+          label: name,
+          kind: item.kind,
+          formula: formula.length > MAX_FORMULA ? `${formula.slice(0, MAX_FORMULA - 1)}…` : formula,
+          says: item.says || '',
+          marks: [found.mark],
+        });
+      }
     }
   }
   return [...groups.values()].sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
+}
+
+// Le texte d'une formule en morceaux, ceux qui nomment ce qui est fermé marqués : [{ text, mark }]. Un nom compte en entier (« Corps » n'est pas dans « Corps2 »).
+export function markFormula(formula, names) {
+  const wanted = [...new Set(names.filter(Boolean))].sort((a, b) => b.length - a.length);
+  if (!formula || !wanted.length) return [{ text: formula || '', mark: false }];
+  const any = wanted.map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const word = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${any})(?![\\p{L}\\p{N}_])`, 'gu');
+  const out = [];
+  let at = 0;
+  for (const found of formula.matchAll(word)) {
+    if (found.index > at) out.push({ text: formula.slice(at, found.index), mark: false });
+    out.push({ text: found[0], mark: true });
+    at = found.index + found[0].length;
+  }
+  if (at < formula.length) out.push({ text: formula.slice(at), mark: false });
+  return out;
 }
 
 // La première raison qui ne soit pas « une autre colonne qui montre déjà » : la vraie source fermée.

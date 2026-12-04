@@ -162,6 +162,28 @@ export function whoParts(affected, subjects, people = null) {
   return parts;
 }
 
+// Les personnes touchées, en très peu de mots, pour un titre : « les éditeurs », « certains lecteurs » (le rôle n'est touché qu'en partie : un groupe, une personne), « les visiteurs sans compte ».
+// Le détail exact est dans whoParts, que l'écran montre à côté.
+export function whoBrief(affected, subjects) {
+  const hit = new Set(affected.map(s => s.id));
+  const parts = ROLES.flatMap(([role, word]) => {
+    const mine = subjects.filter(s => s.role === role && s.kind !== 'anon');
+    if (!mine.some(s => hit.has(s.id))) return [];
+    return [mine.every(s => hit.has(s.id)) ? `les ${word}` : `certains ${word}`];
+  });
+  if (hit.has('anon')) parts.push('les visiteurs sans compte');
+  return parts;
+}
+
+// Un type d'utilisateur dit au singulier, pour « Voir « Structures » comme un éditeur » : { persona, label } pour le premier sujet touché (le faux Grist le regardera), ou null.
+const ONE = { owners: 'un propriétaire', editors: 'un éditeur', viewers: 'un lecteur' };
+export function lookAs(subject) {
+  if (!subject || subject.kind === 'person') return null;
+  if (subject.kind === 'anon') return { persona: { ...subject.persona }, label: 'un visiteur sans compte' };
+  const one = ONE[subject.role];
+  return { persona: { ...subject.persona }, label: subject.kind === 'group' ? `${one} du groupe « ${subject.group} »` : one };
+}
+
 // Les mêmes personnes en une phrase, les trois premiers morceaux seulement : « les éditeurs du groupe « RH », les lecteurs et 2 autres ».
 export function whoText(affected, subjects, people = null) {
   const parts = whoParts(affected, subjects, people);

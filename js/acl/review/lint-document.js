@@ -1,7 +1,7 @@
 // Les contrôles de la relecture qui portent sur le document plus que sur une règle : les propriétaires, la table des personnes, les sauvegardes du widget, le public.
 // Chacun s'appuie sur un fait mesuré dans un vrai Grist (test/reel/relecture.test.mjs) ; lint.js les rassemble.
 import { readsUserAttribute } from '../formula/formula-patterns.js';
-import { hideTable, ownersContext, point, rulesOf, tableContext, writable } from './lint-context.js';
+import { hideTable, lookOf, ownersContext, point, rulesOf, tableContext, writable } from './lint-context.js';
 import { lenientPermissions } from '../rules/permissions.js';
 import { plural, quote } from '../words/wording.js';
 
@@ -32,7 +32,9 @@ export function ownersCheck(ruler, schema, userOf, { people, words, rowsOf, rows
         why: 'Grist ne met pas les propriétaires à part : une règle de lecture sans « user.Access != OWNER » les cache aussi.',
         advice: "Ajoutez cette condition si ce n'est pas voulu.",
         tableId,
+        who: ['les propriétaires'],
         context,
+        ...lookOf('owners'),
       }),
     );
   }
@@ -50,6 +52,7 @@ export function censoredCheck(schema) {
       title: "Une table est fermée aux propriétaires : son nom n'est même plus lisible",
       why: "Une règle de lecture sans « user.Access == OWNER » en tête ferme la table aux propriétaires aussi : Grist en cache jusqu'au nom.",
       advice: "Retirez cette règle dans la page « Règles d'accès » de Grist.",
+      who: ['les propriétaires'],
     }),
   ];
 }
@@ -73,18 +76,23 @@ export function peopleCheck(ruler, model, people, userOf) {
       advice: 'Réservez-la aux propriétaires (les règles par groupe continuent de marcher : mesuré).',
       tableId: people.tableId,
       fix: hideTable(people.tableId),
+      who: ['les éditeurs'],
       context: tableContext(people.tableId),
+      ...lookOf('editors'),
     }),
   ];
 }
 
 export function storageCheck(ruler, schema, userOf, storage) {
   if (!storage || !schema.tables.has(storage)) return [];
-  const open = ['editors', 'viewers'].some(role => {
+  const exposed = [
+    ['editors', 'les éditeurs'],
+    ['viewers', 'les lecteurs'],
+  ].filter(([role]) => {
     const access = ruler.tableAccess(storage, { user: userOf({ kind: 'role', value: role, role }) });
     return access.read !== 'deny' || writable(access);
   });
-  if (!open) return [];
+  if (!exposed.length) return [];
   return [
     point({
       code: 'backup-open',
@@ -94,7 +102,9 @@ export function storageCheck(ruler, schema, userOf, storage) {
       why: 'Cette table garde les règles, les modèles et les sauvegardes : elle ne doit être lisible et modifiable que par les propriétaires.',
       tableId: storage,
       fix: hideTable(storage),
+      who: exposed.map(([, word]) => word),
       context: tableContext(storage),
+      ...lookOf('editors'),
     }),
   ];
 }
@@ -117,6 +127,8 @@ export function publicCheck(ruler, model, schema, userOf, { publicAccess, storag
         advice: 'Cachez-la ou limitez-la pour « une personne non connectée ».',
         tableId: t,
         context: tableContext(t),
+        who: ['les visiteurs sans compte'],
+        look: { persona: { kind: 'anon', role: publicAccess }, label: 'un visiteur sans compte' },
       }),
     );
 }

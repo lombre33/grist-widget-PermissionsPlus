@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { chromium, newRun, openWidget, people, root, skip } from './aides.mjs';
+import { chromium, newRun, openWidget, people, plain, root, skip } from './aides.mjs';
 import { serve } from './serveur.mjs';
 import { MEASURE } from './mesure-accessibilite.mjs';
 
@@ -55,7 +55,7 @@ test(
       await shot('relecture-regle-masquee');
       const point = $('#pp-lint li.lintpt[data-code="shadowed-rule"]');
       assert.equal(await point.count(), 1);
-      assert.match(await point.locator('.ttl').innerText(), /Règle masquée pour les éditeurs du groupe « RH » \(« Projets »\)/);
+      assert.match(plain(await point.locator('.ttl').innerText()), /Règle masquée pour les éditeurs du groupe « RH » \(« Projets »\)/);
       const detail = $('#pp-lint .ls-detail');
       assert.match(await detail.locator('.lvl').innerText(), /À vérifier/);
       assert.match(await detail.locator('.ls-why').innerText(), /placée au-dessus, décide avant/, "l'explication est écrite à droite");
