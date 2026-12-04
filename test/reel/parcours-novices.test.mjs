@@ -71,10 +71,10 @@ test(
 
       await $('footer.bot .status .lk', { hasText: 'Fermer' }).click(); // le message « Appliqué » ne doit pas faire croire que le retour est déjà fait
 
-      // 5. Revenir en arrière : « Revenir à celle-ci » prépare le retour au brouillon, « Valider » l'applique.
+      // 5. Revenir en arrière : « Simuler » prépare le retour au brouillon (rien n'est appliqué), « Valider » l'applique.
       await $('#pp-open-rules').click();
       await $('button', { hasText: 'Sauvegardes et modèles' }).first().click();
-      await $('button', { hasText: 'Revenir à celle-ci' }).first().click();
+      await $('button', { hasText: 'Simuler' }).first().click();
       await $('#pp-validate:not([disabled])').waitFor();
       assert.ok(!(await columnsOf(stag, doc)).includes('Salaire'), "tant que le retour n'est pas validé, rien ne change");
       await $('#pp-validate').click();

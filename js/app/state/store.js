@@ -63,6 +63,7 @@ function initialState() {
     impactOpen: false,
     impactAck: null,
     impactText: null,
+    saveNote: '', // la description de la sauvegarde que « Appliquer » va faire (ce que la personne tape dans le volet « ce qui change pour qui »)
     matrixOpen: false,
     matrixPeople: false,
     matrixOrder: [], // « Qui voit quoi » : les colonnes dans l'ordre rangé (identifiants), celles qui sont décochées, le menu « Colonnes » ouvert (matrix-columns.js)
@@ -111,7 +112,7 @@ export function createStore(port) {
   const { loadRows, loadAllRows, wantRows, rowsOf } = createRowLoader(state, port, emit);
   const storage = createStorage(port, state);
   const { link, people, userOf } = createPeopleView(state, rowsOf);
-  const simulation = createSimulation({ state, people, userOf, rowsOf });
+  const simulation = createSimulation({ state, storage, people, userOf, rowsOf });
   const { load, loadLinked } = createLoader({ state, port, emit, storage, loadRows, link });
   const drafting = createDraftActions({
     state,

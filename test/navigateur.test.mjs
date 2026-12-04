@@ -378,7 +378,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
       'la règle posée est devenue « Existant »',
     );
     await $('[data-tab="saves"]').click();
-    await $('button', { hasText: 'Revenir à celle-ci' }).first().click();
+    await $('button', { hasText: 'Simuler' }).first().click();
     await eventually(
       async () => ((await $('.rr.st-del').count()) > 0 ? 1 : 0),
       1,

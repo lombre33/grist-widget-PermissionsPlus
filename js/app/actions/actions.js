@@ -4,6 +4,8 @@ import { newChoiceId } from '../../acl/rules/draft.js';
 import { plural } from '../../acl/words/wording.js';
 import { saveItem, usableChoices, validate, verifyApplied } from './apply.js';
 import { changeList, changesText } from './changes.js';
+import { noteTitle } from './backups.js';
+import { draftIsDirty } from './draft-actions.js';
 import { keep } from '../state/persist.js';
 import { readPublicAccess } from './public-probe.js';
 import { friendlyGristError } from '../state/role.js';
@@ -81,14 +83,15 @@ function applyActions({ store, port, warn, windows }) {
     try {
       result = await validate(store, port, {
         backup,
-        label: 'Avant application',
+        label: noteTitle(store.state.saveNote),
+        changes: list,
         persist: v => keep('verify', v && { ...v, counts: list.length, backup, data: store.state.detail === 'data' }),
       });
     } finally {
       store.set({ busy: false }); // même si la validation a échoué de façon imprévue : « Valider » ne reste pas éteint
     }
     if (!result.ok) return warn(`Rien n'a été appliqué : ${result.error}`);
-    store.set({ impactOpen: false, impactText: null });
+    store.set({ impactOpen: false, impactText: null, saveNote: '' });
     await finishApply(result.expected, list.length, backup);
   }
 
@@ -147,8 +150,18 @@ function itemActions({ store, port, fail, windows }) {
       });
     },
 
-    restoreBackup(item) {
-      store.state.draft.restore = { name: item.name, resources: item.content.resources, rules: item.content.rules };
+    // « Simuler » : le document est montré avec les règles de la sauvegarde, rien n'est appliqué ; « Valider » (ou « Revenir à ces règles ») les applique, « Abandonner » les laisse.
+    // Un brouillon en cours serait remplacé : on le demande d'abord.
+    async simulateBackup(item) {
+      if (draftIsDirty({ ...store.state.draft, restore: null })) {
+        const ok = await windows.confirm({
+          title: 'Remplacer le brouillon ?',
+          message: 'Simuler cette sauvegarde remplace votre brouillon en cours.',
+          okLabel: 'Remplacer',
+        });
+        if (!ok) return;
+      }
+      store.setRestore({ name: item.name, date: item.date, resources: item.content.resources, rules: item.content.rules });
       store.set({ panelTab: 'rules', rulesOpen: true });
     },
 

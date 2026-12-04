@@ -8,6 +8,7 @@ import { diffActions, summarize } from '../../acl/rules/diff.js';
 import { choiceLabel } from '../../acl/words/wording.js';
 import { appliedByTable } from '../../acl/simulate/rules-applied.js';
 import { ruleRows } from '../../acl/words/rules-view.js';
+import { changesOfView } from '../actions/changes.js';
 import { createWords, refTablesOfRules } from '../../acl/formula/ref-labels.js';
 import { STORAGE_MEMO, STORAGE_TABLE } from '../actions/storage.js';
 import { leaksOf } from '../../acl/review/formula-leaks.js';
@@ -25,12 +26,14 @@ function leaksByColumn(schema, ruler, user) {
   return found;
 }
 
-export function createSimulation({ state, people, userOf, rowsOf }) {
+export function createSimulation({ state, storage, people, userOf, rowsOf }) {
   const memoOf = choice => choiceLabel(choice, people());
   // Les mots des conditions : libellés des colonnes et valeur des références (jamais le numéro d'une fiche).
   const words = createWords({ schema: () => state.schema, rowsOf });
   const effectiveModel = () => {
-    const base = state.draft.restore ? readModel(state.draft.restore.resources, state.draft.restore.rules) : state.model;
+    const base = state.draft.restore
+      ? storage.protectRestored(readModel(state.draft.restore.resources, state.draft.restore.rules))
+      : state.model;
     return applyDraft(base, state.draft, { people: people(), memoOf });
   };
 
@@ -75,7 +78,21 @@ export function createSimulation({ state, people, userOf, rowsOf }) {
       tableOrder: [...state.schema.tables.keys()],
       ignoreMemos: TECHNICAL_MEMOS,
     });
+  // Ce qui change, en phrases, entre deux jeux de règles (le contenu de deux sauvegardes) ; `after` nul : jusqu'aux règles du document. Pour une sauvegarde faite
+  // avant que le widget garde ses changements : on les retrouve en comparant avec la suivante.
+  const changesBetween = (before, after) =>
+    changesOfView(
+      ruleRows({
+        base: readModel(before.resources, before.rules),
+        next: after ? readModel(after.resources, after.rules) : state.model,
+        people: people(),
+        words,
+        tableOrder: [...state.schema.tables.keys()],
+        ignoreMemos: TECHNICAL_MEMOS,
+      }),
+      { people: people() },
+    );
   // Les tables dont les lignes servent à dire les références que les règles (document et brouillon) lisent : à charger pour que les phrases disent la valeur.
   const refTables = () => refTablesOfRules(effectiveModel(), state.schema);
-  return { effectiveModel, simulate, pending, applied, rulesView, words, refTables };
+  return { effectiveModel, simulate, pending, applied, rulesView, changesBetween, words, refTables };
 }

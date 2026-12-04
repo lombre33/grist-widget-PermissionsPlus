@@ -13,12 +13,15 @@ const COLUMNS = [
   { id: 'Contenu', type: 'Text' },
 ];
 
+// Ce modèle réserve-t-il la table des sauvegardes aux propriétaires ?
+const hasProtection = model => model.resources.some(r => r.tableId === STORAGE_TABLE && r.rules.some(x => x.memo === STORAGE_MEMO));
+
 export function createStorage(port, state) {
   const api = { items: [], exists: false, isProtected: false };
 
   api.refresh = async () => {
     api.exists = state.schema.tables.has(STORAGE_TABLE);
-    api.isProtected = state.model.resources.some(r => r.tableId === STORAGE_TABLE && r.rules.some(x => x.memo === STORAGE_MEMO));
+    api.isProtected = hasProtection(state.model);
     api.items = [];
     if (!api.exists) return;
     const rows = await port.fetchRows(STORAGE_TABLE);
@@ -34,9 +37,9 @@ export function createStorage(port, state) {
     return { create: actions, needsRule: !api.isProtected, extraModel };
   };
 
-  // Le modèle de règles avec la protection de la table des sauvegardes.
+  // Le modèle de règles avec la protection de la table des sauvegardes (il l'a peut-être déjà).
   api.withProtection = model => {
-    if (api.isProtected) return model;
+    if (hasProtection(model)) return model;
     const out = cloneModel(model);
     ensureResource(out, STORAGE_TABLE, '*').rules.unshift({
       id: null,
@@ -48,6 +51,10 @@ export function createStorage(port, state) {
     });
     return out;
   };
+
+  // Les règles d'une sauvegarde remises dans le brouillon : une sauvegarde faite avant que la table existe n'a pas sa réserve, et la rétablir ne doit pas rouvrir la table aux éditeurs
+  // (l'application la repose de toute façon : l'impact avant validation ne doit pas annoncer une ouverture qui n'aura pas lieu).
+  api.protectRestored = model => (api.exists ? api.withProtection(model) : model);
 
   api.protectionActions = model => diffActions(state.rules, api.withProtection(model));
 
