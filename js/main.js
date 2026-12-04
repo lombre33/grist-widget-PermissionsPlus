@@ -9,7 +9,7 @@ import { createActions } from './app/actions/actions.js';
 import { checkBeforeApply } from './app/actions/apply.js';
 import { changeList } from './app/actions/changes.js';
 import { withTidyPages } from './app/actions/page-tidy.js';
-import { loadErrorText } from './app/state/role.js';
+import { SLOW_LOAD, SLOW_LOAD_MS, bootErrorText, worthReporting } from './app/boot/boot-errors.js';
 import { toneOf } from './app/state/persona.js';
 import { persistWork, resume } from './app/state/resume.js';
 import { keep, recall, setScope } from './app/state/persist.js';
@@ -190,7 +190,14 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('resize', () => fitTopbar(root));
 
-const showBanner = text => root.replaceChildren(h('p', { class: 'banner bad', role: 'alert' }, text));
+// Un message qui remplace la page, avec le geste qui débloque : « Recharger » (il n'y a jamais de page figée sans issue).
+const reloadButton = () =>
+  h('button', { type: 'button', class: 'btn primary', id: 'pp-reload', on: { click: () => window.location.reload() } }, 'Recharger');
+let bootFailed = false;
+const showBanner = text => {
+  bootFailed = true;
+  root.replaceChildren(h('p', { class: 'banner bad', role: 'alert' }, text), reloadButton());
+};
 
 // Un dessin qui échoue ne laisse pas un écran figé et muet : on le dit, avec le moyen de recharger. Le prochain changement d'état redessine (et remplace ce message si tout va bien).
 function safeRender() {
@@ -200,7 +207,7 @@ function safeRender() {
     console.error(e);
     root.replaceChildren(
       h('p', { class: 'banner bad', role: 'alert' }, `L'affichage a rencontré une erreur (${(e && e.message) || e}). Rechargez la page.`),
-      h('button', { type: 'button', class: 'btn primary', id: 'pp-reload', on: { click: () => window.location.reload() } }, 'Recharger'),
+      reloadButton(),
     );
   }
 }
@@ -214,6 +221,18 @@ store.subscribe(() => {
 
 // Une promesse perdue (une écriture ou une lecture que personne n'attendait) est dite à la personne au lieu de disparaître dans la console.
 window.addEventListener('unhandledrejection', event => report(event.reason));
+// Une erreur d'un geste (un clic, une touche) n'est pas une promesse : sans cela elle ne se lirait que dans la console. Même message que ci-dessus, dit une fois.
+window.addEventListener('error', event => {
+  if (worthReporting(event)) report(event.error);
+});
+
+// Le chargement qui dure : la page le dit au bout de SLOW_LOAD_MS (sans l'abandonner : le prochain dessin remplace ce message si le document arrive).
+function watchSlowLoad() {
+  setTimeout(() => {
+    if (store.state.loaded || bootFailed) return;
+    root.replaceChildren(h('p', { class: 'banner warn', role: 'status', id: 'pp-slow-load' }, SLOW_LOAD), reloadButton());
+  }, SLOW_LOAD_MS);
+}
 
 async function boot() {
   // Le script d'API de Grist n'est pas chargé (adresse filtrée par un pare-feu, politique de sécurité qui refuse `'unsafe-eval'`, page ouverte hors de Grist) :
@@ -227,11 +246,12 @@ async function boot() {
     );
     return;
   }
+  watchSlowLoad();
   setScope(await port.docName());
   try {
     await store.load();
   } catch (e) {
-    showBanner(loadErrorText((e && e.message) || e));
+    showBanner(bootErrorText((e && e.message) || e, { framed: window.parent !== window }));
     return;
   }
   await resume(store);

@@ -3,22 +3,31 @@
 //  - une liste de choix (colonne « Groupes » de type Liste de choix) : la plus simple ;
 //  - des références (une table « Groupes » et une colonne de références multiples) : pour des groupes qui
 //    ont leurs propres informations.
-const PEOPLE_TABLE = 'Personnes';
-const GROUPS_TABLE = 'Groupes';
+export const PEOPLE_TABLE = 'Personnes';
+export const GROUPS_TABLE = 'Groupes';
 
 const choicesOptions = names => JSON.stringify({ choices: names, choiceOptions: {} });
 
-// Crée la table des personnes (et celle des groupes si besoin). `names` : groupes de départ.
-export function createPeopleActions({ mode = 'choice', names = [], tableId = PEOPLE_TABLE } = {}) {
+// Un nom de table libre : celui qu'on veut, sinon suivi d'un numéro (Personnes, Personnes2…), comme Grist en donne un à une table de même nom (la casse ne compte pas).
+// Sans cela, créer « Personnes » quand elle existe fait créer « Personnes2 » par Grist, et le widget relierait l'ancienne.
+export function freeTableId(wanted, taken) {
+  const used = new Set([...taken].map(id => String(id).toLowerCase()));
+  let name = wanted;
+  for (let n = 2; used.has(name.toLowerCase()); n++) name = `${wanted}${n}`;
+  return name;
+}
+
+// Crée la table des personnes (et celle des groupes si besoin). `names` : groupes de départ. `tableId`, `groupsTable` : leurs noms, quand les noms habituels sont pris (freeTableId).
+export function createPeopleActions({ mode = 'choice', names = [], tableId = PEOPLE_TABLE, groupsTable = GROUPS_TABLE } = {}) {
   const actions = [];
   const personColumns = [
     { id: 'Email', type: 'Text' },
     { id: 'Nom', type: 'Text' },
   ];
   if (mode === 'reflist') {
-    actions.push(['AddTable', GROUPS_TABLE, [{ id: 'Nom', type: 'Text' }]]);
-    if (names.length) actions.push(['BulkAddRecord', GROUPS_TABLE, names.map(() => null), { Nom: names }]);
-    personColumns.push({ id: 'Groupes', type: `RefList:${GROUPS_TABLE}` });
+    actions.push(['AddTable', groupsTable, [{ id: 'Nom', type: 'Text' }]]);
+    if (names.length) actions.push(['BulkAddRecord', groupsTable, names.map(() => null), { Nom: names }]);
+    personColumns.push({ id: 'Groupes', type: `RefList:${groupsTable}` });
   } else {
     personColumns.push({ id: 'Groupes', type: 'ChoiceList', widgetOptions: choicesOptions(names) });
   }

@@ -456,6 +456,7 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .float { position: fixed; z-index: var(--z-floating-toolbar); display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-float); max-width: calc(100vw - 16px); }
 .fcap { flex: 0 0 100%; padding: 4px 10px 5px; font-size: 12px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
 .fcap span { color: var(--text-muted); margin-left: 8px; }
+.fcap.fwhy { max-width: 360px; color: var(--text-muted); white-space: normal; }
 .fb { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .fb:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent-soft-border); color: var(--accent-ink); }
 .fb.is-on { background: var(--surface-sunken); border-color: var(--text-muted); color: var(--text); }
@@ -595,6 +596,7 @@ code.others { color: var(--text-muted); }
 .bot .lintbtn.lv-none { color: var(--text-muted); }
 /* La relecture de sécurité en plein écran : la liste des points à gauche, le point choisi à droite, l'action toujours à l'écran. */
 .lintscreen { position: fixed; inset: 0; z-index: calc(var(--z-menu) + 50); display: flex; flex-direction: column; background: var(--bg); container: lint / inline-size; }
+.lintscreen > .banner { flex: none; margin: 8px 20px 0; }
 .ls-head { flex: none; display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .ls-shield { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-sunken); color: var(--text-muted); }
 .ls-shield.lv-danger { background: var(--danger-soft); color: var(--danger-ink); }

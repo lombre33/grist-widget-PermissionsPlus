@@ -1,7 +1,7 @@
 // L'étape 1 du panneau « Types d'utilisateurs » : où sont les personnes. Une table du document déjà reliée (laquelle, où en est le lien, la colonne des groupes), une autre
 // qu'on peut choisir, ou aucune : en relier une, la créer, ou renoncer aux groupes.
 import { h } from '../../../kit/js/dom.js';
-import { createPeopleActions, linkFor } from '../../app/actions/people-setup.js';
+import { GROUPS_TABLE, PEOPLE_TABLE, createPeopleActions, freeTableId, linkFor } from '../../app/actions/people-setup.js';
 import { btn } from '../parts/basics.js';
 import { confirmWindow } from '../parts/window.js';
 
@@ -122,21 +122,38 @@ function linkedView(store, actions, people) {
   );
 }
 
-// Créer la table « Personnes » (et « Groupes » pour des références), puis la relier : après confirmation, car le document change.
+// Créer la table « Personnes » (et « Groupes » pour des références), puis la relier : après confirmation, car le document change. Si ces noms sont déjà pris, les nouvelles tables en
+// portent d'autres (« Personnes2 ») : on le dit avant de créer, et c'est celle-là qu'on relie, jamais l'ancienne. Si Grist refuse (lecture seule, structure réservée), la raison reste
+// à l'écran : aucun message de réussite ne la recouvre.
 async function createPeopleTables(store, actions, mode, groupNames) {
   const names = groupNames
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
+  const taken = [...store.state.schema.tables.keys()];
+  const peopleTable = freeTableId(PEOPLE_TABLE, taken);
+  const groupsTable = freeTableId(GROUPS_TABLE, [...taken, peopleTable]);
+  const created = mode === 'reflist' ? [peopleTable, groupsTable] : [peopleTable];
+  const renamed = created.filter(id => id !== PEOPLE_TABLE && id !== GROUPS_TABLE);
+  const quoted = created.map(id => `« ${id} »`).join(' et ');
   const ok = await confirmWindow({
-    title: 'Créer la table « Personnes » ?',
-    message: `${mode === 'reflist' ? 'Les tables « Personnes » (e-mail, nom, groupes) et « Groupes » seront ajoutées' : 'La table « Personnes » (e-mail, nom, groupes) sera ajoutée'} au document. Les règles ne changent qu'à « Valider ».`,
+    title: `Créer la table « ${peopleTable} » ?`,
+    message: renamed.length
+      ? `Des tables du document portent déjà ces noms et ne sont pas touchées : on crée ${quoted} (e-mail, nom, groupes).`
+      : `${created.length > 1 ? 'Les tables' : 'La table'} ${quoted} (e-mail, nom, groupes) ${created.length > 1 ? 'seront ajoutées' : 'sera ajoutée'} au document. Les règles ne changent qu'à « Valider ».`,
     okLabel: 'Créer',
   });
   if (!ok) return;
-  await actions.data(createPeopleActions({ mode, names }), { link: linkFor() });
+  const done = await actions.data(createPeopleActions({ mode, names, tableId: peopleTable, groupsTable }), {
+    link: linkFor(peopleTable),
+    failed: created.length > 1 ? "Les tables n'ont pas été créées." : "La table n'a pas été créée.",
+  });
+  if (!done) return;
   store.set({
-    notice: { kind: 'good', text: "Tables créées. Pensez à les cacher aux autres types d'utilisateurs (survolez-les dans « Tables »)." },
+    notice: {
+      kind: 'good',
+      text: `${created.length > 1 ? 'Tables créées' : 'Table créée'} : ${quoted}. Pensez à les cacher aux autres types d'utilisateurs (survolez-les dans « Tables »).`,
+    },
   });
 }
 
@@ -201,7 +218,12 @@ function newLinkView(store, actions) {
           { class: 'sel3' },
           h('label', {}, 'Groupes rangés en', mode),
           h('label', {}, 'Groupes de départ (séparés par des virgules)', names),
-          btn('Créer la table « Personnes » et la relier', () => createPeopleTables(store, actions, mode.value, names.value), 'btn cta'),
+          // Le bouton dit le nom qu'aura la table : « Personnes2 » quand « Personnes » est déjà prise.
+          btn(
+            `Créer la table « ${freeTableId(PEOPLE_TABLE, [...state.schema.tables.keys()])} » et la relier`,
+            () => createPeopleTables(store, actions, mode.value, names.value),
+            'btn cta',
+          ),
         )
       : null,
     radio('none', 'Pas de groupes', 'Seuls les rôles Grist et les visiteurs sont proposés.'),

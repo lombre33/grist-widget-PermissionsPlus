@@ -4,18 +4,20 @@ import { h } from '../../../kit/js/dom.js';
 import { cellCondition, conditionFormula } from '../../acl/formula/condition.js';
 import { matchingRows } from '../../acl/simulate/rules-applied.js';
 import { cellView } from '../stage/cell.js';
-import { conditionButton, effectButtons, onlySwitch } from './tools.js';
+import { conditionButton, effectButtons, lockNote, onlySwitch } from './tools.js';
 
 // Rend { nodes, ids? } (les boutons de la barre, et les lignes que la condition retient pour une case), ou null quand la clé ne vise plus rien.
 export function floatContent(store, sim, key) {
   const [kind, tableId, a, b] = key.split('|');
   const table = store.state.schema.tables.get(tableId);
   if (!table) return null;
-  if (kind === 't') return { nodes: effectButtons(store, sim, 'table', { tableId }, { what: `La table « ${tableId} »` }) };
+  if (kind === 't')
+    return { nodes: [lockNote(store), ...effectButtons(store, sim, 'table', { tableId }, { what: `La table « ${tableId} »` })] };
   if (kind === 'c') {
     const target = { tableId, colId: a };
     return {
       nodes: [
+        lockNote(store),
         onlySwitch(store, sim, 'column', target),
         ...effectButtons(store, sim, 'column', target, { what: `La colonne « ${a} »` }),
         store.state.onlyMode ? null : conditionButton(store, target), // « Rien sauf ça » n'a pas de condition : le bouton s'efface tant que l'interrupteur est allumé
@@ -29,7 +31,7 @@ export function floatContent(store, sim, key) {
 function rowContent(store, sim, tableId, rowId) {
   const target = { tableId, rowId, condition: `$id == ${rowId}`, conditionText: `la ligne n° ${rowId}` };
   const opts = { what: `La ligne n° ${rowId}` };
-  return { nodes: [onlySwitch(store, sim, 'rows', target), ...effectButtons(store, sim, 'rows', target, opts)] };
+  return { nodes: [lockNote(store), onlySwitch(store, sim, 'rows', target), ...effectButtons(store, sim, 'rows', target, opts)] };
 }
 
 // La valeur de la fiche que désigne une référence : la condition la dit avec cette valeur plutôt qu'avec le numéro de la fiche.
@@ -61,5 +63,13 @@ function cellContent(store, sim, table, colId, rowKey) {
   const ids = store.state.rows.has(table.tableId) ? matchingRows(condition, store.rowsOf(table.tableId), store.userOf()) : null;
   const target = { tableId: table.tableId, condition, conditionText: text };
   const opts = { fixed: 'off', what: 'Ces lignes' };
-  return { ids, nodes: [caption(text, ids), onlySwitch(store, sim, 'rows', target), ...effectButtons(store, sim, 'rows', target, opts)] };
+  return {
+    ids,
+    nodes: [
+      caption(text, ids),
+      lockNote(store),
+      onlySwitch(store, sim, 'rows', target),
+      ...effectButtons(store, sim, 'rows', target, opts),
+    ],
+  };
 }

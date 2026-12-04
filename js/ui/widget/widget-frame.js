@@ -64,6 +64,11 @@ function runNotes(run) {
   if (!run || !run.running) return notes;
   if (run.status === 'refused') notes.push({ kind: 'bad', text: run.reason });
   else if (run.status === 'loading' || run.status === 'starting') notes.push({ kind: 'muted', text: 'Chargement du widget…' });
+  else if (run.status === 'silent')
+    notes.push({
+      kind: 'warn',
+      text: "Le widget ne répond pas : son adresse est peut-être injoignable, ou son site refuse de s'afficher dans un cadre. Arrêtez-le, vérifiez l'adresse (info-bulle du nom du widget), puis relancez-le.",
+    });
   if (run.blocked)
     notes.push({
       kind: 'warn',
