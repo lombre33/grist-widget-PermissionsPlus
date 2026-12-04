@@ -3,7 +3,8 @@
 import { h } from '../../../kit/js/dom.js';
 import { WORDS } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
-import { listed, plural } from '../../acl/words/wording.js';
+import { listed, plural, tight } from '../../acl/words/wording.js';
+import { familyOf } from '../../acl/review/lint-context.js';
 import { LEVEL_WORD, renderPointDetail } from './lint-detail.js';
 
 const LEVELS = ['danger', 'warn', 'info'];
@@ -74,9 +75,11 @@ function header(store, points) {
   );
 }
 
-// Un point de la liste : sa gravité (un repère de couleur, dite aux lecteurs d'écran), son titre court, pour qui ou dans quelle table.
+// Un point de la liste : sa gravité (un repère de couleur, dite aux lecteurs d'écran), sa famille, son titre court, puis combien et pour qui (ou pour qui ou dans quelle table).
 function listItem(store, p, picked) {
-  const sub = p.who && p.who.length ? `Pour ${listed(p.who)}` : p.tableId || '';
+  const who = p.who && p.who.length ? listed(p.who.map(part => part.replace(/^les /, ''))) : '';
+  const sub = p.meta || [p.tableId ? `table « ${p.tableId} »` : '', who].filter(Boolean).join(' · ');
+  const family = familyOf(p.code);
   return h(
     'li',
     { class: `lintpt lv-${p.level}${picked ? ' is-picked' : ''}`, dataset: { code: p.code } },
@@ -91,7 +94,8 @@ function listItem(store, p, picked) {
         on: { click: () => store.pickLintPoint(p.id) },
       },
       h('span', { class: 'sr' }, `${LEVEL_WORD[p.level]} : `),
-      h('span', { class: 'ttl' }, p.head || p.title),
+      family ? h('span', { class: 'ls-kind' }, family) : null,
+      h('span', { class: 'ttl' }, tight(p.short || p.head || p.title)),
       sub ? h('span', { class: 'ls-sub' }, sub) : null,
     ),
   );

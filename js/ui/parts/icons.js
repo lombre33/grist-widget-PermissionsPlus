@@ -69,6 +69,12 @@ const GLYPHS = {
     ['path', { d: 'M3 12a9 9 0 109-9 9 9 0 00-6.7 3L3 8' }],
     ['path', { d: 'M3 3v5h5' }],
   ],
+  people: [
+    ['circle', { cx: 9, cy: 8, r: 3.2 }],
+    ['path', { d: 'M3 20c0-3.5 2.8-6 6-6s6 2.5 6 6' }],
+    ['circle', { cx: 17, cy: 9, r: 2.4 }],
+    ['path', { d: 'M16.5 14c2.6 0 4.5 2 4.5 5' }],
+  ],
   chevron: [['path', { d: 'M6 15l6-6 6 6' }]],
   down: [['path', { d: 'M6 9l6 6 6-6' }]],
   columns: [

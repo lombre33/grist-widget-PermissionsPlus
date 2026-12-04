@@ -44,7 +44,7 @@ const accessOf = (ruler, user) => {
 };
 
 // `schema` : le schéma du document ; `ruler` : le simulateur des règles ; `user` : la personne telle que les règles la voient ; `skipTables` : tables dont on ne dit rien.
-// Rend [{ tableId, colId (null : mise en forme), label, kind, level, why: [{ tableId, colId, state, sure, through? }] }] dans l'ordre du schéma ; `state` vaut aussi 'via' (la colonne lue est
+// Rend [{ tableId, colId (null : mise en forme), label, kind, level, formula (le texte de la formule), says (ce que fait une référence ou une synthèse), why: [{ tableId, colId, state, sure, through? }] }] dans l'ordre du schéma ; `state` vaut aussi 'via' (la colonne lue est
 // visible mais elle-même concernée : `through` est son entrée).
 export function leaksOf({ schema, ruler, user, skipTables = [] }) {
   const entries = sourcesOf(schema).filter(e => !skipTables.includes(e.tableId));
@@ -72,7 +72,16 @@ export function leaksOf({ schema, ruler, user, skipTables = [] }) {
           }
       }
       if (why.length)
-        found = { tableId: entry.tableId, colId: entry.colId, label: entry.label, kind: entry.kind, level: levelOf(entry.kind, why), why };
+        found = {
+          tableId: entry.tableId,
+          colId: entry.colId,
+          label: entry.label,
+          kind: entry.kind,
+          level: levelOf(entry.kind, why),
+          formula: entry.formula || '',
+          says: entry.says || '',
+          why,
+        };
     }
     visiting.delete(entry);
     done.set(entry, found);

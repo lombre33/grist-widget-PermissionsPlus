@@ -50,6 +50,15 @@ export function createLint({ state, link, people, effectiveModel, addChoice, set
   };
   // « Voir la règle » : le panneau des règles s'ouvre sur la règle en cause (ou sur les règles de sa table), tous les types affichés.
   const showRule = ref => set({ rulesOpen: true, panelTab: 'rules', rulesFilter: 'all', rulesStatus: null, ruleFocus: { ...ref } });
+  // « Voir « Structures » comme un éditeur » : la relecture se ferme, le faux Grist regarde la table du point comme la personne que le point touche (les colonnes en cause y portent leur repère).
+  const lookFromLint = point =>
+    set({
+      persona: { ...point.look.persona },
+      lintOpen: false,
+      selected: point.tableId ? { kind: 'table', tableId: point.tableId } : state.selected,
+      cell: null,
+      pin: null,
+    });
   // Les lignes d'une table, chargées pour dire combien de lignes un point cache (la relecture se recalcule à la fin).
   async function countLintRows(tableId) {
     state.loading = true;
@@ -68,5 +77,5 @@ export function createLint({ state, link, people, effectiveModel, addChoice, set
     else state.lintMore.add(key);
     emit();
   };
-  return { lint, lintAvailable, fixPoint, showRule, countLintRows, pickLintPoint, toggleLintMore };
+  return { lint, lintAvailable, fixPoint, showRule, lookFromLint, countLintRows, pickLintPoint, toggleLintMore };
 }

@@ -15,6 +15,9 @@ export const partialTablesText = (totals, limit) => {
 };
 
 export const quote = text => `« ${text} »`;
+
+// Une phrase dont les guillemets français tiennent à leur mot (espaces insécables) : un titre ne se coupe pas entre « et le nom.
+export const tight = text => text.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»');
 export const quoted = names => names.map(quote);
 
 // « a, b et c » (ou « a, b ni c » pour une négation) ; un seul élément se dit tel quel.

@@ -155,6 +155,14 @@ export const point = ({ code, level, target, title, detail, why = '', advice = '
   advice,
   ...extra,
 });
+// De quoi regarder le point comme la personne qu'il touche : `look` { persona, label } (voir shadow.js, lookAs) ; le faux Grist la regardera sur la table du point.
+const LOOKS = {
+  owners: { persona: { kind: 'owner', role: 'owners' }, label: 'un propriétaire' },
+  editors: { persona: { kind: 'role', value: 'editors', role: 'editors' }, label: 'un éditeur' },
+  viewers: { persona: { kind: 'role', value: 'viewers', role: 'viewers' }, label: 'un lecteur' },
+};
+export const lookOf = role => ({ look: { persona: { ...LOOKS[role].persona }, label: LOOKS[role].label } });
+
 export const hideTable = tableId => ({
   label: 'Réserver aux propriétaires',
   choice: { effect: 'hide', scope: 'table', tableId, audience: NON_OWNERS },
@@ -162,3 +170,16 @@ export const hideTable = tableId => ({
 
 export const rulesOf = model => model.resources.flatMap(res => res.rules.filter(r => !r.disabled).map(rule => ({ res, rule })));
 export const writable = access => [access.create, access.update, access.delete].some(v => v !== 'deny');
+
+// La famille d'un point : le petit mot au-dessus de son titre dans la liste (« Colonnes calculées », « Groupes et personnes »…), pour qu'on voie de quoi il s'agit avant de lire la phrase.
+// Un code de contrôle (lint.js, lint-document.js, lint-formulas.js) a une famille ; un code inconnu n'en a pas.
+const FAMILIES = {
+  'Colonnes calculées': ['formula-leak', 'ref-display'],
+  'Droits des propriétaires': ['owners-limited', 'owners-censored'],
+  'Groupes et personnes': ['people-open', 'people-duplicates', 'people-spaces'],
+  Sauvegardes: ['backup-open'],
+  'Document public': ['open-public'],
+  Règles: ['shadowed-rule', 'empty-equal', 'unknown-names', 'substring', 'viewer-write'],
+};
+const BY_CODE = new Map(Object.entries(FAMILIES).flatMap(([family, codes]) => codes.map(code => [code, family])));
+export const familyOf = code => BY_CODE.get(code) || '';
