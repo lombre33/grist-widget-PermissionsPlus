@@ -10,7 +10,7 @@ import { appliedByTable } from '../../acl/simulate/rules-applied.js';
 import { ruleRows } from '../../acl/words/rules-view.js';
 import { changesOfView } from '../actions/changes.js';
 import { createWords, refTablesOfRules } from '../../acl/formula/ref-labels.js';
-import { STORAGE_MEMO, STORAGE_TABLE } from '../actions/storage.js';
+import { STORAGE_MEMO, STORAGE_TABLE, dropOrphanedProtection } from '../actions/storage.js';
 import { leaksOf } from '../../acl/review/formula-leaks.js';
 
 // Les règles que le widget pose pour lui-même (la table des sauvegardes réservée aux propriétaires) : jamais montrées comme des règles de la personne, ni comptées.
@@ -34,7 +34,7 @@ export function createSimulation({ state, storage, people, userOf, rowsOf }) {
     const base = state.draft.restore
       ? storage.protectRestored(readModel(state.draft.restore.resources, state.draft.restore.rules))
       : state.model;
-    return applyDraft(base, state.draft, { people: people(), memoOf });
+    return dropOrphanedProtection(applyDraft(base, state.draft, { people: people(), memoOf }), state);
   };
 
   // Ce que voit la personne simulée : une vue par table.

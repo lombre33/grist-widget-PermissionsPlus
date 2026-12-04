@@ -107,6 +107,7 @@ function notes(store, actions, { impact, check, toCheck }) {
   });
   return [
     check.errors.length ? h('p', { class: 'fnote bad', role: 'alert' }, check.errors[0]) : null,
+    ...(check.repairs || []).map(text => h('p', { class: 'fnote warn', id: 'pp-impact-repair' }, text)),
     impact.failed
       ? h(
           'p',

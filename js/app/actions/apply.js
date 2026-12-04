@@ -2,9 +2,9 @@
 // Grist a rangé et revenir en arrière si ce n'est pas ce qu'on voulait. Grist recharge le document après un
 // changement de règles (donc le widget) : ce qui doit survivre au rechargement est écrit avant (voir persist.js).
 import { diffActions, summarize } from '../../acl/rules/diff.js';
-import { readModel } from '../../acl/rules/model.js';
+import { certainlyMissing, readModel } from '../../acl/rules/model.js';
 import { Ruler, viewOfTable } from '../../acl/simulate/ruler.js';
-import { STORAGE_TABLE } from './storage.js';
+import { STORAGE_TABLE, storageOrphaned } from './storage.js';
 import { NO_DESCRIPTION, backupContent } from './backups.js';
 import { friendlyGristError } from '../state/role.js';
 
@@ -16,33 +16,97 @@ function expectedRules(model) {
   return model.resources.flatMap(res => res.rules.filter(r => r.origin === 'draft' || r.origin === 'edited').map(r => fingerprint(res, r)));
 }
 
-// Ce qui empêcherait d'appliquer, ou qui mérite d'être dit avant : { errors: [texte], warnings: [texte] }.
+// Un obstacle à l'application, dit en une phrase entière (`text`), en une courte (`short`, pour la barre du bas) et avec le geste qui le lève (`fix` : 'repair' ou 'undo').
+const issue = (code, text, short, fix = null) => ({ code, text, short, fix });
+
+// Les formules du brouillon que Grist ne lirait pas. Une règle du document, déjà acceptée par Grist, n'empêche rien : le widget la garde telle quelle.
+function formulaIssues(next) {
+  return next.resources.flatMap(res =>
+    res.rules
+      .filter(rule => rule.origin !== 'existing' && rule.tree && rule.tree[0] === 'Error')
+      .map(rule =>
+        issue(
+          'formula',
+          `La formule « ${rule.aclFormula} » (${res.tableId}) n'est pas valide : ${rule.tree[1]}. Corrigez-la ou retirez cette règle avant « Valider ».`,
+          `la formule « ${rule.aclFormula} » (${res.tableId}) n'est pas valide`,
+        ),
+      ),
+  );
+}
+
+// Les règles du document qui visent une table ou une colonne disparue : Grist refuse alors tout changement de règles. Celle de la table des sauvegardes supprimée est retirée par le
+// widget lui-même (`repairs`) ; quand des tables sont fermées aux propriétaires, une table « disparue » est peut-être seulement fermée : « Réparer » n'y touche pas (il ouvrirait ce que la
+// règle ferme), la raison renvoie aux points à vérifier.
+function brokenRuleIssues(state) {
+  const issues = [];
+  const repairs = [];
+  const stale = state.problems.filter(p => !p.resource.rules.every(r => r.id && state.draft.removed.includes(r.id)));
+  for (const p of stale) {
+    if (p.kind === 'table' && p.tableId === STORAGE_TABLE && storageOrphaned(state)) {
+      repairs.push(
+        `La règle qui protégeait la table « ${STORAGE_TABLE} » (supprimée du document) est retirée en même temps : sans cela, Grist refuserait tout changement de règles.`,
+      );
+    } else if (!certainlyMissing(p, state.schema)) {
+      issues.push(
+        issue(
+          'closed-table',
+          `Une règle du document vise la table « ${p.tableId} », que les propriétaires ne peuvent plus lire (ou qui n'existe plus) : le widget ne la voit plus. Ouvrez « Points à vérifier » : il dit quelle règle la ferme et comment la retirer dans la page « Règles d'accès » de Grist.`,
+          `la table « ${p.tableId} » est fermée aux propriétaires`,
+          'lint',
+        ),
+      );
+    } else if (p.kind === 'table') {
+      issues.push(
+        issue(
+          'stale-table',
+          `Une règle du document vise la table « ${p.tableId} », qui n'existe plus : Grist refuserait tout changement de règles. Cliquez sur « Réparer » : cette règle sera retirée en même temps que vos changements.`,
+          `une règle du document vise la table « ${p.tableId} », qui n'existe plus`,
+          'repair',
+        ),
+      );
+    } else {
+      issues.push(
+        issue(
+          'stale-column',
+          `Une règle du document vise la colonne « ${p.colId} » de « ${p.tableId} », qui n'existe plus : Grist refuserait tout changement de règles. Cliquez sur « Réparer » : cette règle sera retirée en même temps que vos changements.`,
+          `une règle du document vise la colonne « ${p.colId} » de « ${p.tableId} », qui n'existe plus`,
+          'repair',
+        ),
+      );
+    }
+  }
+  return { issues, repairs };
+}
+
+// Les tables que ces règles ferment aux propriétaires.
+function closedToOwners(store, model) {
+  const ruler = new Ruler(model);
+  const owner = store.userOf({ kind: 'owner' });
+  return [...store.state.schema.tables.keys()].filter(t => t && viewOfTable(ruler, t, [], [], owner).hidden);
+}
+
+// Ce qui empêcherait d'appliquer, ou qui mérite d'être dit avant : { issues, errors, warnings, repairs }. `issues` : les obstacles (voir `issue`), `errors` leurs phrases entières ;
+// `repairs` : ce que le widget répare seul avec l'application ; `warnings` : ce qui est à savoir sans rien empêcher.
 export function checkBeforeApply(store) {
   const { state } = store;
   const next = store.effectiveModel();
-  const errors = [];
+  const broken = brokenRuleIssues(state);
+  const issues = [...formulaIssues(next), ...broken.issues];
   const warnings = [];
-  for (const res of next.resources) {
-    for (const rule of res.rules) {
-      if (rule.tree && rule.tree[0] === 'Error')
-        errors.push(`La formule « ${rule.aclFormula} » (${res.tableId}) n'est pas valide : ${rule.tree[1]}`);
-    }
-  }
-  const stale = state.problems.filter(p => !p.resource.rules.every(r => r.id && state.draft.removed.includes(r.id)));
-  for (const p of stale) {
-    errors.push(
-      p.kind === 'table'
-        ? `Une règle existante vise la table « ${p.tableId} » qui n'existe plus${state.schema.tables.has('') ? ' ou que les propriétaires ne peuvent plus lire (voir « Points à vérifier »)' : ''} : Grist refuserait tout changement. Retirez-la d'abord (bouton « Réparer »).`
-        : `Une règle existante vise la colonne « ${p.colId} » de « ${p.tableId} » qui n'existe plus : Grist refuserait tout changement. Retirez-la d'abord (bouton « Réparer »).`,
-    );
-  }
-  const ruler = new Ruler(next);
-  const owner = store.userOf({ kind: 'owner' });
-  const locked = [...state.schema.tables.keys()].filter(t => viewOfTable(ruler, t, [], [], owner).hidden);
+  // Une table fermée aux propriétaires par ces règles : un propriétaire doit toujours garder la main. Une table que le document ferme déjà ne vient pas de ce brouillon.
+  const before = new Set(closedToOwners(store, state.model));
+  const locked = closedToOwners(store, next).filter(t => !before.has(t));
   if (locked.length)
-    errors.push(`Ces règles empêcheraient les propriétaires de lire : ${locked.join(', ')}. Un propriétaire doit toujours garder la main.`);
+    issues.push(
+      issue(
+        'owner-lock',
+        `Ces règles empêcheraient les propriétaires de lire : ${locked.join(', ')}. Un propriétaire doit toujours garder la main : annulez le dernier changement, ou ouvrez « Règles d'accès » pour voir quelle règle ferme ${locked.length > 1 ? 'ces tables' : 'cette table'}.`,
+        `ces règles fermeraient ${locked.map(t => `« ${t} »`).join(', ')} aux propriétaires`,
+        'undo',
+      ),
+    );
   if (!store.pending().actions.length && !store.isDirty()) warnings.push('Aucun changement à appliquer.');
-  return { errors, warnings };
+  return { issues, errors: issues.map(i => i.text), warnings, repairs: broken.repairs };
 }
 
 // Le contenu d'une sauvegarde : les lignes des deux tables de règles, telles que Grist les a.
