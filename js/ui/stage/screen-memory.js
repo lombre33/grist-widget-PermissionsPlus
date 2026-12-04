@@ -1,6 +1,6 @@
 // Ce qui garde la place de la personne quand tout est redessiné (à chaque clic) : les défilements et l'élément qui avait le focus.
-const SCROLLERS = ['.gnav', '.stage', '.rp', '.up', '.spanel', '.ls-list', '.ls-scroll']; // le volet de gauche, le centre, les panneaux, la relecture (sa liste et son point)
-const FOCUS_KEYS = ['key', 'fk', 'persona', 'restore', 'cell']; // les attributs `data-*` qui reconnaissent un bouton après le redessin
+const SCROLLERS = ['.gnav', '.stage', '.rp', '.up', '.spanel', '.ls-list', '.ls-scroll', '.mx-wrap', '.mx-pick']; // le volet de gauche, le centre, les panneaux, la relecture (sa liste et son point), la grille « Qui voit quoi » et son menu « Colonnes »
+const FOCUS_KEYS = ['key', 'fk', 'persona', 'restore', 'cell', 'mx']; // les attributs `data-*` qui reconnaissent un bouton après le redessin
 
 // Comment retrouver l'élément qui a le focus : son identifiant, ou son premier attribut `data-*` connu ; null s'il n'y en a pas.
 function focusSelector() {

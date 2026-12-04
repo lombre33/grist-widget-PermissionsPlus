@@ -333,6 +333,23 @@
         "test/store.test.mjs"
       ]
     },
+    "grille-colonnes": {
+      "titre": "Qui voit quoi : cocher les types d'utilisateurs (et les personnes) que la grille montre, et ranger les colonnes pour les comparer côte à côte (menu « Colonnes » avec cases et flèches, glisser-déposer des en-têtes) ; le choix est gardé dans l'onglet ; seules les colonnes cochées sont calculées et exportées",
+      "code": [
+        "js/app/state/matrix-columns.js",
+        "js/app/state/store-impact.js",
+        "js/app/state/resume.js",
+        "js/ui/review/matrix-columns.js",
+        "js/ui/review/matrix-grid.js",
+        "js/ui/review/matrix-panel.js",
+        "js/ui/stage/screen-memory.js"
+      ],
+      "essais": [
+        "test/matrix-columns.test.mjs",
+        "test/reel/matrice-colonnes.test.mjs",
+        "test/reel/matrice-ui.test.mjs"
+      ]
+    },
     "pages-rangees": {
       "titre": "Les tables que le widget crée (personnes, groupes, sauvegardes) : leur page, que Grist crée à la racine, est rangée en sous-page indentée de la page où tourne le widget (retrouvée par l'adresse du widget, jamais devinée) ; un rangement qui échoue ne fait pas échouer l'action",
       "code": [

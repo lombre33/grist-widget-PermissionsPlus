@@ -1,6 +1,7 @@
 // L'impact des règles vu par l'état du widget : qui est comparé (les types d'utilisateurs du document, puis les personnes de la table des personnes), et le « j'ai relu » qui
 // précède l'application d'un accès élargi. Le calcul est dans js/acl/simulate/impact.js (pur) ; ici on le branche sur les règles du document (avant), le brouillon (après) et les lignes chargées.
 import { impactOf, matrixOf, opensKey } from '../../acl/simulate/impact.js';
+import { arrangeColumns, movedBy, movedNear, toggledOff } from './matrix-columns.js';
 
 // Les types d'utilisateurs comparés, avec ce qui les couvre : un groupe est un éditeur (ou un lecteur) de plus, ce que « les éditeurs » dit déjà.
 export function impactSubjects({ people, publicAccess, groupRole = 'editors' }) {
@@ -31,18 +32,6 @@ export function impactSubjects({ people, publicAccess, groupRole = 'editors' }) 
       });
   }
   return list;
-}
-
-// La grille montre les types d'utilisateurs, et les personnes (les premières) si on le demande : au-delà, la grille deviendrait trop large pour se lire.
-const MATRIX_PEOPLE = 30;
-function matrixSubjects(list, { withPeople = false, max = MATRIX_PEOPLE } = {}) {
-  const types = list.filter(s => s.group !== 'person');
-  const people = list.filter(s => s.group === 'person');
-  return {
-    subjects: withPeople ? [...types, ...people.slice(0, max)] : types,
-    peopleTotal: people.length,
-    peopleShown: withPeople ? Math.min(people.length, max) : 0,
-  };
 }
 
 // Un calcul gardé tant que rien de ce dont il dépend ne change : le volet se redessine à chaque geste, et le calcul prend de l'ordre de la seconde sur un gros
@@ -81,20 +70,34 @@ function computeImpact({ state, effectiveModel, subjects, rowsOf }) {
   }
 }
 
-// La grille « qui voit quoi » : un seul jeu de règles (celles du document avec le brouillon), tous les types d'utilisateurs d'un coup.
+// Les colonnes de la grille : les types d'utilisateurs (et les personnes, si on le demande) dans l'ordre que la personne a rangé, avec ce qu'elle a coché (matrix-columns.js).
+const columnsOf = (state, list) => arrangeColumns(list, { order: state.matrixOrder, off: state.matrixOff, withPeople: state.matrixPeople });
+
+// La grille « qui voit quoi » : un seul jeu de règles (celles du document avec le brouillon), les types d'utilisateurs cochés d'un coup (seuls ceux-là sont calculés).
+// `columns` : toutes les colonnes possibles, cochées ou non, pour le menu « Colonnes ».
 function computeMatrix({ state, effectiveModel, subjects, rowsOf, rowsCounted }) {
   try {
-    const { subjects: shown, peopleTotal, peopleShown } = matrixSubjects(subjects.all(), { withPeople: state.matrixPeople });
+    const { columns, peopleTotal, peopleShown } = columnsOf(state, subjects.all());
     const grid = matrixOf({
       model: effectiveModel(),
       schema: state.schema,
-      subjects: subjects.withUsers(shown),
+      subjects: subjects.withUsers(columns.filter(c => c.on)),
       rowsOf,
       pages: state.schema.pages,
     });
-    return { ...grid, peopleTotal, peopleShown, rowsCounted };
+    return { ...grid, columns, peopleTotal, peopleShown, rowsCounted };
   } catch (e) {
-    return { subjects: [], tables: [], pages: [], structure: [], peopleTotal: 0, peopleShown: 0, rowsCounted: false, failed: failure(e) };
+    return {
+      subjects: [],
+      columns: [],
+      tables: [],
+      pages: [],
+      structure: [],
+      peopleTotal: 0,
+      peopleShown: 0,
+      rowsCounted: false,
+      failed: failure(e),
+    };
   }
 }
 
@@ -124,7 +127,7 @@ export function createImpact({ state, people, userOf, effectiveModel, rowsOf, lo
   );
   const matrix = memoized(
     state,
-    () => `${keyOf()}|${state.matrixPeople}`,
+    () => `${keyOf()}|${state.matrixPeople}|${state.matrixOrder}|${state.matrixOff}`,
     () => computeMatrix({ state, effectiveModel, rowsOf: readRows(), rowsCounted: rowsLoaded(), subjects: { all, withUsers } }),
   );
 
@@ -146,5 +149,24 @@ export function createImpact({ state, people, userOf, effectiveModel, rowsOf, lo
       emit();
     }
   }
-  return { impact, matrix, impactAcknowledged, acknowledgeImpact, countRows, rowsCounted: rowsLoaded };
+  const columnList = () => columnsOf(state, all()).columns;
+  // Les colonnes de « Qui voit quoi » : cocher ou décocher un type d'utilisateur, le déplacer (de `by` places, ou près d'une autre colonne), tout remettre comme au départ.
+  const matrixColumns = {
+    setMatrixColumn(id, on) {
+      const gone = state.matrixCell && state.matrixCell.subject === id;
+      state.matrixOff = toggledOff(state.matrixOff, columnList(), id, on);
+      if (gone && state.matrixOff.includes(id)) state.matrixCell = null;
+      emit();
+    },
+    moveMatrixColumn(id, { by = 0, near = null, after = false }) {
+      const ids = columnList().map(c => c.id);
+      state.matrixOrder = near ? movedNear(ids, id, near, after) : movedBy(ids, id, by);
+      emit();
+    },
+    resetMatrixColumns() {
+      Object.assign(state, { matrixOrder: [], matrixOff: [] });
+      emit();
+    },
+  };
+  return { impact, matrix, impactAcknowledged, acknowledgeImpact, countRows, rowsCounted: rowsLoaded, ...matrixColumns };
 }
