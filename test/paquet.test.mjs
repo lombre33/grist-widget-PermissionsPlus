@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { assembler, fichiersSuivis } from '../outils/paquet/assembler.mjs';
+import { messageDuPaquet, rangerSurBranche } from '../outils/paquet/branche.mjs';
 import { tousLesControles } from '../outils/paquet/controles.mjs';
 import { fermeture } from '../outils/paquet/fermeture.mjs';
 import {
@@ -188,7 +190,7 @@ test(
       const options = {
         prenoms: ['Antoine'],
         proprietaireDev: manifeste.depot_dev.split('/')[0],
-        adressesPermises: [manifeste.depot_dev, manifeste.kit.depot],
+        adressesPermises: [manifeste.kit.depot],
         avecBandeau: manifeste.bandeau_essais.fichiers,
       };
       // Le README s'écrit à part : ses blocs « dev » et ses liens sont contrôlés à la construction de la branche `release`, pas ici.
@@ -206,3 +208,34 @@ test(
     }
   },
 );
+
+test("la branche du paquet : le commit est signé par l'organisation qui publie (adresse « noreply » de son compte), sans nom de dépôt de développement dans le message", () => {
+  const racine = mkdtempSync(join(tmpdir(), 'pp-branche-'));
+  const git = (...args) => execFileSync('git', args, { cwd: racine, encoding: 'utf8' }).trim();
+  try {
+    git('init', '-q');
+    const dossier = join(racine, 'paquet');
+    mkdirSync(dossier);
+    writeFileSync(join(dossier, 'index.html'), '<p>ok</p>');
+    const message = messageDuPaquet(
+      { fichiers: ['index.html'], kit: { version: '0.31.0' } },
+      'abcdef0123456789',
+      'Construit par GitHub Actions.',
+    );
+    assert.match(message, /^Paquet de Permissions\+ construit depuis le commit abcdef0\n\n1 fichiers : /);
+    assert.ok(message.endsWith('\n\nConstruit par GitHub Actions.'));
+    assert.doesNotMatch(
+      message,
+      new RegExp(`${manifeste.depot_dev.split('/')[0]}|${manifeste.depot_dev}`, 'i'),
+      'le message ne nomme pas le dépôt de développement',
+    );
+    assert.doesNotMatch(messageDuPaquet({ fichiers: [], kit: { version: '1' } }, 'abcdef0', ''), /\n\n$/, 'sans pied, rien en trop');
+    const { commit, change } = rangerSurBranche({ racine, dossier, branche: 'release', message });
+    assert.equal(change, true);
+    assert.equal(git('log', '-1', '--format=%an <%ae>', commit), 'grist-factory <328957858+grist-factory@users.noreply.github.com>');
+    assert.equal(git('log', '-1', '--format=%cn <%ce>', commit), 'grist-factory <328957858+grist-factory@users.noreply.github.com>');
+    assert.equal(rangerSurBranche({ racine, dossier, branche: 'release', message }).change, false, 'même contenu : pas de nouveau commit');
+  } finally {
+    rmSync(racine, { recursive: true, force: true });
+  }
+});

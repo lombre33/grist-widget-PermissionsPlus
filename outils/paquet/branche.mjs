@@ -5,7 +5,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const IDENTITE = { GIT_AUTHOR_NAME: 'Permissions+ (paquet)', GIT_AUTHOR_EMAIL: 'noreply@users.noreply.github.com' };
+// Les commits du paquet portent le nom de l'organisation qui le publie, avec son adresse « noreply » GitHub (identifiant numérique + nom) : GitHub y reconnaît le compte, au lieu d'un inconnu.
+const IDENTITE = { GIT_AUTHOR_NAME: 'grist-factory', GIT_AUTHOR_EMAIL: '328957858+grist-factory@users.noreply.github.com' };
+
+// Le message du commit : ce qu'il y a dans le paquet, sans nom de dépôt ni de personne (le paquet se lit seul, dans le dépôt qui le publie).
+export const messageDuPaquet = (resultat, sha, pied) =>
+  `Paquet de Permissions+ construit depuis le commit ${sha.slice(0, 7)}\n\n${resultat.fichiers.length} fichiers : le widget, le kit copié (version ${resultat.kit.version}), les tutoriels et les documents. Ni essais ni outils.${pied ? `\n\n${pied}` : ''}`;
 
 function git(cwd, args, env = {}) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, ...env } }).trim();

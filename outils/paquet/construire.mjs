@@ -10,7 +10,7 @@ import { mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assembler } from './assembler.mjs';
-import { parentDe, pousser, rangerSurBranche } from './branche.mjs';
+import { messageDuPaquet, parentDe, pousser, rangerSurBranche } from './branche.mjs';
 import { tousLesControles } from './controles.mjs';
 import { entreesSansFichier } from './regles.mjs';
 
@@ -62,7 +62,7 @@ function controler(dossier, resultat) {
   const options = {
     prenoms: ['Antoine'],
     proprietaireDev: manifeste.depot_dev.split('/')[0],
-    adressesPermises: [manifeste.depot_dev, manifeste.kit.depot],
+    adressesPermises: [manifeste.kit.depot],
     avecBandeau: manifeste.bandeau_essais.fichiers,
   };
   const tous = tousLesControles(dossier, resultat.fichiers, options);
@@ -77,11 +77,6 @@ function controler(dossier, resultat) {
         .join('\n')}${problemes.length > 12 ? `\n  … et ${problemes.length - 12} autres` : ''}`,
     );
   throw new Error("Le paquet ne passe pas ses contrôles : rien n'est rangé.");
-}
-
-function message(resultat, sha) {
-  const pied = process.env.PAQUET_PIED ? `\n\n${process.env.PAQUET_PIED}` : '';
-  return `Paquet de Permissions+ construit depuis ${manifeste.depot_dev}@${sha.slice(0, 7)}\n\n${resultat.fichiers.length} fichiers : le widget, le kit copié (version ${resultat.kit.version}), les tutoriels et les documents. Ni essais ni outils.${pied}`;
 }
 
 function main() {
@@ -100,7 +95,7 @@ function main() {
   if (!branche) return;
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: racine, encoding: 'utf8' }).trim();
   const dernier = parentDe(racine, branche);
-  const rangement = rangerSurBranche({ racine, dossier, branche, message: message(resultat, sha) });
+  const rangement = rangerSurBranche({ racine, dossier, branche, message: messageDuPaquet(resultat, sha, process.env.PAQUET_PIED) });
   console.log(
     rangement.change
       ? `Branche ${branche} avancée : ${rangement.commit.slice(0, 7)} (parent ${dernier ? dernier.slice(0, 7) : 'aucun'}).`

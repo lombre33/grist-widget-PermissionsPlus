@@ -1,7 +1,7 @@
 {
   "_lisez-moi": "Ce que contient le paquet à publier dans un dépôt Grist Factory, et pourquoi. Chaque fichier suivi par git doit tomber dans UNE entrée de « inclus » ou de « exclus » (un chemin qui finit par / vaut pour tout son dossier) : un fichier non classé fait échouer la construction, pour qu'un fichier ajouté plus tard ne parte pas (ou ne reste pas) par oubli. Le dossier kit/ n'est pas listé ici : le script y copie seulement les fichiers du kit que la page charge (voir « kit »). Mode d'emploi : docs/migration.md.",
   "depot_dev": "lombre33/grist-widget-PermissionsPlus",
-  "depot_publie_par_defaut": "grist-factory/grist-widget-PermissionsPlus",
+  "depot_publie_par_defaut": "grist-factory/grsit-widget-permissions-plus",
   "kit": {
     "depot": "lombre33/grist-factory-kit",
     "licence": "kit/LICENSE",
@@ -131,7 +131,7 @@
       "docs/architecture.md",
       "GFS-ETAT.md"
     ],
-    "texte": "Les essais et scripts nommés ici (`test/…`, `outils/…`) ne sont pas dans ce dépôt : ils vivent dans le dépôt de développement, {DEPOT_DEV_LIEN}."
+    "texte": "Les essais et scripts nommés ici (`test/…`, `outils/…`) ne sont pas dans ce dépôt : ils servent au développement du widget et ne sont pas publiés."
   },
   "reecritures": [
     {
