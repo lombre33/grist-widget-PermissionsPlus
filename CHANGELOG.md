@@ -14,7 +14,7 @@ Première version publiée. **Essayez-la d'abord sur une copie de votre document
 - **Des règles dites avec des mots** : le panneau « Règles d'accès » reprend le tableau de Grist et dit chaque règle en une phrase ; les règles déjà dans le document se lisent et se modifient.
 - **Une relecture de sécurité** qui signale les pièges (un éditeur qui peut modifier la table des personnes, une colonne calculée qui montre ce qu'une règle ferme, une règle qui en masque une autre) et propose un correctif.
 - **« Qui voit quoi »** : tous les types d'utilisateurs, toutes les tables et les pages dans une seule grille ; on coche les colonnes à comparer (menu « Colonnes ») et on les range côte à côte (glisser un en-tête, ou les flèches du menu).
-- **Valider sans risque** : « ce qui change pour qui » avant d'appliquer (accès fermés, accès élargis à relire, personnes touchées), un rapport à copier, une sauvegarde avant chaque application et des modèles de règles réutilisables.
+- **Valider sans risque** : « ce qui change pour qui » avant d'appliquer (accès élargis à relire, accès réduits, la règle en cause sous chaque ligne, types d'utilisateurs et personnes touchés), un rapport à copier, une sauvegarde avant chaque application et des modèles de règles réutilisables.
 - **Des tutoriels** en français et en anglais, avec captures et animations, ouverts depuis le widget.
 
 ### Ce qu'il faut savoir

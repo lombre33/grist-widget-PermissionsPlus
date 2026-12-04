@@ -54,7 +54,7 @@ Un éditeur qui peut modifier la table des personnes choisit ses propres droits 
 Avant d'appliquer, « ce qui change pour qui » : l'accès qui se ferme, celui qui s'élargit (à relire), les personnes touchées. Une sauvegarde est faite avant ; on revient en arrière en un clic, et des modèles de règles se réutilisent.
 
 <p align="center">
-  <img src="docs/img/r-impact.webp" width="880" alt="Le volet « Avant de valider : ce qui change pour qui » : 3 changements, 1 personne sur 4 touchée, aucun accès élargi.">
+  <img src="docs/img/r-impact.webp" width="880" alt="Le volet « Avant de valider : ce qui change pour qui » : 3 changements, 1 type d'utilisateurs sur 7 et 1 personne sur 4 touchés, aucun accès élargi, et sous chaque ligne la règle en cause.">
 </p>
 
 Le détail, fonction par fonction, avec ce qui a été mesuré dans un vrai Grist : [docs/fonctionnalites.md](docs/fonctionnalites.md).
