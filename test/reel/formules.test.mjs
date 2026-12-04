@@ -145,7 +145,8 @@ test(
     );
     const formulaPoint = leaks(points).find(p => p.tableId === 'Projets');
     assert.equal(formulaPoint.level, 'danger');
-    assert.match(formulaPoint.title, /les éditeurs et les lecteurs/);
+    assert.match(formulaPoint.head, /^Les éditeurs et les lecteurs lisent, dans « Projets »/);
+    assert.deepEqual(formulaPoint.who, ['les éditeurs', 'les lecteurs']);
     assert.deepEqual(columnsOf(points, 'Projets', 'ref-display'), ['Salaire'], 'la référence montre le nom des salariés');
     assert.equal(leaks(points, 'ref-display')[0].level, 'warn');
     assert.ok(columnsOf(points, 'Salaires_summary_Service').length >= 3, 'la table de synthèse est nommée');
@@ -292,8 +293,9 @@ test(
     const { points } = await loadedLint(owner, doc);
     const formulas = leaks(points).find(p => p.tableId === 'Projets');
     assert.ok(formulas, 'la relecture signale la fuite');
-    assert.ok(!/RH/.test(formulas.title), 'sans nommer le groupe qui lit la source');
-    assert.match(formulas.title, /les éditeurs absents de la table « Personnes »/);
+    assert.ok(!/RH/.test(formulas.who.join(' ')), 'sans nommer le groupe qui lit la source');
+    assert.ok(formulas.who.includes('les éditeurs absents de la table « Personnes »'), 'les éditeurs hors table, nommés');
+    assert.match(formulas.head, /^Certains éditeurs et certains lecteurs lisent/, 'la phrase dit « certains » : une partie seulement');
     assert.equal(
       formulas.fix,
       undefined,

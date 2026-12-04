@@ -363,10 +363,11 @@
       ]
     },
     "relecture-plein-ecran": {
-      "titre": "La relecture de sécurité en plein écran par-dessus le widget : liste des points à gauche (par gravité, titre court, pour qui), point choisi à droite (personnes concernées, pourquoi, colonnes en pastilles repliables rangées par source fermée, règle en cause avec « Voir la règle »), action toujours à l'écran (correctif au brouillon ou « À faire »), flèches du clavier, passage au point suivant après un correctif, reste de la page inerte, Échap et retour du focus, fenêtre étroite (la liste puis le point)",
+      "titre": "La relecture de sécurité en plein écran par-dessus le widget : liste des points à gauche (par gravité, famille, titre court, combien et pour qui), point choisi à droite en une phrase (qui lit quoi, où) ; une colonne calculée se raconte en trois cases (fermé → colonnes → qui) puis colonne par colonne avec sa formule et ce qui est fermé marqué, sources repliables ; règle en cause avec « Voir la règle » ; action toujours à l'écran (correctif au brouillon, « À faire », « Voir la table comme un éditeur »), flèches du clavier, passage au point suivant après un correctif, reste de la page inerte, Échap et retour du focus",
       "code": [
         "js/ui/review/lint-panel.js",
         "js/ui/review/lint-detail.js",
+        "js/ui/review/lint-flow.js",
         "js/ui/stage/screen-memory.js",
         "js/app/state/store-lint.js",
         "js/acl/review/lint-context.js",
@@ -374,6 +375,7 @@
       ],
       "essais": [
         "test/lint.test.mjs",
+        "test/formules.test.mjs",
         "test/store.test.mjs",
         "test/reel/relecture-plein-ecran.test.mjs",
         "test/reel/relecture-ui.test.mjs",
