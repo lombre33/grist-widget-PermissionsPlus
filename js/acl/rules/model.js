@@ -107,7 +107,8 @@ export function columnResource(model, tableId, colId) {
   return res;
 }
 
-// Tables et colonnes que nomment les règles et qui n'existent plus (Grist refuse alors tout changement).
+// Tables et colonnes que nomment les règles et qui n'existent plus (Grist refuse alors tout changement) : celles des règles, et celles des liens vers une table de personnes
+// (« propriétés d'utilisateur » : la table, ou la colonne de recherche, a été supprimée ; Grist refuse pareil, « Invalid columns in User Attribute rules »).
 export function missingEntities(model, schema) {
   const problems = [];
   for (const res of model.resources) {
@@ -121,9 +122,25 @@ export function missingEntities(model, schema) {
     for (const colId of res.colIds)
       if (!table.columns.some(c => c.colId === colId)) problems.push({ kind: 'column', tableId: res.tableId, colId, resource: res });
   }
+  for (const attr of model.userAttributes) {
+    if (attr.broken || !attr.tableId) continue;
+    const table = schema.tables.get(attr.tableId);
+    const found = { tableId: attr.tableId, colId: attr.lookupColId, attr, resource: { rules: [] } };
+    if (!table) problems.push({ kind: 'attribute', ...found });
+    else if (attr.lookupColId && !table.columns.some(c => c.colId === attr.lookupColId))
+      problems.push({ kind: 'attribute-column', ...found });
+  }
   return problems;
 }
 
 // Ce problème est-il sûr ? Quand une règle ferme des tables aux propriétaires, Grist leur rend un nom vide : une table « introuvable » est alors peut-être seulement fermée, et la
 // retirer avec « Réparer » ouvrirait ce que la règle ferme. Une colonne introuvable est toujours disparue.
-export const certainlyMissing = (problem, schema) => problem.kind === 'column' || !schema.tables.has('');
+export const certainlyMissing = (problem, schema) => problem.kind.endsWith('column') || !schema.tables.has('');
+
+// Les lignes de règles que « Réparer » retire pour ce problème : les règles de la ressource, ou le lien vers la table des personnes.
+export const problemRuleIds = problem => (problem.attr ? [problem.attr.id] : problem.resource.rules.map(r => r.id)).filter(Boolean);
+
+// Le brouillon a-t-il déjà réglé ce problème ? Les règles sont retirées, ou le lien est remplacé par un autre lien de même nom (« Types d'utilisateurs » : relier une autre table).
+export const problemSettled = (problem, draft) =>
+  problemRuleIds(problem).every(id => draft.removed.includes(id)) ||
+  Boolean(problem.attr && draft.link && draft.link.attrName === problem.attr.name);

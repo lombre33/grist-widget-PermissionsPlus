@@ -11,13 +11,18 @@ const OWNERS = { id: 1, tableId: '*', colIds: '*' };
 const OWNERS_RULE = { id: 1, resource: 1, rulePos: 1, aclFormula: 'user.Access == OWNER', permissionsText: 'all', memo: '' };
 
 // Un document d'une table « Projets » (deux colonnes) avec ces ressources et ces règles en plus ; `blank` : des tables fermées aux propriétaires (leur nom est vide pour eux).
-function documentWith({ resources = [], rules = [], blank = false, extraColumns = [] } = {}) {
+function documentWith({ resources = [], rules = [], blank = false, extraColumns = [], peopleTable = false } = {}) {
   const meta = {
-    _grist_Tables: [{ id: 1, tableId: 'Projets' }, ...(blank ? [{ id: 2, tableId: '' }] : [])],
+    _grist_Tables: [
+      { id: 1, tableId: 'Projets' },
+      ...(blank ? [{ id: 2, tableId: '' }] : []),
+      ...(peopleTable ? [{ id: 3, tableId: 'Personnes' }] : []),
+    ],
     _grist_Tables_column: [
       { id: 1, parentId: 1, colId: 'Nom', type: 'Text', parentPos: 1 },
       { id: 2, parentId: 1, colId: 'Salaire', type: 'Numeric', parentPos: 2 },
       ...extraColumns,
+      ...(peopleTable ? [{ id: 9, parentId: 3, colId: 'Groupes', type: 'ChoiceList', parentPos: 1 }] : []),
     ],
     _grist_Views: [],
     _grist_Views_section: [],
@@ -26,6 +31,7 @@ function documentWith({ resources = [], rules = [], blank = false, extraColumns 
     _grist_ACLResources: [OWNERS, ...resources],
     _grist_ACLRules: [OWNERS_RULE, ...rules],
     Projets: [{ id: 1, Nom: 'a', Salaire: 1 }],
+    ...(peopleTable ? { Personnes: [{ id: 1, Groupes: ['Stagiaires'] }] } : {}),
   };
   return {
     async fetchRows(t) {
@@ -150,5 +156,58 @@ test('une application en cours : dit, sans geste', async () => {
 test('le refus « Invalid tables in rules » de Grist est dit en français, avec le geste', () => {
   const said = friendlyGristError('{"error":"Invalid tables in rules: PermissionsPlus"}');
   assert.match(said, /vise une table qui n'existe plus \(PermissionsPlus\)/);
+  assert.match(said, /« Réparer les règles cassées »/);
+});
+
+// Le lien vers la table des personnes (« propriété d'utilisateur ») que Grist garde comme une règle sans ressource.
+const LINK = {
+  id: 3,
+  resource: 1,
+  rulePos: 3,
+  aclFormula: '',
+  permissionsText: '',
+  memo: '',
+  userAttributes: JSON.stringify({ name: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' }),
+};
+
+test('le lien vers une table de personnes disparue : dit, « Réparer » le retire, relier une autre table le règle aussi', async () => {
+  const [store, check] = await withCheck({ rules: [LINK] });
+  assert.equal(store.state.problems[0].kind, 'attribute');
+  const why = blockedBy(store, check);
+  assert.equal(why.code, 'stale-link');
+  assert.equal(why.fix, 'repair');
+  assert.match(
+    why.text,
+    /Le lien « Personne » vers la table des personnes vise la table « Personnes », qui n'existe plus : Grist refuserait tout changement de règles\. Cliquez sur « Réparer » : ce lien sera retiré en même temps que vos changements/,
+  );
+  assert.match(why.short, /^le lien « Personne » vers la table des personnes vise la table « Personnes », qui n'existe plus$/);
+  store.repairBroken();
+  assert.deepEqual(store.state.draft.removed, [3]);
+  assert.equal(blockedBy(store, checkBeforeApply(store)), null);
+  assert.equal(store.pending().next.userAttributes.length, 0);
+  assert.ok(
+    store.pending().actions.some(a => a[0] === 'BulkRemoveRecord'),
+    'le lot retire le lien',
+  );
+  store.undo();
+  assert.equal(blockedBy(store, checkBeforeApply(store)).code, 'stale-link');
+  // Relier une autre table (« Types d'utilisateurs ») remplace le lien du même nom : plus d'obstacle.
+  store.state.draft.link = { attrName: 'Personne', tableId: 'Personnes2', lookupColId: 'Email', charId: 'Email' };
+  assert.equal(blockedBy(store, checkBeforeApply(store)), null);
+});
+
+test('la colonne de recherche du lien disparue : dit avec le nom de la colonne', async () => {
+  const [store, check] = await withCheck({ rules: [LINK], peopleTable: true });
+  assert.equal(store.state.problems[0].kind, 'attribute-column');
+  const why = blockedBy(store, check);
+  assert.equal(why.code, 'stale-link');
+  assert.match(why.short, /vise la colonne « Email » de « Personnes »/);
+  store.repairBroken();
+  assert.equal(blockedBy(store, checkBeforeApply(store)), null);
+});
+
+test('le refus « Invalid columns in User Attribute rules » de Grist est dit en français, avec le geste', () => {
+  const said = friendlyGristError('{"error":"Invalid columns in User Attribute rules: Personnes.Email"}');
+  assert.match(said, /Le lien vers la table des personnes vise une table ou une colonne qui n'existe plus \(Personnes\.Email\)/);
   assert.match(said, /« Réparer les règles cassées »/);
 });
