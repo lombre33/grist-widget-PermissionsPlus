@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pageLayout, flexSize } from '../js/app/pages/page-layout.js';
-import { chipText, detailText, plainSentence, shortSentence } from '../js/ui/stage/strip.js';
+import { chipText, detailText, groupByAudience, plainSentence, shortSentence } from '../js/ui/stage/strip.js';
 
 const widgets = ids => ids.map(id => ({ id, parentPos: id, tableId: 'T', kind: 'record' }));
 const page = (ids, layout = null) => ({ widgets: widgets(ids), layout });
@@ -132,4 +132,17 @@ test('le détail de la barre « Limité » se dit avec des mots, sans symbole', 
   const rows = { scope: 'rows', effect: 'hide', conditionText: 'Statut est égal à « Secret »' };
   assert.equal(detailText(rows), 'Cachées quand Statut est égal à « Secret »');
   assert.equal(detailText({ scope: 'column', colId: 'Salaire', effect: 'hide' }), 'Colonne Salaire cachée');
+});
+
+test('le détail de la barre « Limité » range les règles sous le public qu’elles visent, dans l’ordre où elles paraissent', () => {
+  const a = { colId: 'Salaire', who: 'les éditeurs du groupe « RH »' };
+  const b = { colId: 'Nom', who: 'tout le monde' };
+  const c = { colId: 'Statut', who: 'les éditeurs du groupe « RH »' };
+  const d = { colId: 'Note' };
+  assert.deepEqual(groupByAudience([a, b, c, d]), [
+    { who: 'les éditeurs du groupe « RH »', items: [a, c] },
+    { who: 'tout le monde', items: [b] },
+    { who: '', items: [d] },
+  ]);
+  assert.deepEqual(groupByAudience([]), []);
 });

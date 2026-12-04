@@ -7,6 +7,8 @@ import { readCondition } from '../js/acl/formula/condition-read.js';
 import { applyDraft, emptyDraft } from '../js/acl/rules/draft.js';
 import { existingConditionRules, sameExistingRule } from '../js/acl/rules/existing-conditions.js';
 import { readModel } from '../js/acl/rules/model.js';
+import { userForPersona } from '../js/app/state/people-view.js';
+import { personaOfAudience } from '../js/app/state/persona.js';
 
 const COLUMNS = [
   { colId: 'Nom', label: 'Nom', type: 'Text' },
@@ -224,7 +226,7 @@ test('la fenêtre montre les règles déjà posées pour ce public, et seulement
   assert.deepEqual(none, [], 'une autre colonne : rien');
 });
 
-test('une règle retirée ou modifiée au brouillon ne se montre plus ; une règle écrite à la main non plus', () => {
+test('une règle retirée ou modifiée au brouillon ne se montre plus', () => {
   const model = modelWith([choice('hide', 'rows')]);
   const target = { scope: 'rows', tableId: 'Projets' };
   const [only] = existingConditionRules(model, emptyDraft(), target, STAG, { people: PEOPLE, columns: COLUMNS });
@@ -237,11 +239,116 @@ test('une règle retirée ou modifiée au brouillon ne se montre plus ; une règ
     existingConditionRules(model, { ...emptyDraft(), edits: { [only.ruleId]: '-U' } }, target, STAG, { people: PEOPLE, columns: COLUMNS }),
     [],
   );
-  const hand = readModel(
-    [{ id: 1, tableId: 'Projets', colIds: '*' }],
-    [{ id: 5, resource: 1, aclFormula: 'user.Access != OWNER and rec.Statut == "Secret"', permissionsText: '-CRUD', rulePos: 0 }],
+});
+
+// Le document d'Antoine : des règles écrites à la main dans la page des règles de Grist, sous toutes les formes, sur la même table que celles du widget.
+const MEMBER = `"Stagiaires" in user.Personne.Groupes`;
+const HAND = [
+  [10, `user.Access != OWNER and ${MEMBER} and rec.Statut != "A" and rec.Statut != "B"`, '-R'],
+  [11, `${MEMBER} and $Statut not in ["A", "B"]`, '-CRUD'],
+  [12, 'user.Access == EDITOR and rec.Nom == "zzz"', '-U'],
+  [13, `user.Access != OWNER and ${MEMBER} and $Nom == "q"`, '-D'],
+  [14, `user.Access != OWNER and "RH" in user.Personne.Groupes and $Nom == "rh"`, '-R'], // un autre groupe
+  [15, `user.Access != OWNER and ${MEMBER}`, '-CRUD'], // toute la table : ce n'est pas une règle sur des lignes
+  [16, 'user.Access == VIEWER and $Nom == "lecteur"', '-R'], // les lecteurs seulement
+  [17, `(user.Access != OWNER and ${MEMBER}) and ($Statut == "Secret")`, '-UD'], // la forme du widget : « interdire de modifier et de supprimer »
+];
+const handModel = () =>
+  readModel(
+    [
+      { id: 1, tableId: 'Projets', colIds: '*' },
+      { id: 2, tableId: 'Projets', colIds: 'Salaire' },
+    ],
+    [
+      ...HAND.map(([id, aclFormula, permissionsText], at) => ({ id, resource: 1, aclFormula, permissionsText, rulePos: at })),
+      {
+        id: 30,
+        resource: 2,
+        aclFormula: `user.Access != OWNER and ${MEMBER} and rec.Statut == "Secret"`,
+        permissionsText: '-U',
+        rulePos: 20,
+      },
+      { id: 31, resource: 2, aclFormula: `user.Access != OWNER and ${MEMBER}`, permissionsText: '-RU', rulePos: 21 },
+    ],
   );
-  assert.deepEqual(existingConditionRules(hand, emptyDraft(), target, STAG, { people: PEOPLE, columns: COLUMNS }), []);
+const LINK = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
+const userOfAudience = audience => userForPersona(personaOfAudience(audience, PEOPLE), LINK, PEOPLE);
+const listed = (draft, target, audience, user = userOfAudience(audience)) =>
+  existingConditionRules(handModel(), draft, target, audience, { people: PEOPLE, columns: COLUMNS, user });
+
+test('les règles écrites à la main qui limitent ce public sur ces lignes se montrent aussi, dites en phrase, sans être reprenables', () => {
+  const rows = listed(emptyDraft(), { scope: 'rows', tableId: 'Projets' }, STAG);
+  assert.deepEqual(
+    rows.map(r => r.ruleId),
+    [10, 11, 12, 13, 17],
+    "dans l'ordre du document ; ni l'autre groupe (14), ni la table entière (15), ni les lecteurs (16)",
+  );
+  assert.deepEqual(
+    rows.map(r => [r.effect, r.reusable]),
+    [
+      ['hide', false],
+      ['hide', false],
+      ['noupdate', false],
+      ['nodelete', false],
+      ['readonly', true],
+    ],
+  );
+  assert.equal(
+    rows[0].text,
+    'Masquer des lignes de « Projets » (Statut est différent de « A » et Statut est différent de « B ») pour les personnes du groupe « Stagiaires ».',
+  );
+  assert.equal(
+    rows[1].text,
+    "Masquer des lignes de « Projets » (Statut n'est aucune de ces valeurs : « A », « B ») pour les personnes du groupe « Stagiaires ».",
+  );
+  assert.equal(
+    rows[2].text,
+    'Empêcher de modifier des lignes de « Projets » (Nom est égal à « zzz ») pour les éditeurs.',
+    'un autre public qui comprend celui-ci',
+  );
+  assert.equal(
+    rows[3].text,
+    'Empêcher de supprimer des lignes de « Projets » (Nom est égal à « q ») pour les personnes du groupe « Stagiaires ».',
+  );
+  assert.equal(rows[4].group.items[0].value, 'Secret', 'celle de la forme du widget se relit toujours : « Modifier » la reprend');
+  assert.ok(rows.every(r => !/null|undefined/.test(r.text)));
+  // Ce que la pastille « Limité » compte pour ce public, la fenêtre le montre : mêmes règles.
+});
+
+test("une règle ne se montre qu'au public qu'elle vise : lecteurs, éditeurs, tout le monde, visiteurs, un autre groupe", () => {
+  const target = { scope: 'rows', tableId: 'Projets' };
+  const ids = audience => listed(emptyDraft(), target, audience).map(r => r.ruleId);
+  assert.deepEqual(ids({ kind: 'role', value: 'viewers' }), [16], 'les lecteurs : la règle des lecteurs');
+  assert.deepEqual(ids({ kind: 'role', value: 'editors' }), [12], 'les éditeurs : la règle des éditeurs, pas celles du groupe');
+  assert.deepEqual(ids({ kind: 'all' }), [12], 'tout le monde (éditeur) : pareil');
+  assert.deepEqual(ids({ kind: 'anon' }), [16], 'les visiteurs lisent comme des lecteurs : la règle des lecteurs');
+  assert.deepEqual(ids({ kind: 'group', value: 'RH' }), [12, 14], "un autre groupe : ses règles, et celles des éditeurs qu'il est aussi");
+});
+
+test('sans personne pour représenter le public, seules les règles de la forme du widget se montrent (comme avant)', () => {
+  const target = { scope: 'rows', tableId: 'Projets' };
+  assert.deepEqual(
+    listed(emptyDraft(), target, STAG, null).map(r => r.ruleId),
+    [17],
+  );
+});
+
+test('une règle à la main retirée ou modifiée au brouillon ne se montre plus ; une règle de colonne ne se montre que pour ses lignes', () => {
+  const target = { scope: 'rows', tableId: 'Projets' };
+  const ids = draft => listed(draft, target, STAG).map(r => r.ruleId);
+  assert.deepEqual(ids({ ...emptyDraft(), removed: [10, 13] }), [11, 12, 17]);
+  assert.deepEqual(ids({ ...emptyDraft(), edits: { 11: '-U' } }), [10, 12, 13, 17]);
+  // Une colonne : la règle sous condition (30) se montre ; celle qui ferme toute la colonne (31) se règle avec les icônes.
+  const column = listed(emptyDraft(), { scope: 'column', tableId: 'Projets', colId: 'Salaire' }, STAG);
+  assert.deepEqual(
+    column.map(r => [r.ruleId, r.effect, r.reusable]),
+    [[30, 'noupdate', false]],
+  );
+  assert.equal(
+    column[0].text,
+    'Empêcher de modifier la colonne « Salaire » de « Projets » (sur les lignes où Statut est égal à « Secret ») pour les personnes du groupe « Stagiaires ».',
+  );
+  assert.deepEqual(listed(emptyDraft(), { scope: 'column', tableId: 'Projets', colId: 'Nom' }, STAG), []);
 });
 
 test('une règle identique à celle du document est reconnue (pas de doublon), une différente non', () => {

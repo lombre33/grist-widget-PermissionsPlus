@@ -43,6 +43,22 @@ export function receivedColumns({ table, view, declared, mapping }) {
   return ids.filter(id => !view.hiddenColumns.includes(id));
 }
 
+// Les colonnes que le widget reçoit, rangées par table : [{ tableId, columns: [{ colId, label, closed }], open, closed }]. D'abord la table de son emplacement (`columns` : celles
+// de ses champs), puis, avec l'accès complet, chaque autre table que la personne lit (toutes ses colonnes). Dans chaque table les colonnes fermées à cette personne viennent
+// d'abord : ce sont elles qui posent question, le widget ne les reçoit pas.
+export function receivedTables({ schema, sim, tableId, columns, access }) {
+  const group = (id, cols) => {
+    const hidden = sim.tables.get(id).hiddenColumns;
+    const marked = cols.map(c => ({ colId: c.colId, label: c.label, closed: hidden.includes(c.colId) }));
+    const sorted = [...marked.filter(c => c.closed), ...marked.filter(c => !c.closed)];
+    return { tableId: id, columns: sorted, open: marked.filter(c => !c.closed).length, closed: marked.filter(c => c.closed).length };
+  };
+  const out = [group(tableId, columns)];
+  if (access !== 'full') return out;
+  for (const id of readableTables(schema, sim)) if (id !== tableId) out.push(group(id, schema.tables.get(id).columns));
+  return out;
+}
+
 // Les colonnes obligatoires que le widget demande et qu'on ne lui a pas associées : Grist les fait associer avant de lui envoyer des données.
 export function unmappedColumns(declared, mapping) {
   const list = declared && Array.isArray(declared.columns) ? declared.columns : [];

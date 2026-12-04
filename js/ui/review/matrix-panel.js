@@ -8,6 +8,7 @@ import { ROW_LIMIT } from '../../app/state/store-load.js';
 import { WORDS } from '../parts/basics.js';
 import { exportMenu, today } from '../parts/export-menu.js';
 import { icon } from '../parts/icons.js';
+import { columnsMenu } from './matrix-columns.js';
 import { matrixTable } from './matrix-grid.js';
 
 const EXPORT_WORDS = {
@@ -81,10 +82,11 @@ function detail(store, matrix) {
 
 // Le décompte sous le titre : « 4 types d'utilisateurs · 2 personnes · 3 tables · 1 page ».
 function countsLine(matrix) {
-  const types = matrix.subjects.filter(s => s.group !== 'person').length;
+  const people = matrix.subjects.filter(s => s.group === 'person').length;
+  const types = matrix.subjects.length - people;
   const parts = [
-    `${types} type${types > 1 ? 's' : ''} d'utilisateurs`,
-    matrix.peopleShown ? plural(matrix.peopleShown, 'personne', 'personnes') : null,
+    types ? `${types} type${types > 1 ? 's' : ''} d'utilisateurs` : null,
+    people ? plural(people, 'personne', 'personnes') : null,
     plural(matrix.tables.length, 'table', 'tables'),
     plural(matrix.pages.length, 'page', 'pages'),
   ];
@@ -141,6 +143,7 @@ export function renderMatrixPanel(store, { matrix, storageTable }) {
         { title: "Ce que chaque type d'utilisateur obtient de chaque table, avec les règles du document et le brouillon" },
         'Qui voit quoi',
       ),
+      columnsMenu(store, matrix),
       exportMenu(store, {
         id: 'pp-matrix',
         words: EXPORT_WORDS,

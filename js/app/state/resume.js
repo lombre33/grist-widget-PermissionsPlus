@@ -38,10 +38,13 @@ function restoredPersona(persona, publicAccess) {
   return publicAccess === 'none' ? { ...DEFAULT_PERSONA } : { kind: 'anon', role: publicAccess };
 }
 
+// Une liste d'identifiants de colonnes gardée dans l'onglet : seuls des textes courts sont repris, en nombre borné.
+const idList = list => (Array.isArray(list) ? list.filter(x => typeof x === 'string' && x.length <= 200).slice(0, 500) : []);
+
 // Ce que l'aperçu montre (« Colonnes », « Données ») n'est jamais repris : on rouvre toujours sur les tables et leurs colonnes
 // (un ancien réglage « tables seules » gardé dans l'onglet est ignoré).
 function resumeView(store, view) {
-  const { persona, selected, types, groupRole } = view;
+  const { persona, selected, types, groupRole, matrix } = view;
   const publicAccess = view.publicAccess === 'viewers' || view.publicAccess === 'editors' ? view.publicAccess : 'none';
   Object.assign(store.state, {
     publicAccess,
@@ -49,6 +52,9 @@ function resumeView(store, view) {
     selected: selected && selected.kind ? selected : { kind: 'raw' },
     types: { ...DEFAULT_TYPES, ...(types || {}) },
     groupRole: groupRole === 'viewers' ? 'viewers' : 'editors',
+    matrixOrder: idList(matrix && matrix.order),
+    matrixOff: idList(matrix && matrix.off),
+    matrixPeople: Boolean(matrix && matrix.people),
   });
 }
 
@@ -61,8 +67,8 @@ export async function resume(store) {
 
 // Garde le brouillon et les réglages de l'aperçu à chaque dessin (« Données » n'est jamais retenue : à chaque ouverture, on repart sans charger les lignes,
 // un gros document ralentirait).
-export function persistWork({ draft, persona, selected, types, groupRole, publicAccess }) {
+export function persistWork({ draft, persona, selected, types, groupRole, publicAccess, matrixOrder, matrixOff, matrixPeople }) {
   const { choices, removed, edits, link, structure } = draft;
   keep('draft', { choices, removed, edits, link, structure });
-  keep('view', { persona, selected, types, groupRole, publicAccess });
+  keep('view', { persona, selected, types, groupRole, publicAccess, matrix: { order: matrixOrder, off: matrixOff, people: matrixPeople } });
 }

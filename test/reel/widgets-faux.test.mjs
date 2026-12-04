@@ -203,6 +203,43 @@ test(
       t.diagnostic(`faux Grist : ${JSON.stringify(faux)}`);
       assert.deepEqual(errors, [], 'aucune erreur de page');
 
+      // La carte du widget dit en une ligne ce qu'il reçoit, et la ligne se déplie en tableau : une colonne par table, une ligne par colonne reçue, celles que la personne ne lit
+      // pas en premier (barrées). « Lit cette table » : une seule table ; accès complet : les autres tables que la personne lit (« Autre » est fermée aux gens de l'extérieur).
+      const cardOf = async (persona, name) => {
+        await $(`button.pc[data-persona="${persona}"]`).click();
+        await $('.gnav .gp', { hasText: name }).click();
+        await $('.gnav .gp.is-current', { hasText: name }).waitFor();
+        await $('.wfr').waitFor();
+        const sum = $('button.wfcols');
+        const summary = (await sum.innerText()).replace(/\s+/g, ' ').trim();
+        if ((await sum.getAttribute('aria-expanded')) !== 'true') await sum.click();
+        await $('.wft').waitFor();
+        return {
+          summary,
+          tables: await $('.wft th .wftn').allInnerTexts(),
+          first: await $('.wft tbody tr').first().locator('td').first().getAttribute('class'),
+          closed: await $('.wft td.gone').count(),
+        };
+      };
+      const lecture = await cardOf(FAUX.stag, 'SondeLecture');
+      assert.match(lecture.summary, /^Reçoit \d+ colonnes? · 2 fermées$/, 'la ligne dit ce que le widget reçoit et ce qui est fermé');
+      assert.deepEqual(lecture.tables, ['Projets'], '« lit cette table » : une seule table');
+      assert.equal(lecture.first, 'gone', 'les colonnes fermées viennent en premier');
+      assert.equal(lecture.closed, 2, 'Salaire et Statut sont fermés aux stagiaires');
+      assert.equal(await $('button.wfcols .chev').count(), 1, 'un signe dit que la ligne se déplie et se replie');
+      await $('button.wfcols').click();
+      assert.equal(await $('button.wfcols').getAttribute('aria-expanded'), 'false');
+      assert.equal(await $('.wft').isVisible(), false, 'un clic sur la ligne replie le tableau');
+      const complet = await cardOf(FAUX.owner, 'SondeComplet');
+      assert.ok(
+        complet.tables.length >= 2 && complet.tables[0] === 'Projets' && complet.tables.includes('Autre'),
+        `accès complet : ${complet.tables}`,
+      );
+      assert.match(complet.summary, /^Reçoit \d+ colonnes? de \d+ tables$/);
+      const dehors = await cardOf(FAUX.dehors, 'SondeComplet');
+      assert.ok(!dehors.tables.includes('Autre'), `« Autre » est fermée à l'extérieur : ${dehors.tables}`);
+      assert.deepEqual(errors, [], 'aucune erreur de page');
+
       // Rien n'a été écrit dans le document par les écritures du widget exécuté.
       const after = await lab.records(owner, doc, 'Projets');
       assert.equal(after.json.records.length, 3, "le widget exécuté dans le faux Grist n'écrit rien dans le document");
