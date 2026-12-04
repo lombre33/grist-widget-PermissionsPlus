@@ -6,7 +6,7 @@ import { treeOf } from '../rules/model.js';
 import { lenientPermissions } from '../rules/permissions.js';
 import { ONLY_OF_DENIAL, unwrapNot } from '../rules/only.js';
 import { decidedAbove, prepare } from './shadow.js';
-import { rowConditionSentence } from '../words/phrase.js';
+import { rowConditionSentence, whoSentence } from '../words/phrase.js';
 import { liveRules } from '../words/rules-view.js';
 import { splitWho } from '../words/rules-who.js';
 
@@ -24,6 +24,9 @@ const rowDenials = rights =>
   rights.read === 'deny' || rights.delete !== 'deny' ? denials(rights, false) : [...denials(rights, false), 'nodelete'];
 
 const ID_CONDITION = /^\$id == (\d+)$/;
+
+// Qui la règle vise, en mots (« les éditeurs du groupe « RH » », « tout le monde »), pour dire à qui s'adresse chaque élément caché ou limité : '' quand la partie « qui » de la formule ne se lit pas.
+const whoOf = (rule, people) => whoSentence(rule.aclFormula, people) || '';
 
 // La règle vise-t-elle cette personne ? true / false / 'maybe' (la formule inconnue lit `rec` : selon la ligne).
 // Un public reconnu est jugé sur sa partie « qui » seule ; la condition sur la ligne se lit à part.
@@ -97,6 +100,7 @@ function onlyColumns(res, refused, { user, people, ignoreMemos }) {
         choiceId: rule.choiceId || null,
         ruleId: rule.id || null,
         origin: rule.origin,
+        who: whoOf(rule, people),
         baselineRuleId: restIsOurs(rest) ? rest.id : null,
       };
       const partial = Boolean(split.cond) || hit === 'maybe';
@@ -159,7 +163,7 @@ function ruleDenials(res, rule, { user, people, words, wordsOf, choiceOf = new M
   const rights = Object.fromEntries(
     Object.entries(own).map(([bit, value]) => [bit, value === 'deny' && granted[bit] === 'allow' ? '' : value]),
   );
-  const source = { choiceId: rule.choiceId || null, ruleId: rule.id || null, origin: rule.origin };
+  const source = { choiceId: rule.choiceId || null, ruleId: rule.id || null, origin: rule.origin, who: whoOf(rule, people) };
   if (res.colIds !== '*')
     return {
       flags: [],

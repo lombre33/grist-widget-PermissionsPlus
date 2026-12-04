@@ -422,6 +422,10 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .hbar .hall { flex: none; min-height: 24px; margin-right: 6px; font-size: 12px; }
 .hsum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .hlist { flex: 0 0 100%; margin: 0; padding: 2px 6px 6px; list-style: none; display: grid; gap: 2px; border-top: 1px solid var(--border); }
+.hgroup { display: grid; gap: 2px; }
+.hgroup + .hgroup { margin-top: 4px; }
+.hwho { margin: 0; padding: 6px 8px 2px; color: var(--text-muted); font-weight: 600; overflow-wrap: anywhere; }
+.hgl { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .hrow { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; align-items: center; gap: 0 10px; min-height: 30px; padding: 0 4px 0 8px; border-radius: var(--radius-sm); }
 .hrow:hover, .hrow:focus-within { background: var(--surface); }
 .hrow .ico { display: inline-flex; color: var(--text-muted); }
@@ -435,7 +439,9 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .hrow:hover .hrest .rt, .hrow:focus-within .hrest .rt { max-width: 6em; }
 .hrow .hrest:hover { background: var(--accent-soft); }
 .hrow .hrest svg { width: 12px; height: 12px; }
-.hl { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); font-weight: 500; flex: none; }
+.hl { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); font-weight: 500; flex: 0 1 auto; min-width: 0; max-width: 45%; }
+.hl svg { flex: none; }
+.hlt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hl svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fb svg, .tool svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hrow svg .slash, .fb svg .slash { opacity: 1; }

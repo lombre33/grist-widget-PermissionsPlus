@@ -29,8 +29,9 @@ export const focusable = (props, key, label) => ({
 // Les boutons de la barre qu'on peut activer.
 const buttonsOf = toolbar => [...toolbar.querySelectorAll('button:not(:disabled)')];
 
-// L'élément qui porte la barre le plus près de la cible d'un événement.
-const keyTarget = e => (e.target.closest ? e.target.closest('[data-fk]') : null);
+// L'élément qui porte la barre le plus près de la cible d'un événement. Un bouton marqué `data-own-float` (« Droits de la table ») la commande lui-même : le survol et le focus qui y arrivent
+// n'ouvrent rien, sinon la barre resterait ouverte sous le pointeur après son clic de fermeture et le bouton semblerait inutile.
+const keyTarget = e => (e.target.closest && !e.target.closest('[data-own-float]') ? e.target.closest('[data-fk]') : null);
 
 // Clic droit sur un nom de table, un en-tête de colonne, un numéro de ligne, une case, la mention d'une table ou le nom d'une page du volet de gauche : la barre des droits
 // s'ouvre à la souris, sur cet objet (pour une page : sa première table ; ailleurs dans une table : sur la table). Le menu du navigateur n'apparaît pas ; Échap ou un clic ailleurs referme.
