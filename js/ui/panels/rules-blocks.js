@@ -36,6 +36,7 @@ function attributesOf(state) {
 function attributeAction(store, u) {
   const act = (label, run) => h('button', { type: 'button', class: 'lk', on: { click: run } }, label);
   if (u.status === 'mod') return act('Remettre', () => store.setLink(null));
+  if (u.status === 'new' && !u.id) return act('Retirer', () => store.setLink(null)); // le lien posé au brouillon : « Ne pas relier » du panneau « Types d'utilisateurs », ici aussi
   if (!u.id) return null;
   return u.status === 'keep' ? act('Supprimer', () => store.removeExisting(u.id)) : act('Remettre', () => store.keepExisting(u.id));
 }

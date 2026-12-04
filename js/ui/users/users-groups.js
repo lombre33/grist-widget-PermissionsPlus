@@ -34,7 +34,7 @@ async function editGroups(actions, people, row) {
   const checks = groupChecks(people, groupsOfCell(row.values[people.groupsColId]));
   const content = h('div', { class: 'pp-form' }, h('p', {}, String(row.values[people.lookupColId])), checks.node);
   const ok = await openWindow({ title: 'Groupes de cette personne', content, okLabel: 'Enregistrer' });
-  if (ok) await actions.data(setGroupsActions(people, people.column, row.id, checks.read()));
+  if (ok) await actions.data(setGroupsActions(people, people.column, row.id, checks.read()), { failed: "Les groupes de cette personne n'ont pas été changés." });
 }
 
 async function addPerson(actions, people) {
@@ -49,11 +49,19 @@ async function addPerson(actions, people) {
     checks && h('span', { class: 'label' }, 'Groupes'),
     checks && checks.node,
   );
-  const validEmail = () => (/^\S+@\S+$/.test(email.value.trim()) ? true : 'Saisissez une adresse e-mail valide.');
+  // Une adresse déjà dans la table n'est pas ajoutée une deuxième fois : Grist ne lit que la première ligne d'une adresse, les groupes de la seconde seraient ignorés sans rien dire.
+  const validEmail = () => {
+    const address = email.value.trim();
+    if (!/^\S+@\S+$/.test(address)) return 'Saisissez une adresse e-mail valide.';
+    const twin = people.rows.find(r => sameName(String(r.values[people.lookupColId] || '').trim(), address));
+    return twin
+      ? `Cette adresse est déjà dans la table (ligne n° ${twin.id}) : Grist ne lit que la première ligne d'une adresse. Changez ses groupes avec « Groupes… » dans la liste des personnes.`
+      : true;
+  };
   const ok = await openWindow({ title: 'Ajouter une personne', content, okLabel: 'Ajouter', onOk: validEmail });
   if (!ok) return;
   const person = { email: email.value.trim(), name: name ? name.value.trim() : '', groups: checks ? checks.read() : [] };
-  await actions.data(addPersonActions(people, people.column, person));
+  await actions.data(addPersonActions(people, people.column, person), { failed: "La personne n'a pas été ajoutée." });
 }
 
 function personItem(actions, people, row) {
@@ -91,8 +99,8 @@ async function addGroup(store, actions, people, value) {
   if (!text) return store.set({ usersError: 'Saisissez un nom de groupe.' });
   if (people.groups.some(g => sameName(g.label, text))) return store.set({ usersError: 'Ce groupe existe déjà.' });
   store.state.usersError = '';
-  await actions.data(addGroupActions(people, people.column, text));
-  store.set({ notice: { kind: 'good', text: `Groupe « ${text} » ajouté : il apparaît dans la barre du haut.` } });
+  const done = await actions.data(addGroupActions(people, people.column, text), { failed: `Le groupe « ${text} » n'a pas été ajouté.` });
+  if (done) store.set({ notice: { kind: 'good', text: `Groupe « ${text} » ajouté : il apparaît dans la barre du haut.` } });
 }
 
 // Le champ pour nommer un nouveau groupe.

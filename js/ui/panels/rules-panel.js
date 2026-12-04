@@ -22,6 +22,9 @@ const countText = (status, n) => plural(n, ...PLURALS[status]);
 const LEGEND_TIP =
   "Dans chaque bloc, l'ordre compte : Grist lit les règles de haut en bas. Vert = autorisé, barré rouge = refusé, pointillé = non défini. Les règles « Nouveau », « Modifié » et « Supprimé » ne s'appliquent qu'au clic sur « Valider », après une sauvegarde.";
 const UNREADABLE_TIP = "Grist ne montre pas les règles d'accès à un éditeur";
+const PICK_TYPE_WHY = "Choisissez d'abord, en haut, un type d'utilisateur à regarder (pas « Propriétaire ») : « Seulement » ne garde que ses règles.";
+const NO_DRAFT_WHY = "Posez d'abord au moins un changement au brouillon (survolez un élément du faux Grist) : un modèle est un brouillon qu'on garde pour le rejouer.";
+const OWNERS_ONLY_WHY = 'Les modèles sont réservés aux propriétaires : seuls eux peuvent écrire dans la table « PermissionsPlus ».';
 const sameAudience = (a, b) => Boolean(a && b) && JSON.stringify(a) === JSON.stringify(b);
 
 // « 1 nouvelle, 2 supprimées » ; à défaut, les règles existantes.
@@ -98,7 +101,11 @@ function typeFilter(store, { me, filter }) {
     'div',
     { class: 'flt', role: 'group', 'aria-label': 'Types affichés' },
     h('button', { type: 'button', 'aria-pressed': String(filter === 'all'), on: { click: pick('all') } }, 'Tous les types'),
-    h('button', { type: 'button', 'aria-pressed': String(filter === 'me'), disabled: !me, on: { click: pick('me') } }, `Seulement ${only}`),
+    h(
+      'button',
+      { type: 'button', 'aria-pressed': String(filter === 'me'), disabled: !me, title: me ? null : PICK_TYPE_WHY, on: { click: pick('me') } },
+      `Seulement ${only}`,
+    ),
   );
 }
 
@@ -228,12 +235,20 @@ function rulesBody(store, actions, { view, check, me, filter }) {
 
 // L'onglet « Sauvegardes et modèles » : enregistrer le brouillon comme modèle, puis les sauvegardes et les modèles du document.
 function savesBody(store, actions) {
+  // Éteint, il dit pourquoi à côté de lui (une info-bulle ne se lit ni au toucher ni au clavier) : pas de brouillon, ou pas propriétaire.
+  const why = !store.canApply() ? OWNERS_ONLY_WHY : store.state.draft.choices.length ? '' : NO_DRAFT_WHY;
   const saveModel = h(
     'button',
-    { type: 'button', class: 'btn', disabled: !store.state.draft.choices.length, on: { click: () => actions.saveModel() } },
+    { type: 'button', class: 'btn', id: 'pp-save-model', disabled: Boolean(why), title: why || null, on: { click: () => actions.saveModel() } },
     'Enregistrer le brouillon comme modèle',
   );
-  return h('div', { class: 'rpb pad' }, h('div', { class: 'actions' }, saveModel), ...renderStorage(store, actions));
+  return h(
+    'div',
+    { class: 'rpb pad' },
+    h('div', { class: 'actions' }, saveModel),
+    why ? h('p', { class: 'hint', id: 'pp-save-model-why' }, why) : null,
+    ...renderStorage(store, actions),
+  );
 }
 
 export function renderRulesPanel(store, actions, check) {

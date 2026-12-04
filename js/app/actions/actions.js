@@ -123,7 +123,8 @@ function itemActions({ store, port, fail, windows }) {
   return {
     async saveModel() {
       const name = await windows.prompt({ title: 'Enregistrer comme modèle', label: 'Nom du modèle', okLabel: 'Enregistrer' });
-      if (!name || !name.trim()) return;
+      if (name === null || name === undefined) return; // « Annuler » : rien à dire
+      if (!name.trim()) return store.set(say('warn', "Le modèle n'a pas de nom : rien n'a été enregistré. Recommencez en lui donnant un nom (« Enregistrer le brouillon comme modèle »)."));
       const content = {
         choices: store.state.draft.choices.map(({ id, ...choice }) => choice),
         people: store.people() ? { attrName: store.people().attrName } : null,
@@ -207,16 +208,19 @@ function documentActions({ store, port, fail }) {
       store.emit();
     },
 
-    // Des changements de données (jamais de règles) : on les applique, on relit, le brouillon reste.
-    async data(list, { link = null } = {}) {
+    // Des changements de données (jamais de règles) : on les applique, on relit, le brouillon reste. Rend vrai si Grist les a pris ; sinon la raison est dite à l'écran
+    // (avec `failed` devant : ce qui n'a pas été fait), et l'appelant ne dit rien de plus : un message de réussite ne doit jamais recouvrir un refus.
+    async data(list, { link = null, failed = '' } = {}) {
       try {
         await port.apply(list);
       } catch (e) {
-        return fail(e);
+        fail(e, failed);
+        return false;
       }
       await store.load();
       if (link) await store.setLink(link);
       store.emit();
+      return true;
     },
 
     async countRows() {
@@ -232,7 +236,7 @@ function documentActions({ store, port, fail }) {
 // `windows` : les fenêtres que l'écran sait ouvrir ({ confirm, prompt }, js/ui/parts/window.js) ; ce dossier ne connaît pas l'écran, il les reçoit.
 export function createActions({ store, port, windows }) {
   const warn = text => store.set(say('warn', text));
-  const fail = e => warn(`Grist a refusé : ${friendlyGristError(String((e && e.message) || e))}`);
+  const fail = (e, before = '') => warn(`${before ? `${before} ` : ''}Grist a refusé : ${friendlyGristError(String((e && e.message) || e))}`);
   // Une erreur que personne n'avait prévue (promesse perdue) : dite en une ligne, au lieu de disparaître dans la console.
   // Le même message n'est pas redit tant qu'il est à l'écran : une erreur qui se répète ne redessine pas sans fin.
   const report = e => {

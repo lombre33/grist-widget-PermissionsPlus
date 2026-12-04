@@ -3,6 +3,7 @@
 import { h } from '../../../kit/js/dom.js';
 import { RIGHTS } from '../../acl/words/rules-view.js';
 import { emptySet, permissionsToText } from '../../acl/rules/permissions.js';
+import { STRUCTURE_MEMO } from '../../acl/rules/structure.js';
 import { copyText } from '../parts/export-menu.js';
 import { highlight } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
@@ -63,6 +64,9 @@ function rowAction(store, row) {
       : 'Retire cette règle du brouillon';
     return act('Retirer', title, () => store.removeChoices(row.choiceIds));
   }
+  // La règle qui réserve la structure aux propriétaires, posée au brouillon : elle ne vient d'aucun choix des icônes, mais elle se retire aussi d'ici.
+  if (row.status === 'new' && !row.ruleId && row.memo === STRUCTURE_MEMO)
+    return act('Retirer', 'Retire cette règle du brouillon : la structure reste comme dans le document', () => store.setStructureLock(false));
   if (!row.ruleId) return null;
   if (row.status === 'keep')
     return act('Supprimer', 'Supprime cette règle du document (à « Valider »)', () => store.removeExisting(row.ruleId));

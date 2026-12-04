@@ -91,7 +91,12 @@ function modelRow(m, people, actions) {
   );
 }
 
+// Un non-propriétaire ne lit pas la table « PermissionsPlus » (une règle la réserve aux propriétaires) : une liste vide n'y dirait pas « aucune sauvegarde », elle dirait faux.
+const OWNERS_ONLY =
+  "Les sauvegardes et les modèles sont réservés aux propriétaires : vous ne les voyez pas d'ici, mais ils existent peut-être. Demandez à un propriétaire du document de les ouvrir, ou de vous donner ce rôle.";
+
 export function renderStorage(store, actions) {
+  if (!store.canApply()) return [h('p', { class: 'banner warn', id: 'pp-saves-owners-only' }, OWNERS_ONLY)];
   const { storage } = store;
   const people = store.people();
   const models = storage.items.filter(i => i.type === 'modele');

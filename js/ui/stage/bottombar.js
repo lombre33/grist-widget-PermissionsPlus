@@ -87,10 +87,11 @@ function panelButtons(store) {
 }
 
 // Un bouton d'historique du brouillon : icône et texte (le texte est dit aux lecteurs d'écran et au survol).
-function historyButton({ id, name, title, enabled, run }) {
+// Éteint, il dit pourquoi dans son info-bulle (`why`) : rien à défaire, ou rien à refaire.
+function historyButton({ id, name, title, why, enabled, run }) {
   return h(
     'button',
-    { type: 'button', id, disabled: !enabled, title, 'aria-label': name, on: { click: run } },
+    { type: 'button', id, disabled: !enabled, title: enabled ? title : why, 'aria-label': enabled ? name : `${name} : ${why}`, on: { click: run } },
     icon(id === 'pp-undo' ? 'undo' : 'redo', { size: 14 }),
     h('span', { class: 't' }, name),
   );
@@ -129,6 +130,7 @@ export function renderBottomBar(store, actions, check, changes, points = []) {
       id: 'pp-undo',
       name: 'Annuler le dernier',
       title: 'Défait le dernier changement du brouillon',
+      why: "Rien à annuler : aucun changement n'a encore été posé au brouillon.",
       enabled: store.canUndo(),
       run: () => store.undo(),
     }),
@@ -136,6 +138,7 @@ export function renderBottomBar(store, actions, check, changes, points = []) {
       id: 'pp-redo',
       name: 'Refaire',
       title: "Refait le changement qu'on vient d'annuler",
+      why: "Rien à refaire : aucun changement n'a été annulé.",
       enabled: store.canRedo(),
       run: () => store.redo(),
     }),
