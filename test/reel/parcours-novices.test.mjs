@@ -75,7 +75,7 @@ test(
       await $('#pp-open-rules').click();
       await $('button', { hasText: 'Sauvegardes et modèles' }).first().click();
       await $('button', { hasText: 'Simuler' }).first().click();
-      await $('#pp-validate:not([disabled])').waitFor();
+      await $('#pp-validate:not([disabled]):not([aria-disabled="true"])').waitFor();
       assert.ok(!(await columnsOf(stag, doc)).includes('Salaire'), "tant que le retour n'est pas validé, rien ne change");
       await $('#pp-validate').click();
       await $('#pp-impact').waitFor();

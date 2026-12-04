@@ -13,6 +13,21 @@ const COLUMNS = [
   { id: 'Contenu', type: 'Text' },
 ];
 
+// La table des sauvegardes a été supprimée du document mais sa règle de protection est restée : Grist refuserait alors tout changement de règles (« Invalid tables in rules »).
+// Ce n'est une règle orpheline que si la table n'existe vraiment plus : quand une règle ferme des tables aux propriétaires, leur nom est vide pour eux (schema.tables.has('')),
+// et la table des sauvegardes est peut-être seulement fermée, pas supprimée ; dans ce cas on n'y touche pas.
+export const storageOrphaned = state =>
+  !state.schema.tables.has(STORAGE_TABLE) &&
+  !state.schema.tables.has('') &&
+  state.model.resources.some(r => r.tableId === STORAGE_TABLE && r.rules.length > 0);
+
+// Le modèle sans les règles de la table des sauvegardes supprimée : le widget les retire seul avec le premier changement posé (c'est sa propre règle, elle ne protège plus rien).
+export function dropOrphanedProtection(model, state) {
+  if (!storageOrphaned(state)) return model;
+  for (const res of model.resources) if (res.tableId === STORAGE_TABLE) res.rules = [];
+  return model;
+}
+
 // Ce modèle réserve-t-il la table des sauvegardes aux propriétaires ?
 const hasProtection = model => model.resources.some(r => r.tableId === STORAGE_TABLE && r.rules.some(x => x.memo === STORAGE_MEMO));
 

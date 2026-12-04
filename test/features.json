@@ -710,6 +710,26 @@
         "test/reel/sauvegardes.test.mjs",
         "test/reel/sauvegardes-ui.test.mjs"
       ]
+    },
+    "valider-jamais-muet": {
+      "titre": "« Valider » n'est jamais éteint en silence : un obstacle (règle du document sur une table ou une colonne disparue, règles qui fermeraient une table aux propriétaires, formule invalide, rôle sans droit, application en cours) est dit dans la barre du bas, en infobulle et au clic, avec le geste qui le lève (« Réparer », « Annuler le dernier ») ; la règle de protection de la table des sauvegardes supprimée est retirée avec le premier changement et dite avant d'appliquer ; le refus « Invalid tables in rules » de Grist est dit en français",
+      "code": [
+        "js/app/actions/apply.js",
+        "js/app/actions/actions.js",
+        "js/app/actions/storage.js",
+        "js/app/actions/draft-actions.js",
+        "js/app/state/simulation.js",
+        "js/app/state/role.js",
+        "js/acl/rules/model.js",
+        "js/ui/stage/bottombar.js",
+        "js/ui/panels/rules-panel.js",
+        "js/ui/review/impact-panel.js"
+      ],
+      "essais": [
+        "test/blocked.test.mjs",
+        "test/reel/valider-bloque.test.mjs",
+        "test/reel/non-proprietaire.test.mjs"
+      ]
     }
   }
 }

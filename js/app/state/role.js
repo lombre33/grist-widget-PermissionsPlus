@@ -22,6 +22,35 @@ export function roleBanner(role) {
   return null;
 }
 
+// Pourquoi « Valider » est éteint, quand il y a un brouillon : une personne qui a posé un changement doit toujours savoir ce qui l'empêche et comment le lever (une règle cassée à réparer,
+// des règles à annuler, un rôle qui ne peut pas appliquer). Un bouton éteint sans un mot ne dit pas à quelqu'un qu'il y a quelque chose à faire. Les obstacles viennent de
+// checkBeforeApply (js/app/actions/apply.js) ; ici s'ajoutent le rôle et l'application en cours.
+const ROLE = {
+  code: 'role',
+  text: 'Seul un propriétaire peut appliquer des règles. Demandez à un propriétaire du document de valider, ou de vous donner ce rôle (menu « Partager » de Grist).',
+  short: 'seul un propriétaire peut appliquer des règles',
+  fix: null,
+};
+const BUSY = {
+  code: 'busy',
+  text: 'Une application est en cours : attendez le message « Appliqué ». Si rien ne bouge depuis une minute, rechargez la page.',
+  short: 'une application est en cours',
+  fix: null,
+};
+
+// Le premier obstacle à « Valider » (`{ code, text, short, fix, more }`), ou null s'il n'y en a pas ou s'il n'y a rien à valider (le bouton est alors éteint sans que ce soit un problème).
+// `more` : combien d'autres obstacles suivent.
+export function blockedBy(store, check) {
+  if (!store.isDirty()) return null;
+  if (!store.canApply()) return { ...ROLE, more: 0 };
+  if (store.state.busy) return { ...BUSY, more: 0 };
+  const [first, ...rest] = check.issues;
+  return first ? { ...first, more: rest.length } : null;
+}
+
+// La courte version, pour la barre du bas : « … (et 1 autre) ».
+export const shortReason = why => `${why.short}${why.more ? ` (et ${why.more} autre${why.more > 1 ? 's' : ''})` : ''}`;
+
 // Ce que Grist répond quand il refuse, dit en français avec le geste à faire.
 export function friendlyGristError(message) {
   const text = String(message || '')
@@ -32,6 +61,9 @@ export function friendlyGristError(message) {
   if (/No write access/i.test(text)) return "Vous n'avez qu'un accès en lecture seule à ce document : rien ne peut y être écrit.";
   if (/Access not granted|Current access level/i.test(text))
     return "Le widget n'a pas l'accès complet au document. Dans le panneau de droite de Grist, sous « Widget personnalisé », réglez le niveau d'accès sur « Accès complet au document ».";
+  const stale = /Invalid tables in rules: ?([^"]*)/i.exec(text);
+  if (stale)
+    return `Une règle du document vise une table qui n'existe plus (${stale[1].trim() || 'inconnue'}) : Grist refuse alors tout changement de règles. Ouvrez « Règles d'accès », cliquez sur « Réparer les règles cassées », puis « Valider ».`;
   if (/Blocked by (full )?structure access rules/i.test(text))
     return 'Une règle du document réserve la structure (tables, colonnes, pages) aux propriétaires : seul un propriétaire peut le faire.';
   return text.slice(0, 400);

@@ -162,7 +162,7 @@ test(
       await $('#pp-impact').waitFor({ state: 'detached' });
       await $('#pp-redo').click();
       await $('#pp-redo').click();
-      await $('#pp-validate:not([disabled])').waitFor();
+      await $('#pp-validate:not([disabled]):not([aria-disabled="true"])').waitFor();
       await $('#pp-validate').click();
       await $('#pp-impact').waitFor();
 

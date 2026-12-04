@@ -2,6 +2,7 @@
 // réserver la structure. Chaque geste garde d'abord l'état pour pouvoir l'annuler (`record`), change `state.draft`, puis prévient l'interface (`emit`). Aucun DOM.
 import { emptyDraft, newChoiceId } from '../../acl/rules/draft.js';
 import { OPPOSITE, isOnly } from '../../acl/rules/only.js';
+import { certainlyMissing } from '../../acl/rules/model.js';
 import { structureState } from '../../acl/rules/structure.js';
 import { DEFAULT_PERSONA, audienceOf, personaStale } from '../state/persona.js';
 import { effectState, findChoice } from './effects.js';
@@ -98,6 +99,13 @@ function existingRuleActions(ctx, change) {
       emit();
       if (state.link && state.link.ruleId === ruleId) settlePersona(ctx); // retirer le lien du document retire aussi ses groupes
     },
+    // « Réparer » : retire du document les règles qui visent une table ou une colonne disparue (celles de la table des sauvegardes supprimée partent seules), en un seul geste à annuler.
+    repairBroken: () =>
+      change(draft => {
+        for (const p of state.problems)
+          if (certainlyMissing(p, state.schema))
+            for (const r of p.resource.rules) if (r.id && !draft.removed.includes(r.id)) draft.removed.push(r.id);
+      }),
     keepExisting: ruleId => change(draft => (draft.removed = draft.removed.filter(id => id !== ruleId))),
     // Remplace une règle du document par un choix (la fenêtre « Condition… » reprend une règle posée et la modifie) : la règle part à « Valider », le choix prend sa place, un seul geste à annuler.
     replaceExisting: (ruleId, choice) =>
