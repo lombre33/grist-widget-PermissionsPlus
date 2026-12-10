@@ -738,7 +738,7 @@
       ]
     },
     "valider-jamais-muet": {
-      "titre": "« Valider » n'est jamais éteint en silence : un obstacle (règle du document ou lien vers la table des personnes sur une table ou une colonne disparue, règles qui fermeraient une table aux propriétaires, formule invalide, rôle sans droit, application en cours) est dit dans la barre du bas, en infobulle et au clic, avec le geste qui le lève (« Réparer », « Annuler le dernier ») ; la règle de protection de la table des sauvegardes supprimée est retirée avec le premier changement et dite avant d'appliquer ; les refus « Invalid tables in rules » et « Invalid columns in User Attribute rules » de Grist sont dits en français ; une règle qui viendrait après « Tous les autres » (Grist : « listed after default rule ») est dite d'avance, et ce refus de Grist est dit en français avec le numéro de la règle",
+      "titre": "« Valider » n'est jamais éteint en silence : un obstacle (règle du document ou lien vers la table des personnes sur une table ou une colonne disparue, règles qui fermeraient une table aux propriétaires, formule invalide, rôle sans droit, application en cours) est dit dans la barre du bas, en infobulle et au clic, avec le geste qui le lève (« Réparer », « Annuler le dernier ») ; la règle de protection de la table des sauvegardes supprimée est retirée avec le premier changement et dite avant d'appliquer ; les refus « Invalid tables in rules » et « Invalid columns in User Attribute rules » de Grist sont dits en français ; une règle qui viendrait après « Tous les autres » (Grist : « listed after default rule ») est dite d'avance, et ce refus de Grist est dit en français avec le numéro de la règle ; un lien posé vers une table ou une colonne disparue, un choix qui n'écrit aucune règle, des règles changées ailleurs depuis la lecture (rien n'est envoyé, « Recharger ») sont dits d'avance ; une sauvegarde rétablie laisse de côté ce qui vise une table ou une colonne disparue, et le dit ; tous les refus connus de Grist (ordre, listes en double, liens, droits, colonnes, tables, formules) sont traduits en français, et un refus inconnu dit au moins que rien n'a été modifié",
       "code": [
         "js/app/actions/apply.js",
         "js/app/actions/actions.js",
@@ -749,13 +749,16 @@
         "js/acl/rules/model.js",
         "js/ui/stage/bottombar.js",
         "js/ui/panels/rules-panel.js",
-        "js/ui/review/impact-panel.js"
+        "js/ui/review/impact-panel.js",
+        "js/app/checks/before-apply.js"
       ],
       "essais": [
         "test/blocked.test.mjs",
         "test/reel/valider-bloque.test.mjs",
         "test/reel/non-proprietaire.test.mjs",
-        "test/regles-defaut.test.mjs"
+        "test/regles-defaut.test.mjs",
+        "test/refus-grist.test.mjs",
+        "test/reel/refus-brouillon.test.mjs"
       ]
     },
     "blocages-silencieux": {
@@ -786,6 +789,22 @@
         "test/reel/matrice-colonnes.test.mjs",
         "test/reel/membres.test.mjs",
         "test/reel/fenetres.test.mjs"
+      ]
+    },
+    "formules-comme-grist": {
+      "titre": "Une formule de règle que Grist refuse n'est jamais envoyée : le signe moins devant une valeur (« -3 » : écrit « 0 - 3 »), un nom inconnu (« Unknown variable »), « $ » devant une lettre accentuée, une fin de ligne au milieu d'une condition sont refusés par l'analyse du widget comme par Grist (liste comparée une à une dans un vrai Grist) ; une valeur saisie « 1,5 », « 1 200 » ou « -3 » est lue comme un nombre, « abc » est dit au lieu de s'écrire « NaN » ; une condition qu'on ne sait pas écrire ne s'efface plus (aucune formule plutôt qu'une règle trop large) ; une valeur qui n'est pas un nombre est dite dans la fenêtre « Condition… » (et pour une date, renvoie à un clic sur une case)",
+      "code": [
+        "js/acl/formula/formula-parse.js",
+        "js/acl/formula/condition.js",
+        "js/acl/formula/condition-read.js",
+        "js/ui/float/choice-form.js"
+      ],
+      "essais": [
+        "test/refus-grist.test.mjs",
+        "test/reel/formules-refusees.test.mjs",
+        "test/condition-reprise.test.mjs",
+        "test/engine.test.mjs",
+        "test/reel/condition-nombre-ui.test.mjs"
       ]
     }
   }

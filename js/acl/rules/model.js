@@ -163,3 +163,25 @@ export const problemRuleIds = problem => (problem.attr ? [problem.attr.id] : pro
 export const problemSettled = (problem, draft) =>
   problemRuleIds(problem).every(id => draft.removed.includes(id)) ||
   Boolean(problem.attr && draft.link && draft.link.attrName === problem.attr.name);
+
+// Les règles d'une sauvegarde, lues pour être rétablies dans CE document : ce que la sauvegarde dit d'une table ou d'une colonne supprimée depuis est laissé de côté (Grist refuserait toute
+// la sauvegarde : « Invalid tables in rules »). Rend { model, gone } ; `gone` : les problèmes écartés (voir missingEntities), pour le dire à la personne.
+export function restoredModel(resources, rules, schema) {
+  const model = readModel(resources, rules);
+  const gone = missingEntities(model, schema).filter(p => certainlyMissing(p, schema));
+  for (const p of gone) {
+    if (p.kind === 'table') p.resource.rules = [];
+    else if (p.kind === 'column') p.resource.colIds = p.resource.colIds.filter(c => c !== p.colId);
+    else model.userAttributes = model.userAttributes.filter(u => u !== p.attr);
+  }
+  for (const res of model.resources) if (res.colIds !== '*' && !res.colIds.length) res.rules = [];
+  return { model, gone };
+}
+
+// Ce que dit un problème de table, de colonne ou de lien disparus, en mots (« la table « Taches » », « la colonne « X » de « T » », « le lien « Personne » »).
+export function whatIsGone(p) {
+  if (p.kind === 'table') return `la table « ${p.tableId} »`;
+  if (p.kind === 'column') return `la colonne « ${p.colId} » de la table « ${p.tableId} »`;
+  if (p.kind === 'attribute') return `le lien « ${p.attr.name} » vers la table « ${p.tableId} »`;
+  return `le lien « ${p.attr.name} » vers la colonne « ${p.colId} » de « ${p.tableId} »`;
+}

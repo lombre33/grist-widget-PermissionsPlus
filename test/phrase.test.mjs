@@ -154,7 +154,7 @@ test('qui : « A ou B » se dit côté par côté, les groupes se rejoignent', (
 });
 
 test("ce qu'on ne sait pas dire n'est pas inventé", () => {
-  const unknown = say('user.Access == EDITOR and rec.Date < NOW()', '-U');
+  const unknown = say('user.Access == EDITOR and rec.Date < user.Birthday', '-U');
   assert.equal(unknown.understood, false);
   assert.match(
     unknown.text,

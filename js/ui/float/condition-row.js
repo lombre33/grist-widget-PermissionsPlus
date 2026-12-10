@@ -103,6 +103,7 @@ export function conditionRow(columns, initial, { onRemove, refsOf }) {
       value: picked ? pick.value : value.value,
       kindOf: kindOf(),
       colLabel: columnOf().label,
+      colType: columnOf().type,
       ...(picked ? { valueLabel: picked.textContent } : {}),
     };
   };

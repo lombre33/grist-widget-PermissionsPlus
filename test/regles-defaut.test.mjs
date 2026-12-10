@@ -194,7 +194,7 @@ const GESTURES = [
   ['rien sauf ça : lire une colonne', [col('onlyread', 'Nom')]],
   ['rien sauf ça : modifier une colonne qui a un défaut', [col('onlyupdate', 'Salaire')]],
   ['rien sauf ça : modifier une colonne groupée', [col('onlyupdate', 'Nom')]],
-  ['rien sauf ça : supprimer sur la table', [col('onlydelete', 'Salaire')]],
+  ['rien sauf ça : supprimer des lignes', [rows('onlydelete')]],
   ['rien sauf ça : des lignes', [rows('onlyread')]],
   ['rien sauf ça : plusieurs colonnes', [col('onlyupdate', 'Salaire'), col('onlyread', 'Nom'), col('hide', 'Statut')]],
 ];
@@ -221,7 +221,10 @@ for (const [name, specs] of GESTURES) {
       defaults >= Object.values(PLAN).filter(list => list[list.length - 1][0] === '').length,
       'aucune règle « Tous les autres » perdue',
     );
-    assert.equal(checkBeforeApply(store).issues.length, 0);
+    assert.deepEqual(
+      checkBeforeApply(store).issues.map(i => i.code + ': ' + i.text),
+      [],
+    );
   });
 }
 

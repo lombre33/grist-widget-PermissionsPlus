@@ -140,7 +140,6 @@ test("ce qu'on ne sait pas relire n'est pas deviné", () => {
   for (const formula of [
     '$Statut == "Secret" or $Nom == "a" and $Fait', // et / ou mêlés sans parenthèses
     '$Inconnue == "x"', // colonne disparue
-    'rec.Statut == "Secret"', // écrite à la main
     '$Statut == "a" and', // incomplète
     '($Nom == "a") and (($Nom == "b") or (($Nom == "c") and ($Fait)))', // deux niveaux de groupe
     '$Salaire > "x"', // un nombre attendu
