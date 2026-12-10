@@ -78,6 +78,26 @@ export function groupCell(column, groups) {
   return groups.length ? Number(groups[0]) : 0;
 }
 
+// Une colonne qui ne retient qu'un seul groupe par personne (choix simple, référence simple) : y mettre une personne la fait quitter son autre groupe.
+export const isSingleGroup = column => column.type === 'Choice' || column.type.startsWith('Ref:');
+
+// Les actions qui font de `memberIds` (lignes de la table des personnes) exactement les membres du groupe `value` : le groupe est ajouté à celles qui le gagnent et retiré à celles qui le
+// perdent ; les autres lignes ne bougent pas. Une seule action, ou aucune quand rien ne change. Colonne à un seul groupe : une personne cochée quitte son autre groupe.
+export function setMembersActions(people, column, value, memberIds) {
+  const wanted = new Set(memberIds);
+  const same = v => String(v) === String(value);
+  const ids = [];
+  const cells = [];
+  for (const row of people.rows) {
+    const current = groupsOfCell(row.values[column.colId]);
+    if (wanted.has(row.id) === current.some(same)) continue;
+    const next = !wanted.has(row.id) ? current.filter(v => !same(v)) : isSingleGroup(column) ? [value] : [...current, value];
+    ids.push(row.id);
+    cells.push(groupCell(column, next));
+  }
+  return ids.length ? [['BulkUpdateRecord', people.tableId, ids, { [column.colId]: cells }]] : [];
+}
+
 // Les groupes qui contiennent une personne, d'après sa cellule.
 export function groupsOfCell(cell) {
   if (cell === null || cell === undefined || cell === '' || cell === 0) return [];

@@ -5,6 +5,12 @@ import { parsePermissions } from '../rules/permissions.js';
 // « 1 ligne », « 3 lignes » : le nombre et le mot accordé.
 export const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
+// Ce que fait « Enregistrer » dans la fenêtre des personnes d'un groupe : « 2 personnes ajoutées, 1 personne retirée ».
+export const membersSummary = (added, removed) =>
+  [added && plural(added, 'personne ajoutée', 'personnes ajoutées'), removed && plural(removed, 'personne retirée', 'personnes retirées')]
+    .filter(Boolean)
+    .join(', ');
+
 // Une table plus longue que ce que le widget lit : « les 2000 premières lignes sur 30000 » (les nombres s'écrivent partout sans séparateur).
 export const firstRows = (read, total) => `les ${read} premières lignes sur ${total}`;
 
