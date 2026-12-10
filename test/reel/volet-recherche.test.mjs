@@ -37,7 +37,7 @@ test(
       const ctx = await contextAs(browser, owner, { width: 1500, height: 1000 });
       const { $, shot, errors } = await openWidgetPage(ctx, { server, doc, viewRef });
       const search = $('#pp-nav-search');
-      const zones = () => $('.gnav h2.gh').evaluateAll(els => els.map(e => e.firstChild.textContent));
+      const zones = () => $('.gnav h2.gh').evaluateAll(els => els.map(e => e.querySelector('.ghname').textContent));
       const pageNames = () => $('.gnav ul.tree button.gp .nm').allTextContents();
       const orphans = () => $('.gnav li[data-raw-only]').evaluateAll(els => els.map(e => e.dataset.rawOnly));
       await $('.gnav li[data-raw-only]').first().waitFor();

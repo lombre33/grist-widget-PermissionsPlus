@@ -3,6 +3,7 @@
 import { usableChoices } from '../actions/apply.js';
 import { DEFAULT_PERSONA } from './persona.js';
 import { DEFAULT_TYPES } from './persona-chips.js';
+import { NAV_ZONES } from '../pages/pages-tree.js';
 import { keep, recall } from './persist.js';
 
 // Le brouillon gardé contient-il quelque chose (un choix, une règle retirée ou modifiée, un lien, la structure) ?
@@ -55,6 +56,7 @@ function resumeView(store, view) {
     matrixOrder: idList(matrix && matrix.order),
     matrixOff: idList(matrix && matrix.off),
     matrixPeople: Boolean(matrix && matrix.people),
+    zonesFolded: new Set((Array.isArray(view.zonesFolded) ? view.zonesFolded : []).filter(zone => NAV_ZONES.includes(zone))),
   });
 }
 
@@ -67,8 +69,27 @@ export async function resume(store) {
 
 // Garde le brouillon et les réglages de l'aperçu à chaque dessin (« Données » n'est jamais retenue : à chaque ouverture, on repart sans charger les lignes,
 // un gros document ralentirait).
-export function persistWork({ draft, persona, selected, types, groupRole, publicAccess, matrixOrder, matrixOff, matrixPeople }) {
+export function persistWork({
+  draft,
+  persona,
+  selected,
+  types,
+  groupRole,
+  publicAccess,
+  matrixOrder,
+  matrixOff,
+  matrixPeople,
+  zonesFolded,
+}) {
   const { choices, removed, edits, link, structure } = draft;
   keep('draft', { choices, removed, edits, link, structure });
-  keep('view', { persona, selected, types, groupRole, publicAccess, matrix: { order: matrixOrder, off: matrixOff, people: matrixPeople } });
+  keep('view', {
+    persona,
+    selected,
+    types,
+    groupRole,
+    publicAccess,
+    matrix: { order: matrixOrder, off: matrixOff, people: matrixPeople },
+    zonesFolded: [...zonesFolded],
+  });
 }

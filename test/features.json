@@ -559,6 +559,26 @@
         "test/reel/volet-recherche.test.mjs"
       ]
     },
+    "volet-zones-repliables": {
+      "titre": "Les trois zones du bas du volet de gauche (tables sans page, pages cachées, tables cachées) se replient d'un clic sur leur titre (le compte reste visible, le pli est gardé dans l'onglet, la recherche les rouvre) ; « Rétablir » sur une page cachée dit d'abord, dans une fenêtre, quelles tables seront rouvertes (et ce qui reparaît avec), retire d'un seul geste à annuler les choix du brouillon et les règles du document qui les ferment, ou dit pourquoi c'est impossible d'ici",
+      "code": [
+        "js/ui/nav/nav-zones.js",
+        "js/ui/nav/nav-reopen.js",
+        "js/ui/nav/nav-tables.js",
+        "js/ui/nav/nav.js",
+        "js/app/pages/reopen.js",
+        "js/app/pages/pages-tree.js",
+        "js/app/state/resume.js",
+        "js/app/state/simulation.js",
+        "js/app/actions/ui-actions.js",
+        "js/app/actions/draft-actions.js",
+        "js/acl/rules/draft.js"
+      ],
+      "essais": [
+        "test/reopen.test.mjs",
+        "test/reel/volet-zones.test.mjs"
+      ]
+    },
     "rouge-vrais-dangers": {
       "titre": "Le rouge est réservé aux vrais dangers : le volet de gauche (zones cachées, puces de table) et les points « à vérifier » sont en gris calme ou pointillé, « Danger », la structure ouverte devant des règles de lecture, les erreurs et les suppressions gardent le rouge (bandeau « bad » pour une erreur, « warn » pour une vigilance)",
       "code": [
