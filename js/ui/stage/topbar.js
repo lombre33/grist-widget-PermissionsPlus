@@ -4,6 +4,7 @@ import { h } from '../../../kit/js/dom.js';
 import { personaChips, publicShort } from '../../app/state/persona-chips.js';
 import { samePersona, toneOf } from '../../app/state/persona.js';
 import { icon } from '../parts/icons.js';
+import { rightsButton } from '../panels/rights-panel.js';
 import { structureButton } from '../panels/structure-panel.js';
 import { helpLink } from '../parts/basics.js';
 
@@ -170,6 +171,7 @@ export function renderTopbar(store, guide = { before: [], after: [] }) {
 export function renderGuide(store, { structureRisk = false } = {}) {
   return {
     before: [
+      rightsButton(store),
       structureButton(store, { risk: structureRisk }),
       structureRisk
         ? h(

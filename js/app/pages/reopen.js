@@ -7,7 +7,9 @@ import { pageChain, visiblePages } from './pages-tree.js';
 
 // Ce qui ferme la table à cette personne et qu'on sait retirer : les droits de lecture retirés par un choix du brouillon (qu'on retire) ou par une règle du document (retirée à « Valider »).
 const hideFlags = (sim, tableId) =>
-  ((sim.applied.get(tableId) || { flags: [] }).flags || []).filter(f => f.effect === 'hide' && (f.choiceId || f.ruleId));
+  ((sim.applied.get(tableId) || { flags: [] }).flags || []).filter(
+    f => f.effect === 'hide' && (f.choiceId || f.ruleId || f.rawId || f.docWide),
+  );
 
 // Le plan pour une page de `hiddenPages(store, sim)` :
 //  - reopened : les tables que le geste rouvre, chacune avec les éléments à retirer ({ tableId, flags }), les siennes d'abord, puis celles de ses pages parentes ;

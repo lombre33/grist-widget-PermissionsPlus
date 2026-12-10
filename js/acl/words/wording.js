@@ -45,7 +45,7 @@ function groupName(value, people) {
   return found ? found.label : String(value);
 }
 
-function audienceLabel(audience, people) {
+export function audienceLabel(audience, people) {
   switch (audience.kind) {
     case 'all':
       return 'tout le monde (sauf les propriétaires)';

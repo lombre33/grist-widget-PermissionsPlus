@@ -4,6 +4,8 @@ import { draftWithRestored, emptyDraft, newChoiceId } from '../../acl/rules/draf
 import { OPPOSITE, isOnly } from '../../acl/rules/only.js';
 import { certainlyMissing, problemRuleIds } from '../../acl/rules/model.js';
 import { structureState } from '../../acl/rules/structure.js';
+import { createCopyRightsActions } from '../rights/copy-rights-actions.js';
+import { createDocumentRightsActions } from '../rights/document-rights-actions.js';
 import { DEFAULT_PERSONA, audienceOf, personaStale } from '../state/persona.js';
 import { effectState, findChoice } from './effects.js';
 
@@ -80,8 +82,8 @@ function restoreItems(ctx, items) {
 }
 
 // Le brouillon a-t-il quelque chose à valider ?
-export function draftIsDirty({ structure, choices, removed, edits, link, restore }) {
-  return Boolean(structure || choices.length || removed.length || Object.keys(edits).length || link || restore);
+export function draftIsDirty({ structure, choices, removed, edits, link, restore, rules = [] }) {
+  return Boolean(structure || choices.length || rules.length || removed.length || Object.keys(edits).length || link || restore);
 }
 
 // Les gestes sur les règles qui sont déjà dans le document : les retirer, les garder, les remplacer par un choix, changer leurs droits.
@@ -145,6 +147,8 @@ export function createDraftActions(ctx) {
     // Plusieurs choix d'un coup (une règle « rien sauf ça » qui en rassemble plusieurs) : un seul geste à annuler.
     removeChoices: ids => change(draft => (draft.choices = draft.choices.filter(c => !ids.includes(c.id)))),
     ...existingRuleActions(ctx, change),
+    ...createDocumentRightsActions(ctx),
+    ...createCopyRightsActions(ctx),
     // Réserver la structure aux propriétaires (true) ou la rouvrir aux éditeurs (false) : le brouillon pose la règle standard, ou retire celle du document.
     setStructureLock(lock) {
       const { standard } = structureState(state.model);

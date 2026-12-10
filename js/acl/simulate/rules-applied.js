@@ -1,7 +1,6 @@
 // Ce qu'une personne a de caché ou de limité, par table : les pastilles sous chaque table du faux Grist et la liste des tables cachées, d'après les règles du document et le brouillon.
 // Aucune interface ici : de simples listes, essayables sans navigateur.
-import { RowView, compileFormula } from '../formula/formula-eval.js';
-import { parseFormula } from '../formula/formula-parse.js';
+import { compileFormula } from '../formula/formula-eval.js';
 import { treeOf } from '../rules/model.js';
 import { lenientPermissions } from '../rules/permissions.js';
 import { ONLY_OF_DENIAL, unwrapNot } from '../rules/only.js';
@@ -43,7 +42,7 @@ function applies(rule, user, split) {
 //  - flags : les droits retirés sur toute la table ('hide', 'nocreate', 'noupdate', 'nodelete'), chacun avec la règle qui le pose ;
 //  - items : les colonnes cachées ou non modifiables, et les lignes (une ligne précise ou une condition) cachées, non modifiables ou non supprimables.
 // Chaque élément garde `choiceId` (choix du brouillon) ou `ruleId` (règle du document) : c'est ce qu'on retire pour le rétablir.
-export function appliedByTable({ next, user, people = null, words = null, choices = [], ignoreMemos = [] }) {
+export function appliedByTable({ next, user, people = null, words = null, choices = [], ignoreMemos = [], tableIds = [] }) {
   const out = new Map();
   const entry = tableId => {
     if (!out.has(tableId)) out.set(tableId, { flags: [], items: [] });
@@ -73,6 +72,50 @@ export function appliedByTable({ next, user, people = null, words = null, choice
     }
   }
   for (const [tableId, { items }] of only) entry(tableId).items.push(...items);
+  for (const [tableId, flags] of docWideFlags(next, tableIds, { user, people, ignoreMemos })) entry(tableId).flags.push(...flags);
+  return out;
+}
+
+const LETTER = { create: 'C', read: 'R', update: 'U', delete: 'D' };
+
+// Ce que les règles du document entier (`*:*`) retirent à cette personne sur chaque table, sauf quand une règle de la table (ou de queue, qui la rouvre) lui accorde ce droit avant elles ; si une règle de
+// la table le lui refuse déjà, la pastille du document entier s'y ajoute (rouvrir lève les deux). Chaque flag est `docWide` : on rouvre la table pour ce public (`grant`, `aclFormula`), voir draftWithRestored.
+function docWideFlags(next, tableIds, { user, people, ignoreMemos }) {
+  const out = new Map();
+  const docRes = next.resources.find(r => r.tableId === '*' && r.colIds === '*');
+  if (!docRes) return out;
+  const docRules = liveRules(docRes, ignoreMemos);
+  for (const tableId of tableIds) {
+    const above = next.resources
+      .filter(r => r.tableId === tableId && r.colIds === '*')
+      .flatMap(r => liveRules(r, ignoreMemos))
+      .map(prepare);
+    const flags = [];
+    for (const rule of docRules) {
+      const split = splitWho(rule.aclFormula, people);
+      const hit = !split.cond && applies(rule, user, split) === true;
+      const decided = decidedAbove(above, user);
+      above.push(prepare(rule));
+      if (!hit) continue;
+      const refused = Object.entries(lenientPermissions(rule.permissionsText)).filter(
+        ([bit, value]) => value === 'deny' && LETTER[bit] && decided[bit] !== 'allow',
+      );
+      const rights = Object.fromEntries(refused.map(([bit]) => [bit, 'deny']));
+      const all = [...'CRUD'].filter(letter => refused.some(([bit]) => LETTER[bit] === letter)).join('');
+      for (const effect of denials(rights, true))
+        flags.push({
+          scope: 'table',
+          effect,
+          tableId,
+          docWide: true,
+          origin: rule.origin,
+          who: whoOf(rule, people),
+          aclFormula: rule.aclFormula,
+          grant: effect === 'hide' ? all : LETTER[DENIED_BIT[effect]],
+        });
+    }
+    if (flags.length) out.set(tableId, flags);
+  }
   return out;
 }
 
@@ -163,7 +206,13 @@ function ruleDenials(res, rule, { user, people, words, wordsOf, choiceOf = new M
   const rights = Object.fromEntries(
     Object.entries(own).map(([bit, value]) => [bit, value === 'deny' && granted[bit] === 'allow' ? '' : value]),
   );
-  const source = { choiceId: rule.choiceId || null, ruleId: rule.id || null, origin: rule.origin, who: whoOf(rule, people) };
+  const source = {
+    choiceId: rule.choiceId || null,
+    ruleId: rule.id || null,
+    origin: rule.origin,
+    who: whoOf(rule, people),
+    ...(rule.rawId ? { rawId: rule.rawId, gesture: Boolean(rule.gesture), aclFormula: rule.aclFormula } : {}),
+  };
   if (res.colIds !== '*')
     return {
       flags: [],
@@ -229,48 +278,6 @@ function onlyRowItems(res, rule, rights, { inner, words, choiceOf, source }) {
     });
 }
 
-const EFFECT_WORD = { hide: 'cachées', noupdate: 'non modifiables', nodelete: 'non supprimables', nocreate: 'sans ajout' };
-const EFFECT_ONE = { hide: 'cachée', noupdate: 'non modifiable', nodelete: 'non supprimable', nocreate: 'sans ajout' };
+export { EFFECT_ONE, EFFECT_WORD, itemText } from './rules-applied-words.js';
 
-const ONLY_WORD = { onlyread: 'Visible seulement', onlyupdate: 'Modifiable seulement', onlydelete: 'Supprimable seulement' };
-
-// Ce qui limite une colonne à certaines lignes : les lignes où la règle s'applique quand on sait les dire, sinon « sur certaines lignes ».
-const partialText = item =>
-  item.conditionText ? ` (sur les lignes où ${item.conditionText})` : item.partial ? ' (sur certaines lignes)' : '';
-
-// La phrase d'une pastille : « Colonne Salaire cachée », « Ligne n° 2 non modifiable », « Lignes où Statut = « Secret » cachées » ; « Modifiable seulement : colonne Note » pour un « rien sauf ça ».
-export function itemText(item) {
-  if (ONLY_WORD[item.effect]) {
-    const where =
-      item.scope === 'column'
-        ? `colonne ${item.colId}${partialText(item)}`
-        : item.rowId
-          ? `ligne n° ${item.rowId}`
-          : `lignes où ${item.conditionText || item.condition}`;
-    return `${ONLY_WORD[item.effect]} : ${where}`;
-  }
-  if (item.scope === 'column') return `Colonne ${item.colId} ${EFFECT_ONE[item.effect]}${partialText(item)}`;
-  if (item.rowId) return `Ligne n° ${item.rowId} ${EFFECT_ONE[item.effect]}`;
-  return `Lignes où ${item.conditionText || item.condition} ${EFFECT_WORD[item.effect]}`;
-}
-export { EFFECT_ONE, EFFECT_WORD };
-
-// Les identifiants des lignes qui répondent à une condition (« les lignes où Statut = Secret »), pour les montrer avant de poser la règle.
-// `rows` : lignes telles que fetchRows les rend. Rend null si la condition ne se lit pas ou a besoin d'autre chose que de la ligne.
-export function matchingRows(condition, rows, user) {
-  let test;
-  try {
-    test = compileFormula(parseFormula(condition));
-  } catch (e) {
-    return null;
-  }
-  const ids = [];
-  for (const row of rows) {
-    try {
-      if (test({ user, rec: new RowView(row), newRec: new RowView(row) })) ids.push(row.id);
-    } catch (e) {
-      return null;
-    }
-  }
-  return ids;
-}
+export { matchingRows } from './matching-rows.js';

@@ -20,10 +20,13 @@ function whyHidden(entry, who) {
   return `La page « ${name} » est cachée pour ${who} : elle est sous la page ${parent}, cachée elle aussi, et Grist retire toute la branche d'une page cachée.`;
 }
 
-// Ce qui sera retiré pour rouvrir une table : un choix du brouillon, ou une règle du document (retirée à la validation, et qui vaut pour tous ceux qu'elle vise).
+// Ce qui sera fait pour rouvrir une table : un choix du brouillon retiré, une règle du document retirée (à « Valider », pour tous ceux qu'elle vise), ou, quand une règle de tout le document
+// ferme la table, une exception pour cette table seule (la règle reste pour les autres).
 function removedText(flags) {
   const parts = flags.map(flag => {
-    if (flag.choiceId) return 'choix du brouillon retiré';
+    if (flag.docWide)
+      return `exception posée pour cette table : la règle sur tout le document reste pour les autres${flag.who ? ` (elle vise ${flag.who})` : ''}`;
+    if (flag.choiceId || flag.rawId) return 'choix du brouillon retiré';
     return `règle du document retirée à « Valider »${flag.who ? ` (elle vise ${flag.who})` : ''}`;
   });
   return [...new Set(parts)].join(' ; ');

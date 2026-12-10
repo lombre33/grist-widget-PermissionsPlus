@@ -164,7 +164,15 @@ function itemActions({ store, port, fail, windows }) {
         return fail(e);
       }
       await store.load();
-      store.set({ panelTab: 'saves', rulesOpen: true, ...say('good', `Modèle « ${name.trim()} » enregistré.`) });
+      // Un modèle ne garde que les choix : les droits donnés ou retirés sur tout le document et les copies de droits (« Droits ») dépendent de ce document, on le dit.
+      const apart = store.state.draft.rules.length
+        ? ' Les droits réglés sur tout le document et les droits copiés ne sont pas dans un modèle : ils restent dans ce brouillon.'
+        : '';
+      store.set({
+        panelTab: 'saves',
+        rulesOpen: true,
+        ...say(apart ? 'warn' : 'good', `Modèle « ${name.trim()} » enregistré.${apart}`),
+      });
     },
 
     applyModel(item) {
