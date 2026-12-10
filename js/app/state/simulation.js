@@ -57,7 +57,15 @@ export function createSimulation({ state, storage, people, userOf, rowsOf }) {
       structure: ruler.schemaAccess({ user }),
       errors: ruler.errors,
       leaks: leaksByColumn(state.schema, ruler, user),
-      applied: appliedByTable({ next, user, people: people(), words, choices: draft.choices, ignoreMemos: TECHNICAL_MEMOS }),
+      applied: appliedByTable({
+        next,
+        user,
+        people: people(),
+        words,
+        choices: draft.choices,
+        ignoreMemos: TECHNICAL_MEMOS,
+        tableIds: [...tables.keys()],
+      }),
     };
   }
 

@@ -58,6 +58,8 @@ function initialState() {
     rulesStatus: null,
     usersOpen: false,
     structureOpen: false,
+    rightsOpen: false,
+    rightsNote: null, // ce que le dernier « tout donner / tout retirer » a fait : { key (le public), kind, text, lines } (js/ui/panels/rights-panel.js)
     lintOpen: false,
     lintPoint: null, // le point de la relecture montré en grand (son identifiant) ; à défaut le premier (js/ui/review/lint-panel.js)
     lintMore: new Set(), // les listes de pastilles dépliées dans la relecture
@@ -89,7 +91,7 @@ function initialState() {
 }
 
 // Les panneaux qui se glissent à droite du faux Grist (types d'utilisateurs, structure, relecture de sécurité, impact avant validation, qui voit quoi, règles d'accès) : un seul à la fois, celui qu'on vient d'ouvrir.
-const PANELS = ['usersOpen', 'structureOpen', 'lintOpen', 'impactOpen', 'matrixOpen', 'rulesOpen'];
+const PANELS = ['usersOpen', 'structureOpen', 'rightsOpen', 'lintOpen', 'impactOpen', 'matrixOpen', 'rulesOpen'];
 export function onePanelAtATime(patch) {
   const opened = PANELS.filter(key => patch[key] === true);
   if (!opened.length) return patch;
@@ -123,6 +125,7 @@ export function createStore(port) {
     people,
     simulate: simulation.simulate,
     effectiveModel: simulation.effectiveModel,
+    userOf,
     loadLinked,
   });
   const reading = createLint({

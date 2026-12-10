@@ -109,6 +109,27 @@
         "test/reel/types-utilisateurs.test.mjs"
       ]
     },
+    "droits-document": {
+      "titre": "Tout donner / tout retirer un droit à un type d'utilisateur sur tout le document (règle du document entier, règles de tête, remise à zéro, rouvrir une table) et copier les droits d'un autre groupe",
+      "code": [
+        "js/acl/rules/document-rights.js",
+        "js/acl/rules/document-reach.js",
+        "js/acl/rules/copy-rights.js",
+        "js/acl/rules/draft-rules.js",
+        "js/acl/words/document-rights-words.js",
+        "js/acl/words/copy-rights-words.js",
+        "js/app/rights/document-rights-actions.js",
+        "js/app/rights/copy-rights-actions.js",
+        "js/ui/panels/rights-panel.js",
+        "js/ui/panels/rights-copy.js"
+      ],
+      "essais": [
+        "test/droits-document.test.mjs",
+        "test/copie-droits.test.mjs",
+        "test/reel/droits-document.test.mjs",
+        "test/reel/droits-document-ui.test.mjs"
+      ]
+    },
     "interface": {
       "titre": "Interface : barre des types d'utilisateurs, faux Grist cadré (volet des pages comme celui de Grist, aux couleurs de son thème ; tableaux), barre d'icônes flottante, pastilles des éléments cachés, barre du bas, brouillon enregistré tout seul",
       "code": [
@@ -190,6 +211,8 @@
         "js/acl/words/rules-view.js",
         "js/acl/words/rules-who.js",
         "js/acl/simulate/rules-applied.js",
+        "js/acl/simulate/rules-applied-words.js",
+        "js/acl/simulate/matching-rows.js",
         "js/ui/panels/rules-panel.js",
         "js/ui/panels/rules-blocks.js",
         "js/ui/panels/rule-line.js",

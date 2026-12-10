@@ -27,6 +27,7 @@ import { renderNav } from './ui/nav/nav.js';
 import { renderRulesPanel, showRule } from './ui/panels/rules-panel.js';
 import { createScreenMemory } from './ui/stage/screen-memory.js';
 import { renderStage, renderWindow, stageView } from './ui/stage/stage.js';
+import { renderRightsPanel } from './ui/panels/rights-panel.js';
 import { renderStructurePanel } from './ui/panels/structure-panel.js';
 import { installTips } from './ui/parts/tips.js';
 import { confirmWindow, promptWindow } from './ui/parts/window.js';
@@ -63,6 +64,7 @@ let resumed = false; // tant que ce que la personne avait gardé n'est pas relu,
 function openPanel(state, check, impact) {
   if (state.usersOpen) return renderUsersPanel(store, actions);
   if (state.structureOpen) return renderStructurePanel(store);
+  if (state.rightsOpen) return renderRightsPanel(store);
   if (state.matrixOpen) return renderMatrixPanel(store, { matrix: store.matrix(), storageTable: STORAGE_TABLE });
   if (state.impactOpen)
     return renderImpactPanel(store, actions, { impact: store.impact(), list: impact.list, check, toCheck: impact.toCheck });
@@ -171,6 +173,7 @@ function closeColumnsMenu() {
 const ALL_PANELS_CLOSED = {
   usersOpen: false,
   structureOpen: false,
+  rightsOpen: false,
   lintOpen: false,
   impactOpen: false,
   matrixOpen: false,

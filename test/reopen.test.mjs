@@ -148,16 +148,28 @@ test('une table fermée par un choix du brouillon : le plan retire ce choix', as
   assert.deepEqual(store.state.draft.removed, []);
 });
 
-test("une table fermée par une règle de toutes les tables : le geste est impossible d'ici, et le plan le dit", async () => {
+test('une table fermée par une règle de toutes les tables : le geste pose une exception pour cette table, la règle du document reste', async () => {
   const closedByDefault = [{ id: 30, resource: 1, rulePos: 3, aclFormula: 'user.Access == EDITOR', permissionsText: '-R', memo: '' }];
   const store = await loadedStore(closedByDefault);
   const sim = store.simulate();
   assert.ok(hiddenPages(store, sim).length >= 4, 'toutes les pages sont cachées aux éditeurs');
   const plan = reopenPlan(store, sim, entryOf(store, 'Autre'));
-  assert.equal(plan.possible, false);
-  assert.deepEqual(plan.stuck, [{ tableId: 'Ouverte', why: 'rule' }]);
-  assert.deepEqual(plan.reopened, [], 'rien ne se rouvre : tout ou rien');
-  assert.equal(store.canUndo(), false);
+  assert.equal(plan.possible, true, 'la page se rétablit : une exception pour sa table suffit');
+  assert.deepEqual(plan.stuck, []);
+  assert.deepEqual(
+    plan.reopened.map(t => [t.tableId, t.flags.map(f => [f.docWide, f.grant])]),
+    [['Ouverte', [[true, 'R']]]],
+  );
+  store.restoreItems(plan.reopened.flatMap(t => t.flags));
+  assert.deepEqual(store.state.draft.removed, [], 'la règle de toutes les tables reste en place : elle vaut pour les autres tables');
+  assert.deepEqual(
+    store.state.draft.rules.map(r => [r.tableId, r.permissionsText, r.tail, r.aclFormula]),
+    [['Ouverte', '+R', true, 'user.Access == EDITOR']],
+  );
+  assert.equal(store.simulate().tables.get('Ouverte').hidden, false, 'la table est ouverte aux éditeurs');
+  assert.equal(store.canUndo(), true);
+  store.undo();
+  assert.deepEqual(store.state.draft.rules, [], 'un seul pas à annuler');
 });
 
 test('les zones du volet : un clic les replie, un autre les déplie, une zone inconnue est refusée au rechargement', async () => {
