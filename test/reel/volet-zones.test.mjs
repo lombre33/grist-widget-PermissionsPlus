@@ -1,7 +1,7 @@
 // Les zones du bas du volet de gauche se replient, et « Rétablir » rend une page cachée, dans un vrai Grist (Playwright) sur un document chargé (sept pages dont des sous-pages, des tables de 60 lignes,
 // des règles déjà posées) : un clic sur le titre de « Tables sans page », « Pages cachées » ou « Tables cachées » replie la zone (le compte reste, le pli survit au rechargement, la recherche rouvre tout) ;
 // « Rétablir » sur une page dit d'abord les tables qui seront rouvertes et les pages qui reparaissent, ne change rien si on annule, se défait d'un seul « Annuler le dernier », et une fois appliqué
-// Grist ouvre vraiment la table et les pages à l'éditeur. Quand une règle de toutes les tables ferme tout, la fenêtre dit pourquoi et mène à la règle.
+// Grist ouvre vraiment la table et les pages à l'éditeur. Quand une règle de toutes les tables ferme tout, « Rétablir » pose une exception pour la table : la règle reste pour les autres.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
@@ -289,7 +289,7 @@ test(
 );
 
 test(
-  'une règle de toutes les tables ferme tout aux éditeurs : « Rétablir » le dit, ne change rien, et mène à la règle',
+  'une règle de toutes les tables ferme tout aux éditeurs : « Rétablir » rouvre la table par une exception, la règle du document reste, Grist suit',
   { skip, timeout: 240000 },
   async () => {
     const { owner, editor } = await people(`vzr-${run}`, ['owner', 'editor']);
@@ -314,28 +314,34 @@ test(
       const before = (await hiddenPages()).sort();
       assert.ok(before.includes('Accueil') && before.includes('Direction'), `toutes les pages sont cachées aux éditeurs : ${before}`);
 
+      // « Rétablir » la page : la fenêtre dit qu'une exception est posée pour la table et que la règle sur tout le document reste.
       await $('.gnav li.hid[data-hidden-page] button.back[aria-label^="Rétablir la page « Direction »"]').click();
       const dialog = $('#pp-form-modal');
       await dialog.locator('.reopen').waitFor();
-      assert.equal(await dialog.locator('h3').innerText(), "La page « Direction » ne se rétablit pas d'ici");
-      const said = (await dialog.locator('.reopen').innerText()).replace(/ /g, ' ');
-      assert.match(said, /« Fermee » reste fermée par une règle qui n'est pas propre à cette table/);
-      assert.match(said, /une règle de toutes les tables/);
-      assert.equal(
-        await dialog.locator('button.pp-modal-primary').innerText(),
-        'Voir les règles de « Fermee »',
-        'le bouton mène au geste qui débloque',
+      assert.equal(await dialog.locator('h3').innerText(), 'Rétablir la page « Direction »');
+      assert.match(
+        await dialog.locator('.reopen-tables li').innerText(),
+        /exception posée pour cette table : la règle sur tout le document reste/,
       );
-      assert.equal(await $('#pp-validate').isDisabled(), true);
-
-      // Le bouton ouvre le panneau « Règles d'accès », sur les règles de la table (ou, à défaut, les règles par défaut) : rien n'a été changé.
       await dialog.locator('button.pp-modal-primary').click();
-      await $('#pp-rules').waitFor();
-      assert.equal(await $('#pp-rules .is-shown').count(), 1, 'la règle en cause (ou les règles par défaut) est mise en évidence');
-      await $('#pp-nav-toggle').click(); // le volet de gauche est replié tant qu'un panneau est ouvert
-      await $('.gnav li.hid[data-hidden-page]').first().waitFor();
-      assert.deepEqual((await hiddenPages()).sort(), before, "le volet n'a pas bougé");
-      assert.equal(await $('#pp-validate').isDisabled(), true, 'aucun brouillon posé');
+      await dialog.waitFor({ state: 'hidden' });
+      await $('.gnav ul.tree button.gp .nm').filter({ hasText: 'Direction' }).waitFor();
+      assert.equal(await $('#pp-validate').isEnabled(), true, 'un brouillon est posé');
+
+      // Valider : Grist accepte la règle de queue ; l'éditeur lit « Fermee » et rien d'autre.
+      await $('#pp-validate').click();
+      await $('#pp-impact').waitFor();
+      assert.equal((await lab.records(editor, doc, 'Fermee')).status, 403, "rien n'est écrit avant « Appliquer »");
+      await $('#pp-impact-ack').check(); // rouvrir une table élargit l'accès des éditeurs : « J'ai relu l'accès élargi »
+      await $('#pp-impact-apply:not([disabled])').click();
+      await $('.status.good', { hasText: 'Appliqué' }).waitFor({ timeout: 60000 });
+      await page.waitForTimeout(2500);
+      assert.equal((await lab.records(editor, doc, 'Fermee')).status, 200, 'Grist : la table rouverte se lit');
+      assert.equal(
+        (await lab.records(editor, doc, 'Ouverte')).status,
+        403,
+        'les autres tables restent fermées par la règle sur tout le document',
+      );
       assert.deepEqual(errors, [], 'aucune erreur dans la page');
       await ctx.close();
     } finally {

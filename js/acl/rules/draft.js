@@ -12,6 +12,7 @@ import { pyLiteral } from '../formula/formula-parse.js';
 import { MEMO_PREFIX, appendRules, cloneModel, columnResource, ensureResource, treeOf } from './model.js';
 import { ONLY, baselinePermissions, complementOf, isOnlyChoice, unwrapNot } from './only.js';
 import { parsePermissions } from './permissions.js';
+import { restoredRules, placeCopies } from './draft-rules.js';
 import { lockRule, structureState } from './structure.js';
 
 // Les droits retirés par chaque effet, selon ce qu'il vise. Une colonne n'a que la lecture et la modification : ajouter et
@@ -25,7 +26,9 @@ const PERMS = {
 };
 
 // `structure` : 'lock' pour réserver la structure aux propriétaires (voir structure.js) ; null sinon.
-export const emptyDraft = () => ({ choices: [], removed: [], edits: {}, link: null, restore: null, structure: null });
+// `rules` : des règles posées telles quelles par un geste sur tout le document ou une copie de droits (document-rights.js, copy-rights.js) : { rawId, tableId, colIds, aclFormula,
+// permissionsText, memo } ; la plus récente en tête (la première règle qui dit un droit décide).
+export const emptyDraft = () => ({ choices: [], removed: [], edits: {}, link: null, restore: null, structure: null, rules: [] });
 
 // Formule « qui » d'un public. `people` : la table des personnes (voir people.js), ou null.
 export function audienceFormula(audience, people) {
@@ -90,7 +93,7 @@ export function draftWithRestored(draft, items) {
   const choiceIds = new Set(items.map(i => i.choiceId).filter(Boolean));
   const removed = [...draft.removed];
   for (const item of items) if (!item.choiceId && item.ruleId && !removed.includes(item.ruleId)) removed.push(item.ruleId);
-  return { ...draft, choices: draft.choices.filter(c => !choiceIds.has(c.id)), removed };
+  return { ...draft, choices: draft.choices.filter(c => !choiceIds.has(c.id)), removed, rules: restoredRules(draft.rules || [], items) };
 }
 
 // Applique le brouillon à une copie du modèle. Les règles du brouillon passent avant les règles
@@ -106,6 +109,7 @@ export function applyDraft(model, draft, { people, memoOf, extraRules = [] }) {
   const { before, after } = draftAdditions(out, draft, { people, memoOf, extraRules });
   for (const [res, rules] of before) res.rules = [...rules, ...res.rules];
   for (const [res, rules] of after) res.rules = appendRules(res.rules, rules);
+  placeCopies(out, draft);
   return out;
 }
 
@@ -166,6 +170,11 @@ function draftAdditions(out, draft, { people, memoOf, extraRules }) {
     });
   }
   onlyAdditions(out, draft.choices.filter(isOnlyChoice), { people, label, add, append: (res, rule) => put(after, res, rule) });
+  // Une règle de queue (`tail`) passe après les règles propres de sa liste (avant « tous les autres », s'il y en a une) : les autres passent avant.
+  for (const rule of (draft.rules || []).filter(r => r.afterId === undefined || r.afterId === null)) {
+    const res = ensureResource(out, rule.tableId, rule.colIds || '*');
+    put(rule.tail ? after : before, res, { id: null, tree: treeOf(rule.aclFormula), origin: 'draft', ...rule });
+  }
   for (const extra of extraRules) {
     const res = ensureResource(out, extra.tableId, extra.colIds || '*');
     if (!res.rules.some(r => r.memo === extra.memo && r.aclFormula === extra.aclFormula)) {

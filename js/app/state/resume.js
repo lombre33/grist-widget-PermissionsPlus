@@ -12,9 +12,22 @@ const hasDraftContent = saved =>
   (saved.choices || []).length +
     (saved.removed || []).length +
     Object.keys(saved.edits || {}).length +
+    (saved.rules || []).length +
     (saved.link ? 1 : 0) +
     (saved.structure ? 1 : 0) >
     0;
+
+// Les règles posées par un geste sur tout le document ou une copie, gardées dans l'onglet : seules celles qui ont la forme attendue sont reprises, en nombre borné.
+const text = (value, max) => typeof value === 'string' && value.length <= max;
+const usableRaw = rule =>
+  Boolean(rule) &&
+  text(rule.rawId, 40) &&
+  text(rule.tableId, 200) &&
+  text(rule.aclFormula, 2000) &&
+  text(rule.permissionsText, 40) &&
+  /^[+\-CRUDS]+$/.test(rule.permissionsText) &&
+  (rule.colIds === '*' || (Array.isArray(rule.colIds) && rule.colIds.every(c => text(c, 200))));
+const usableRules = list => (Array.isArray(list) ? list.filter(usableRaw).slice(0, 500) : []);
 
 async function resumeDraft(store, saved) {
   const { keep: usable, skipped } = usableChoices(store.state, saved.choices || []);
@@ -22,6 +35,7 @@ async function resumeDraft(store, saved) {
     choices: usable,
     removed: saved.removed || [],
     edits: saved.edits || {},
+    rules: usableRules(saved.rules),
     link: saved.link || null,
     structure: saved.structure === 'lock' ? 'lock' : null,
   });
@@ -81,8 +95,8 @@ export function persistWork({
   matrixPeople,
   zonesFolded,
 }) {
-  const { choices, removed, edits, link, structure } = draft;
-  keep('draft', { choices, removed, edits, link, structure });
+  const { choices, removed, edits, link, structure, rules } = draft;
+  keep('draft', { choices, removed, edits, link, structure, rules });
   keep('view', {
     persona,
     selected,

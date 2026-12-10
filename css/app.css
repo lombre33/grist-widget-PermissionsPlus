@@ -101,7 +101,8 @@ a.lk { cursor: pointer; }
 /* Pastilles montrées : « Afficher » et « Tutoriels » prennent la place vide à droite du titre, au lieu de former une rangée de plus sous les boutons. Ainsi « Réserver aux propriétaires », qui apparaît avec le premier choix, ne fait pas passer la barre à une rangée de plus (le tableau ne saute plus sous le pointeur). Seul l'ordre à l'écran change, pas celui du clavier. */
 .top:not([data-compact]) > .brand, .top:not([data-compact]) > .lbl { order: -2; }
 .top:not([data-compact]) > .show, .top:not([data-compact]) > #pp-help { order: -1; }
-.top:not([data-compact]) > .show { margin-left: auto; }
+.top:not([data-compact]) > .show { margin-left: 12px; }
+.top:not([data-compact]) > #pp-rights { order: -1; margin-left: auto; } /* « Droits » prend la place vide de la première rangée : la rangée des boutons du document garde sa place pour « Structure » et « Réserver aux propriétaires » */
 .top:not([data-compact]) > .who { flex: 1 0 100%; } /* les pastilles ont leur rangée : titre et « Afficher » au-dessus, boutons du document au-dessous, toujours trois rangées */
 .top[data-compact] .who { display: none; }
 .top[data-compact] .who-pick { display: inline-flex; }
@@ -186,6 +187,17 @@ button.step { font: inherit; cursor: pointer; }
 .swhy summary { cursor: pointer; color: var(--text-muted); font-size: 12px; min-height: 24px; } .swhy[open] summary { margin-bottom: 6px; }
 .sact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .sact small { color: var(--text-muted); }
 .sact .btn { display: inline-flex; align-items: center; gap: 6px; }
+.rrows { list-style: none; margin: 0; padding: 0; display: grid; }
+.rrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+.rrow:first-child { border-top: 0; }
+.rname small { color: var(--text-muted); }
+.rg { min-height: 28px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.rg.is-on { border-color: var(--border-strong); background: var(--surface-sunken); font-weight: 600; }
+.rstate { display: block; color: var(--text-muted); font-size: 12px; margin-top: 1px; } .rstate[data-state='take'], .rstate[data-state='give'] { color: var(--text); }
+.rnote { display: grid; gap: 6px; }
+.rcopy { display: grid; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; } .rcopy h4 { margin: 0; font-size: 13px; }
+.rcopyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; } .rcopyrow select { min-height: 28px; }
+.copyrep { display: grid; gap: 8px; }
 
 /* L'espace de travail : le faux Grist, et à sa droite le panneau ouvert (types d'utilisateurs, structure ou règles d'accès). Pas de règle pour téléphone : voir docs/fonctionnalites.md. */
 .work { position: relative; min-height: 0; display: flex; gap: 8px; }

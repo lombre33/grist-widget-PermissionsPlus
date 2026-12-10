@@ -6,6 +6,7 @@ import { dotted, emptyComparisons, substringTests, targetsViewers, unknownNames 
 import { causeOf, point, ruleContext, rulesOf } from './lint-context.js';
 import { createWords } from '../formula/ref-labels.js';
 import { Ruler } from '../simulate/ruler.js';
+import { isGestureRule } from '../rules/document-rights.js';
 import { lenientPermissions } from '../rules/permissions.js';
 import { shadowFindings, subjectsOf, whoText } from '../simulate/shadow.js';
 import { listed, quote } from '../words/wording.js';
@@ -106,8 +107,10 @@ function shadowChecks(model, { userOf, people, publicAccess, storageTable, words
   const subjects = subjectsOf({ people, publicAccess }).map(s => ({ ...s, user: userOf(s.persona) }));
   const out = [];
   for (const found of shadowFindings(model, subjects, { skipTables: [storageTable] })) {
-    const grants = found.lost.filter(l => found.perms[l.bit] === 'allow' && l.by.perms[l.bit] === 'deny');
-    const refusals = found.never ? found.lost.filter(l => found.perms[l.bit] === 'deny' && l.by.perms[l.bit] === 'allow') : [];
+    // Une règle posée par « tout donner / tout retirer » passe exprès avant celles qu'elle remplace : ce n'est pas une règle masquée par erreur.
+    const decided = found.lost.filter(l => !isGestureRule(l.by.rule));
+    const grants = decided.filter(l => found.perms[l.bit] === 'allow' && l.by.perms[l.bit] === 'deny');
+    const refusals = found.never ? decided.filter(l => found.perms[l.bit] === 'deny' && l.by.perms[l.bit] === 'allow') : [];
     const hits = grants.length ? grants : refusals;
     if (!hits.length) continue;
     const { res, rule } = found;

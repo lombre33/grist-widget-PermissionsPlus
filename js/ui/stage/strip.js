@@ -67,7 +67,9 @@ export function chipText(item) {
 // Ce que devient une règle quand on la rétablit, et qui elle vise : retirer une règle du document vaut pour tous ceux qu'elle vise, pas seulement pour le type regardé.
 const source = item => {
   const who = item.who ? ` (elle vise ${item.who})` : '';
-  return item.choiceId ? `Ce choix du brouillon sera retiré${who}.` : `Cette règle du document sera retirée à la validation${who}.`;
+  if (item.docWide) return `La règle sur tout le document reste : cette table seule reprend ses droits${who}.`;
+  if (item.choiceId || item.rawId) return `Ce choix du brouillon sera retiré${who}.`;
+  return `Cette règle du document sera retirée à la validation${who}.`;
 };
 
 // Pour qui valent des règles, en une phrase : « Pour les éditeurs du groupe « RH » » ; une formule écrite à la main peut ne pas se lire.
