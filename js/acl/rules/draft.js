@@ -84,6 +84,15 @@ function choiceFormula(choice, people) {
 
 export const choicePermissions = choice => (PERMS[choice.effect] || {})[choice.scope] || null;
 
+// Le brouillon une fois ces éléments rétablis (voir rules-applied.js : chacun garde `choiceId`, le choix du brouillon qui le produit, ou `ruleId`, la règle du document à retirer) :
+// une copie, le brouillon lui-même ne change pas. Sert à rétablir, et à dire d'avance ce que rétablir changerait.
+export function draftWithRestored(draft, items) {
+  const choiceIds = new Set(items.map(i => i.choiceId).filter(Boolean));
+  const removed = [...draft.removed];
+  for (const item of items) if (!item.choiceId && item.ruleId && !removed.includes(item.ruleId)) removed.push(item.ruleId);
+  return { ...draft, choices: draft.choices.filter(c => !choiceIds.has(c.id)), removed };
+}
+
 // Applique le brouillon à une copie du modèle. Les règles du brouillon passent avant les règles
 // existantes de leur ressource (la première règle qui dit un droit décide), dans l'ordre des choix.
 // Seul un droit accordé à une colonne (« rien sauf ça ») passe après : il ne doit pas rouvrir ce qu'une règle déjà posée sur cette colonne ferme.

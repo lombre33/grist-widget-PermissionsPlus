@@ -1,10 +1,12 @@
 // Les tables dans le volet de gauche du faux Grist : la poignée de leurs droits (à droite d'une page, ou sur la ligne d'une table sans page) et les zones du bas, que le volet de Grist
-// ne montre pas : les tables sans page (lues seulement par « Données source »), les pages cachées et les tables cachées (en gris calme, rayées : hors de Grist).
+// ne montre pas : les tables sans page (lues seulement par « Données source »), les pages cachées et les tables cachées (en gris calme, rayées : hors de Grist). Chaque zone se replie (nav-zones.js).
 import { h } from '../../../kit/js/dom.js';
 import { keyOf } from '../float/float.js';
 import { icon } from '../parts/icons.js';
 import { hiddenPages, tablesOf } from '../../app/pages/pages-tree.js';
 import { filterHiddenPages } from '../../app/pages/nav-filter.js';
+import { foldableZone } from './nav-zones.js';
+import { reopenButton } from './nav-reopen.js';
 
 const FLAG_ICON = {
   nocreate: ['plus', "Pas d'ajout"],
@@ -87,52 +89,51 @@ function rawOnlyRow(store, sim, { table, pages }, current) {
 }
 
 // Les tables que ce type d'utilisateur lit sans qu'aucune page visible pour lui les montre (voir rawOnlyTables) : rien quand il n'y en a pas.
-function rawOnlyZone(store, sim, orphans) {
+function rawOnlyZone(store, sim, orphans, searching) {
   if (!orphans.length) return [];
   const { selected } = store.state;
-  return [
-    h(
-      'h2',
-      {
-        class: 'gh',
-        title:
-          "Aucune page visible ne les montre : ce type d'utilisateur les lit seulement dans « Données source », avec les mêmes droits que par une page.",
-      },
-      'Tables sans page',
-      h('span', { class: 'cnt' }, String(orphans.length)),
-    ),
-    h(
-      'ul',
-      { class: 'navlist', 'aria-label': "Tables sans page pour ce type d'utilisateur" },
-      orphans.map(o => rawOnlyRow(store, sim, o, selected.kind === 'table' && selected.tableId === o.table.tableId)),
-    ),
-  ];
+  return foldableZone(store, {
+    zone: 'orphans',
+    title: 'Tables sans page',
+    count: orphans.length,
+    tip: "Aucune page visible ne les montre : ce type d'utilisateur les lit seulement dans « Données source », avec les mêmes droits que par une page.",
+    searching,
+    list: {
+      label: "Tables sans page pour ce type d'utilisateur",
+      items: orphans.map(o => rawOnlyRow(store, sim, o, selected.kind === 'table' && selected.tableId === o.table.tableId)),
+    },
+  });
 }
 
-// Une page cachée : son nom barré, et en une ligne pourquoi (le détail en infobulle).
-function hiddenPageRow({ page, why, tables, parent }) {
+// Une page cachée, sur deux lignes : son nom barré et « Rétablir » (qui dit d'abord quelles tables il rouvre : nav-reopen.js), puis en une ligne pourquoi (le détail en infobulle).
+function hiddenPageRow(store, entry) {
+  const { page, why, tables, parent } = entry;
   const name = page.name || 'Sans titre';
-  const short = why === 'table' ? 'table cachée' : 'sous une page cachée';
+  const short = why === 'table' ? `table cachée : ${tables.join(', ')}` : `sous la page cachée « ${parent ? parent.name : '?'} »`;
   const detail =
     why === 'table'
       ? `La page « ${name} » n'existe pas pour ce type d'utilisateur : ${tables.length > 1 ? 'ses tables' : 'sa table'} ${tables.map(t => `« ${t} »`).join(', ')} ${tables.length > 1 ? 'lui sont cachées' : 'lui est cachée'}.`
       : `La page « ${name} » est sous la page « ${parent ? parent.name : '?'} », cachée à ce type d'utilisateur : Grist retire toute la branche.`;
   return h(
     'li',
-    { class: 'hid', dataset: { hiddenPage: page.viewId }, title: detail },
+    { class: 'hid hidpage', dataset: { hiddenPage: page.viewId }, title: detail },
     icon('page', { size: 16 }),
     h('s', {}, name),
-    h('span', { class: 'soft' }, short),
+    reopenButton(store, entry),
+    h('span', { class: 'soft hidwhy' }, short),
   );
 }
 
 // Ce qui n'est pas là, et pourquoi : le volet de Grist ne dit rien des pages qu'il retire, on le dit ici.
-function hiddenPagesZone(list) {
+function hiddenPagesZone(store, list, searching) {
   if (!list.length) return [];
-  return [
-    h('h2', { class: 'gh' }, 'Pages cachées', h('span', { class: 'cnt' }, String(list.length))),
-    h('ul', { class: 'navlist', 'aria-label': "Pages cachées à ce type d'utilisateur" }, list.map(hiddenPageRow)),
-  ];
+  return foldableZone(store, {
+    zone: 'pages',
+    title: 'Pages cachées',
+    count: list.length,
+    searching,
+    list: { label: "Pages cachées à ce type d'utilisateur", items: list.map(entry => hiddenPageRow(store, entry)) },
+  });
 }
 
 // Une table cachée à ce type d'utilisateur, avec « Rétablir » quand c'est un choix du brouillon ou des règles du widget.
@@ -151,7 +152,7 @@ function hiddenTableRow(store, sim, table) {
             class: 'back',
             'aria-label': `Rétablir la table ${table.tableId}`,
             dataset: { restore: table.tableId },
-            on: { click: () => restore.forEach(f => store.restoreItem(f)) },
+            on: { click: () => store.restoreItems(restore) },
           },
           icon('restore', { size: 12 }),
           'Rétablir',
@@ -162,14 +163,18 @@ function hiddenTableRow(store, sim, table) {
 
 function hiddenTablesZone(store, sim, hidden, searching) {
   if (searching && !hidden.length) return [];
-  return [
-    h('h2', { class: 'gh' }, 'Tables cachées', hidden.length ? h('span', { class: 'cnt' }, String(hidden.length)) : null),
-    h(
-      'ul',
-      { class: 'navlist' },
-      hidden.length ? hidden.map(t => hiddenTableRow(store, sim, t)) : [h('li', { class: 'none' }, "Aucune pour ce type d'utilisateur")],
-    ),
-  ];
+  return foldableZone(store, {
+    zone: 'tables',
+    title: 'Tables cachées',
+    count: hidden.length || null,
+    searching,
+    list: {
+      label: "Tables cachées à ce type d'utilisateur",
+      items: hidden.length
+        ? hidden.map(t => hiddenTableRow(store, sim, t))
+        : [h('li', { class: 'none' }, "Aucune pour ce type d'utilisateur")],
+    },
+  });
 }
 
 // Ce que les zones sous l'arbre listent, réduit à ce qui correspond à la recherche du volet (`matches` : voir nav-filter.js) : les tables sans page (`orphans` : voir rawOnlyTables),
@@ -185,8 +190,8 @@ export function belowLists(store, sim, orphans, matches) {
 // Les zones sous l'arbre des pages, dans l'ordre : les tables sans page, les pages cachées, les tables cachées. Pendant une recherche (`searching`), une zone sans résultat disparaît.
 export function zonesBelow(store, sim, lists, searching = false) {
   return [
-    ...rawOnlyZone(store, sim, lists.orphans),
-    ...hiddenPagesZone(lists.pages),
+    ...rawOnlyZone(store, sim, lists.orphans, searching),
+    ...hiddenPagesZone(store, lists.pages, searching),
     ...hiddenTablesZone(store, sim, lists.tables, searching),
   ];
 }

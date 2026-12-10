@@ -60,13 +60,17 @@ function viewActions(state, emit) {
 // Ajoute `value` à l'ensemble s'il n'y est pas, l'en retire sinon.
 const flip = (set, value) => (set.has(value) ? set.delete(value) : set.add(value));
 
-export function createUiActions(state, emit) {
+// Le volet de gauche : les pages et les zones repliées, le champ de recherche.
+function navActions(state, emit) {
   return {
-    ...widgetActions(state, emit),
-    ...viewActions(state, emit),
     // Les pages repliées du volet de gauche (comme dans Grist, le pli se garde le temps de la session).
     toggleFold(viewId) {
       flip(state.collapsed, viewId);
+      emit();
+    },
+    // Une zone du bas du volet de gauche (tables sans page, pages cachées, tables cachées), repliée ou dépliée ; `zone` : l'une de NAV_ZONES. Le pli est gardé dans l'onglet (resume.js).
+    toggleZone(zone) {
+      flip(state.zonesFolded, zone);
       emit();
     },
     // Le champ de recherche du volet de gauche : le volet ne garde que ce qui correspond, à chaque lettre.
@@ -74,6 +78,14 @@ export function createUiActions(state, emit) {
       state.navFilter = String(value).slice(0, 80);
       emit();
     },
+  };
+}
+
+export function createUiActions(state, emit) {
+  return {
+    ...widgetActions(state, emit),
+    ...viewActions(state, emit),
+    ...navActions(state, emit),
     // Un widget réduit de la page, ouvert ou refermé en cliquant son étiquette.
     togglePeek(widgetId) {
       flip(state.peek, widgetId);
