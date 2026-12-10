@@ -24,10 +24,28 @@ export const OPERATORS = {
   reflist: ['contains', 'notcontains', 'empty', 'filled', 'mineRef', 'notmineRef'],
 };
 
-const asNumber = cond => {
-  const text = String(cond.value ?? '').trim();
-  const num = Number(text);
-  return (cond.kindOf === 'number' || cond.kindOf === 'ref') && text !== '' && Number.isFinite(num) ? num : null;
+// Un nombre saisi par une personne : « 12 », « -3 », « 1,5 » (virgule décimale), « 1 200 » (espaces entre les milliers) ; null quand ce n'en est pas un (« abc », « 1,2,3 », vide).
+const THOUSANDS = /^([+-]?\d{1,3})((?:[\s  ]\d{3})+)([.,]\d+)?$/;
+export function parseNumber(text) {
+  const raw = String(text ?? '').trim();
+  const grouped = THOUSANDS.exec(raw);
+  const clean = grouped
+    ? `${grouped[1]}${grouped[2].replace(/\D/g, '')}${grouped[3] ? `.${grouped[3].slice(1)}` : ''}`
+    : raw.replace(',', '.');
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(clean)) return null;
+  const num = Number(clean);
+  return Number.isFinite(num) ? num : null;
+}
+
+// Un nombre écrit comme Grist le lit : il refuse le signe moins devant une valeur (« -3 » : « Unsupported syntax », mesuré dans Grist 1.7.23), alors « 0 - 3 » passe.
+export const numberLiteral = num => (num < 0 ? `0 - ${-num}` : String(num === 0 ? 0 : num));
+
+const asNumber = cond => (cond.kindOf === 'number' || cond.kindOf === 'ref' ? parseNumber(cond.value) : null);
+
+// « plus grand que », « au plus »… : la formule n'existe que pour un vrai nombre.
+const compared = (col, sign, value) => {
+  const num = parseNumber(value);
+  return num === null ? null : `${col} ${sign} ${numberLiteral(num)}`;
 };
 
 // Formule d'une condition sur la ligne, une façon de l'écrire par opérateur. `mine` : la colonne contient l'adresse de la personne
@@ -47,10 +65,10 @@ const FORMULA_OF = {
   ne: ({ col, lit }) => `${col} != ${lit}`,
   contains: ({ col, value }) => `${pyLiteral(value)} in ${col}`,
   notcontains: ({ col, value }) => `${pyLiteral(value)} not in ${col}`,
-  gt: ({ col, value }) => `${col} > ${Number(value)}`,
-  gte: ({ col, value }) => `${col} >= ${Number(value)}`,
-  lt: ({ col, value }) => `${col} < ${Number(value)}`,
-  lte: ({ col, value }) => `${col} <= ${Number(value)}`,
+  gt: ({ col, value }) => compared(col, '>', value),
+  gte: ({ col, value }) => compared(col, '>=', value),
+  lt: ({ col, value }) => compared(col, '<', value),
+  lte: ({ col, value }) => compared(col, '<=', value),
   empty: ({ col }) => `not ${col}`,
   false: ({ col }) => `not ${col}`,
   filled: ({ col }) => col,
@@ -63,7 +81,13 @@ const FORMULA_OF = {
 
 export function conditionFormula(cond, attrName) {
   const num = asNumber(cond);
-  const parts = { cond, attrName, col: `$${cond.colId}`, value: cond.value, lit: num === null ? pyLiteral(cond.value) : String(num) };
+  const parts = {
+    cond,
+    attrName,
+    col: `$${cond.colId}`,
+    value: cond.value,
+    lit: num === null ? pyLiteral(cond.value) : numberLiteral(num),
+  };
   return Object.hasOwn(FORMULA_OF, cond.op) ? FORMULA_OF[cond.op](parts) : null;
 }
 
@@ -74,10 +98,39 @@ export const isGroup = item => Boolean(item) && Array.isArray(item.items);
 export const missingValue = group =>
   (group.items || []).some(item => (isGroup(item) ? missingValue(item) : needsValue(item.op) && String(item.value ?? '').trim() === ''));
 
+// Une colonne de nombres comparée à une valeur qui n'en est pas un (« abc », « 12 € ») : Grist refuserait la formule (« Unknown variable 'NaN' »), ou elle ne retiendrait aucune ligne.
+// Rend la première condition fautive, ou null.
+const COMPARES_A_NUMBER = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'];
+export function notANumber(group) {
+  for (const item of group.items || []) {
+    if (isGroup(item)) {
+      const found = notANumber(item);
+      if (found) return found;
+    } else if (
+      item.kindOf === 'number' &&
+      COMPARES_A_NUMBER.includes(item.op) &&
+      String(item.value ?? '').trim() !== '' &&
+      parseNumber(item.value) === null
+    )
+      return item;
+  }
+  return null;
+}
+
+// La phrase qui dit pourquoi cette valeur n'est pas un nombre, et quoi faire (une date ne se saisit pas à la main : un clic sur une de ses cases écrit la condition).
+export function numberProblem(item) {
+  const said = String(item.value).trim();
+  const where = `colonne « ${item.colLabel || item.colId} »`;
+  if (/^Date/.test(item.colType || ''))
+    return `« ${said} » : une date se compare par son numéro (secondes depuis 1970), que le widget ne sait pas lire à la saisie (${where}). Cliquez plutôt sur une case de cette colonne : la condition « vaut comme dans cette case » s'écrit pour vous.`;
+  return `« ${said} » n'est pas un nombre (${where}) : écrivez par exemple 12, -3 ou 1,5, sans unité ni texte.`;
+}
+
 // Combine plusieurs conditions : { join: 'and' | 'or', items: [condition ou groupe…] } -> une formule. Un groupe s'écrit entre parenthèses, il compte pour un seul élément.
 export function combineConditions(group, attrName) {
-  const parts = (group.items || []).map(c => (isGroup(c) ? combineConditions(c, attrName) : conditionFormula(c, attrName))).filter(Boolean);
-  if (!parts.length) return '';
+  const parts = (group.items || []).map(c => (isGroup(c) ? combineConditions(c, attrName) : conditionFormula(c, attrName)));
+  // Une condition qu'on ne sait pas écrire (une valeur qui n'est pas un nombre, une table des personnes qui n'est pas reliée) ne s'efface pas : les autres retiendraient plus de lignes que voulu.
+  if (!parts.length || !parts.every(Boolean)) return '';
   if (parts.length === 1) return parts[0];
   return parts.map(p => `(${p})`).join(group.join === 'or' ? ' or ' : ' and ');
 }

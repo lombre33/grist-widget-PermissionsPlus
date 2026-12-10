@@ -6,8 +6,14 @@
 // Pris en charge, comme Grist : and, or, not ; == != < <= > >= in, not in, is, is not (sans chaîne de
 // comparaisons) ; + - * / % ; listes et tuples ; attributs ; appels (lower(), upper()) ; None, True, False ;
 // `$col` pour `rec.col` ; un commentaire `# …` en fin de formule.
+//
+// Refusé comme Grist, pour que « Valider » le dise d'avance (mesuré dans Grist 1.7.23, voir test/reel/formules-refusees.test.mjs) : un nom qui n'est ni `rec`, `newRec`, `user`, `OWNER`,
+// `EDITOR` ou `VIEWER` (« Unknown variable »), le signe moins devant une valeur (`-3` : « Unsupported syntax » ; `0 - 3` passe), et `$` suivi d'un nom qui ne commence pas par une lettre
+// ASCII ou un tiret bas (`$État` : « SyntaxError » ; `rec.État` passe).
 
 const KEYWORDS = new Set(['and', 'or', 'not', 'in', 'is']);
+// Les seuls noms que Grist connaît dans une condition (hors `None`, `True`, `False`, lus comme des constantes).
+const VARIABLES = new Set(['rec', 'newRec', 'user', 'OWNER', 'EDITOR', 'VIEWER']);
 const CONSTANTS = { None: null, True: true, False: false };
 const COMPARE = { '==': 'Eq', '!=': 'NotEq', '<': 'Lt', '<=': 'LtE', '>': 'Gt', '>=': 'GtE' };
 const ARITH = { '+': 'Add', '-': 'Sub', '*': 'Mult', '/': 'Div', '%': 'Mod' };
@@ -41,10 +47,20 @@ function readString(src, i) {
 function tokenize(src) {
   const tokens = [];
   let comment = null;
+  let depth = 0; // les parenthèses et crochets ouverts : Python ne coupe une expression en lignes que dedans
   let i = 0;
   while (i < src.length) {
     const char = src[i];
     if (/\s/.test(char)) {
+      // Une fin de ligne au milieu d'une expression, hors parenthèses : Grist refuse (« invalid syntax »).
+      if (
+        (char === '\n' || char === '\r') &&
+        depth === 0 &&
+        tokens.length &&
+        src.slice(i).trim() !== '' &&
+        !src.slice(i).trim().startsWith('#')
+      )
+        throw new FormulaError("Une formule tient sur une seule ligne : Grist refuse une fin de ligne au milieu d'une condition", i);
       i++;
       continue;
     }
@@ -73,6 +89,8 @@ function tokenize(src) {
     }
     const op = /^(==|!=|<=|>=|[<>()[\],.$+\-*/%])/.exec(src.slice(i));
     if (!op) throw new FormulaError(`Caractère inattendu « ${char} »`, i);
+    if (op[0] === '(' || op[0] === '[') depth++;
+    else if (op[0] === ')' || op[0] === ']') depth--;
     tokens.push({ t: 'op', v: op[0], pos: i });
     i += op[0].length;
   }
@@ -166,11 +184,12 @@ class Parser {
     return node;
   }
   unary() {
-    // Python lit « -3 » comme une constante négative dans les versions récentes : on fait de même pour un nombre.
-    if (this.is('op', '-') && this.is('num', undefined, 1)) {
-      this.i++;
-      return ['Const', -this.take('num').v];
-    }
+    // Python lit « -3 » comme un moins appliqué à 3 (UnaryOp), que Grist ne sait pas lire : il faut écrire « 0 - 3 ».
+    if (this.is('op', '-'))
+      throw new FormulaError(
+        "Grist n'accepte pas le signe « - » devant une valeur : pour un nombre négatif, écrivez « 0 - 3 » au lieu de « -3 »",
+        this.peek().pos,
+      );
     return this.postfix(this.atom());
   }
   postfix(node) {
@@ -207,10 +226,20 @@ class Parser {
     }
     if (tok.t === 'name') {
       this.i++;
-      return Object.prototype.hasOwnProperty.call(CONSTANTS, tok.v) ? ['Const', CONSTANTS[tok.v]] : ['Name', tok.v];
+      if (Object.prototype.hasOwnProperty.call(CONSTANTS, tok.v)) return ['Const', CONSTANTS[tok.v]];
+      if (!VARIABLES.has(tok.v))
+        throw new FormulaError(
+          `« ${tok.v} » n'est pas connu de Grist : une condition parle de la ligne (« $Colonne » ou « rec.Colonne »), de la personne (« user… ») et de OWNER, EDITOR, VIEWER`,
+          tok.pos,
+        );
+      return ['Name', tok.v];
     }
     if (tok.t === 'op' && tok.v === '$') {
       this.i++;
+      const next = this.peek();
+      // Grist ne remplace « $ » par « rec. » que devant une lettre ASCII ou un tiret bas, collés au signe : « $État » ou « $ Nom » sont des erreurs de syntaxe pour lui.
+      if (next && next.t === 'name' && (next.pos !== tok.pos + 1 || !/^[A-Za-z_]/.test(next.v)))
+        throw new FormulaError(`Grist ne lit pas ce « $ » devant « ${next.v} » : écrivez « rec.${next.v} »`, tok.pos);
       return ['Attr', ['Name', 'rec'], this.take('name').v];
     }
     if (tok.t === 'op' && tok.v === '(') {
@@ -231,6 +260,9 @@ class Parser {
 export function parseFormula(text) {
   const src = String(text || '');
   const { tokens, comment } = tokenize(src);
+  // Une formule faite d'espaces seulement : Grist la refuse (« invalid syntax »), alors qu'une formule vide veut dire « tout le monde ».
+  if (!tokens.length && !comment && src !== '' && src.trim() === '')
+    throw new FormulaError('La formule est vide : retirez la condition au lieu de laisser des espaces', 0);
   if (!tokens.length) return null;
   const parser = new Parser(tokens);
   const tree = parser.expr();
