@@ -87,17 +87,20 @@
       ]
     },
     "personnes": {
-      "titre": "Assistant des personnes et des groupes",
+      "titre": "Assistant des personnes et des groupes (dont rattacher des personnes à un groupe depuis le groupe)",
       "code": [
         "js/app/actions/people-setup.js",
         "js/ui/users/users-panel.js",
         "js/ui/users/users-source.js",
         "js/ui/users/users-groups.js",
+        "js/ui/users/users-members.js",
         "js/ui/users/users-types.js",
         "js/ui/parts/basics.js"
       ],
       "essais": [
         "test/persona.test.mjs",
+        "test/membres.test.mjs",
+        "test/reel/membres.test.mjs",
         "test/reel/personnes.test.mjs",
         "test/reel/publics.test.mjs",
         "test/reel/types-utilisateurs.test.mjs"
@@ -759,6 +762,7 @@
         "js/app/actions/actions.js",
         "js/ui/users/users-source.js",
         "js/ui/users/users-groups.js",
+        "js/ui/users/users-members.js",
         "js/ui/float/tools.js",
         "js/ui/float/float-content.js",
         "js/ui/panels/storage-tab.js",
@@ -776,6 +780,7 @@
         "test/reel/blocages.test.mjs",
         "test/reel/blocages-balayage.test.mjs",
         "test/reel/matrice-colonnes.test.mjs",
+        "test/reel/membres.test.mjs",
         "test/reel/fenetres.test.mjs"
       ]
     }

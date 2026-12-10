@@ -1,9 +1,10 @@
 // L'étape 2 du panneau « Types d'utilisateurs » : les groupes reconnus avec leurs effectifs, de quoi en ajouter, et les personnes elles-mêmes (leurs groupes, une nouvelle personne).
 import { h } from '../../../kit/js/dom.js';
-import { addGroupActions, addPersonActions, groupsOfCell, setGroupsActions } from '../../app/actions/people-setup.js';
+import { addGroupActions, addPersonActions, groupsOfCell, isSingleGroup, setGroupsActions } from '../../app/actions/people-setup.js';
 import { plural } from '../../acl/words/wording.js';
 import { btn } from '../parts/basics.js';
 import { openWindow } from '../parts/window.js';
+import { editMembers } from './users-members.js';
 
 const SUGGESTIONS = ['Équipe', 'Direction', 'Invités'];
 const MAX_GROUP_NAME = 40;
@@ -15,7 +16,7 @@ const groupNames = (people, row) => (people.column ? groupsOfCell(row.values[peo
 
 // Ce que dit la case des cases à cocher (ou à choisir, si la colonne n'admet qu'un groupe) : le nœud et la lecture des valeurs choisies.
 function groupChecks(people, selected) {
-  const single = people.groupsType === 'Choice' || people.groupsType === 'Ref';
+  const single = isSingleGroup(people.column);
   const boxes = people.groups.map(g => ({
     g,
     input: h('input', { type: single ? 'radio' : 'checkbox', name: 'pp-g', checked: selected.some(v => String(v) === String(g.value)) }),
@@ -40,10 +41,11 @@ async function editGroups(actions, people, row) {
     });
 }
 
-async function addPerson(actions, people) {
+// `preset` : les groupes cochés au départ (ceux du groupe d'où l'on vient).
+async function addPerson(actions, people, preset = []) {
   const email = h('input', { type: 'email', id: 'pp-person-email', placeholder: 'prenom.nom@exemple.fr', 'aria-label': 'Adresse e-mail' });
   const name = people.hasName ? h('input', { type: 'text', id: 'pp-person-name', 'aria-label': 'Nom' }) : null;
-  const checks = people.column ? groupChecks(people, []) : null;
+  const checks = people.column ? groupChecks(people, preset) : null;
   const content = h(
     'div',
     { class: 'pp-form' },
@@ -82,16 +84,34 @@ function personItem(actions, people, row) {
   );
 }
 
-// La liste des groupes avec le nombre de personnes de chacun.
-function groupList(people) {
+// Les personnes d'un groupe : la fenêtre pour les cocher, avec de quoi en ajouter une nouvelle dans ce groupe. On relit `people` à chaque ouverture : le geste peut venir d'un message.
+const openMembers = (store, actions, group) => {
+  const people = store.people();
+  const fresh = people && people.groups.find(g => String(g.value) === String(group.value));
+  if (fresh) editMembers(store, actions, people, fresh, g => addPerson(actions, store.people(), [g.value]));
+};
+
+// La liste des groupes avec le nombre de personnes de chacun, et le geste pour choisir ces personnes.
+function groupList(store, actions, people) {
   if (!people.groups.length) return h('p', { class: 'muted' }, "Aucun groupe pour l'instant.");
   const count = g =>
     people.rows.filter(r => people.column && groupsOfCell(r.values[people.groupsColId]).some(v => String(v) === String(g.value))).length;
-  return h(
-    'ul',
-    { class: 'gl' },
-    people.groups.map(g => h('li', {}, h('b', {}, g.label), h('small', {}, plural(count(g), 'personne', 'personnes')))),
-  );
+  const line = g => {
+    const n = count(g);
+    return h(
+      'li',
+      { dataset: { group: g.label } },
+      h('b', {}, g.label),
+      h('small', {}, plural(n, 'personne', 'personnes')),
+      people.column
+        ? btn(n ? 'Personnes…' : 'Ajouter des personnes', () => openMembers(store, actions, g), 'btn link', {
+            title: `Choisir les personnes du groupe « ${g.label} »`,
+            'aria-label': `${n ? 'Personnes' : 'Ajouter des personnes'} du groupe ${g.label}`,
+          })
+        : null,
+    );
+  };
+  return h('ul', { class: 'gl' }, people.groups.map(line));
 }
 
 // Ajoute un groupe (une valeur de la colonne des groupes) : le nom doit être dit et nouveau.
@@ -103,7 +123,10 @@ async function addGroup(store, actions, people, value) {
   if (people.groups.some(g => sameName(g.label, text))) return store.set({ usersError: 'Ce groupe existe déjà.' });
   store.state.usersError = '';
   const done = await actions.data(addGroupActions(people, people.column, text), { failed: `Le groupe « ${text} » n'a pas été ajouté.` });
-  if (done) store.set({ notice: { kind: 'good', text: `Groupe « ${text} » ajouté : il apparaît dans la barre du haut.` } });
+  if (!done) return;
+  const added = store.people()?.groups.find(g => sameName(g.label, text));
+  const actionsOfNotice = added ? [{ label: 'Ajouter des personnes', run: () => openMembers(store, actions, added) }] : [];
+  store.set({ notice: { kind: 'good', text: `Groupe « ${text} » ajouté : il apparaît dans la barre du haut.`, actions: actionsOfNotice } });
 }
 
 // Le champ pour nommer un nouveau groupe.
@@ -158,7 +181,7 @@ export function groupsColumn(store, actions) {
     'div',
     {},
     head,
-    groupList(people),
+    groupList(store, actions, people),
     people.column ? groupForm(store, actions, people) : null,
     usersError ? h('p', { class: 'err', role: 'alert' }, usersError) : null,
     suggestionsLine(store, actions, people),
