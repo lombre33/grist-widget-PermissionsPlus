@@ -192,8 +192,54 @@ test('le lien vers une table de personnes disparue : dit, « Réparer » le reti
   store.undo();
   assert.equal(blockedBy(store, checkBeforeApply(store)).code, 'stale-link');
   // Relier une autre table (« Types d'utilisateurs ») remplace le lien du même nom : plus d'obstacle.
-  store.state.draft.link = { attrName: 'Personne', tableId: 'Personnes2', lookupColId: 'Email', charId: 'Email' };
+  store.state.draft.link = { attrName: 'Personne', tableId: 'Projets', lookupColId: 'Nom', charId: 'Nom' };
   assert.equal(blockedBy(store, checkBeforeApply(store)), null);
+});
+
+test("un lien posé au brouillon vers une table ou une colonne disparue est dit d'avance, avec le geste « Ne pas relier »", async () => {
+  const store = await storeWithOneChange();
+  store.state.draft.link = { attrName: 'Personne', tableId: 'Personnes', lookupColId: 'Email', charId: 'Email' };
+  const why = blockedBy(store, checkBeforeApply(store));
+  assert.equal(why.code, 'stale-link');
+  assert.equal(why.fix, 'unlink');
+  assert.match(why.text, /Le lien « Personne » que vous avez posé vise la table « Personnes », qui n'existe plus.*« Ne pas relier »/);
+  store.state.draft.link = { attrName: 'Personne', tableId: 'Projets', lookupColId: 'Email', charId: 'Email' };
+  const column = blockedBy(store, checkBeforeApply(store));
+  assert.equal(column.fix, 'unlink');
+  assert.match(column.text, /vise la colonne « Email » de « Projets », qui n'existe plus/);
+  store.state.draft.link = null;
+  assert.equal(blockedBy(store, checkBeforeApply(store)), null, 'sans lien, plus rien ne bloque');
+});
+
+test("une sauvegarde rétablie qui parle d'une table ou d'une colonne disparue : ces règles sont laissées de côté, et dit", async () => {
+  const store = await storeWithOneChange();
+  const resources = [
+    { id: 1, tableId: '*', colIds: '*' },
+    { id: 2, tableId: 'Taches', colIds: '*' },
+    { id: 3, tableId: 'Projets', colIds: 'Salaire,Fantome' },
+  ];
+  const rules = [
+    { id: 1, resource: 1, rulePos: 1, aclFormula: 'user.Access == OWNER', permissionsText: 'all', memo: '' },
+    { id: 2, resource: 2, rulePos: 2, aclFormula: '', permissionsText: '-R', memo: '' },
+    { id: 3, resource: 3, rulePos: 3, aclFormula: 'user.Access == EDITOR', permissionsText: '-RU', memo: '' },
+  ];
+  store.setRestore({ name: 'avant', date: '', resources, rules });
+  const check = checkBeforeApply(store);
+  assert.deepEqual(check.issues, [], "rien ne bloque : Grist n'aurait rien à refuser");
+  assert.equal(check.repairs.length, 2);
+  assert.match(
+    check.repairs[0],
+    /La sauvegarde « avant » parle de la table « Taches », qui n'existe plus : ses règles sont laissées de côté/,
+  );
+  assert.match(check.repairs[1], /la colonne « Fantome » de la table « Projets »/);
+  const next = store.pending().next;
+  assert.equal(
+    next.resources.some(r => r.tableId === 'Taches' && r.rules.length),
+    false,
+    'la table disparue ne reçoit rien',
+  );
+  assert.deepEqual(next.resources.find(r => r.tableId === 'Projets').colIds, ['Salaire'], 'la colonne disparue est retirée de la liste');
+  assert.ok(store.pending().actions.length > 0);
 });
 
 test('la colonne de recherche du lien disparue : dit avec le nom de la colonne', async () => {

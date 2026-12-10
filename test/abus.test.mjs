@@ -74,7 +74,7 @@ test(
       await page.locator('#pp-validate').click();
       await page.locator('#pp-impact-apply').click();
       await page.locator('.bot .status', { hasText: "Rien n'a été appliqué" }).waitFor();
-      assert.match(await notice(page), /structure \(tables, colonnes, pages\) aux propriétaires/);
+      assert.match(await notice(page), /structure \(tables, colonnes, pages\) à certaines personnes.*Autres options/);
       assert.equal(await page.locator('#pp-validate').isDisabled(), false, '« Valider » est de nouveau utilisable');
       assert.deepEqual(errors, []);
     });

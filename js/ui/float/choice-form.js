@@ -1,7 +1,7 @@
 // Le formulaire « Masquer ceci » : l'effet, les conditions (pour des lignes, ou pour une colonne seulement sur certaines lignes) et le public. Un seul clic sur
 // une table, une colonne ou une cellule l'ouvre déjà rempli ; « Condition… » sur une table ou sur l'en-tête d'une colonne l'ouvre pour poser une condition.
 import { h } from '../../../kit/js/dom.js';
-import { combineConditions, missingValue } from '../../acl/formula/condition.js';
+import { combineConditions, missingValue, notANumber, numberProblem } from '../../acl/formula/condition.js';
 import { sameExistingRule } from '../../acl/rules/existing-conditions.js';
 import { choiceLabel } from '../../acl/words/wording.js';
 import { findChoice } from '../../app/actions/effects.js';
@@ -71,7 +71,11 @@ function readChoice(store, target, { effect, audience, conditions }) {
   if (conditions) {
     const group = conditions.read();
     const formula = combineConditions(group, people && people.attrName);
-    if (!formula || missingValue(group)) return 'Complétez la condition : une valeur manque.';
+    if (missingValue(group)) return 'Complétez la condition : une valeur manque.';
+    const bad = notANumber(group);
+    if (bad) return numberProblem(bad);
+    if (!formula)
+      return "Cette condition ne peut pas s'écrire : « désigne la personne connectée » demande une table des personnes reliée (panneau « Types d'utilisateurs »). Reliez-la, ou choisissez une autre condition.";
     choice.condition = formula;
     choice.conditionText = group.sentence;
   }

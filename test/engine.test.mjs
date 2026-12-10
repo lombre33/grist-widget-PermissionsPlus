@@ -13,7 +13,7 @@ test('formules : arbre identique à Grist', () => {
   assert.deepEqual(parseFormula('user.Access == OWNER'), ['Eq', ['Attr', ['Name', 'user'], 'Access'], ['Name', 'OWNER']]);
   assert.deepEqual(parseFormula('$a in [1, "b"]'), ['In', ['Attr', ['Name', 'rec'], 'a'], ['List', ['Const', 1], ['Const', 'b']]]);
   assert.deepEqual(parseFormula('not user.IsLoggedIn'), ['Not', ['Attr', ['Name', 'user'], 'IsLoggedIn']]);
-  assert.deepEqual(parseFormula('x is None'), ['Is', ['Name', 'x'], ['Const', null]]);
+  assert.deepEqual(parseFormula('rec.x is None'), ['Is', ['Attr', ['Name', 'rec'], 'x'], ['Const', null]]);
   assert.equal(parseFormula(''), null);
   assert.throws(() => parseFormula('a == == b'));
 });
