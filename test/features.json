@@ -26,7 +26,7 @@
       ]
     },
     "brouillon": {
-      "titre": "Traduire les choix en règles Grist et en actions",
+      "titre": "Traduire les choix en règles Grist et en actions ; les règles posées passent avant « Tous les autres » de leur liste, et seules les règles neuves reçoivent une position (un repère d'insertion pour Grist, entre leurs voisines), celles qui gardent leur ordre ne sont pas touchées",
       "code": [
         "js/acl/rules/model.js",
         "js/acl/rules/draft.js",
@@ -36,7 +36,10 @@
         "test/engine.test.mjs",
         "test/reel/regles.test.mjs",
         "test/reel/publics.test.mjs",
-        "test/reel/existantes.test.mjs"
+        "test/reel/existantes.test.mjs",
+        "test/regles-defaut.test.mjs",
+        "test/reel/regles-defaut.test.mjs",
+        "test/reel/regles-lots.test.mjs"
       ]
     },
     "condition": {
@@ -735,7 +738,7 @@
       ]
     },
     "valider-jamais-muet": {
-      "titre": "« Valider » n'est jamais éteint en silence : un obstacle (règle du document ou lien vers la table des personnes sur une table ou une colonne disparue, règles qui fermeraient une table aux propriétaires, formule invalide, rôle sans droit, application en cours) est dit dans la barre du bas, en infobulle et au clic, avec le geste qui le lève (« Réparer », « Annuler le dernier ») ; la règle de protection de la table des sauvegardes supprimée est retirée avec le premier changement et dite avant d'appliquer ; les refus « Invalid tables in rules » et « Invalid columns in User Attribute rules » de Grist sont dits en français",
+      "titre": "« Valider » n'est jamais éteint en silence : un obstacle (règle du document ou lien vers la table des personnes sur une table ou une colonne disparue, règles qui fermeraient une table aux propriétaires, formule invalide, rôle sans droit, application en cours) est dit dans la barre du bas, en infobulle et au clic, avec le geste qui le lève (« Réparer », « Annuler le dernier ») ; la règle de protection de la table des sauvegardes supprimée est retirée avec le premier changement et dite avant d'appliquer ; les refus « Invalid tables in rules » et « Invalid columns in User Attribute rules » de Grist sont dits en français ; une règle qui viendrait après « Tous les autres » (Grist : « listed after default rule ») est dite d'avance, et ce refus de Grist est dit en français avec le numéro de la règle",
       "code": [
         "js/app/actions/apply.js",
         "js/app/actions/actions.js",
@@ -751,7 +754,8 @@
       "essais": [
         "test/blocked.test.mjs",
         "test/reel/valider-bloque.test.mjs",
-        "test/reel/non-proprietaire.test.mjs"
+        "test/reel/non-proprietaire.test.mjs",
+        "test/regles-defaut.test.mjs"
       ]
     },
     "blocages-silencieux": {

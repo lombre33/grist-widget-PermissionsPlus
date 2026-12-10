@@ -2,7 +2,7 @@
 // Grist a rangé et revenir en arrière si ce n'est pas ce qu'on voulait. Grist recharge le document après un
 // changement de règles (donc le widget) : ce qui doit survivre au rechargement est écrit avant (voir persist.js).
 import { diffActions, summarize } from '../../acl/rules/diff.js';
-import { certainlyMissing, problemSettled, readModel } from '../../acl/rules/model.js';
+import { certainlyMissing, misplacedDefaults, problemSettled, readModel } from '../../acl/rules/model.js';
 import { Ruler, viewOfTable } from '../../acl/simulate/ruler.js';
 import { STORAGE_TABLE, storageOrphaned } from './storage.js';
 import { NO_DESCRIPTION, backupContent } from './backups.js';
@@ -96,6 +96,26 @@ function brokenRuleIssues(state) {
   return { issues, repairs };
 }
 
+// Où se trouve une ressource de règles, en mots.
+function whereIs(res) {
+  if (res.tableId === '*') return 'les règles de tout le document';
+  if (res.colIds === '*') return `les règles de la table « ${res.tableId} »`;
+  return `les règles ${res.colIds.length > 1 ? 'des colonnes' : 'de la colonne'} « ${res.colIds.join(', ')} » de « ${res.tableId} »`;
+}
+
+// Une règle qui viendrait après la règle « Tous les autres » de sa liste : Grist la refuse (« listed after default rule »). Les gestes du widget posent leurs règles avant ; si une
+// autre route y mène (une sauvegarde étrange), « Valider » le dit d'avance au lieu de laisser Grist refuser.
+function orderIssues(next) {
+  return misplacedDefaults(next).map(({ resource }) =>
+    issue(
+      'default-order',
+      `Dans ${whereIs(resource)}, une règle viendrait après la règle « Tous les autres » : Grist la refuserait, car une règle sans condition doit rester la dernière de sa liste. Annulez le dernier changement, ou ouvrez « Règles d'accès » et remontez cette règle au-dessus de « Tous les autres ».`,
+      `dans ${whereIs(resource)}, une règle passerait après « Tous les autres »`,
+      'undo',
+    ),
+  );
+}
+
 // Les tables que ces règles ferment aux propriétaires.
 function closedToOwners(store, model) {
   const ruler = new Ruler(model);
@@ -109,7 +129,7 @@ export function checkBeforeApply(store) {
   const { state } = store;
   const next = store.effectiveModel();
   const broken = brokenRuleIssues(state);
-  const issues = [...formulaIssues(next), ...broken.issues];
+  const issues = [...formulaIssues(next), ...orderIssues(next), ...broken.issues];
   const warnings = [];
   // Une table fermée aux propriétaires par ces règles : un propriétaire doit toujours garder la main. Une table que le document ferme déjà ne vient pas de ce brouillon.
   const before = new Set(closedToOwners(store, state.model));

@@ -87,6 +87,25 @@ export function ensureResource(model, tableId, colIds) {
   return res;
 }
 
+// La règle « tous les autres » : sans condition. Grist veut qu'elle soit la dernière de sa liste (sa ressource) et refuse toute règle qui vient après elle
+// (« ACLRule N invalid because listed after default rule ») : elle répondrait à tout le monde, la suivante ne servirait jamais.
+export const isDefaultRule = rule => !rule.aclFormula;
+
+// Les règles `added` placées à la suite de `rules`, mais avant la règle « tous les autres » si la liste en finit par une : elles passent après les règles précises, jamais après le défaut.
+export function appendRules(rules, added) {
+  const last = rules[rules.length - 1];
+  if (!added.length || !last || !isDefaultRule(last)) return [...rules, ...added];
+  return [...rules.slice(0, -1), ...added, last];
+}
+
+// Les règles qui viennent après une règle « tous les autres » de leur ressource : `[{ resource, rule }]`. Grist refuserait ces règles ; aucun geste du widget n'en produit.
+export function misplacedDefaults(model) {
+  return model.resources.flatMap(resource => {
+    const at = resource.rules.findIndex(isDefaultRule);
+    return at >= 0 ? resource.rules.slice(at + 1).map(rule => ({ resource, rule })) : [];
+  });
+}
+
 // La ressource propre à une colonne. Si la colonne partage une ressource avec d'autres (« A,B »), elle
 // en sort avec une copie de ses règles : ce qui valait pour elle vaut encore, et une règle ajoutée pour
 // elle ne touche pas ses voisines.
