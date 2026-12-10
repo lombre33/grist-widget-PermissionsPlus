@@ -16,6 +16,7 @@ export const FIXES = {
   repair: { label: 'Réparer', run: store => store.repairBroken() },
   undo: { label: 'Annuler le dernier', run: store => store.undo() },
   lint: { label: 'Points à vérifier', run: store => store.set({ lintOpen: true }) },
+  unlink: { label: 'Ne pas relier', run: store => store.setLink(null) },
 };
 const PUBLIC_UNREADABLE = 'Lecture impossible depuis ce navigateur : indiquez le partage vous-même.';
 const PUBLIC_UNLISTED =
@@ -111,6 +112,11 @@ function applyActions({ store, port, warn, windows }) {
     } finally {
       store.set({ busy: false }); // même si la validation a échoué de façon imprévue : « Valider » ne reste pas éteint
     }
+    // Des règles changées ailleurs depuis la lecture : seule une page rechargée repart des règles actuelles (le brouillon est gardé, voir persist.js).
+    if (result.reload)
+      return store.set(
+        say('warn', `Rien n'a été appliqué : ${result.error}`, { actions: [{ label: 'Recharger', run: () => window.location.reload() }] }),
+      );
     if (!result.ok) return warn(`Rien n'a été appliqué : ${result.error}`);
     store.set({ impactOpen: false, impactText: null, saveNote: '' });
     await finishApply(result.expected, list.length, backup);

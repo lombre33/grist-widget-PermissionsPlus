@@ -13,7 +13,7 @@ test('formules : arbre identique à Grist', () => {
   assert.deepEqual(parseFormula('user.Access == OWNER'), ['Eq', ['Attr', ['Name', 'user'], 'Access'], ['Name', 'OWNER']]);
   assert.deepEqual(parseFormula('$a in [1, "b"]'), ['In', ['Attr', ['Name', 'rec'], 'a'], ['List', ['Const', 1], ['Const', 'b']]]);
   assert.deepEqual(parseFormula('not user.IsLoggedIn'), ['Not', ['Attr', ['Name', 'user'], 'IsLoggedIn']]);
-  assert.deepEqual(parseFormula('x is None'), ['Is', ['Name', 'x'], ['Const', null]]);
+  assert.deepEqual(parseFormula('rec.x is None'), ['Is', ['Attr', ['Name', 'rec'], 'x'], ['Const', null]]);
   assert.equal(parseFormula(''), null);
   assert.throws(() => parseFormula('a == == b'));
 });
@@ -88,4 +88,23 @@ test('masquer des lignes par condition', () => {
   ];
   const v = viewOfTable(ruler, 'T', ['Statut'], rows, user({ IsLoggedIn: false, Access: 'viewers' }));
   assert.deepEqual(v.visibleRows, [2]);
+});
+
+test('« … and user.Access != OWNER » : une partie qui ne lit pas la ligne tranche pour toutes les lignes (mesuré : le propriétaire lit 3 lignes sur 3)', () => {
+  const model = formula =>
+    readModel([{ id: 1, tableId: 'T', colIds: '*' }], [{ id: 1, resource: 1, aclFormula: formula, permissionsText: '-R', rulePos: 1 }]);
+  const owner = user({ Access: 'owners' });
+  const editor = user({ Access: 'editors' });
+  for (const formula of ['rec.Statut == "Secret" and user.Access != OWNER', 'user.Access != OWNER and rec.Statut == "Secret"']) {
+    const ruler = new Ruler(model(formula));
+    assert.equal(ruler.tableAccess('T', { user: owner }).read, 'allow', `propriétaire : ${formula}`);
+    assert.equal(ruler.tableAccess('T', { user: editor }).read, 'mixed', `éditeur : ${formula}`);
+  }
+  // « ou » garde l'ordre de Grist (une page ne se cache que si Grist dit « refusé » pour la table) : une partie vraie après la lecture de la ligne ne tranche pas, avant elle si.
+  const orRuler = formula => new Ruler(model(formula));
+  assert.equal(orRuler('rec.Statut == "Secret" or user.Access == EDITOR').tableAccess('T', { user: editor }).read, 'mixed');
+  assert.equal(orRuler('user.Access == EDITOR or rec.Statut == "Secret"').tableAccess('T', { user: editor }).read, 'deny');
+  // Les deux parties lisent la ligne : rien ne tranche, la dépendance aux lignes reste.
+  const both = new Ruler(model('rec.Statut == "Secret" and rec.Nom == "a"'));
+  assert.equal(both.tableAccess('T', { user: editor }).read, 'mixed');
 });

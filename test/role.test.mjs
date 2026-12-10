@@ -43,7 +43,7 @@ test('les refus de Grist sont dits en français, avec le geste à faire', () => 
   );
   assert.match(friendlyGristError('No write access'), /lecture seule/);
   assert.match(friendlyGristError('Access not granted. Current access level none'), /Accès complet au document/);
-  assert.match(friendlyGristError('Blocked by full structure access rules'), /propriétaires/);
+  assert.match(friendlyGristError('Blocked by full structure access rules'), /structure.*Autres options/);
   assert.equal(
     friendlyGristError('Une autre erreur\n  de Grist'),
     'Une autre erreur de Grist',

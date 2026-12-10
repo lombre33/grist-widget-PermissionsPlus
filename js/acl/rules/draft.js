@@ -87,6 +87,14 @@ function choiceFormula(choice, people) {
 
 export const choicePermissions = choice => (PERMS[choice.effect] || {})[choice.scope] || null;
 
+// Les choix du brouillon qu'aucune règle n'exprime : un choix qui vise un groupe quand la table des personnes (ou sa colonne de groupes) n'est plus reliée, une condition vide. Ils n'écrivent
+// rien ; `Valider` doit le dire plutôt que de poser moins que ce que la liste des changements annonce.
+export function unwritableChoices(draft, people) {
+  return draft.choices.filter(choice =>
+    isOnlyChoice(choice) ? !audienceFormula(choice.audience, people) : !choiceFormula(choice, people),
+  );
+}
+
 // Le brouillon une fois ces éléments rétablis (voir rules-applied.js : chacun garde `choiceId`, le choix du brouillon qui le produit, ou `ruleId`, la règle du document à retirer) :
 // une copie, le brouillon lui-même ne change pas. Sert à rétablir, et à dire d'avance ce que rétablir changerait.
 export function draftWithRestored(draft, items) {

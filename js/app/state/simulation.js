@@ -2,7 +2,7 @@
 // Aucun DOM : on lit l'état (`state`), les personnes et les lignes déjà chargées.
 import { Ruler, viewOfTable } from '../../acl/simulate/ruler.js';
 import { rowViews } from '../../acl/formula/formula-eval.js';
-import { readModel } from '../../acl/rules/model.js';
+import { readModel, restoredModel } from '../../acl/rules/model.js';
 import { applyDraft } from '../../acl/rules/draft.js';
 import { diffActions, summarize } from '../../acl/rules/diff.js';
 import { choiceLabel } from '../../acl/words/wording.js';
@@ -32,7 +32,9 @@ export function createSimulation({ state, storage, people, userOf, rowsOf }) {
   const words = createWords({ schema: () => state.schema, rowsOf });
   // Le modèle voulu : celui du document avec le brouillon. `draft` : un autre brouillon que celui de la personne, pour dire ce qu'un geste changerait avant de le poser.
   const effectiveModel = (draft = state.draft) => {
-    const base = draft.restore ? storage.protectRestored(readModel(draft.restore.resources, draft.restore.rules)) : state.model;
+    const base = draft.restore
+      ? storage.protectRestored(restoredModel(draft.restore.resources, draft.restore.rules, state.schema).model)
+      : state.model;
     return dropOrphanedProtection(applyDraft(base, draft, { people: people(), memoOf }), state);
   };
 

@@ -105,13 +105,37 @@ const BINARY = {
   NotIn: (a, b) => !includes(b, a),
 };
 
+// « et » : la première partie fausse décide, comme `every`. Mais Grist lève NEED_ROW_DATA dès qu'une partie lit `rec` sans ligne, avant de regarder les suivantes :
+// `rec.Statut == "Secret" and user.Access != OWNER` paraît alors dépendre des lignes même pour un propriétaire, alors qu'une partie qui ne lit pas la ligne (`user.Access != OWNER`, fausse pour lui)
+// tranche pour toutes les lignes : la règle ne le touche pas (mesuré : il lit ses 3 lignes sur 3). On poursuit donc la lecture ; si rien ne tranche, la dépendance aux lignes se lève à la fin.
+// « ou » garde l'ordre de Grist à dessein : une partie vraie après `rec` ferait « refusé » pour toute la table alors que Grist la dit « selon les lignes », et la page serait cachée à tort
+// (mesuré : test/reel/ses-lignes.test.mjs).
+function allOf(parts) {
+  return input => {
+    let needsRow = null;
+    for (const part of parts) {
+      let value;
+      try {
+        value = part(input);
+      } catch (e) {
+        if (needsRow) continue; // la ligne décide déjà : une autre erreur derrière ne change pas cela
+        if (e && e.code === 'NEED_ROW_DATA') {
+          needsRow = e;
+          continue;
+        }
+        throw e;
+      }
+      if (!value) return false;
+    }
+    if (needsRow) throw needsRow;
+    return true;
+  };
+}
+
 function compileNode(node) {
   const args = node.slice(1);
   const type = node[0];
-  if (type === 'And') {
-    const parts = args.map(compileNode);
-    return input => parts.every(p => p(input));
-  }
+  if (type === 'And') return allOf(args.map(compileNode));
   if (type === 'Or') {
     const parts = args.map(compileNode);
     return input => parts.some(p => p(input));

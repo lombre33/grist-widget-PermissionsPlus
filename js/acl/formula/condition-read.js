@@ -4,7 +4,8 @@
 import { OPERATORS, columnKind } from './condition.js';
 
 const IDENT = '[A-Za-z_]\\w*';
-const NUMBER = '-?\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?';
+// Un nombre négatif s'écrit « 0 - 3 » : Grist refuse le signe moins devant une valeur (voir condition.js, numberLiteral). L'ancienne écriture « -3 » reste lue.
+const NUMBER = '(?:0 - )?-?\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?';
 const STRING = '"(?:[^"\\\\]|\\\\.)*"';
 const LITERAL = `${STRING}|${NUMBER}`;
 const COMPARE = new RegExp(`^\\$(${IDENT}) (==|!=|>=|<=|>|<) (${LITERAL}|user\\.${IDENT}\\.id)$`);
@@ -64,7 +65,10 @@ function unwrap(part) {
   return part.slice(1, -1);
 }
 
-const valueOf = literal => (literal.startsWith('"') ? JSON.parse(literal) : String(Number(literal)));
+const valueOf = literal => {
+  if (literal.startsWith('"')) return JSON.parse(literal);
+  return String(literal.startsWith('0 - ') ? -Number(literal.slice(4)) : Number(literal));
+};
 
 // Une condition simple : { colId, op, value? } d'après sa forme, ou null. `kindOf(colId)` : le genre de la colonne (null si elle n'existe plus).
 function simple(text, kindOf) {
