@@ -9,7 +9,7 @@
 // Le brouillon garde aussi les règles existantes que la personne veut retirer (`removed` : identifiants) et celles dont elle change les
 // droits (`edits` : identifiant -> nouveau texte de droits, comme « -U » ou « +R-CUD »).
 import { pyLiteral } from '../formula/formula-parse.js';
-import { MEMO_PREFIX, cloneModel, columnResource, ensureResource, treeOf } from './model.js';
+import { MEMO_PREFIX, appendRules, cloneModel, columnResource, ensureResource, treeOf } from './model.js';
 import { ONLY, baselinePermissions, complementOf, isOnlyChoice, unwrapNot } from './only.js';
 import { parsePermissions } from './permissions.js';
 import { lockRule, structureState } from './structure.js';
@@ -95,7 +95,8 @@ export function draftWithRestored(draft, items) {
 
 // Applique le brouillon à une copie du modèle. Les règles du brouillon passent avant les règles
 // existantes de leur ressource (la première règle qui dit un droit décide), dans l'ordre des choix.
-// Seul un droit accordé à une colonne (« rien sauf ça ») passe après : il ne doit pas rouvrir ce qu'une règle déjà posée sur cette colonne ferme.
+// Seul un droit accordé à une colonne (« rien sauf ça ») passe après : il ne doit pas rouvrir ce qu'une règle déjà posée sur cette colonne ferme. Il reste pourtant avant la règle « tous les
+// autres » de la colonne, si elle en a une : Grist refuse toute règle placée après elle.
 // `memoOf(choice)` : le texte lisible du choix (mémo de la règle, que Grist montre lors d'un refus).
 export function applyDraft(model, draft, { people, memoOf, extraRules = [] }) {
   const out = cloneModel(model);
@@ -104,7 +105,7 @@ export function applyDraft(model, draft, { people, memoOf, extraRules = [] }) {
   applyRemovalsAndEdits(out, draft, removed);
   const { before, after } = draftAdditions(out, draft, { people, memoOf, extraRules });
   for (const [res, rules] of before) res.rules = [...rules, ...res.rules];
-  for (const [res, rules] of after) res.rules = [...res.rules, ...rules];
+  for (const [res, rules] of after) res.rules = appendRules(res.rules, rules);
   return out;
 }
 
