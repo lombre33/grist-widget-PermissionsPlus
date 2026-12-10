@@ -1,6 +1,6 @@
 // Les gestes qui changent le brouillon : poser ou retirer un choix, retirer ou rétablir une règle du document, changer les droits d'une règle, relier la table des personnes,
 // réserver la structure. Chaque geste garde d'abord l'état pour pouvoir l'annuler (`record`), change `state.draft`, puis prévient l'interface (`emit`). Aucun DOM.
-import { emptyDraft, newChoiceId } from '../../acl/rules/draft.js';
+import { draftWithRestored, emptyDraft, newChoiceId } from '../../acl/rules/draft.js';
 import { OPPOSITE, isOnly } from '../../acl/rules/only.js';
 import { certainlyMissing, problemRuleIds } from '../../acl/rules/model.js';
 import { structureState } from '../../acl/rules/structure.js';
@@ -74,10 +74,7 @@ function dropUnneededRests({ state, simulate }, items) {
 function restoreItems(ctx, items) {
   const { state, emit, record } = ctx;
   record();
-  for (const item of items) {
-    if (item.choiceId) state.draft.choices = state.draft.choices.filter(c => c.id !== item.choiceId);
-    else if (item.ruleId && !state.draft.removed.includes(item.ruleId)) state.draft.removed.push(item.ruleId);
-  }
+  Object.assign(state.draft, draftWithRestored(state.draft, items));
   dropUnneededRests(ctx, items);
   emit();
 }

@@ -34,6 +34,7 @@ function initialState() {
     detail: 'columns',
     selected: { kind: 'raw' },
     collapsed: new Set(),
+    zonesFolded: new Set(), // les zones du bas du volet de gauche que la personne a repliées (NAV_ZONES, js/app/pages/pages-tree.js) ; gardé dans l'onglet (resume.js)
     peek: new Set(), // les widgets réduits que la personne a ouverts en cliquant leur étiquette (js/ui/stage/layout-view.js)
     navShown: false, // le volet de gauche, ramené d'un clic pendant qu'un panneau est ouvert à droite (il se replie dès qu'un panneau s'ouvre : js/ui/stage/stage.js)
     firstSteps: false, // la bande « Premiers pas », montrée une fois par navigateur (js/app/state/first-steps.js)

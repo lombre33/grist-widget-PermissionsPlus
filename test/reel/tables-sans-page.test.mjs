@@ -230,7 +230,7 @@ test(
       await $('.gnav li[data-raw-only]').first().waitFor();
       assert.deepEqual(await zone(), ['Abeille', 'B10', 'B9', 'B_2', 'Mixte', 'Orpheline']);
       assert.deepEqual(
-        await $('.gnav h2.gh').evaluateAll(els => els.map(e => e.firstChild.textContent)),
+        await $('.gnav h2.gh').evaluateAll(els => els.map(e => e.querySelector('.ghname').textContent)),
         ['Tables sans page', 'Pages cachées', 'Tables cachées'],
         'la zone est sous les pages et au-dessus des pages et des tables cachées',
       );

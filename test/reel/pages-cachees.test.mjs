@@ -132,12 +132,12 @@ test(
       assert.deepEqual(
         said.map(s => [s[0], s[1]]),
         [
-          ['Fermee', 'table cachée'],
-          ['ParentFerme', 'table cachée'],
-          ['EnfantOuvert', 'sous une page cachée'],
-          ['PetitEnfant', 'sous une page cachée'],
-          ['FrereFerme', 'table cachée'],
-          ['EnfantApresFerme', 'sous une page cachée'],
+          ['Fermee', 'table cachée : Fermee'],
+          ['ParentFerme', 'table cachée : Fermee'],
+          ['EnfantOuvert', 'sous la page cachée « ParentFerme »'],
+          ['PetitEnfant', 'sous la page cachée « EnfantOuvert »'],
+          ['FrereFerme', 'table cachée : Fermee'],
+          ['EnfantApresFerme', 'sous la page cachée « FrereFerme »'],
         ],
       );
       assert.match(said[1][2], /« Fermee »/, "l'infobulle nomme la table cachée");

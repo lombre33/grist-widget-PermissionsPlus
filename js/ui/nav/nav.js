@@ -31,7 +31,7 @@ function moreTables(store, page, others) {
   );
 }
 
-function pageEntry(store, sim, row, current) {
+function pageEntry(store, sim, row, current, searching) {
   const { page, depth, hasChildren } = row;
   const tableIds = [...new Set(page.widgets.map(w => w.tableId).filter(id => sim.tables.get(id) && !sim.tables.get(id).hidden))];
   const { initial, displayName, hasEmoji } = splitPageInitial(page.name);
@@ -44,6 +44,9 @@ function pageEntry(store, sim, row, current) {
           class: 'pchev',
           'aria-expanded': String(!row.collapsed),
           'aria-label': `${row.collapsed ? 'Déplier' : 'Replier'} les pages de « ${page.name} »`,
+          // Pendant une recherche l'arbre est déplié en entier : la flèche est éteinte, et le dit.
+          disabled: searching,
+          title: searching ? 'La recherche montre toutes les pages : videz le champ de recherche pour en replier.' : null,
           dataset: { fold: page.viewId },
           on: { click: () => store.toggleFold(page.viewId) },
         },
@@ -141,7 +144,7 @@ export function renderNav(store, sim) {
           'ul',
           { class: 'navlist tree' },
           rows.length
-            ? rows.map(r => pageEntry(store, sim, r, currentPage === r.page.viewId))
+            ? rows.map(r => pageEntry(store, sim, r, currentPage === r.page.viewId, searching))
             : [h('li', { class: 'none' }, 'Aucune page visible')],
         )
       : null,

@@ -30,16 +30,15 @@ export function createSimulation({ state, storage, people, userOf, rowsOf }) {
   const memoOf = choice => choiceLabel(choice, people());
   // Les mots des conditions : libellés des colonnes et valeur des références (jamais le numéro d'une fiche).
   const words = createWords({ schema: () => state.schema, rowsOf });
-  const effectiveModel = () => {
-    const base = state.draft.restore
-      ? storage.protectRestored(readModel(state.draft.restore.resources, state.draft.restore.rules))
-      : state.model;
-    return dropOrphanedProtection(applyDraft(base, state.draft, { people: people(), memoOf }), state);
+  // Le modèle voulu : celui du document avec le brouillon. `draft` : un autre brouillon que celui de la personne, pour dire ce qu'un geste changerait avant de le poser.
+  const effectiveModel = (draft = state.draft) => {
+    const base = draft.restore ? storage.protectRestored(readModel(draft.restore.resources, draft.restore.rules)) : state.model;
+    return dropOrphanedProtection(applyDraft(base, draft, { people: people(), memoOf }), state);
   };
 
   // Ce que voit la personne simulée : une vue par table.
-  function simulate() {
-    const next = effectiveModel();
+  function simulate(draft = state.draft) {
+    const next = effectiveModel(draft);
     const ruler = new Ruler(next);
     const user = userOf();
     const tables = new Map();
@@ -56,7 +55,7 @@ export function createSimulation({ state, storage, people, userOf, rowsOf }) {
       structure: ruler.schemaAccess({ user }),
       errors: ruler.errors,
       leaks: leaksByColumn(state.schema, ruler, user),
-      applied: appliedByTable({ next, user, people: people(), words, choices: state.draft.choices, ignoreMemos: TECHNICAL_MEMOS }),
+      applied: appliedByTable({ next, user, people: people(), words, choices: draft.choices, ignoreMemos: TECHNICAL_MEMOS }),
     };
   }
 

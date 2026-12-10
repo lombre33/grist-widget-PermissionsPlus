@@ -2,6 +2,9 @@
 // Le volet de gauche du faux Grist (ui/nav/nav.js) le dessine ; l'impact et la grille « Qui voit quoi » s'en servent aussi.
 import { STORAGE_TABLE } from '../actions/storage.js';
 
+// Les zones sous l'arbre des pages, que la personne peut replier : les tables sans page, les pages cachées, les tables cachées (dans l'ordre du volet).
+export const NAV_ZONES = ['orphans', 'pages', 'tables'];
+
 // Une page n'existe pas pour ce type d'utilisateur dès qu'une des tables qu'elle montre lui est cachée (mesuré dans Grist 1.7.22 : une page à deux vues, dont une
 // sur une table fermée, disparaît du volet de gauche ; une page vide reste).
 export const isPageHidden = (page, sim) => page.widgets.some(w => sim.tables.get(w.tableId) && sim.tables.get(w.tableId).hidden);
@@ -32,23 +35,35 @@ export function isOwnPage(page) {
   }
 }
 
+// La page qui contient celle-ci dans l'arbre (la plus proche avant elle, de retrait plus faible), ou null. `pages` : les pages du document, sans les pages à part, dans leur ordre.
+export function parentPage(pages, page) {
+  const at = pages.indexOf(page);
+  if (page.indentation === 0 || at < 0) return null;
+  return (
+    pages
+      .slice(0, at)
+      .reverse()
+      .find(p => p.indentation < page.indentation) || null
+  );
+}
+
+// La page, puis sa page parente, la parente de celle-ci, et ainsi jusqu'à la racine : ce qu'il faut voir de l'arbre pour que la page paraisse (Grist retire toute la branche d'une page cachée).
+export function pageChain(pages, page) {
+  const chain = [];
+  for (let at = page; at && !chain.includes(at); at = parentPage(pages, at)) chain.push(at);
+  return chain;
+}
+
 // L'arbre des pages tel que Grist le construit (menuPages dans DocModel.ts, puis fixIndents dans TreeModel.ts) : on retire les pages à part (la visite guidée du document…) et celles qui
 // n'existent pas pour ce type d'utilisateur, avec toutes leurs sous-pages (une branche cachée l'est en entier) ; puis les retraits sont corrigés pour commencer à 0 et ne monter que d'un niveau à la fois.
 // Chaque ligne : { page, depth, hasChildren }, dans l'ordre du document, sans tenir compte des pages repliées.
 export function pageTree(store, sim) {
   const pages = store.state.schema.pages.filter(p => !p.special);
-  const parentOf = (page, i) =>
-    page.indentation === 0
-      ? null
-      : pages
-          .slice(0, i)
-          .reverse()
-          .find(p => p.indentation < page.indentation) || null;
   const hidden = new Map();
-  pages.forEach((page, i) => {
-    const parent = parentOf(page, i);
+  for (const page of pages) {
+    const parent = parentPage(pages, page);
     hidden.set(page, isPageHidden(page, sim) || Boolean(parent && hidden.get(parent)));
-  });
+  }
   const kept = pages.filter(p => !hidden.get(p));
   let next = 0;
   const rows = kept.map(page => {
@@ -74,18 +89,7 @@ export function hiddenPages(store, sim) {
       // La table des sauvegardes de Permissions+ est cachée aux non-propriétaires par une règle du widget, pas par un choix de la personne : sa page n'est pas listée (comme sa table).
       const tables = hidden.filter(id => id !== STORAGE_TABLE);
       if (hidden.length) return tables.length ? [{ page, why: 'table', tables }] : [];
-      const i = pages.indexOf(page);
-      return [
-        {
-          page,
-          why: 'branch',
-          parent:
-            pages
-              .slice(0, i)
-              .reverse()
-              .find(p => p.indentation < page.indentation) || null,
-        },
-      ];
+      return [{ page, why: 'branch', parent: parentPage(pages, page) }];
     });
 }
 
