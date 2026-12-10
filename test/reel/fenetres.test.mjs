@@ -68,6 +68,9 @@ test(
       await $('button', { hasText: 'Groupes…' }).first().click();
       assert.equal((await look('groupes d’une personne')).buttons[1].text, 'Enregistrer');
       await closes('groupes d’une personne');
+      await $('.gl li[data-group="Stagiaires"] button').click();
+      assert.equal((await look('personnes d’un groupe')).buttons[1].text, 'Enregistrer');
+      await closes('personnes d’un groupe');
       await $('#pp-users').click();
 
       // 3. Les lignes d'une table : le brouillon.
