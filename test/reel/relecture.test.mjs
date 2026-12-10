@@ -165,6 +165,20 @@ test("propriétaires : une règle sans « user.Access != OWNER » cache aussi à
 });
 
 test(
+  'propriétaires : « … and user.Access != OWNER » (écrit avant ou après la condition sur la ligne) leur laisse tout lire, sans faux point',
+  { skip, timeout: 120000 },
+  async () => {
+    const { owner, editor, doc } = await seed(`ra-${run}`);
+    for (const formula of ['rec.Service == "RH" and user.Access != OWNER', 'user.Access != OWNER and rec.Service == "RH"']) {
+      await lab.setRules(owner, doc, [['Projets', '*', formula, '-R']]);
+      assert.deepEqual(await names(owner, doc), ['rh', 'it', 'sans-service'], `le propriétaire lit les trois lignes : ${formula}`);
+      assert.deepEqual(await names(editor, doc), ['it', 'sans-service'], `l'éditeur ne lit pas la ligne RH : ${formula}`);
+      assert.ok(!has((await lintOf(owner, doc)).points, 'owners-limited', 'Projets'), `pas de point sur les propriétaires : ${formula}`);
+    }
+  },
+);
+
+test(
   'une table fermée à tout le monde, propriétaires compris : le nom disparaît des tables de Grist, la relecture le dit',
   { skip, timeout: 120000 },
   async () => {
