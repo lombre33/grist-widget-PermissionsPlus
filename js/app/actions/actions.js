@@ -6,7 +6,7 @@ import { checkBeforeApply, saveItem, usableChoices, validate, verifyApplied } fr
 import { changeList, changesText } from './changes.js';
 import { noteTitle } from './backups.js';
 import { draftIsDirty } from './draft-actions.js';
-import { keep } from '../state/persist.js';
+import { keep } from '../boot/persist.js';
 import { readPublicAccess } from './public-probe.js';
 import { blockedBy, friendlyGristError } from '../state/role.js';
 

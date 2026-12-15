@@ -114,13 +114,13 @@ test("l'hôte des widgets : écouteur gardé par event.source, cadre en bac à s
 
 test("le stockage du navigateur n'est touché que par persist.js, et le widget marche s'il est refusé", async () => {
   for (const { file, code } of widget)
-    if (file !== 'js/app/state/persist.js')
+    if (file !== 'js/app/boot/persist.js')
       assert.equal(
         /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/.test(code),
         false,
         `${file} touche le stockage hors de persist.js`,
       );
-  const persistCode = widget.find(w => w.file === 'js/app/state/persist.js').code;
+  const persistCode = widget.find(w => w.file === 'js/app/boot/persist.js').code;
   assert.equal(
     /\blocalStorage\b/.test(persistCode),
     false,
@@ -137,7 +137,7 @@ test("le stockage du navigateur n'est touché que par persist.js, et le widget m
   const before = globalThis.window;
   globalThis.window = refused;
   try {
-    const persist = await import('../js/app/state/persist.js');
+    const persist = await import('../js/app/boot/persist.js');
     persist.setScope('doc');
     assert.doesNotThrow(() => persist.keep('draft', { choices: [] }));
     assert.doesNotThrow(() => persist.keep('verify', { at: 1 }));

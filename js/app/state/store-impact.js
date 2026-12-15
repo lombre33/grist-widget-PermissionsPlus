@@ -2,6 +2,7 @@
 // précède l'application d'un accès élargi. Le calcul est dans js/acl/simulate/impact.js (pur) ; ici on le branche sur les règles du document (avant), le brouillon (après) et les lignes chargées.
 import { impactOf, matrixOf, opensKey } from '../../acl/simulate/impact.js';
 import { arrangeColumns, movedBy, movedNear, toggledOff } from './matrix-columns.js';
+import { idOf, memoized } from './memo.js';
 
 // Les types d'utilisateurs comparés, avec ce qui les couvre : un groupe est un éditeur (ou un lecteur) de plus, ce que « les éditeurs » dit déjà.
 export function impactSubjects({ people, publicAccess, groupRole = 'editors' }) {
@@ -32,20 +33,6 @@ export function impactSubjects({ people, publicAccess, groupRole = 'editors' }) 
       });
   }
   return list;
-}
-
-// Un calcul gardé tant que rien de ce dont il dépend ne change : le volet se redessine à chaque geste, et le calcul prend de l'ordre de la seconde sur un gros
-// document. `keyOf()` dit ce qui change dans le brouillon et les réglages ; les règles, le schéma et les lignes lus se comparent par identité.
-function memoized(state, keyOf, compute) {
-  let memo = { key: null, model: null, schema: null, rows: null, result: null };
-  return () => {
-    const key = keyOf();
-    const same = memo.result && memo.key === key && memo.model === state.model && memo.schema === state.schema && memo.rows === state.rows;
-    if (same) return memo.result;
-    const result = compute();
-    memo = { key, model: state.model, schema: state.schema, rows: state.rows, result };
-    return result;
-  };
 }
 
 // Le message d'un calcul qui a échoué, assez court pour la barre.
@@ -108,7 +95,7 @@ export function createImpact({ state, people, userOf, effectiveModel, rowsOf, lo
   const withUsers = list => list.map(s => ({ ...s, user: userOf(s.persona) }));
   const readRows = () => (rowsLoaded() ? rowsOf : () => []);
 
-  // Ce que le brouillon, les réglages et les lignes chargées changent au calcul.
+  // Ce que le brouillon, les réglages et les lignes chargées changent au calcul ; les règles, le schéma et les lignes lus se comparent par identité.
   const keyOf = () =>
     JSON.stringify([
       state.draft.choices,
@@ -120,13 +107,13 @@ export function createImpact({ state, people, userOf, effectiveModel, rowsOf, lo
       state.publicAccess,
       state.groupRole,
       state.rows.size,
+      idOf(state.model),
+      idOf(state.schema),
+      idOf(state.rows),
     ]);
 
-  const impact = memoized(state, keyOf, () =>
-    computeImpact({ state, effectiveModel, rowsOf: readRows(), subjects: () => withUsers(all()) }),
-  );
+  const impact = memoized(keyOf, () => computeImpact({ state, effectiveModel, rowsOf: readRows(), subjects: () => withUsers(all()) }));
   const matrix = memoized(
-    state,
     () => `${keyOf()}|${state.matrixPeople}|${state.matrixOrder}|${state.matrixOff}`,
     () => computeMatrix({ state, effectiveModel, rowsOf: readRows(), rowsCounted: rowsLoaded(), subjects: { all, withUsers } }),
   );

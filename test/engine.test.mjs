@@ -108,3 +108,27 @@ test('« … and user.Access != OWNER » : une partie qui ne lit pas la ligne tr
   const both = new Ruler(model('rec.Statut == "Secret" and rec.Nom == "a"'));
   assert.equal(both.tableAccess('T', { user: editor }).read, 'mixed');
 });
+
+test("une règle qui lit la ligne là où il n'y en a pas lève NEED_ROW_DATA sans reconstruire une erreur à chaque évaluation (construire une Error capture la pile : plus des deux tiers de la relecture)", async () => {
+  const { compileFormula } = await import('../js/acl/formula/formula-eval.js');
+  const rule = compileFormula(parseFormula('rec.Statut == "Secret"'));
+  const thrown = () => {
+    try {
+      rule({ user: user() });
+    } catch (e) {
+      return e;
+    }
+    return null;
+  };
+  const first = thrown();
+  assert.equal(first.code, 'NEED_ROW_DATA');
+  assert.match(first.message, /rec/);
+  assert.equal(thrown(), first, 'la même erreur, pas une nouvelle par évaluation');
+  const other = compileFormula(parseFormula('newRec.Statut == "x"'));
+  assert.throws(
+    () => other({ user: user() }),
+    e => e.code === 'NEED_ROW_DATA' && /newRec/.test(e.message) && e !== first,
+    'une erreur par nom lu (rec, newRec)',
+  );
+  assert.equal(rule({ user: user(), rec: new RowView({ Statut: 'Secret' }) }), true, 'avec une ligne, la règle se lit comme avant');
+});

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../js/app/state/store.js';
-import { persistWork, resume } from '../js/app/state/resume.js';
+import { persistWork, resume } from '../js/app/boot/resume.js';
 import { NAV_ZONES, hiddenPages, pageChain, parentPage, visiblePages } from '../js/app/pages/pages-tree.js';
 import { reopenPlan } from '../js/app/pages/reopen.js';
 import { draftWithRestored, emptyDraft } from '../js/acl/rules/draft.js';

@@ -468,7 +468,7 @@ test("relecture et rôle : un éditeur ne lit pas les règles, la relecture n'es
   const { createLint } = await import('../js/app/state/store-lint.js');
   const ctx = context({ rules: [] });
   const base = role => ({
-    state: { role, schema: ctx.schema, publicAccess: 'none' },
+    state: { role, schema: ctx.schema, publicAccess: 'none', rows: new Map() },
     link: () => null,
     people: () => null,
     effectiveModel: () => ctx.model,
