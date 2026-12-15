@@ -3,7 +3,7 @@
    le panneau « Règles d'accès » qui se déplie, et la barre du bas. La charte n'a ni jaune ni violet : « modifié » se distingue par un trait
    pointillé, « nouveau » par le bleu, « supprimé » par le rouge.
    Le rouge est réservé aux vrais dangers : des données exposées ou une protection absente (relecture « Danger », structure ouverte devant des règles de lecture), une erreur qui bloque, une suppression, un accès élargi.
-   Ce qui est seulement à vérifier prend le gris et le trait pointillé (jamais le rouge) ; ce qui est caché ou limité par choix (colonnes, lignes, droits retirés dans la vue de table et la barre flottante), un gris calme.
+   Ce qui est seulement à vérifier prend le gris et le trait pointillé (jamais le rouge) ; ce qui est caché ou limité par choix (colonnes, lignes, droits retirés dans la vue de table), un gris calme. Dans la barre flottante des droits, un droit déjà posé ici prend le bleu d'accent (trait pointillé : une règle du document, plein : le brouillon) ; seul un droit grisé par le rôle y reste gris.
    Seule la page des règles garde le « refusé » rouge et barré de Grist (R U C D). */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -331,7 +331,7 @@ button.step { font: inherit; cursor: pointer; }
 .hidmark { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 6px; border-radius: 12px; color: var(--text-muted); font-size: 12px; cursor: help; }
 .hidmark svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hidmark:hover, .hidmark:focus-visible { background: var(--surface-sunken); color: var(--text); }
-.pill { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); font-size: 12px; font-weight: 500; }
+.pill { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); font-size: 12px; font-weight: 500; }
 .pill:hover { background: var(--surface-sunken); }
 .pill.inh { background: var(--surface-sunken); border-color: var(--border); color: var(--text-muted); cursor: default; }
 .pill.is-existing { border-style: dashed; }
@@ -487,9 +487,11 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .fcap.fwhy { max-width: 360px; color: var(--text-muted); white-space: normal; }
 .fb { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .fb:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent-soft-border); color: var(--accent-ink); }
-.fb.is-on { background: var(--surface-sunken); border-color: var(--text-muted); color: var(--text); }
+/* Un droit déjà posé ici (par le brouillon : trait plein ; par une règle du document : trait pointillé ; en partie : points) prend le bleu d’accent, comme « Rien sauf ça » ; grisé par le rôle, il reste gris. */
+.fb.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.fb.is-on:hover:not(:disabled) { border-color: var(--accent); }
 .fb.is-on.is-existing { border-style: dashed; }
-.fb.is-mixed { border-color: var(--text-muted); border-style: dotted; color: var(--text); }
+.fb.is-mixed { border-color: var(--accent); border-style: dotted; color: var(--accent-ink); }
 .fb[aria-pressed="true"]:disabled { background: var(--surface-sunken); color: var(--text-muted); }
 .fb:disabled { opacity: .6; cursor: default; }
 .fb .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -498,8 +500,6 @@ td.soft { color: var(--text-muted); font-style: italic; }
 .fb.fcond { margin-left: 4px; border-left: 1px solid var(--border); border-radius: 0 7px 7px 0; color: var(--accent-ink); }
 .fb.fswitch.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 .fb.fswitch.has-only::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.fb.fo.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
-.fb.fo.is-on.is-existing { border-style: dashed; }
 .fb.fo.is-locked { opacity: .6; }
 .lkbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 4px 8px; border: 1px solid var(--border); border-top: 0; background: var(--surface); color: var(--text-muted); font-size: 12px; }
 .lkbar svg, .leakmark svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

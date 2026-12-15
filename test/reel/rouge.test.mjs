@@ -90,12 +90,12 @@ test(
       assert.deepEqual(await redIn($('.gnav li.hid .back').first(), reds), [], '« Rétablir » est calme aussi');
       await shot('rouge-volet-calme');
 
-      // 1b. Dans la vue de table : la barre « Limité » (dépliée) et la barre flottante des droits (un droit retiré y est enfoncé, en gris) sont calmes aussi.
+      // 1b. Dans la vue de table : la barre « Limité » (dépliée) et la barre flottante des droits (un droit retiré y est enfoncé, en bleu : voir barre-droits-bleu.test.mjs) sont sans rouge aussi.
       await openLimits($, 'Projets');
       assert.deepEqual(await redIn($('section[data-table="Projets"]'), reds), [], 'aucun rouge dans la table et sa barre « Limité »');
       await $('.gnav .tchip[data-table="Projets"]').first().hover();
       await $('#pp-float .fb.is-on').first().waitFor();
-      assert.deepEqual(await redIn($('#pp-float'), reds), [], 'la barre flottante : un droit retiré est en gris');
+      assert.deepEqual(await redIn($('#pp-float'), reds), [], 'la barre flottante : un droit retiré est en bleu, sans rouge');
       await shot('rouge-barre-flottante');
       await $('#pp-open-lint').hover();
 
