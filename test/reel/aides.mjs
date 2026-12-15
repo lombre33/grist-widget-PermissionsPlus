@@ -27,6 +27,18 @@ export const newRun = () => Date.now().toString(36);
 export const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 // Les guillemets français des titres de la relecture tiennent à leur mot (espace insécable) : un texte lu à l'écran se compare avec des espaces ordinaires.
 export const plain = text => text.replace(/\u00a0/g, ' ');
+
+// Le texte d'un élément une fois la page redessinée : elle se redessine à l'image suivante, et un texte lu juste après un clic est parfois celui de l'ancien dessin. On relit jusqu'à ce qu'il
+// dise ce qu'on attend (4 s au plus) et on le rend, pour que l'essai le compare ensuite avec un message clair s'il ne vient pas.
+export async function textWhen(locator, pattern, tries = 40) {
+  let text = '';
+  for (let i = 0; i < tries; i++) {
+    text = plain(await locator.first().innerText());
+    if (pattern.test(text)) break;
+    await wait(100);
+  }
+  return text;
+}
 export const EDITORS = { kind: 'role', value: 'editors', role: 'editors' };
 
 // Un contexte de navigateur connecté comme `who` (connexion de test de Grist), qui sert le script d'API des widgets depuis le Grist de test (l'adresse officielle n'est pas jointe).

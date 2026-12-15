@@ -12,6 +12,14 @@ class NeedRowData extends Error {
   }
 }
 
+// Une règle qui lit la ligne là où il n'y en a pas lève cette erreur à chaque évaluation, des dizaines de milliers de fois pour un document chargé : construire une `Error`
+// capture la pile d'appels, ce qui coûtait à lui seul plus des deux tiers de la relecture. Elle ne porte rien d'autre que son nom (`rec` ou `newRec`) : on la construit une fois par nom.
+const missingRow = new Map();
+function needRowData(name) {
+  if (!missingRow.has(name)) missingRow.set(name, new NeedRowData(name));
+  return missingRow.get(name);
+}
+
 // Valeur d'une cellule telle que Grist la donne au moteur des règles (decodeObject) : une liste de
 // choix ['L', …] devient un tableau, une date ['d', n] son nombre ; le reste est rendu tel quel.
 export function decodeCell(value) {
@@ -78,7 +86,7 @@ function describe(node) {
 
 function getAttr(value, attr, valueNode) {
   if (value === null || value === undefined) {
-    if (valueNode[0] === 'Name' && (valueNode[1] === 'rec' || valueNode[1] === 'newRec')) throw new NeedRowData(valueNode[1]);
+    if (valueNode[0] === 'Name' && (valueNode[1] === 'rec' || valueNode[1] === 'newRec')) throw needRowData(valueNode[1]);
     throw new Error(`No value for '${describe(valueNode)}'`);
   }
   if (typeof value.get === 'function') return decodeCell(value.get(attr));

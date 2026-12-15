@@ -20,6 +20,7 @@
       ],
       "essais": [
         "test/engine.test.mjs",
+        "test/memo.test.mjs",
         "test/reel/regles.test.mjs",
         "test/reel/differentiel.test.mjs",
         "test/reel/ecarts.test.mjs"
@@ -68,19 +69,21 @@
       "titre": "État du widget, validation, sauvegarde et retour arrière",
       "code": [
         "js/app/actions/actions.js",
-        "js/app/state/resume.js",
+        "js/app/boot/resume.js",
         "js/app/state/store.js",
         "js/app/state/store-load.js",
         "js/app/state/people-view.js",
         "js/app/state/simulation.js",
+        "js/app/state/memo.js",
         "js/app/actions/draft-actions.js",
         "js/app/actions/ui-actions.js",
         "js/app/actions/apply.js",
         "js/app/actions/storage.js",
-        "js/app/state/persist.js"
+        "js/app/boot/persist.js"
       ],
       "essais": [
         "test/store.test.mjs",
+        "test/memo.test.mjs",
         "test/reel/store.test.mjs",
         "test/reel/lignes-nombreuses.test.mjs",
         "test/reel/regles.test.mjs",
@@ -135,7 +138,7 @@
       "code": [
         "js/ui/stage/screen-memory.js",
         "js/main.js",
-        "js/app/state/resume.js",
+        "js/app/boot/resume.js",
         "js/ui/stage/topbar.js",
         "js/ui/stage/stage.js",
         "js/ui/nav/nav.js",
@@ -156,7 +159,7 @@
         "js/ui/stage/grid-keys.js",
         "js/ui/parts/tips.js",
         "js/ui/parts/icons.js",
-        "js/app/state/persist.js"
+        "js/app/boot/persist.js"
       ],
       "essais": [
         "test/navigateur.test.mjs",
@@ -370,7 +373,7 @@
       "code": [
         "js/app/state/matrix-columns.js",
         "js/app/state/store-impact.js",
-        "js/app/state/resume.js",
+        "js/app/boot/resume.js",
         "js/ui/review/matrix-columns.js",
         "js/ui/review/matrix-grid.js",
         "js/ui/review/matrix-panel.js",
@@ -595,7 +598,7 @@
         "js/ui/nav/nav.js",
         "js/app/pages/reopen.js",
         "js/app/pages/pages-tree.js",
-        "js/app/state/resume.js",
+        "js/app/boot/resume.js",
         "js/app/state/simulation.js",
         "js/app/actions/ui-actions.js",
         "js/app/actions/draft-actions.js",
@@ -636,7 +639,7 @@
         "js/ui/review/impact-entries.js",
         "js/ui/review/matrix-panel.js",
         "js/ui/views/form-view.js",
-        "js/app/state/resume.js"
+        "js/app/boot/resume.js"
       ],
       "essais": [
         "test/reel/fenetres.test.mjs",

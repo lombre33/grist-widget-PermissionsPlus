@@ -65,6 +65,8 @@ test(
       await section.locator('th.col[data-col="Prime"]').waitFor();
       await $('button.pc[data-persona="owner"]').click();
       await section.locator('th.col[data-col="Prime"]').waitFor();
+      // La page se redessine à l'image suivante : on attend que le repère des éditeurs soit parti avant de compter (sinon on lit l'ancien dessin).
+      await section.locator('th.has-leak').first().waitFor({ state: 'detached' });
       assert.equal(await section.locator('th.has-leak').count(), 0, 'le propriétaire lit tout : aucun repère');
       assert.equal(await $('.lkbar').count(), 0);
 

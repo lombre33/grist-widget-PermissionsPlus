@@ -5,6 +5,7 @@ import { Ruler } from '../../acl/simulate/ruler.js';
 import { STORAGE_TABLE } from '../actions/storage.js';
 import { canReadRules } from './role.js';
 import { userForPersona } from './people-view.js';
+import { documentKey, memoized } from './memo.js';
 
 export function createLint({ state, link, people, effectiveModel, addChoice, set, emit, loadRows }) {
   // Le widget lit les lignes comme le propriétaire qui l'ouvre : si les règles du document lui en cachent déjà, celles qu'il a lues ne sont qu'une partie de la table.
@@ -36,14 +37,18 @@ export function createLint({ state, link, people, effectiveModel, addChoice, set
   });
   // Un éditeur ne lit pas les règles du document (voir role.js) : relire ce qu'il voit ne dirait rien de vrai, la relecture n'est alors pas proposée.
   const lintAvailable = () => canReadRules(state.role);
-  const lint = () => {
-    if (!lintAvailable()) return [];
-    try {
-      return points();
-    } catch (e) {
-      return [failure(e)];
-    }
-  };
+  // Gardée tant que rien ne change : la page la demande à chaque dessin (pour la pastille « Points à vérifier »), et elle relit toutes les règles pour toutes les tables.
+  const lint = memoized(
+    () => documentKey(state),
+    () => {
+      if (!lintAvailable()) return [];
+      try {
+        return points();
+      } catch (e) {
+        return [failure(e)];
+      }
+    },
+  );
   // Le correctif d'un point : son choix s'ajoute au brouillon (rien n'est appliqué avant « Valider »).
   const fixPoint = point => {
     if (point.fix) (point.fix.choices || [point.fix.choice]).forEach(addChoice);
