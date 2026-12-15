@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lab from './lab.mjs';
-import { openWidget, plain, skip, startLab, newRun } from './aides.mjs';
+import { openWidget, plain, skip, startLab, newRun, textWhen } from './aides.mjs';
 import { MEASURE } from './mesure-accessibilite.mjs';
 
 const run = newRun();
@@ -107,7 +107,10 @@ test(
       const before = await $('#pp-undo').isEnabled();
       await $('#pp-form-modal button.pp-modal-primary').click();
       await $('#pp-form-modal').waitFor({ state: 'hidden' });
-      assert.match(plain(await $('.status').first().innerText()), /mêmes droits que le groupe « RH » : 1 règle copiée/);
+      assert.match(
+        await textWhen($('.status'), /mêmes droits que le groupe « RH » : 1 règle copiée/),
+        /mêmes droits que le groupe « RH » : 1 règle copiée/,
+      );
       assert.equal(before, true);
 
       // « Valider » ouvre « ce qui change pour qui » : rien n'est encore écrit.
