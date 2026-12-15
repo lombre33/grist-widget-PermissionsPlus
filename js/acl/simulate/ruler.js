@@ -77,6 +77,7 @@ export class Ruler {
   // `model` : { resources: [{ tableId, colIds: '*' | [colId…], rules: [{ tree, permissionsText, … }] }] }.
   constructor(model) {
     this.errors = [];
+    this.memory = new WeakMap(); // par entrée (ou par personne) : jeu de règles -> droits (voir `_process`)
     this.tableSets = new Map();
     this.columnSets = new Map(); // tableId -> [jeu]
     this.columnMap = new Map(); // 'table:col' -> jeu
@@ -99,10 +100,23 @@ export class Ruler {
     this.docDefault = docDefault ? ruleSet(docDefault, DEFAULT_BODY) : { tableId: '*', colIds: '*', body: DEFAULT_BODY };
   }
 
+  // Les droits que les règles d'un jeu donnent pour cette entrée. Les règles de la colonne, de la table puis du document se suivent (chacune retombe sur la suivante) : sans mémoire, la table
+  // et le document seraient relus pour chaque colonne de chaque ligne. Un jeu rend toujours le même résultat pour la même entrée (et la même suite) : on le garde pour elle. Une entrée sans ligne
+  // ne dépend que de la personne : elle est gardée pour la personne, que ceux qui la demandent la recréent ou non.
   _process(set, input, fallback) {
+    const kept = this._kept(input);
+    if (kept.has(set)) return kept.get(set);
     let out = evaluate(set, input, this.errors);
     if (fallback) out = mergePartial(out, fallback());
-    return toMixed(out);
+    const access = toMixed(out);
+    kept.set(set, access);
+    return access;
+  }
+  _kept(input) {
+    const byPerson = input.rec === undefined && input.newRec === undefined && input.user !== null && typeof input.user === 'object';
+    const key = byPerson ? input.user : input;
+    if (!this.memory.has(key)) this.memory.set(key, new Map());
+    return this.memory.get(key);
   }
   _docDefault(input) {
     return this._process(this.docDefault, input);

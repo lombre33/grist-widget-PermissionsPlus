@@ -12,6 +12,7 @@ import { changesOfView } from '../actions/changes.js';
 import { createWords, refTablesOfRules } from '../../acl/formula/ref-labels.js';
 import { STORAGE_MEMO, STORAGE_TABLE, dropOrphanedProtection } from '../actions/storage.js';
 import { leaksOf } from '../../acl/review/formula-leaks.js';
+import { inputsKey, memoized } from './memo.js';
 
 // Les règles que le widget pose pour lui-même (la table des sauvegardes réservée aux propriétaires) : jamais montrées comme des règles de la personne, ni comptées.
 const TECHNICAL_MEMOS = [STORAGE_MEMO];
@@ -24,6 +25,16 @@ function leaksByColumn(schema, ruler, user) {
     found.set(key, [...(found.get(key) || []), leak]);
   }
   return found;
+}
+
+// Ce que voit la personne de chaque table : une vue par table, avec les lignes lues.
+function viewsOfTables({ schema, ruler, user, rowsOf }) {
+  const tables = new Map();
+  for (const table of schema.tables.values()) {
+    const cols = table.columns.map(c => c.colId);
+    tables.set(table.tableId, viewOfTable(ruler, table.tableId, cols, rowViews(rowsOf(table.tableId)), user));
+  }
+  return tables;
 }
 
 export function createSimulation({ state, storage, people, userOf, rowsOf }) {
@@ -39,16 +50,11 @@ export function createSimulation({ state, storage, people, userOf, rowsOf }) {
   };
 
   // Ce que voit la personne simulée : une vue par table.
-  function simulate(draft = state.draft) {
+  function simulateFresh(draft = state.draft) {
     const next = effectiveModel(draft);
     const ruler = new Ruler(next);
     const user = userOf();
-    const tables = new Map();
-    for (const table of state.schema.tables.values()) {
-      const cols = table.columns.map(c => c.colId);
-      const rows = rowViews(rowsOf(table.tableId));
-      tables.set(table.tableId, viewOfTable(ruler, table.tableId, cols, rows, user));
-    }
+    const tables = viewsOfTables({ schema: state.schema, ruler, user, rowsOf });
     return {
       next,
       ruler,
@@ -68,6 +74,10 @@ export function createSimulation({ state, storage, people, userOf, rowsOf }) {
       }),
     };
   }
+
+  // Gardée tant que rien ne change : la page la demande à chaque dessin (et chaque widget de l'aperçu à chaque lecture). On garde quatre résultats : celui du brouillon de la personne,
+  // et ceux des brouillons que les gestes essaient avant de les poser (js/app/pages/reopen.js).
+  const simulate = memoized(draft => inputsKey(state, draft), simulateFresh, 4);
 
   const pending = () => {
     const next = effectiveModel();
