@@ -1,6 +1,6 @@
 // Les boutons de la barre flottante : un par droit à retirer (cacher, pas d'ajout, pas de modification, pas de suppression), à chaque niveau
 // (table, colonne, ligne, case). Un clic pose la règle pour le type d'utilisateur regardé et le faux Grist change aussitôt ; un deuxième
-// clic l'annule. Un bouton allumé dit que ce type est déjà bloqué ; grisé, que son rôle l'empêche de toute façon.
+// clic l'annule. Un bouton allumé (en bleu : pointillé pour une règle du document, plein pour le brouillon) dit que ce type est déjà bloqué ; grisé, que son rôle l'empêche de toute façon.
 import { h } from '../../../kit/js/dom.js';
 import { EFFECTS, EFFECTS_OF, ONLY_EFFECTS, ONLY_OF, effectState, findChoice } from '../../app/actions/effects.js';
 import { isOnly } from '../../acl/rules/only.js';
