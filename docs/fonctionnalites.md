@@ -54,6 +54,7 @@ Vérifié par `test/mots.test.mjs`, `test/reel/valider-bloque.test.mjs` et `test
 - **Un message long se dit en deux temps** (`js/acl/words/details.js`, `longText` dans `js/ui/parts/basics.js`) : le fait et le geste, puis « Détails », replié (pourquoi, les numéros, la réponse de Grist). Le message reste une seule chaîne, parce qu'il traverse des phrases qui l'entourent ; un détail déplié le reste quand l'écran se redessine. Une info-bulle, qui ne se déplie pas, dit tout.
 - **« Rétablir la page »** demande l'accord en trois phrases au plus : les tables rouvertes et pour qui, combien d'autres pages reparaissent, et que rien n'est appliqué avant « Valider ». Les noms des pages, la règle retirée et la raison sont dans « Détails ».
 - **La même chose, le même mot** : « Cacher » et « caché » (« masqué » ne se dit plus que d'une règle rendue sans effet par celle du dessus : « Règle masquée ») ; « la table des sauvegardes » (son nom technique n'est dit que là où il faut la trouver dans Grist) ; les rôles en français.
+- **Un seul chemin pour relier les personnes** (`js/ui/users/link-people.js`, `test/reel/premiers-pas.test.mjs`) : là où il manque la table des personnes (bas de « Droits », étape 2 de « Types d'utilisateurs », bout de « Voir en tant que »), le même bouton « Relier les personnes », avec la même phrase courte. Il ouvre « Types d'utilisateurs » et montre l'étape 1 : elle prend le focus et se détache un instant.
 
 ## Le rouge est réservé aux vrais dangers
 

@@ -8,7 +8,7 @@ Widget autonome pour l'instant ; son intégration à GFS viendra plus tard.
 - Audit de l'interface du 23/12/2026, fait avec la grille de GFS (ce widget n'a pas de dossier de consignes) : les composants communs demandés ci-dessous arriveront-ils par le kit, que ce widget charge déjà (`kit/css/`), et sous quelle référence ? La réponse peut passer par le porteur.
 
 ## Demandes à GFS
-Ce que l'audit de l'interface du 23/12/2026 attend d'un composant commun. Rien n'est recodé ici en attendant. Ce que le widget règle seul (ses barres, ses menus, ses textes, ses parcours) n'est pas dans cette liste.
+Ce que l'audit de l'interface du 23/12/2026 attend d'un composant commun. Le porteur a voulu ne pas attendre : ces quatre points sont réglés dans le widget depuis le 23/12/2026 (`css/app.css`, `js/ui/parts/basics.js`), avec les mesures ci-dessous comme point de départ. Le composant commun les remplacera quand il existera. Ce que le widget règle seul (ses barres, ses menus, ses textes, ses parcours) n'est pas dans cette liste.
 - composant commun · bouton · trois tailles (24 px dans une ligne, 26 px dans une barre, 30 px dans une fenêtre ou un panneau), un arrondi, une graisse, un rendu plein et un rendu neutre · mesuré ici : 97 boutons d'action en 15 formes, 6 hauteurs de 26 à 36 px
 - composant commun · rendu éteint · bord en pointillé, texte `--text-muted`, opacité 1, raison en info-bulle · mesuré ici : 6 rendus, 188 textes éteints sur 190 sous le contraste 4,5 (de 2,09 à 2,75 en clair, de 2,09 à 3,81 en sombre)
 - composant commun · écran vide · icône, titre, phrase, bouton · mesuré ici : 6 formes, 4 phrases qui écrivent un chemin sans bouton

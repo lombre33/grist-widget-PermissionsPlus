@@ -4,6 +4,7 @@ import { h } from '../../../kit/js/dom.js';
 import { GROUPS_TABLE, PEOPLE_TABLE, createPeopleActions, freeTableId, linkFor } from '../../app/actions/people-setup.js';
 import { btn } from '../parts/basics.js';
 import { confirmWindow } from '../parts/window.js';
+import { LINK_STEP } from './link-people.js';
 
 const EMAIL_COLUMN = /mail|courriel/i;
 const realTables = state => [...state.schema.tables.values()].filter(t => !t.summary && !t.tableId.startsWith('PermissionsPlus'));
@@ -190,7 +191,7 @@ function newLinkView(store, actions) {
   });
   return h(
     'fieldset',
-    { class: 'srcs' },
+    { class: 'srcs', id: LINK_STEP, tabindex: '-1' },
     h('legend', {}, 'Comment reconnaître les groupes ?'),
     sourceHead(),
     radio(

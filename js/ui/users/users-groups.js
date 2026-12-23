@@ -5,6 +5,7 @@ import { plural } from '../../acl/words/wording.js';
 import { btn } from '../parts/basics.js';
 import { openWindow } from '../parts/window.js';
 import { editMembers } from './users-members.js';
+import { linkFirst } from './link-people.js';
 
 const SUGGESTIONS = ['Équipe', 'Direction', 'Invités'];
 const MAX_GROUP_NAME = 40;
@@ -161,10 +162,7 @@ function suggestionsLine(store, actions, people) {
 export function groupsColumn(store, actions) {
   const people = store.people();
   const head = h('h4', {}, '2. Quels groupes ?');
-  if (!people) {
-    const hint = "Reliez ou créez d'abord la table des personnes (étape 1) : les groupes apparaîtront ici et dans la barre du haut.";
-    return h('div', {}, head, h('p', { class: 'muted' }, hint));
-  }
+  if (!people) return h('div', {}, head, linkFirst(store, { id: 'pp-groups-none' }));
   const list = h(
     'details',
     { class: 'people' },

@@ -8,6 +8,7 @@ import { icon } from '../parts/icons.js';
 import { rightsButton } from '../panels/rights-panel.js';
 import { structureButton } from '../panels/structure-panel.js';
 import { helpLink } from '../parts/basics.js';
+import { LINK_PEOPLE, NO_PEOPLE, openLinkStep } from '../users/link-people.js';
 
 function chip(store, person) {
   const checked = samePersona(person.persona, store.state.persona);
@@ -37,11 +38,7 @@ const check = (id, label, checked, onChange, title, extra) =>
     extra || null,
   );
 
-// Sans table des personnes reliée, il n'y a ni groupes ni personne précise : la fin de « Voir en tant que » propose de la relier (le bouton « Types d'utilisateurs » porte un point).
-const LINK_PEOPLE = 'Relier une table de personnes…';
-const NO_PEOPLE = 'Pas de table de personnes reliée : ni groupes ni personne précise.';
-const openUsers = store => store.set({ usersOpen: true, moreOpen: false });
-
+// Sans table des personnes reliée, la fin de « Voir en tant que » propose de la relier (js/ui/users/link-people.js) ; le bouton « Types d'utilisateurs » porte un point.
 // Le même choix, en liste déroulante groupée : quand les pastilles ne tiennent plus (fenêtre basse, beaucoup de groupes), la barre garde une seule rangée (fitTopbar, dans bar-fit.js, choisit).
 const GROUP_OF = { owner: 'Rôles', role: 'Rôles', anon: 'Rôles', all: 'Rôles', outsider: 'Connectés', group: 'Groupes' };
 function whoSelect(store, chips) {
@@ -67,7 +64,7 @@ function whoSelect(store, chips) {
             const person = chips.find(item => item.value === e.target.value);
             if (person) return store.set({ persona: { ...person.persona }, cell: null, pin: null });
             e.target.value = current ? current.value : '';
-            return openUsers(store);
+            return openLinkStep(store);
           },
         },
       },
@@ -146,7 +143,7 @@ function whoRow(store, chips) {
       ? null
       : h(
           'button',
-          { type: 'button', class: 'btn link', id: 'pp-link-people', title: NO_PEOPLE, on: { click: () => openUsers(store) } },
+          { type: 'button', class: 'btn link', id: 'pp-link-people', title: NO_PEOPLE, on: { click: () => openLinkStep(store) } },
           LINK_PEOPLE,
         ),
   );
