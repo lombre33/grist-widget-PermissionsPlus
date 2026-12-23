@@ -1,6 +1,6 @@
 // Un graphique tel que Grist le dessine dans la page : un cadre blanc qui porte le dessin (barres, courbes, aires, nuage, secteurs, anneau), calculé d'après ce que la personne regardée
 // lit (colonnes cachées retirées comme Grist le fait, cases cachées ignorées, lignes cachées absentes). Sans « Données » cochée, le cadre se dessine vide. Le dessin suit la largeur du
-// cadre : il est refait quand elle change. Les repères de droits restent dans la ligne de notes sous la vue (« Colonnes masquées : … »), comme pour les autres vues.
+// cadre : il est refait quand elle change. Les repères de droits restent dans la ligne de notes sous la vue (« Colonnes cachées : … »), comme pour les autres vues.
 import { h } from '../../../kit/js/dom.js';
 import { chartModel } from '../../app/views/chart-model.js';
 import { cellView } from '../stage/cell.js';

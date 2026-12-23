@@ -51,7 +51,7 @@ test(
       await $('#pp-already:not([hidden])').waitFor();
       assert.equal(
         (await $('#pp-already li span').innerText()).trim(),
-        'Masquer des lignes de « Projets » (Statut est égal à « Secret ») pour le groupe « Stagiaires ».',
+        'Cacher des lignes de « Projets » (Statut est égal à « Secret ») pour le groupe « Stagiaires ».',
       );
       assert.equal(await $('#pp-already [data-reuse]').count(), 1);
       assert.doesNotMatch(await $('#pp-already').innerText(), /null/, 'aucun texte parasite');
@@ -71,14 +71,14 @@ test(
 
       // « Modifier » reprend l'effet et les lignes de condition dans la fenêtre.
       await $('#pp-already [data-reuse]').click();
-      assert.equal(await dialog.locator('label.radio', { hasText: 'Masquer ces lignes' }).locator('input').isChecked(), true);
+      assert.equal(await dialog.locator('label.radio', { hasText: 'Cacher ces lignes' }).locator('input').isChecked(), true);
       assert.equal(await dialog.locator('.crow').count(), 1);
       assert.equal(await dialog.locator('.crow select[aria-label="Colonne"]').inputValue(), 'Statut');
       assert.equal(await dialog.locator('.crow select[aria-label="Condition"]').inputValue(), 'eq');
       assert.equal(await dialog.locator('.crow input[aria-label="Valeur"]:not([hidden])').inputValue(), 'Secret');
       assert.match(await $('#pp-already .hint').innerText(), /la remplace/);
       await $('#pp-cond-sentence')
-        .filter({ hasText: 'Masquer des lignes de « Projets » (Statut est égal à « Secret ») pour le groupe « Stagiaires ».' })
+        .filter({ hasText: 'Cacher des lignes de « Projets » (Statut est égal à « Secret ») pour le groupe « Stagiaires ».' })
         .waitFor();
       await shot('condition-reprise-modifier');
 

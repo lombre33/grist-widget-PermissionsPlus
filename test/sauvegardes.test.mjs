@@ -167,7 +167,7 @@ test('« Appliquer » dans le volet : la description tapée devient le nom, puis
   assert.equal(savedRecord(port.applied[0]).Nom, 'Les éditeurs ne voient plus le nom');
   assert.equal(
     JSON.parse(savedRecord(port.applied[0]).Contenu).changes[0].text,
-    'Masquer la colonne « Nom » de « Projets » pour les éditeurs',
+    'Cacher la colonne « Nom » de « Projets » pour les éditeurs',
   );
   assert.equal(store.state.saveNote, '', 'la description ne passe pas à la sauvegarde suivante');
 });

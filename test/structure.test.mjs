@@ -64,7 +64,7 @@ test('structure : des colonnes ou lignes cachées rendent la structure ouverte d
   const bad = structureImpacts(open, { readLimits: true, storage: true });
   assert.equal(bad[1].kind, 'bad');
   assert.match(bad[1].text, /formule.*ce que vos règles leur cachent/);
-  assert.match(bad.at(-1).text, /PermissionsPlus.*supprimer/);
+  assert.match(bad.at(-1).text, /table des sauvegardes.*supprimer/);
   const model = readModel(
     [{ id: 1, tableId: 'T', colIds: 'Salaire' }],
     [{ id: 2, resource: 1, rulePos: 1, aclFormula: 'user.Access == EDITOR', permissionsText: '-R', memo: '' }],
@@ -77,7 +77,7 @@ test('structure : des colonnes ou lignes cachées rendent la structure ouverte d
 test('structure : verrouillée, on dit ce qui reste ouvert et ce que le verrou ne retire pas', () => {
   const notes = structureImpacts(structureState(lockedModel()), { readLimits: true, storage: true });
   assert.equal(notes[0].kind, 'good');
-  assert.match(notes[0].text, /ni ajouter de colonne ou de formule/);
+  assert.match(notes[0].text, /ne changent ni les colonnes, ni les formules, ni les tables/);
   assert.ok(notes.some(n => /cachées aux éditeurs le restent/.test(n.text)));
   assert.ok(
     notes.some(n => /formule ajoutée par un éditeur avant ce verrou reste lisible/.test(n.text)),

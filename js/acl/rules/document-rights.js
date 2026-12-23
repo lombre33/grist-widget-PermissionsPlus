@@ -67,7 +67,7 @@ export function documentState(model, audience, people) {
   return out;
 }
 
-// Une règle « Masquer » (ce que le widget écrit pour cacher) : elle retire la lecture et, avec elle, tout le reste (table, lignes) ou la modification (colonne).
+// Une règle « Cacher » (ce que le widget écrit pour cacher) : elle retire la lecture et, avec elle, tout le reste (table, lignes) ou la modification (colonne).
 // Retirer la lecture d'une telle règle la retire en entier : « tout donner » sur Lire ne laisse pas une table cachée devenue « lecture seule ».
 function isHide(set, colIds) {
   const denies = key => set[key] === 'deny';

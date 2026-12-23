@@ -1,5 +1,5 @@
 // « Condition… » sur l'en-tête d'une colonne, à l'écran, dans le widget ouvert par un propriétaire dans un vrai Grist (Playwright) : le bouton de la barre de la colonne ouvre la même fenêtre que
-// « Condition… » d'une table (effets « Masquer cette colonne » / « Interdire de la modifier »), les lignes de condition sont alignées avec un « Retirer » sur chacune (la première aussi),
+// « Condition… » d'une table (effets « Cacher cette colonne » / « Interdire de la modifier »), les lignes de condition sont alignées avec un « Retirer » sur chacune (la première aussi),
 // « Et » / « Ou » se change d'un clic, la phrase du résultat suit la saisie, et le choix pose une pastille et rend la case concernée masquée ou en lecture seule. Le même cas, côté Grist : condition-colonne.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,7 +43,7 @@ test(
       await button.click();
       await dialog.waitFor();
       assert.equal((await $('#pp-form-title').innerText()).trim(), 'Colonne « Salaire » de « Projets »');
-      assert.deepEqual(await dialog.locator('label.radio span').allTextContents(), ['Masquer cette colonne', 'Interdire de la modifier']);
+      assert.deepEqual(await dialog.locator('label.radio span').allTextContents(), ['Cacher cette colonne', 'Interdire de la modifier']);
       assert.equal(await $('#pp-float').isHidden(), true, 'la barre se referme');
 
       // Une ligne, déjà avec « Retirer » ; la phrase et l'aperçu suivent la saisie.
@@ -54,7 +54,7 @@ test(
       await $('#pp-cond-sentence')
         .filter({
           hasText:
-            'Masquer la colonne « Salaire » de « Projets » (sur les lignes où Statut est égal à « Secret ») pour le groupe « Stagiaires ».',
+            'Cacher la colonne « Salaire » de « Projets » (sur les lignes où Statut est égal à « Secret ») pour le groupe « Stagiaires ».',
         })
         .waitFor();
 
@@ -129,7 +129,7 @@ test(
       await dialog.locator('button.pp-modal-primary').click();
       await validate(1);
 
-      // « Masquer cette colonne » sur la même condition : la case de la ligne « Secret » est masquée, et « Annuler le dernier » rend la case lisible.
+      // « Cacher cette colonne » sur la même condition : la case de la ligne « Secret » est masquée, et « Annuler le dernier » rend la case lisible.
       await $('section[data-table="Projets"] th[data-col="Salaire"]').first().hover();
       await $('#pp-float .fb[data-condition="column"]').click();
       await dialog.waitFor();
@@ -203,7 +203,7 @@ test(
       await $('#pp-cond-sentence')
         .filter({
           hasText:
-            'Masquer la colonne « Salaire » de « Projets » (sur les lignes où Statut est égal à « Secret » ou (Nom est égal à « a » et Salaire est au moins « 20 »)) pour le groupe « Stagiaires ».',
+            'Cacher la colonne « Salaire » de « Projets » (sur les lignes où Statut est égal à « Secret » ou (Nom est égal à « a » et Salaire est au moins « 20 »)) pour le groupe « Stagiaires ».',
         })
         .waitFor();
       await $('#pp-cond-preview').filter({ hasText: '2 lignes sur 4' }).waitFor(); // la ligne « Secret » et la ligne « a » à 30 ; pas « a » à 10, pas « z »

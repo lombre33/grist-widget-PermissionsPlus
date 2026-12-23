@@ -275,7 +275,7 @@ test('misplacedDefaults : nomme les règles qui suivent un défaut', () => {
 test('le refus de Grist « listed after default rule » est dit en français, avec la règle et le geste', () => {
   const said = friendlyGristError('{"error":"ACLRule 105 invalid because listed after default rule"}');
   assert.doesNotMatch(said, /listed after|invalid because/, 'pas le texte brut de Grist');
-  assert.match(said, /la règle n° 105 se trouve après la règle « Tous les autres »/);
+  assert.match(said, /remontez la règle n° 105 au-dessus de « Tous les autres »/);
   assert.match(said, /Rien n'a été modifié/);
   assert.match(said, /« Règles d'accès »/);
 });
@@ -300,7 +300,7 @@ test("une sauvegarde qui mettrait une règle après « Tous les autres » : « V
   assert.match(why.short, /^dans les règles de la table « Projets », une règle passerait après « Tous les autres »$/);
   const result = await validate(store, port, { backup: false });
   assert.equal(result.ok, false);
-  assert.match(result.error, /une règle sans condition doit rester la dernière/);
+  assert.match(result.error, /une règle sans condition doit rester la dernière/i);
   assert.deepEqual(port.sent, [], "rien n'est envoyé à Grist");
   assert.equal(snapshot(store.state).rules.length, 1, 'le document reste intact');
 });

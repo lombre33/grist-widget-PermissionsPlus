@@ -43,7 +43,7 @@ test('les refus de Grist sont dits en français, avec le geste à faire', () => 
   );
   assert.match(friendlyGristError('No write access'), /lecture seule/);
   assert.match(friendlyGristError('Access not granted. Current access level none'), /Accès complet au document/);
-  assert.match(friendlyGristError('Blocked by full structure access rules'), /structure.*Autres options/);
+  assert.match(friendlyGristError('Blocked by full structure access rules'), /Autres options[\s\S]*réserve la structure/);
   assert.equal(
     friendlyGristError('Une autre erreur\n  de Grist'),
     'Une autre erreur de Grist',
@@ -147,7 +147,7 @@ test('la liste des changements : une phrase par changement, le même nombre part
   assert.match(list[0].text, /Relier la table « Personnes » \(colonne Email\)/);
   const said = list.map(c => c.text);
   assert.ok(
-    said.some(t => /^Masquer la colonne « Nom » de « Projets » pour les éditeurs$/.test(t)),
+    said.some(t => /^Cacher la colonne « Nom » de « Projets » pour les éditeurs$/.test(t)),
     said.join(' | '),
   );
   assert.ok(said.includes('Réserver la structure du document aux propriétaires'));

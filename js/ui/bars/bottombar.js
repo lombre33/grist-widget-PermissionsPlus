@@ -1,12 +1,13 @@
 // La barre du bas, toujours sur une ligne (bar-fit.js) : le compte des changements en attente, les boutons des panneaux (« Qui voit quoi », « Règles d'accès »), « Annuler le dernier »,
 // « Refaire » et « Valider ». Un message (réussite, refus, « Valider » éteint) s'ouvre dans une bulle au-dessus d'elle : il ne pousse jamais le contenu.
 // Un seul compteur partout : le nombre de changements (js/app/actions/changes.js), le même que dans « Valider (n) » et dans le volet d'impact avant validation.
+import { wholeText } from '../../acl/words/details.js';
 import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
 import { FIXES } from '../../app/actions/actions.js';
 import { blockedBy, shortReason } from '../../app/state/role.js';
 import { changesText } from '../../app/actions/changes.js';
-import { closeButton, twoWords } from '../parts/basics.js';
+import { closeButton, longText, twoWords } from '../parts/basics.js';
 import { withTip } from '../parts/tips.js';
 import { lintButton } from '../review/lint-panel.js';
 
@@ -38,10 +39,10 @@ function noticeBubble(store) {
   if (!notice) return null;
   const act = (label, run) => h('button', { type: 'button', class: 'lk', on: { click: run } }, label);
   return h(
-    'p',
+    'div',
     { class: `status ${notice.kind || ''}`.trim(), id: 'pp-notice', role: 'status', 'aria-live': 'polite' },
     notice.title ? h('b', {}, notice.title) : null,
-    h('span', {}, notice.text),
+    longText(notice.text),
     h(
       'span',
       { class: 'acts' },
@@ -63,7 +64,7 @@ function pendingLine(store, actions, count, why) {
       'span',
       withTip(
         { class: 'count', id: 'pp-status' },
-        why ? `« Valider » est éteint : ${why.text}` : "Ouvrez « Règles d'accès » pour les relire, puis « Valider ».",
+        why ? `« Valider » est éteint : ${wholeText(why.text)}` : "Ouvrez « Règles d'accès » pour les relire, puis « Valider ».",
       ),
       waiting,
     ),
@@ -147,7 +148,7 @@ function validateButton(store, actions, { why, count }) {
   const dirty = store.isDirty();
   let title = 'Voir ce que ces changements modifient pour chacun, puis appliquer.';
   if (!dirty) title = "Rien à valider : posez d'abord un changement (survolez un élément du faux Grist).";
-  if (why) title = `« Valider » est éteint : ${why.text}`;
+  if (why) title = `« Valider » est éteint : ${wholeText(why.text)}`;
   return h(
     'button',
     {

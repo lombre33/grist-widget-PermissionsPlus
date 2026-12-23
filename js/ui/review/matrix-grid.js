@@ -4,7 +4,7 @@ import { h } from '../../../kit/js/dom.js';
 import { toneChip } from '../parts/basics.js';
 import { DRAG_HINT, headerDrag } from './matrix-columns.js';
 
-// Ce que dit une case, pour les lecteurs d'écran : « Éditeurs, Projets : Modifie en partie (1 colonne masquée) ».
+// Ce que dit une case, pour les lecteurs d'écran : « Éditeurs, Projets : Modifie en partie (1 colonne cachée) ».
 const sayCell = (subject, where, cell) => `${subject.label}, ${where} : ${cell.label}${cell.sub ? ` (${cell.sub})` : ''}`;
 
 function cellButton(store, { subject, where, key, tone, label, sub, target, open }) {

@@ -50,9 +50,9 @@ test(
       assert.deepEqual(
         (await texts()).map(t => t.trim()),
         [
-          'Masquer des lignes de « Projets » (Statut est égal à « Secret ») pour le groupe « Stagiaires ».',
-          'Masquer des lignes de « Projets » (Nom est différent de « a » et Nom est différent de « b ») pour les personnes du groupe « Stagiaires ».',
-          "Masquer des lignes de « Projets » (Statut n'est aucune de ces valeurs : « Ok », « Fait ») pour les personnes du groupe « Stagiaires ».",
+          'Cacher des lignes de « Projets » (Statut est égal à « Secret ») pour le groupe « Stagiaires ».',
+          'Cacher des lignes de « Projets » (Nom est différent de « a » et Nom est différent de « b ») pour les personnes du groupe « Stagiaires ».',
+          "Cacher des lignes de « Projets » (Statut n'est aucune de ces valeurs : « Ok », « Fait ») pour les personnes du groupe « Stagiaires ».",
           'Empêcher de supprimer des lignes de « Projets » (Salaire est supérieur à 1000) pour les personnes du groupe « Stagiaires ».',
           'Empêcher de modifier des lignes de « Projets » (Nom est égal à « zzz ») pour les éditeurs.',
         ],

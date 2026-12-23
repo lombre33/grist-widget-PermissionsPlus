@@ -35,7 +35,7 @@ test(
       // « -1,5 » : un nombre négatif, avec la virgule des Français ; l'aperçu compte la ligne à -5.
       await value.fill('-1,5');
       await $('#pp-cond-preview').filter({ hasText: '1 ligne sur 2' }).waitFor();
-      await dialog.locator('label.radio', { hasText: 'Masquer ces lignes' }).first().click();
+      await dialog.locator('label.radio', { hasText: 'Cacher ces lignes' }).first().click();
       await dialog.locator('button.pp-modal-primary').click();
       await $('#pp-validate', { hasText: 'Valider (1)' }).waitFor();
       await $('#pp-validate').click();

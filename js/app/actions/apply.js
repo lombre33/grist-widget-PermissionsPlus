@@ -2,6 +2,7 @@
 // après un changement de règles (donc le widget) : ce qui doit survivre au rechargement est écrit avant (voir persist.js). Ce qui empêche d'appliquer est dit d'avance par js/app/checks/before-apply.js.
 import { diffActions, summarize } from '../../acl/rules/diff.js';
 import { readModel } from '../../acl/rules/model.js';
+import { detailed, joinTexts, withSentence } from '../../acl/words/details.js';
 import { STORAGE_TABLE } from './storage.js';
 import { NO_DESCRIPTION, backupContent } from './backups.js';
 import { checkBeforeApply } from '../checks/before-apply.js';
@@ -54,8 +55,10 @@ async function rulesChangedElsewhere(port, state) {
   }
 }
 
-export const CHANGED_ELSEWHERE =
-  "Les règles d'accès du document ont changé depuis que ce widget les a lues (par une autre personne, ou dans la page « Règles d'accès » de Grist). Rien n'a été modifié : vos changements en cours sont gardés. Rechargez la page du widget pour repartir des règles actuelles, puis refaites « Valider ».";
+export const CHANGED_ELSEWHERE = detailed(
+  "Les règles d'accès du document ont changé depuis que ce widget les a lues. Vos changements en cours sont gardés : rechargez la page du widget, puis refaites « Valider ».",
+  "Elles ont été changées par une autre personne, ou dans la page « Règles d'accès » de Grist. Rien n'a été modifié : la page rechargée repart des règles actuelles.",
+);
 
 // Applique le brouillon. `backup` : enregistrer la sauvegarde dans le document (avec l'accord de la personne), sous le nom `label` (la description que la personne a écrite)
 // et avec `changes` (changeList : ce que cette application change, en phrases) ; `persist` garde ce qui doit survivre au rechargement.
@@ -63,11 +66,11 @@ export const CHANGED_ELSEWHERE =
 export async function validate(store, port, { backup = true, label = '', changes = [], persist = null } = {}) {
   const { state, storage } = store;
   const check = checkBeforeApply(store);
-  if (check.errors.length) return { ok: false, error: check.errors.join('\n') };
+  if (check.errors.length) return { ok: false, error: joinTexts(check.errors) };
   if (await rulesChangedElsewhere(port, state))
     return {
       ok: false,
-      error: `${CHANGED_ELSEWHERE}${state.draft.restore ? ' Le retour à une sauvegarde, lui, est à refaire.' : ''}`,
+      error: state.draft.restore ? withSentence(CHANGED_ELSEWHERE, 'Le retour à une sauvegarde, lui, est à refaire.') : CHANGED_ELSEWHERE,
       reload: true,
     };
   const before = snapshot(state);

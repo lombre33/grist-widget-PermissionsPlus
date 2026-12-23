@@ -47,7 +47,7 @@ test(
       // Un mot par droit : les mêmes verbes que partout.
       const wording = await dialog.locator('label.radio span').allTextContents();
       assert.deepEqual(wording, [
-        'Masquer ces lignes',
+        'Cacher ces lignes',
         'Interdire de les modifier',
         'Interdire de les supprimer',
         'Interdire de les modifier et de les supprimer',

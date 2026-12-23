@@ -1,5 +1,6 @@
 // Les petits éléments d'interface que plusieurs panneaux partagent : le bouton de texte, le lien vers un tutoriel, la pastille d'un niveau d'accès et une condition en code colorée comme dans Grist.
 import { h } from '../../../kit/js/dom.js';
+import { splitDetails } from '../../acl/words/details.js';
 import { icon } from './icons.js';
 
 // Les mots que toute fenêtre et tout volet partagent : « Annuler » à gauche (on ne change rien), le bouton qui fait l'action à droite, en bleu ; « Fermer » en haut à droite d'un volet.
@@ -18,6 +19,15 @@ export const btn = (label, onClick, cls = 'btn link', extra = {}) =>
 // « Fermer » : partout le même bouton neutre, en haut à droite d'un panneau (en bas à droite d'une bulle). `what` complète son nom pour les lecteurs d'écran (« Fermer la relecture »).
 export const closeButton = (run, { id = null, what = '', title = null } = {}) =>
   btn(WORDS.close, run, 'btn close', { id, title, 'aria-label': what ? `${WORDS.close} ${what}` : null });
+
+// « Détails » : ce qui se déplie sous une phrase courte.
+export const detailsBlock = (...content) => h('details', { class: 'long' }, h('summary', {}, 'Détails'), h('div', {}, ...content));
+
+// Un message à l'écran : l'essentiel, puis ses détails repliés s'il en a (js/acl/words/details.js).
+export function longText(text) {
+  const { said, more } = splitDetails(text);
+  return [h('span', {}, said), more ? detailsBlock(more) : null];
+}
 
 // L'écran vide : partout le même bloc, une icône, un titre, une phrase et, quand il y a quelque chose à faire, le bouton qui le fait (`action`, une liste de nœuds).
 export const emptyBlock = ({ glyph, slash = false, title, text = null, action = null, cls = '' }) =>

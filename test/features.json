@@ -687,6 +687,22 @@
         "test/regles-vue.test.mjs"
       ]
     },
+    "mots-2026-12-23": {
+      "titre": "Des mots courts et les mêmes partout : un message long dit l'essentiel puis « Détails », la fenêtre « Rétablir » demande l'accord en trois phrases, « Cacher » partout, « la table des sauvegardes », les rôles en français",
+      "code": [
+        "js/acl/words/details.js",
+        "js/ui/parts/basics.js",
+        "js/ui/stage/screen-memory.js",
+        "js/ui/nav/nav-reopen.js",
+        "js/app/state/role.js",
+        "js/app/checks/before-apply.js"
+      ],
+      "essais": [
+        "test/mots.test.mjs",
+        "test/reel/valider-bloque.test.mjs",
+        "test/reel/volet-zones.test.mjs"
+      ]
+    },
     "composants-2026-12-23": {
       "titre": "Un seul jeu de composants : un bouton bleu par écran, un bouton éteint lisible en pointillé, trois hauteurs de bouton, « Fermer » pareil partout, un seul écran vide avec son bouton (« Voir les lignes »)",
       "code": [

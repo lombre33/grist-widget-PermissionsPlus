@@ -115,7 +115,7 @@ function conditionLines(before, after) {
   );
 }
 
-// Les colonnes qui entrent dans la liste (« masquées », « en lecture seule ») ferment un accès, celles qui en sortent l'ouvrent.
+// Les colonnes qui entrent dans la liste (« cachées », « en lecture seule ») ferment un accès, celles qui en sortent l'ouvrent.
 function columnLines(was, now, [whenAdded, whenRemoved]) {
   const added = without(now, was);
   const removed = without(was, now);

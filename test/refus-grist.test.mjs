@@ -118,7 +118,7 @@ test("une valeur qui n'est pas un nombre est dite avec quoi faire : un nombre à
   );
   for (const colType of ['Date', 'DateTime:Europe/Paris']) {
     const said = numberProblem({ colId: 'Debut', colType, value: '2026-01-15' });
-    assert.match(said, /« 2026-01-15 » : une date se compare par son numéro/);
+    assert.match(said, /« 2026-01-15 » : une date ne se saisit pas ici/);
     assert.match(said, /Cliquez plutôt sur une case de cette colonne/);
     assert.doesNotMatch(said, /n'est pas un nombre/, 'pas de conseil qui ne marche pas pour une date');
   }
@@ -145,23 +145,26 @@ test("une condition qu'on ne sait pas écrire ne s'efface pas : aucune formule p
 const GRIST_REFUSALS = [
   [
     'Duplicate ACLResource 2: an ACLResource with the same tableId and colIds already exists',
-    /deux listes de règles.*n° 2.*Rien n'a été modifié/,
+    /deux listes de règles.*Rien n'a été modifié[\s\S]*n° 2/,
   ],
-  ['ACLRule 2 invalid because listed after default rule', /règle n° 2 se trouve après la règle « Tous les autres »/],
-  ['Invalid rule for tableId *, colIds Nom', /« toutes les tables » limitée à des colonnes \(Nom\)/],
+  ['ACLRule 2 invalid because listed after default rule', /remontez la règle n° 2 au-dessus de « Tous les autres »/],
+  ['Invalid rule for tableId *, colIds Nom', /« toutes les tables » limitée à des colonnes\.[\s\S]*Colonnes visées : Nom\./],
   ['ACLRule 1 invalid; user attributes must be on the default resource', /doit se trouver dans la liste « toutes les tables »/],
   ['User attribute rule 1 is invalid', /incomplet/],
   ['Invalid columns in User Attribute rules: Personnes.Nope', /Le lien vers la table des personnes vise une table ou une colonne/],
   ['ACLRule 1 refers to an invalid ACLResource 9999', /ne sont plus celles que le widget a lues.*Rechargez la page/],
   ['Invalid permissions specification \\"+Z\\"', /droits « \+Z »/],
-  ['Invalid columns in rules for table Projets: Fantome', /colonnes qui n'existent plus dans la table « Projets » \(Fantome\)/],
-  ['Invalid tables in rules: Fantome', /table qui n'existe plus \(Fantome\)/],
+  [
+    'Invalid columns in rules for table Projets: Fantome',
+    /colonnes qui n'existent plus dans la table « Projets »[\s\S]*Colonnes disparues : Fantome\./,
+  ],
+  ['Invalid tables in rules: Fantome', /table qui n'existe plus[\s\S]*Table disparue : Fantome\./],
   ["Unknown variable 'foo'", /ne connaît pas « foo »/],
   ['[Sandbox] SyntaxError invalid syntax on line 1 col 11', /ne sait pas lire la formule/],
   ['[Sandbox] SyntaxError Unsupported syntax at 1:10 on line None col None', /« 0 - 3 »/],
   ["[Sandbox] SyntaxError Can't use chained comparisons on line None col None", /ne sait pas lire la formule/],
   ['Access rules cannot be changed with this credential', /ne permet pas de changer les règles d'accès/],
-  ['Blocked by structure access rules', /table « PermissionsPlus ».*Autres options/],
+  ['Blocked by structure access rules', /la table des sauvegardes.*Autres options/],
   ['Only owners can modify access rules', /Seul un propriétaire/],
 ];
 
@@ -244,7 +247,7 @@ test("un choix qui vise un groupe alors que la table des personnes n'est plus re
   assert.equal(why.fix, 'undo');
   assert.match(
     why.text,
-    /Ce choix ne peut pas s'écrire en règle : « Masquer la colonne « Salaire » de « Projets » pour le groupe « Stagiaires » ».*rien ne serait appliqué/,
+    /Ce choix ne peut pas s'écrire en règle : « Cacher la colonne « Salaire » de « Projets » pour le groupe « Stagiaires » »[\s\S]*rien ne serait appliqué/,
   );
   store.undo(); // le lien revient
   assert.equal(blockedBy(store, checkBeforeApply(store)), null);
@@ -271,7 +274,7 @@ test("des règles changées ailleurs depuis la lecture : rien n'est envoyé, la 
   assert.equal(result.ok, false);
   assert.equal(result.reload, true, 'le widget propose de recharger la page');
   assert.equal(result.error, CHANGED_ELSEWHERE);
-  assert.match(result.error, /Rien n'a été modifié.*Rechargez la page/);
+  assert.match(result.error, /changements en cours sont gardés : rechargez la page[\s\S]*Rien n'a été modifié/);
   assert.equal(other.applied.length, 0, "rien n'est envoyé à Grist");
 });
 

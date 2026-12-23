@@ -74,7 +74,13 @@ test(
       await page.locator('#pp-validate').click();
       await page.locator('#pp-impact-apply').click();
       await page.locator('.bot .status', { hasText: "Rien n'a été appliqué" }).waitFor();
-      assert.match(await notice(page), /structure \(tables, colonnes, pages\) à certaines personnes.*Autres options/);
+      assert.match(
+        await notice(page),
+        /Rien n'a été modifié\. Appliquez sans sauvegarde \(« Autres options… »\)/,
+        "l'essentiel : le fait et le geste",
+      );
+      await page.locator('.bot .status summary', { hasText: 'Détails' }).click();
+      assert.match(await notice(page), /structure \(tables, colonnes, pages\) à certaines personnes/, 'le pourquoi se déplie');
       assert.equal(await page.locator('#pp-validate').isDisabled(), false, '« Valider » est de nouveau utilisable');
       assert.deepEqual(errors, []);
     });

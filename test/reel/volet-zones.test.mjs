@@ -170,6 +170,13 @@ test(
       const dialog = $('#pp-form-modal');
       await dialog.locator('.reopen').waitFor();
       assert.equal(await dialog.locator('h3').innerText(), 'Rétablir la page « Direction »');
+      const short = (await dialog.locator('.reopen').innerText()).replace(/ /g, ' ');
+      assert.match(
+        short,
+        /^La rétablir rouvre la table « Fermee » pour les éditeurs\. 3 autres pages reparaissent aussi\. Rien n'est appliqué avant « Valider »\.\s+Détails$/,
+        "l'essentiel, puis « Détails » replié",
+      );
+      await dialog.locator('.reopen summary').click();
       const said = (await dialog.locator('.reopen').innerText()).replace(/ /g, ' ');
       assert.match(said, /La page « Direction » est cachée pour les éditeurs parce que sa table « Fermee » est fermée\./);
       assert.match(said, /La rétablir rouvre cette table pour les éditeurs/);
@@ -319,6 +326,7 @@ test(
       const dialog = $('#pp-form-modal');
       await dialog.locator('.reopen').waitFor();
       assert.equal(await dialog.locator('h3').innerText(), 'Rétablir la page « Direction »');
+      await dialog.locator('.reopen summary').click();
       assert.match(
         await dialog.locator('.reopen-tables li').innerText(),
         /exception posée pour cette table : la règle sur tout le document reste/,

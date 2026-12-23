@@ -61,7 +61,7 @@ export function sideOf(s) {
   const partial = s.read !== 'allow' || s.hiddenColumns.length > 0 || (edits && WRITES.some(w => s[w.key] !== 'allow'));
   const sub = [
     rowsText(s),
-    s.hiddenColumns.length ? plural(s.hiddenColumns.length, 'colonne masquée', 'colonnes masquées') : null,
+    s.hiddenColumns.length ? plural(s.hiddenColumns.length, 'colonne cachée', 'colonnes cachées') : null,
     ...(edits ? writeLimits(s) : []),
   ];
   return {
@@ -89,7 +89,7 @@ export function detailLines(s) {
     );
   } else lines.push(s.read === 'mixed' ? "Les lignes visibles dépendent d'une condition." : 'Toutes les lignes.');
   if (s.hiddenColumns.length)
-    lines.push(`${s.hiddenColumns.length > 1 ? 'Colonnes masquées' : 'Colonne masquée'} : ${s.hiddenColumns.join(', ')}.`);
+    lines.push(`${s.hiddenColumns.length > 1 ? 'Colonnes cachées' : 'Colonne cachée'} : ${s.hiddenColumns.join(', ')}.`);
   lines.push(...writeDetail(s));
   if (s.lockedColumns.length)
     lines.push(`${s.lockedColumns.length > 1 ? 'Colonnes en lecture seule' : 'Colonne en lecture seule'} : ${s.lockedColumns.join(', ')}.`);

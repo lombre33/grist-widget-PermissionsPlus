@@ -338,7 +338,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     await $('#pp-impact-changes summary').click();
     const changes = await $('#pp-impact-changes').innerText();
     assert.match(changes, /Relier la table « Personnes » \(colonne Email\)/, 'le lien aux personnes est dit lui aussi');
-    assert.match(changes, /Masquer la colonne « Salaire » de « Projets » pour le groupe « Stagiaires »/);
+    assert.match(changes, /Cacher la colonne « Salaire » de « Projets » pour le groupe « Stagiaires »/);
     // « Sans sauvegarde » est derrière « Autres options… » et demande confirmation.
     const dialog = frame().locator('#pp-dialog-modal');
     assert.equal(await dialog.count(), 0);

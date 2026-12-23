@@ -162,7 +162,7 @@ function publicButton(store) {
       class: `pubpill ${open ? 'is-open' : ''}`,
       id: 'pp-public',
       dataset: { source: state.publicSource || 'dit', fold: '2' },
-      title: `Indication seulement : cela ne règle rien dans Grist et ne change pas le document. Permissions+ considère qu'il ${open ? "est public, donc que des visiteurs sans compte peuvent l'ouvrir" : "n'est pas public : aucun visiteur sans compte"}${state.publicSource === 'lu' ? ' (lu dans Grist)' : ''}. Cliquez pour la voir ou la corriger.`,
+      title: `${open ? "Document public : des visiteurs sans compte peuvent l'ouvrir" : 'Document non public : aucun visiteur sans compte'}${state.publicSource === 'lu' ? ' (lu dans Grist)' : ''}. Indication seulement : cela ne règle rien dans Grist. Cliquez pour la corriger.`,
       on: { click: () => store.set({ usersOpen: true }) },
     },
     icon(open ? 'eye' : 'lock', { size: 13 }),

@@ -241,7 +241,7 @@ export function columnsMark(widget, table, view) {
   const n = inView.length + closed.length;
   if (!n) return null;
   const why = [
-    inView.length ? `Masquées dans cette vue de Grist : ${inView.join(', ')}.` : '',
+    inView.length ? `Cachées dans cette vue de Grist : ${inView.join(', ')}.` : '',
     closed.length ? `Fermées par les règles pour ce type d'utilisateur : ${closed.join(', ')}.` : '',
   ].filter(Boolean);
   return h(

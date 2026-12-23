@@ -89,8 +89,8 @@ test(
       );
       assert.match(
         await $('.imp-tile', { hasText: 'personnes de' }).getAttribute('title'),
-        /La table « Personnes » compte 1 personne/,
-        'le détail dit combien et pourquoi',
+        /Chaque personne est comparée avant et après, avec ses groupes, comme éditeur\. Touchées : /,
+        'le détail dit comment et qui (la tuile dit déjà combien, et de quelle table)',
       );
       // La règle en cause est sous l'entrée : c'est elle qui dit pour qui la règle valait.
       assert.match(

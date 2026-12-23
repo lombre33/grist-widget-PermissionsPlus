@@ -28,7 +28,7 @@ test('vue : visible, partielle, masquée', () => {
   assert.equal(widgetState({ fields: ['A'], kind: 'record' }, view(), table).text, 'Visible');
   const partial = widgetState({ fields: ['A', 'B'], kind: 'record' }, view({ hiddenColumns: ['B'] }), table);
   assert.equal(partial.text, 'Partiellement visible');
-  assert.deepEqual(partial.notes, ['Colonnes masquées : B']);
+  assert.deepEqual(partial.notes, ['Colonnes cachées : B']);
   assert.equal(widgetState({ fields: [], kind: 'record' }, view({ hidden: true }), table).cls, 'bad');
   assert.equal(
     widgetState({ fields: ['A'], kind: 'record' }, view({ hiddenColumns: ['B'] }), table).text,
@@ -66,7 +66,11 @@ test("formulaire : ce que les droits changent à l'envoi", () => {
   const published = formNotes({ widget: { published: true }, view: no, tableId: 'T', removed: [] });
   assert.equal(published[0].kind, 'warn');
   assert.match(published[0].text, /sans compte/);
-  assert.match(published[0].tip, /mais pas par le lien/, 'le refus des règles ne tient pas par le lien public');
+  assert.match(
+    published[0].tip,
+    /ne s'y appliquent pas, même celle qui refuse l'ajout ici/,
+    'le refus des règles ne tient pas par le lien public',
+  );
   assert.match(formNotes({ widget, view: ok, tableId: 'T', removed: ['Salaire', 'Note'] }).at(-1).text, /Champs retirés.*Salaire, Note/);
 });
 

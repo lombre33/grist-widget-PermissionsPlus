@@ -86,7 +86,7 @@ export function structureImpacts(state, { readLimits = false, storage = false } 
       readLimits
         ? {
             kind: 'bad',
-            text: "Ils peuvent aussi écrire des formules, qui lisent toutes les données du document : une colonne de formule leur montre ce que vos règles leur cachent (colonnes, lignes, tables). Seules les règles sur l'ajout, la modification et la suppression tiennent.",
+            text: "Ils peuvent aussi écrire une colonne de formule, qui leur montre ce que vos règles leur cachent (colonnes, lignes, tables). Seules les règles sur l'ajout, la modification et la suppression tiennent.",
           }
         : {
             kind: 'warn',
@@ -96,12 +96,12 @@ export function structureImpacts(state, { readLimits = false, storage = false } 
     if (storage)
       notes.push({
         kind: 'warn',
-        text: 'La table « PermissionsPlus » (sauvegardes et modèles) est réservée aux propriétaires, mais un éditeur peut la supprimer tant que la structure est ouverte.',
+        text: 'La table des sauvegardes est réservée aux propriétaires, mais un éditeur peut la supprimer tant que la structure est ouverte.',
       });
   } else if (state.editors === 'deny') {
     notes.push({
       kind: 'good',
-      text: 'Seuls les propriétaires changent la structure. Les éditeurs saisissent et modifient les données (selon vos règles) mais ne peuvent ni ajouter de colonne ou de formule, ni renommer ou supprimer une table, ni créer de page.',
+      text: 'Seuls les propriétaires changent la structure. Les éditeurs saisissent les données (selon vos règles), mais ne changent ni les colonnes, ni les formules, ni les tables, ni les pages.',
     });
     if (readLimits)
       notes.push({
@@ -116,7 +116,7 @@ export function structureImpacts(state, { readLimits = false, storage = false } 
       kind: 'warn',
       text: 'Cela ne retire pas ce qui existe déjà : une colonne de formule ajoutée par un éditeur avant ce verrou reste lisible. À vérifier dans les colonnes du document.',
     });
-    if (storage) notes.push({ kind: 'good', text: 'La table « PermissionsPlus » ne peut plus être supprimée par un éditeur.' });
+    if (storage) notes.push({ kind: 'good', text: 'La table des sauvegardes ne peut plus être supprimée par un éditeur.' });
   } else {
     notes.push({
       kind: 'warn',

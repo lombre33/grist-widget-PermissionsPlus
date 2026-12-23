@@ -54,7 +54,7 @@ test(
     assert.deepEqual(recordedChanges(first.content), firstList, 'les phrases du brouillon, gardées avec la sauvegarde');
     assert.equal(firstList.length, 2, 'relier la table des personnes, puis cacher le salaire');
     assert.equal(recordedCount(first.content), 2);
-    assert.match(recordedChanges(second.content)[0].text, /^Masquer la colonne « Statut » de « Projets »/);
+    assert.match(recordedChanges(second.content)[0].text, /^Cacher la colonne « Statut » de « Projets »/);
     assert.ok(first.content.rules.length > 0 && first.content.resources.length > 0, 'les règles gardées sont toujours là');
     assert.equal(
       (await lab.records(stag, doc, STORAGE_TABLE)).status === 200 && (await lab.records(stag, doc, STORAGE_TABLE)).json.records.length > 0,

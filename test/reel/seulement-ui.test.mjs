@@ -84,8 +84,8 @@ test(
       await toggle.click();
       await $('#pp-float .fb[data-effect="hide"]').click();
       await validate(2);
-      await $('p.status', { hasText: 'remplacé' }).first().waitFor(); // « Valider (2) » vaut aussi avant le remplacement : on attend la phrase d'état
-      assert.match(await $('p.status').first().innerText(), /remplacé/, 'et on le dit');
+      await $('.status', { hasText: 'remplacé' }).first().waitFor(); // « Valider (2) » vaut aussi avant le remplacement : on attend la phrase d'état
+      assert.match(await $('.status').first().innerText(), /remplacé/, 'et on le dit');
       assert.doesNotMatch((await pills().allInnerTexts()).join(' | '), /Visible seulement/, 'le « Voir seulement » est remplacé');
       await $('#pp-undo').click();
       // Le compte de « Valider » ne change pas à l'annulation : on attend la pastille rendue, pas le compte.
