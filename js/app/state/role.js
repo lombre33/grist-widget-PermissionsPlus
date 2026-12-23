@@ -27,7 +27,7 @@ export function roleBanner(role) {
 // checkBeforeApply (js/app/actions/apply.js) ; ici s'ajoutent le rôle et l'application en cours.
 const ROLE = {
   code: 'role',
-  text: 'Seul un propriétaire peut appliquer des règles. Demandez à un propriétaire du document de valider, ou de vous donner ce rôle (menu « Partager » de Grist).',
+  text: 'Seul un propriétaire peut appliquer des règles. Demandez-lui de valider, ou de vous donner ce rôle (menu « Partager » de Grist).',
   short: 'seul un propriétaire peut appliquer des règles',
   fix: null,
 };

@@ -139,7 +139,7 @@
         "js/ui/stage/screen-memory.js",
         "js/main.js",
         "js/app/boot/resume.js",
-        "js/ui/stage/topbar.js",
+        "js/ui/bars/topbar.js",
         "js/ui/stage/stage.js",
         "js/ui/nav/nav.js",
         "js/ui/nav/nav-tables.js",
@@ -151,7 +151,7 @@
         "js/ui/float/float-place.js",
         "js/ui/stage/strip.js",
         "js/ui/float/tools.js",
-        "js/ui/stage/bottombar.js",
+        "js/ui/bars/bottombar.js",
         "js/ui/float/choice-form.js",
         "js/ui/float/audience.js",
         "js/ui/parts/window.js",
@@ -313,7 +313,7 @@
         "js/app/state/persona.js",
         "js/app/state/persona-chips.js",
         "js/app/actions/public-probe.js",
-        "js/ui/stage/topbar.js",
+        "js/ui/bars/topbar.js",
         "js/ui/users/users-panel.js",
         "partage/index.html",
         "partage/sonde.js"
@@ -581,7 +581,7 @@
         "js/app/pages/nav-filter.js",
         "js/ui/nav/nav.js",
         "js/ui/nav/nav-tables.js",
-        "js/ui/stage/topbar.js",
+        "js/ui/bars/topbar.js",
         "js/ui/stage/screen-memory.js"
       ],
       "essais": [
@@ -673,8 +673,8 @@
     "audit-ui-2026-12-03": {
       "titre": "Défauts relevés par l'audit UI/UX du 03/12 : la barre du haut ne saute plus au premier changement (« Abandonner le brouillon » est dans la barre du bas), titre du panneau des types en une ligne, rôles en français partout (Propriétaires, Éditeurs, Lecteurs), messages vides alignés, contraste mesuré aussi en mode sombre ; la barre « Limité » ne chevauche plus « Tout rétablir » quand un panneau large serre le faux Grist ; plus de version téléphone",
       "code": [
-        "js/ui/stage/bottombar.js",
-        "js/ui/stage/topbar.js",
+        "js/ui/bars/bottombar.js",
+        "js/ui/bars/topbar.js",
         "js/ui/users/users-panel.js",
         "js/ui/panels/rules-blocks.js",
         "js/ui/panels/storage-tab.js",
@@ -687,11 +687,26 @@
         "test/regles-vue.test.mjs"
       ]
     },
+    "barres-2026-12-23": {
+      "titre": "Les deux barres : une rangée en haut (deux en grand écran), une ligne en bas, à toutes les tailles ; ce qui ne tient pas passe dans « Plus » ; les messages dans une bulle qui ne pousse rien",
+      "code": [
+        "js/ui/bars/bar-fit.js",
+        "js/ui/bars/topbar.js",
+        "js/ui/bars/bottombar.js",
+        "js/ui/parts/basics.js",
+        "js/main.js"
+      ],
+      "essais": [
+        "test/reel/barres.test.mjs",
+        "test/reel/portable.test.mjs",
+        "test/reel/audit-ui.test.mjs"
+      ]
+    },
     "premiers-pas-2026-12-03": {
-      "titre": "Onboarding du premier lancement : la bande « Premiers pas » (trois gestes, tutoriel, « Compris »), montrée une fois par onglet, dans un document où rien n'a été appliqué, jusqu'à « Compris » ou au premier changement ; sans changement, la barre du bas dit le geste",
+      "titre": "Onboarding du premier lancement : la bande « Premiers pas » (trois gestes, tutoriel, « Compris »), montrée une fois par onglet, dans un document où rien n'a été appliqué, jusqu'à « Compris » ou au premier changement ; aucune autre bande (l'absence de table de personnes se lit sur « Types d'utilisateurs »)",
       "code": [
         "js/ui/stage/banners.js",
-        "js/ui/stage/bottombar.js",
+        "js/ui/bars/bottombar.js",
         "js/main.js"
       ],
       "essais": [
@@ -774,7 +789,7 @@
         "js/app/state/simulation.js",
         "js/app/state/role.js",
         "js/acl/rules/model.js",
-        "js/ui/stage/bottombar.js",
+        "js/ui/bars/bottombar.js",
         "js/ui/panels/rules-panel.js",
         "js/ui/review/impact-panel.js",
         "js/app/checks/before-apply.js"

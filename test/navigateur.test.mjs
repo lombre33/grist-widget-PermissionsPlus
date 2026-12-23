@@ -46,7 +46,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     );
     assert.equal(await $('#pp-data').isChecked(), false, '« Données » est décochée au départ (charger les lignes peut ralentir)');
     // La structure : l'état est lu dans le document (aucune règle : ouverte aux éditeurs), le volet dit les conséquences, le choix est un brouillon qu'on annule.
-    assert.match(await $('#pp-structure').innerText(), /ouverte aux éditeurs/);
+    assert.match(await $('#pp-structure').textContent(), /ouverte aux éditeurs/);
     await $('#pp-structure').click();
     await $('#pp-structure-panel').waitFor();
     await shot('structure');
@@ -57,10 +57,10 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     assert.equal(await $('#pp-structure-panel details.swhy').getAttribute('open'), null, 'le détail est derrière « Pourquoi ? »');
     await $('#pp-structure-toggle').click();
     await $('#pp-structure', { hasText: 'réservée aux propriétaires' }).waitFor();
-    assert.match(await $('#pp-structure').innerText(), /au brouillon/);
+    assert.match(await $('#pp-structure').textContent(), /au brouillon/);
     await $('#pp-structure-toggle').click();
     await eventually(
-      async () => ((await $('#pp-structure').innerText()).includes('au brouillon') ? 1 : 0),
+      async () => ((await $('#pp-structure').textContent()).includes('au brouillon') ? 1 : 0),
       0,
       'le deuxième clic annule le choix',
     );
@@ -147,15 +147,17 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
       1,
       'une pastille sous la table le dit',
     );
-    // Un seul avertissement de structure : près du bouton d'état, avec le geste (pas de bandeau qui pousse le tableau).
+    // Un seul avertissement de structure : le bouton d'état (pas de bandeau qui pousse le tableau) ; le geste est à côté de lui quand la rangée a la place, et toujours dans son panneau.
     assert.equal(await $('#pp-structure-banner').count(), 0, 'plus de bandeau de structure au-dessus du tableau');
-    await $('#pp-structure-lock').waitFor();
-    assert.match(await $('#pp-structure').innerText(), /ouverte aux éditeurs/);
-    await $('#pp-structure-lock').click();
+    await $('#pp-structure.is-risk').waitFor();
+    assert.match(await $('#pp-structure').textContent(), /ouverte aux éditeurs/);
+    await $('#pp-structure').click();
+    await $('#pp-structure-toggle').click();
     await $('#pp-structure', { hasText: 'réservée aux propriétaires' }).waitFor();
     assert.equal(await $('#pp-structure-lock').count(), 0, 'le geste disparaît une fois la structure réservée (au brouillon)');
     await $('#pp-undo').click();
     await $('#pp-structure', { hasText: 'ouverte aux éditeurs' }).waitFor();
+    await $('#pp-structure').click();
     await $('#pp-open-rules').click();
     await eventually(
       () => $('.rr.st-new', { hasText: 'ne voient pas la colonne « Salaire »' }).count(),
@@ -164,7 +166,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     );
     await shot('regles');
     assert.match(
-      await $('.bot .status').innerText(),
+      await $('.bot .pending').innerText(),
       /2 changements en attente/,
       'un seul compteur : la barre du bas dit le nombre de changements',
     );

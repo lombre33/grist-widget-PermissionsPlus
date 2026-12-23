@@ -20,7 +20,7 @@ test(
       // La barre : une rangée, la liste déroulante à la place des pastilles, « Afficher » en menu.
       await $('#pp-who-select').waitFor();
       assert.equal(await $('.who').isVisible(), false, 'les pastilles cèdent la place à la liste déroulante');
-      assert.ok((await box('header.top')).height < 80, 'la barre du haut tient sur une rangée');
+      assert.ok((await box('header.top')).height < 45, 'la barre du haut tient sur une rangée');
       assert.equal(await $('#pp-cols').isVisible(), false, '« Colonnes » et « Données » sont dans le menu « Afficher »');
       await $('#pp-show').click();
       await $('#pp-cols').waitFor();
@@ -47,7 +47,7 @@ test(
       assert.equal(await $('.up').count(), 0, 'un seul panneau à la fois');
       const withDrawer = await box('.gwin');
       assert.equal(withDrawer.height, bare.height, "le faux Grist garde sa hauteur quand le panneau s'ouvre");
-      assert.ok(withDrawer.height >= 300, `le faux Grist a de la place (${Math.round(withDrawer.height)} px)`);
+      assert.ok(withDrawer.height >= 330, `le faux Grist a de la place (${Math.round(withDrawer.height)} px)`);
       const drawerBox = await box('.drawer');
       assert.ok(
         drawerBox.x >= withDrawer.x + withDrawer.width - 1,

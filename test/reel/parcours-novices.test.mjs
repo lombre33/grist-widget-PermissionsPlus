@@ -23,26 +23,26 @@ test(
         await $('#pp-float .fb[data-effect="hide"]').click();
         await page.mouse.move(5, 5);
       };
-      const status = () => $('footer.bot .status').innerText();
+      const pending = () => $('footer.bot .pending').innerText();
 
       // 1. Relier la table des personnes et regarder les stagiaires : le lien est un changement du brouillon.
       await lookAsStagiaires($);
-      assert.match(await status(), /1 changement en attente/);
+      assert.match(await pending(), /1 changement en attente/);
       await shot('parcours-1-stagiaires');
 
       // 2. « Abandonner » retire le lien : le groupe regardé n'existe plus, le widget le dit et regarde de nouveau les éditeurs.
       await $('footer.bot #pp-discard').click();
       await $('button.pc[aria-checked="true"]', { hasText: 'Éditeur' }).waitFor();
-      assert.match(await status(), /n'existe plus/, 'la barre du bas le dit');
+      assert.match(await $('footer.bot .status').innerText(), /n'existe plus/, 'la bulle du bas le dit');
       assert.equal(await $('button.pc[data-persona^="group:"]').count(), 0, 'plus de groupe proposé sans table des personnes');
       await $('footer.bot .status .lk', { hasText: 'Fermer' }).click();
-      await $('footer.bot .status', { hasText: 'Survolez un élément pour agir' }).waitFor();
+      await $('footer.bot .status').waitFor({ state: 'detached' });
       await shot('parcours-2-abandonne');
       // Les icônes agissent sur les éditeurs, sans dire « choisissez d'abord » devant une pastille qui paraît choisie.
       await $('#pp-data').check();
       await $('section[data-table="Projets"] tbody tr.row').first().waitFor();
       await hideSalaire();
-      assert.match(await status(), /1 changement en attente/);
+      assert.match(await pending(), /1 changement en attente/);
       await $('footer.bot #pp-discard').click();
 
       // 3. Annuler le dernier : le lien posé en premier part avec le groupe regardé ; refaire le rend.

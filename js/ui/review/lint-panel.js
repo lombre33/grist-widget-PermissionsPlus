@@ -1,7 +1,7 @@
 // La relecture de sécurité à l'écran : une pastille dans la barre du bas (« Points à vérifier (3) ») qui ouvre un plein écran par-dessus le widget, pour profiter de toute la place :
 // à gauche la liste des points (du plus grave au moins grave), à droite le point choisi (lint-detail.js). Un correctif n'est qu'un choix du brouillon : rien ne change avant « Valider ».
 import { h } from '../../../kit/js/dom.js';
-import { WORDS } from '../parts/basics.js';
+import { WORDS, twoWords } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
 import { listed, plural, tight } from '../../acl/words/wording.js';
 import { familyOf } from '../../acl/review/lint-context.js';
@@ -14,13 +14,14 @@ const COUNT_WORD = { danger: ['danger', 'dangers'], warn: ['à vérifier', 'à v
 // La gravité la plus haute des points (null s'il n'y en a pas) : la couleur de la pastille.
 const topLevel = points => LEVELS.find(level => points.some(p => p.level === level)) || null;
 
-function lintLabel(points) {
-  return points.length ? `Points à vérifier (${points.length})` : 'Relecture : rien à signaler';
-}
+// Le libellé de la pastille, et sa forme courte quand la barre du bas manque de place.
+const lintLabel = points =>
+  points.length ? [`Points à vérifier (${points.length})`, `À vérifier (${points.length})`] : ['Relecture : rien à signaler', 'Relecture'];
 
 export function lintButton(store, points) {
   const open = store.state.lintOpen;
   const level = topLevel(points);
+  const [label, short] = lintLabel(points);
   return h(
     'button',
     {
@@ -29,11 +30,12 @@ export function lintButton(store, points) {
       id: 'pp-open-lint',
       'aria-expanded': String(Boolean(open)),
       'aria-controls': 'pp-lint',
+      'aria-label': label,
       title: "Relecture de sécurité des règles : ce qui expose des données ou ne fait pas ce qu'on croit",
       on: { click: () => store.set({ lintOpen: !open }) },
     },
     icon('shield', { size: 14 }),
-    lintLabel(points),
+    twoWords(label, short),
   );
 }
 
@@ -141,7 +143,7 @@ function noticeBar(store) {
   return h(
     'p',
     { class: `banner ${notice.kind || ''}`.trim(), role: 'status', id: 'pp-lint-notice' },
-    notice.text,
+    notice.title ? `${notice.title} : ${notice.text}` : notice.text,
     ...(notice.actions || []).map(a => h('button', { type: 'button', class: 'lk', on: { click: a.run } }, a.label)),
     h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ notice: null }) } }, WORDS.close),
   );

@@ -18,10 +18,14 @@ export const btn = (label, onClick, cls = 'btn link', extra = {}) =>
 // Les liens vers les tutoriels (dossier tuto/ du dépôt, servi à côté du widget, à la même adresse). Un lien est une simple navigation : il s'ouvre dans un autre onglet, sans
 // `opener` ni référent, et rien n'est chargé depuis le tutoriel tant qu'on ne clique pas (le widget n'intègre ni cadre ni image venus de ces pages). L'adresse est relative à celle
 // du widget et ne vient jamais du document : pas de texte du document dans un lien.
-// `page` : un fichier de tuto/ avec son ancre éventuelle (« widget.html#valider »).
-export function helpLink(label, page, { id = null, title = "Le tutoriel s'ouvre dans un nouvel onglet" } = {}) {
-  return h('a', { class: 'lk help', href: `tuto/${page}`, target: '_blank', rel: 'noopener noreferrer', id, title }, label);
+// `page` : un fichier de tuto/ avec son ancre éventuelle (« widget.html#valider »). `fold` : son rang de repli dans la barre du haut (voir js/ui/bars/bar-fit.js).
+export function helpLink(label, page, { id = null, title = "Le tutoriel s'ouvre dans un nouvel onglet", fold = null } = {}) {
+  const dataset = fold ? { fold } : {};
+  return h('a', { class: 'lk help', href: `tuto/${page}`, target: '_blank', rel: 'noopener noreferrer', id, title, dataset }, label);
 }
+
+// Un libellé et sa forme courte, montrée quand la barre du bas manque de place (js/ui/bars/bar-fit.js). Le bouton qui le porte garde le libellé entier en `aria-label`.
+export const twoWords = (long, short) => [h('span', { class: 'w-long' }, long), h('span', { class: 'w-short' }, short)];
 
 // La pastille d'un niveau d'accès : un œil (barré quand on ne voit rien) ou un crayon (on modifie), et son libellé. Même pastille dans l'impact avant validation et dans la grille.
 const TONE_ICON = { none: ['eye', true], read: ['eye', false], edit: ['pencil', false] };

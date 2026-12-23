@@ -18,6 +18,8 @@ test("aide : le lien « Tutoriels » du widget s'ouvre dans un autre onglet sur 
     assert.equal(await help.getAttribute('href'), 'tuto/index.html');
     assert.equal(await help.getAttribute('target'), '_blank');
     assert.equal(await help.getAttribute('rel'), 'noopener noreferrer');
+    // Le volet de réglage de Grist est ouvert à droite du widget : la rangée du haut n'a plus la place du lien, il est dans « Plus ».
+    await $('#pp-more').click();
     const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 15000 }), help.click()]);
     await popup.waitForLoadState();
     assert.equal(popup.url(), `${server.url}/tuto/index.html`);
