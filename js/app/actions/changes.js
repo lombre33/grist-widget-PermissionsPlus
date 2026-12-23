@@ -1,5 +1,5 @@
 // Ce que « Valider » fera, en une liste de phrases : l'unique source du compteur (« 2 changements »), du récapitulatif de la fenêtre de validation et du message
-// qui suit l'application. Chaque ligne est un changement que la personne reconnaît (« Masquer la colonne « Budget » de « Projets » pour le groupe « Stagiaires » »),
+// qui suit l'application. Chaque ligne est un changement que la personne reconnaît (« Cacher la colonne « Budget » de « Projets » pour le groupe « Stagiaires » »),
 // pas une ligne de la table des règles de Grist.
 import { choiceLabel, plural } from '../../acl/words/wording.js';
 import { STRUCTURE_MEMO } from '../../acl/rules/structure.js';

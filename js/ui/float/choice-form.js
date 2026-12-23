@@ -1,4 +1,4 @@
-// Le formulaire « Masquer ceci » : l'effet, les conditions (pour des lignes, ou pour une colonne seulement sur certaines lignes) et le public. Un seul clic sur
+// Le formulaire « Cacher ceci » : l'effet, les conditions (pour des lignes, ou pour une colonne seulement sur certaines lignes) et le public. Un seul clic sur
 // une table, une colonne ou une cellule l'ouvre déjà rempli ; « Condition… » sur une table ou sur l'en-tête d'une colonne l'ouvre pour poser une condition.
 import { h } from '../../../kit/js/dom.js';
 import { combineConditions, missingValue, notANumber, numberProblem } from '../../acl/formula/condition.js';
@@ -14,15 +14,15 @@ import { openWindow } from '../parts/window.js';
 // Un mot par droit, les mêmes que dans la barre d'icônes et dans les phrases : voir, ajouter, modifier, supprimer.
 const EFFECTS = {
   table: [
-    ['hide', 'Masquer la table'],
+    ['hide', 'Cacher la table'],
     ['readonly', "Interdire d'y ajouter, de la modifier et d'y supprimer"],
   ],
   column: [
-    ['hide', 'Masquer cette colonne'],
+    ['hide', 'Cacher cette colonne'],
     ['noupdate', 'Interdire de la modifier'],
   ],
   rows: [
-    ['hide', 'Masquer ces lignes'],
+    ['hide', 'Cacher ces lignes'],
     ['noupdate', 'Interdire de les modifier'],
     ['nodelete', 'Interdire de les supprimer'],
     ['readonly', 'Interdire de les modifier et de les supprimer'],

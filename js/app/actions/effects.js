@@ -7,9 +7,9 @@ import { isOnly } from '../../acl/rules/only.js';
 export const EFFECTS = [
   {
     effect: 'hide',
-    label: 'Masquer',
+    label: 'Cacher',
     short: 'Cacher',
-    tip: { table: 'Masquer cette table', column: 'Masquer cette colonne', rows: 'Masquer' },
+    tip: { table: 'Cacher cette table', column: 'Cacher cette colonne', rows: 'Cacher' },
   },
   {
     effect: 'nocreate',

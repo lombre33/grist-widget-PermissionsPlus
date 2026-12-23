@@ -86,7 +86,7 @@ export function choiceLabel(choice, people, said = {}) {
         : '';
   const sentence =
     {
-      hide: `Masquer ${what}${cond}`,
+      hide: `Cacher ${what}${cond}`,
       readonly: `Mettre en lecture seule ${what}${cond}`,
       nocreate: `Empêcher d'ajouter des lignes dans ${what}`,
       noupdate: `Empêcher de modifier ${what}${cond}`,

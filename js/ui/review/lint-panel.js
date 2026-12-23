@@ -1,7 +1,7 @@
 // La relecture de sécurité à l'écran : une pastille dans la barre du bas (« Points à vérifier (3) ») qui ouvre un plein écran par-dessus le widget, pour profiter de toute la place :
 // à gauche la liste des points (du plus grave au moins grave), à droite le point choisi (lint-detail.js). Un correctif n'est qu'un choix du brouillon : rien ne change avant « Valider ».
 import { h } from '../../../kit/js/dom.js';
-import { btn, closeButton, emptyBlock, twoWords } from '../parts/basics.js';
+import { btn, closeButton, emptyBlock, longText, twoWords } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
 import { listed, plural, tight } from '../../acl/words/wording.js';
 import { familyOf } from '../../acl/review/lint-context.js';
@@ -130,9 +130,9 @@ function noticeBar(store) {
   const { notice } = store.state;
   if (!notice) return null;
   return h(
-    'p',
+    'div',
     { class: `banner ${notice.kind || ''}`.trim(), role: 'status', id: 'pp-lint-notice' },
-    notice.title ? `${notice.title} : ${notice.text}` : notice.text,
+    longText(notice.title ? `${notice.title} : ${notice.text}` : notice.text),
     ...(notice.actions || []).map(a => h('button', { type: 'button', class: 'lk', on: { click: a.run } }, a.label)),
     closeButton(() => store.set({ notice: null })),
   );

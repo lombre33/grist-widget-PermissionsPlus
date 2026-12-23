@@ -7,7 +7,7 @@ import { certainlyMissing, problemSettled } from '../../acl/rules/model.js';
 import { plural } from '../../acl/words/wording.js';
 import { audienceOf, viewFor } from '../../app/state/persona.js';
 import { NO_DESCRIPTION } from '../../app/actions/backups.js';
-import { closeButton, dateText, helpLink } from '../parts/basics.js';
+import { closeButton, dateText, helpLink, longText } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
 import { tipMark } from '../parts/tips.js';
 import { attributesBlock, defaultsBlock, tableBlocks } from './rules-blocks.js';
@@ -21,12 +21,12 @@ const PLURALS = {
 };
 const countText = (status, n) => plural(n, ...PLURALS[status]);
 const LEGEND_TIP =
-  "Dans chaque bloc, l'ordre compte : Grist lit les règles de haut en bas. Vert = autorisé, barré rouge = refusé, pointillé = non défini. Les règles « Nouveau », « Modifié » et « Supprimé » ne s'appliquent qu'au clic sur « Valider », après une sauvegarde.";
+  "Grist lit les règles de haut en bas. Vert = autorisé, barré rouge = refusé, pointillé = non défini. « Nouveau », « Modifié » et « Supprimé » ne s'appliquent qu'au clic sur « Valider ».";
 const UNREADABLE_TIP = "Grist ne montre pas les règles d'accès à un éditeur";
 const PICK_TYPE_WHY =
   "Choisissez d'abord, en haut, un type d'utilisateur à regarder (pas « Propriétaire ») : « Seulement » ne garde que ses règles.";
 const NO_DRAFT_WHY = "Posez d'abord un changement : survolez un élément du faux Grist.";
-const OWNERS_ONLY_WHY = 'Les modèles sont réservés aux propriétaires : seuls eux peuvent écrire dans la table « PermissionsPlus ».';
+const OWNERS_ONLY_WHY = 'Les modèles sont réservés aux propriétaires : seuls eux peuvent écrire dans la table des sauvegardes.';
 const sameAudience = (a, b) => Boolean(a && b) && JSON.stringify(a) === JSON.stringify(b);
 
 // « 1 nouvelle, 2 supprimées » ; à défaut, les règles existantes.
@@ -184,7 +184,7 @@ function notices(store, actions, { check, view, status }) {
           ),
         )
       : null,
-    ...check.errors.map(e => h('p', { class: 'banner bad', role: 'alert' }, e)),
+    ...check.errors.map(e => h('div', { class: 'banner bad', role: 'alert' }, longText(e))),
     broken.length
       ? banner(
           'warn',
@@ -227,7 +227,7 @@ function rulesBody(store, actions, { view, check, me, filter }) {
     'p',
     { class: 'rpn tech', id: 'pp-tech-note' },
     icon('lock', { size: 12 }),
-    ' La table « PermissionsPlus » (sauvegardes et modèles) est réservée aux propriétaires : règle posée et gardée par Permissions+.',
+    ' La table des sauvegardes est réservée aux propriétaires : règle posée et gardée par Permissions+.',
   );
   return [
     ...notices(store, actions, { check, view, status }),

@@ -39,7 +39,7 @@ export function cardTree(widget, fields) {
   return pageLayout({ widgets: items, layout: widget.layoutSpec }).tree;
 }
 
-// Ce qu'une case de la fiche est pour la personne regardée : cachée (« masqué ») ou en lecture seule (la table, la ligne, la colonne ou la case).
+// Ce qu'une case de la fiche est pour la personne regardée : cachée (« caché ») ou en lecture seule (la table, la ligne, la colonne ou la case).
 export function cellState(view, colId, rowId) {
   const access = (view.rowAccess || {})[rowId] || {};
   const censored = ((view.censored || {})[rowId] || []).includes(colId);

@@ -1,7 +1,7 @@
 // Une fiche ou une liste de fiches telle que Grist les dessine dans la page : chaque champ est une étiquette au-dessus d'une case encadrée, rangés comme la vue les range
 // (rangées de deux par défaut, ou le texte `layoutSpec` de la vue ; les trois thèmes de Grist : « form », « blocks » et « compact »). La fiche seule a ses flèches (« 1 OF 5 ») ;
 // la liste empile les fiches, chacune avec son « ROW n ». Les champs dont la colonne est cachée à la personne regardée disparaissent (Grist les retire aussi), une case cachée
-// se dit « masqué », une case en lecture seule est hachurée, et l'étiquette comme la case ouvrent la barre des droits de la colonne et des lignes comme dans le tableau.
+// se dit « caché », une case en lecture seule est hachurée, et l'étiquette comme la case ouvrent la barre des droits de la colonne et des lignes comme dans le tableau.
 import { h } from '../../../kit/js/dom.js';
 import { flexSize } from '../../app/pages/page-layout.js';
 import { cardFields, cardTree, cellState, visibleCards } from '../../app/views/card-model.js';
@@ -13,7 +13,7 @@ import { icon } from '../parts/icons.js';
 const CARDS_SHOWN = 8;
 const CARDS_STEP = 10;
 
-// Une case : la valeur comme Grist l'écrit (jamais du HTML), ou « masqué » quand une règle la cache à cette personne ; vide quand on ne lit pas les lignes.
+// Une case : la valeur comme Grist l'écrit (jamais du HTML), ou « caché » quand une règle la cache à cette personne ; vide quand on ne lit pas les lignes.
 function valueBox(store, ctx, field, row) {
   const { table, view } = ctx;
   const col = field.column;
@@ -23,7 +23,7 @@ function valueBox(store, ctx, field, row) {
   const shown = row ? cellView(col, row, store.state.docSettings) : null;
   const wrap = String(col.widgetOptions || '').includes('"wrap":true');
   const body = state.censored
-    ? h('em', {}, 'masqué')
+    ? h('em', {}, 'caché')
     : shown
       ? [shown.kind === 'text' && /^Ref/.test(col.type) ? icon('link', { size: 12 }) : null, cellContent(shown)]
       : null;

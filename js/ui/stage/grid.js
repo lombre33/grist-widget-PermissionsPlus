@@ -99,7 +99,7 @@ function bodyRow(store, table, view, cols, row, index) {
           title: 'Cliquez (ou Entrée) pour viser les lignes comme celle-ci',
           on: { click: () => store.selectCell(cellTarget(table, c, row)) },
         },
-        censored ? h('em', {}, 'masqué') : cellContent(cellView(c, row, store.state.docSettings)),
+        censored ? h('em', {}, 'caché') : cellContent(cellView(c, row, store.state.docSettings)),
       );
     }),
   );

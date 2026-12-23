@@ -122,7 +122,7 @@ export function numberProblem(item) {
   const said = String(item.value).trim();
   const where = `colonne « ${item.colLabel || item.colId} »`;
   if (/^Date/.test(item.colType || ''))
-    return `« ${said} » : une date se compare par son numéro (secondes depuis 1970), que le widget ne sait pas lire à la saisie (${where}). Cliquez plutôt sur une case de cette colonne : la condition « vaut comme dans cette case » s'écrit pour vous.`;
+    return `« ${said} » : une date ne se saisit pas ici (${where}). Cliquez plutôt sur une case de cette colonne : la condition « vaut comme dans cette case » s'écrit pour vous.`;
   return `« ${said} » n'est pas un nombre (${where}) : écrivez par exemple 12, -3 ou 1,5, sans unité ni texte.`;
 }
 
