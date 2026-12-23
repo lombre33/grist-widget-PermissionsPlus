@@ -76,6 +76,7 @@ function initialState() {
     onlyMode: false,
     rulesOpen: false,
     showOpen: false,
+    moreOpen: false,
     panelTab: 'rules',
     ruleFocus: null,
     types: { ...DEFAULT_TYPES },

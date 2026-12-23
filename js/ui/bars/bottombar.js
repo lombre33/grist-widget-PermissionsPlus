@@ -1,16 +1,14 @@
-// La barre du bas : une phrase d'état, les boutons des panneaux (« Qui voit quoi », « Règles d'accès »), « Annuler le dernier », « Refaire » et « Valider ».
+// La barre du bas, toujours sur une ligne (bar-fit.js) : le compte des changements en attente, les boutons des panneaux (« Qui voit quoi », « Règles d'accès »), « Annuler le dernier »,
+// « Refaire » et « Valider ». Un message (réussite, refus, « Valider » éteint) s'ouvre dans une bulle au-dessus d'elle : il ne pousse jamais le contenu.
 // Un seul compteur partout : le nombre de changements (js/app/actions/changes.js), le même que dans « Valider (n) » et dans le volet d'impact avant validation.
 import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
 import { FIXES } from '../../app/actions/actions.js';
 import { blockedBy, shortReason } from '../../app/state/role.js';
 import { changesText } from '../../app/actions/changes.js';
+import { WORDS, twoWords } from '../parts/basics.js';
 import { withTip } from '../parts/tips.js';
 import { lintButton } from '../review/lint-panel.js';
-
-// Sans changement, la phrase dit le geste (l'état se lit dans « Valider », éteint) : c'est la seule consigne qui reste à l'écran une fois la bande « Premiers pas » fermée.
-const DEFAULT_STATUS = 'Survolez un élément pour agir.';
-const DEFAULT_WHY = 'Survolez un élément du faux Grist et cliquez sur une icône pour poser une règle.';
 
 // « Abandonner » (le brouillon) : tout le brouillon d'un coup (« Annuler le dernier » défait un seul changement). Il n'existe que s'il y a un brouillon, et vit ici, à côté de la phrase qui le
 // compte : dans la barre du haut il faisait sauter la mise en page (une rangée de plus) au premier changement posé. Un seul mot, pour que la phrase et le geste tiennent sur la même ligne.
@@ -34,31 +32,57 @@ const fixButton = (store, why) => {
   return fix ? h('button', { type: 'button', class: 'lk', id: 'pp-blocked-fix', on: { click: () => fix.run(store) } }, fix.label) : null;
 };
 
-// La phrase d'état : le message en cours (avec ses gestes éventuels : { label, run }) ou, à défaut, où en est le brouillon, et pourquoi « Valider » est éteint s'il l'est.
-function statusLine(store, actions, count, why) {
+// Le message en cours, dans une bulle au-dessus de la barre : un titre éventuel, la phrase, les gestes proposés ({ label, run }) et « Fermer ». Elle reste tant qu'on ne la ferme pas.
+function noticeBubble(store) {
   const { notice } = store.state;
-  const dirty = store.isDirty();
-  if (notice) {
-    return h(
-      'p',
-      { class: `status ${notice.kind || ''}`, role: 'status', 'aria-live': 'polite' },
-      notice.text,
-      ...(notice.actions || []).map(a => h('button', { type: 'button', class: 'lk', on: { click: a.run } }, a.label)),
-      h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ notice: null }) } }, 'Fermer'),
-      dirty ? discardButton(actions) : null,
-    );
-  }
-  const waiting = count ? `${changesText(count)} en attente.` : 'Changements en attente.';
+  if (!notice) return null;
+  const act = (label, run) => h('button', { type: 'button', class: 'lk', on: { click: run } }, label);
   return h(
     'p',
-    withTip(
-      { class: why ? 'status warn' : 'status', id: 'pp-status', role: 'status', 'aria-live': 'polite' },
-      why ? `« Valider » est éteint : ${why.text}` : dirty ? "Ouvrez « Règles d'accès » pour les relire, puis « Valider »." : DEFAULT_WHY,
+    { class: `status ${notice.kind || ''}`.trim(), id: 'pp-notice', role: 'status', 'aria-live': 'polite' },
+    notice.title ? h('b', {}, notice.title) : null,
+    h('span', {}, notice.text),
+    h(
+      'span',
+      { class: 'acts' },
+      (notice.actions || []).map(a => act(a.label, a.run)),
+      act(WORDS.close, () => store.set({ notice: null })),
     ),
-    dirty ? waiting : DEFAULT_STATUS,
-    why ? h('span', { class: 'off', id: 'pp-blocked-why' }, ` « Valider » est éteint : ${shortReason(why)}.`) : null,
+  );
+}
+
+// Où en est le brouillon : rien sans changement, sinon le compte, pourquoi « Valider » est éteint s'il l'est, et « Abandonner ». Quand la place manque, la raison et son geste passent derrière
+// « Pourquoi… », qui les redit en entier dans la bulle.
+function pendingLine(store, actions, count, why) {
+  if (!store.isDirty()) return h('p', { class: 'pending', id: 'pp-status', role: 'status' });
+  const waiting = count ? `${changesText(count)} en attente.` : 'Changements en attente.';
+  return h(
+    'div',
+    { class: 'pending', role: 'status' },
+    h(
+      'span',
+      withTip(
+        { class: 'count', id: 'pp-status' },
+        why ? `« Valider » est éteint : ${why.text}` : "Ouvrez « Règles d'accès » pour les relire, puis « Valider ».",
+      ),
+      waiting,
+    ),
+    why ? h('span', { class: 'off', id: 'pp-blocked-why' }, `« Valider » est éteint : ${shortReason(why)}.`) : null,
     why ? fixButton(store, why) : null,
-    dirty ? discardButton(actions) : null,
+    why
+      ? h(
+          'button',
+          {
+            type: 'button',
+            class: 'lk',
+            id: 'pp-blocked-ask',
+            'aria-label': 'Pourquoi « Valider » est éteint',
+            on: { click: () => actions.explainBlocked(why) },
+          },
+          twoWords('Pourquoi « Valider » est éteint', 'Pourquoi ?'),
+        )
+      : null,
+    discardButton(actions),
   );
 }
 
@@ -74,11 +98,12 @@ function panelButtons(store) {
         id: 'pp-open-matrix',
         'aria-expanded': String(Boolean(state.matrixOpen)),
         'aria-controls': 'pp-matrix',
+        'aria-label': 'Qui voit quoi',
         title: "Tous les types d'utilisateurs d'un coup d'œil : qui voit et modifie quoi, avec le brouillon",
         on: { click: () => store.set({ matrixOpen: !state.matrixOpen, matrixCell: null }) },
       },
       icon('grid', { size: 14 }),
-      'Qui voit quoi',
+      h('span', { class: 't' }, 'Qui voit quoi'),
     ),
     h(
       'button',
@@ -88,9 +113,10 @@ function panelButtons(store) {
         id: 'pp-open-rules',
         'aria-expanded': String(state.rulesOpen),
         'aria-controls': 'pp-rules',
+        'aria-label': "Règles d'accès",
         on: { click: () => store.set({ rulesOpen: !state.rulesOpen }) },
       },
-      "Règles d'accès",
+      twoWords("Règles d'accès", 'Règles'),
       h('span', { class: state.rulesOpen ? 'chev open' : 'chev' }, icon('chevron', { size: 14 })),
     ),
   ];
@@ -146,7 +172,8 @@ export function renderBottomBar(store, actions, check, changes, points = []) {
   return h(
     'footer',
     { class: 'bot' },
-    statusLine(store, actions, changes.length, why),
+    noticeBubble(store),
+    pendingLine(store, actions, changes.length, why),
     store.lintAvailable() ? lintButton(store, points) : null,
     ...panelButtons(store),
     historyButton({

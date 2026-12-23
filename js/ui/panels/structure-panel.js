@@ -26,7 +26,7 @@ export function structureButton(store, { risk = false } = {}) {
       on: { click: () => store.set({ structureOpen: !open }) },
     },
     h('b', {}, icon(risk ? 'alert' : 'lock', { size: 12 })),
-    h('span', {}, 'Structure : ', h('em', {}, structureLabel(next)), changed ? ' (au brouillon)' : ''),
+    h('span', {}, 'Structure', h('span', { class: 'st-now' }, ' : ', h('em', {}, structureLabel(next)), changed ? ' (au brouillon)' : '')), // l'état se cache quand la barre manque de place
   );
 }
 

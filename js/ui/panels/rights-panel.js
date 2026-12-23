@@ -44,6 +44,7 @@ export function rightsButton(store) {
       type: 'button',
       class: `step struct ${open ? 'is-open' : ''}`,
       id: 'pp-rights',
+      dataset: { fold: '4' },
       'aria-expanded': String(Boolean(open)),
       title: `${draft ? 'Réglé au brouillon, pas encore validé. ' : ''}Tout donner ou tout retirer chaque droit (ajouter, lire, modifier, supprimer) à ce type d'utilisateur, sur toutes les tables, pour repartir de zéro ; ou copier les droits d'un autre groupe`,
       on: { click: () => store.set({ rightsOpen: !open }) },
