@@ -4,7 +4,7 @@
 import { h } from '../../../kit/js/dom.js';
 import { DOC_RIGHTS } from '../../acl/rules/document-rights.js';
 import { listed } from '../../acl/words/wording.js';
-import { WORDS } from '../parts/basics.js';
+import { closeButton } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
 import { tipMark } from '../parts/tips.js';
 import { openCopyWindow } from './rights-copy.js';
@@ -185,7 +185,7 @@ export function renderRightsPanel(store) {
         "Donner ou retirer un droit à un type d'utilisateur sur toutes les tables d'un coup, pour repartir de zéro ; les règles déjà posées pour lui sur ce droit sont remplacées.",
       ),
     ),
-    h('button', { type: 'button', class: 'lk', id: 'pp-rights-close', on: { click: () => store.set({ rightsOpen: false }) } }, WORDS.close),
+    closeButton(() => store.set({ rightsOpen: false }), { id: 'pp-rights-close', what: 'les droits' }),
   );
   const panel = (...body) =>
     h('section', { class: 'spanel', id: 'pp-rights-panel', 'aria-label': 'Droits de tout le document' }, head, ...body);

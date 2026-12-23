@@ -6,7 +6,7 @@ import { icon } from '../parts/icons.js';
 import { FIXES } from '../../app/actions/actions.js';
 import { blockedBy, shortReason } from '../../app/state/role.js';
 import { changesText } from '../../app/actions/changes.js';
-import { WORDS, twoWords } from '../parts/basics.js';
+import { closeButton, twoWords } from '../parts/basics.js';
 import { withTip } from '../parts/tips.js';
 import { lintButton } from '../review/lint-panel.js';
 
@@ -46,7 +46,7 @@ function noticeBubble(store) {
       'span',
       { class: 'acts' },
       (notice.actions || []).map(a => act(a.label, a.run)),
-      act(WORDS.close, () => store.set({ notice: null })),
+      closeButton(() => store.set({ notice: null })),
     ),
   );
 }

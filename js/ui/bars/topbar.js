@@ -183,7 +183,7 @@ function usersButton(store) {
       title: missing ? `${NO_PEOPLE} Cliquez pour en relier une.` : null,
       on: { click: () => store.set({ usersOpen: !usersOpen }) },
     },
-    icon('sliders', { size: 14 }),
+    icon('people', { size: 14 }),
     "Types d'utilisateurs",
     missing ? h('i', { class: 'dot', 'aria-hidden': 'true' }) : null,
   );

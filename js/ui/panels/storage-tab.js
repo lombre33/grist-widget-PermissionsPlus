@@ -3,7 +3,7 @@ import { h } from '../../../kit/js/dom.js';
 import { choiceLabel } from '../../acl/words/wording.js';
 import { plural } from '../../acl/words/wording.js';
 import { NO_DESCRIPTION, backupsOf, recordedChanges, recordedCount } from '../../app/actions/backups.js';
-import { btn, dateText, helpLink } from '../parts/basics.js';
+import { btn, dateText, emptyBlock, helpLink } from '../parts/basics.js';
 import { tipMark } from '../parts/tips.js';
 
 const SIMULATE_TIP = "Montre le document avec les règles de cette sauvegarde : rien n'est appliqué tant que vous ne validez pas.";
@@ -91,17 +91,45 @@ function modelRow(m, people, actions) {
   );
 }
 
+// Les deux listes ; quand une seule est vide, une phrase le dit sous son titre.
+function keptLists(store, actions, { models, saves, people }) {
+  const none = text => h('p', { class: 'stoempty' }, text);
+  const list = rows => h('ul', { class: 'list' }, rows);
+  return [
+    h('h4', {}, 'Modèles de règles'),
+    models.length
+      ? list(models.map(m => modelRow(m, people, actions)))
+      : none('Aucun modèle : enregistrez un brouillon pour le réutiliser.'),
+    h('h4', {}, 'Sauvegardes avant application'),
+    saves.length
+      ? list(saves.map((s, i) => saveRow(store, actions, s, i ? saves[i - 1] : null)))
+      : none('Aucune sauvegarde : une est faite à chaque validation.'),
+  ];
+}
+
 // Un non-propriétaire ne lit pas la table « PermissionsPlus » (une règle la réserve aux propriétaires) : une liste vide n'y dirait pas « aucune sauvegarde », elle dirait faux.
 const OWNERS_ONLY =
   "Les sauvegardes et les modèles sont réservés aux propriétaires : vous ne les voyez pas d'ici, mais ils existent peut-être. Demandez à un propriétaire du document de les ouvrir, ou de vous donner ce rôle.";
 
-export function renderStorage(store, actions) {
-  if (!store.canApply()) return [h('p', { class: 'banner warn', id: 'pp-saves-owners-only' }, OWNERS_ONLY)];
+// Rien de gardé, ni sauvegarde ni modèle : un seul bloc, avec le bouton qui garde le brouillon.
+const nothingKept = save =>
+  emptyBlock({
+    glyph: 'archive',
+    title: "Rien n'est encore gardé",
+    text: 'Une sauvegarde est faite à chaque validation. Un modèle est un brouillon gardé pour le rejouer.',
+    action: save,
+  });
+
+// `save` : le bouton « Enregistrer le brouillon comme modèle » et, quand il est éteint, sa raison (rules-panel.js).
+export function renderStorage(store, actions, save) {
+  if (!store.canApply()) return [...save, h('p', { class: 'banner warn', id: 'pp-saves-owners-only' }, OWNERS_ONLY)];
   const { storage } = store;
   const people = store.people();
   const models = storage.items.filter(i => i.type === 'modele');
   const saves = backupsOf(storage.items);
+  const empty = !models.length && !saves.length;
   return [
+    ...(empty ? [] : save),
     h(
       'p',
       { class: 'hint' },
@@ -117,21 +145,6 @@ export function renderStorage(store, actions) {
           `${storage.unreadable === 1 ? '1 ligne' : `${storage.unreadable} lignes`} de la table « PermissionsPlus » ne se ${storage.unreadable === 1 ? 'lit' : 'lisent'} pas (contenu abîmé) : ${storage.unreadable === 1 ? 'elle n’est pas montrée' : 'elles ne sont pas montrées'} ici. Ouvrez la table dans Grist pour ${storage.unreadable === 1 ? 'la corriger ou la supprimer' : 'les corriger ou les supprimer'}.`,
         )
       : null,
-    h('h4', {}, 'Modèles de règles'),
-    models.length
-      ? h(
-          'ul',
-          { class: 'list' },
-          models.map(m => modelRow(m, people, actions)),
-        )
-      : h('p', { class: 'stoempty' }, 'Aucun modèle : enregistrez un brouillon pour le réutiliser.'),
-    h('h4', {}, 'Sauvegardes avant application'),
-    saves.length
-      ? h(
-          'ul',
-          { class: 'list' },
-          saves.map((s, i) => saveRow(store, actions, s, i ? saves[i - 1] : null)),
-        )
-      : h('p', { class: 'stoempty' }, 'Aucune sauvegarde : une est faite à chaque validation.'),
+    ...(empty ? [nothingKept(save)] : keptLists(store, actions, { models, saves, people })),
   ];
 }

@@ -687,6 +687,21 @@
         "test/regles-vue.test.mjs"
       ]
     },
+    "composants-2026-12-23": {
+      "titre": "Un seul jeu de composants : un bouton bleu par écran, un bouton éteint lisible en pointillé, trois hauteurs de bouton, « Fermer » pareil partout, un seul écran vide avec son bouton (« Voir les lignes »)",
+      "code": [
+        "js/ui/parts/basics.js",
+        "js/ui/parts/icons.js",
+        "js/ui/stage/grid.js",
+        "js/ui/stage/stage.js",
+        "js/ui/panels/storage-tab.js",
+        "js/ui/review/lint-panel.js"
+      ],
+      "essais": [
+        "test/reel/composants.test.mjs",
+        "test/reel/fenetres.test.mjs"
+      ]
+    },
     "barres-2026-12-23": {
       "titre": "Les deux barres : une rangée en haut (deux en grand écran), une ligne en bas, à toutes les tailles ; ce qui ne tient pas passe dans « Plus » ; les messages dans une bulle qui ne pousse rien",
       "code": [

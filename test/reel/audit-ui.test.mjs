@@ -38,7 +38,7 @@ test(
       await $('footer.bot #pp-discard').waitFor({ state: 'detached' });
       // Le lien vers « Personnes » part avec le brouillon : le groupe regardé n'existe plus, une bulle le dit une fois, au-dessus de la barre du bas.
       assert.match(await $('footer.bot .status').innerText(), /n'existe plus/);
-      await $('footer.bot .status .lk', { hasText: 'Fermer' }).click();
+      await $('footer.bot .status .close').click();
       await $('footer.bot .status').waitFor({ state: 'detached' });
       assert.equal(await $('footer.bot .pending').innerText(), '', 'sans changement, la barre du bas ne dit rien');
       assert.equal(await $('#pp-validate').isDisabled(), true, 'plus rien à valider');
@@ -58,11 +58,12 @@ test(
       assert.match(rules, /Lecteurs : lecture seule/);
       assert.doesNotMatch(rules, /\b(Owners|Editors|Viewers)\b/, 'plus de rôle en anglais dans les phrases');
 
-      // Les messages vides de « Sauvegardes et modèles » s'alignent à gauche, comme leurs titres.
+      // Rien de gardé : un seul bloc (icône, titre, phrase, bouton), et le bouton éteint dit pourquoi à côté de lui.
       await $('button', { hasText: 'Sauvegardes et modèles' }).first().click();
-      const empty = $('.stoempty').first();
-      await empty.waitFor();
-      assert.notEqual(await empty.evaluate(e => getComputedStyle(e).textAlign), 'center');
+      await $('#pp-rules .empty h3', { hasText: "Rien n'est encore gardé" }).waitFor();
+      assert.equal(await $('#pp-rules .empty').count(), 1);
+      assert.equal(await $('#pp-rules .empty #pp-save-model').isDisabled(), true);
+      assert.match(await $('#pp-save-model-why').innerText(), /Posez d'abord un changement/);
       assert.deepEqual(errors, [], 'aucune erreur dans la page');
       await ctx.close();
     } finally {

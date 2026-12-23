@@ -102,6 +102,8 @@ const GLYPHS = {
   left: [['path', { d: 'M19 12H5M11 6l-6 6 6 6' }]],
   right: [['path', { d: 'M5 12h14M13 6l6 6-6 6' }]],
   link: [['path', { d: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1' }]],
+  filter: [['path', { d: 'M4 5h16l-6 8v6l-4 2v-8z' }]],
+  archive: [['path', { d: 'M4 6h16v4H4zM6 10v9h12v-9M10 14h4' }]],
   sliders: [
     ['path', { d: 'M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0' }],
     ['circle', { cx: 15, cy: 6, r: 2 }],

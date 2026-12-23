@@ -5,8 +5,7 @@
 .cv-nav { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 0 0 4px; font-size: 12px; text-transform: uppercase; color: var(--text-muted); }
 .cv-count { padding-right: 9px; white-space: nowrap; }
 .cv-go { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-muted); }
-.cv-go:hover:not(:disabled), .cv-go:focus-visible { background: var(--surface-sunken); color: var(--text); }
-.cv-go:disabled { opacity: .45; cursor: default; }
+.cv-go:hover, .cv-go:focus-visible { background: var(--surface-sunken); color: var(--text); }
 .cv-pane { border: 1px solid var(--border-strong); background: var(--surface); min-width: 0; }
 .cv-pane.is-list { max-height: 560px; overflow: auto; }
 .cv-card { padding: 8px 12px 0 8px; }

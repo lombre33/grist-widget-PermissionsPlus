@@ -132,7 +132,7 @@ test(
       await $('#pp-structure').click();
       await $('#pp-structure-panel').waitFor();
       assert.equal((await $('#pp-structure-panel h3').innerText()).replace(/\s*\?$/, ''), 'Structure du document');
-      assert.equal(await $('#pp-structure-panel .uph .lk').innerText(), 'Fermer');
+      assert.equal(await $('#pp-structure-panel .uph .close').innerText(), 'Fermer');
       const long = await $('#pp-structure-panel > p').evaluateAll(
         (list, max) => list.map(p => p.textContent.length).filter(n => n > max),
         SHORT,

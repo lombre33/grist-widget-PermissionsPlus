@@ -32,7 +32,6 @@ const tokens = $ =>
       accentFond: read('--accent-soft', 'backgroundColor'),
       accent: read('--accent', 'color'),
       accentTexte: read('--accent-ink', 'color'),
-      creuxFond: read('--surface-sunken', 'backgroundColor'),
       discret: read('--text-muted', 'color'),
     };
   });
@@ -119,7 +118,7 @@ test(
       assert.equal(await locked.isDisabled(), true, 'et le grise');
       const seen = await looks(locked);
       assert.notEqual(seen.fond, t.accentFond, 'un droit grisé par le rôle n’est pas bleu');
-      assert.equal(seen.fond, t.creuxFond, 'il reste gris');
+      assert.equal(seen.trait, 'dashed', 'il est éteint comme tous les boutons éteints : en pointillé');
       assert.equal(seen.texte, t.discret, 'au texte discret');
       assert.deepEqual(errors, [], 'aucune erreur dans la page');
     } finally {
