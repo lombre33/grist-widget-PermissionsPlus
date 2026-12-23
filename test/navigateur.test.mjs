@@ -164,7 +164,7 @@ test('dans Grist : relier, simuler, cliquer, valider, vérifier, revenir', { ski
     );
     await shot('regles');
     assert.match(
-      await $('.bot .status').innerText(),
+      await $('.bot .pending').innerText(),
       /2 changements en attente/,
       'un seul compteur : la barre du bas dit le nombre de changements',
     );

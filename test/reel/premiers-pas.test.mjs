@@ -1,5 +1,6 @@
 // L'onboarding du premier lancement, dans un vrai Grist (Playwright) : la bande « Premiers pas » (trois gestes, « Tutoriel », « Compris ») s'affiche la première fois seulement, jusqu'à « Compris »
-// ou au premier changement, et le souvenir reste d'un chargement à l'autre ; sans changement, la barre du bas dit le geste (« Survolez un élément pour agir. »).
+// ou au premier changement, et le souvenir reste d'un chargement à l'autre. C'est la seule bande à l'arrivée : l'absence de table de personnes se lit sur « Types d'utilisateurs » (un point) et au
+// bout de « Voir en tant que », et la barre du bas ne garde pas de consigne permanente.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dismissPrompts, lookAsStagiaires, newRun, openWidget, skip, startLab } from './aides.mjs';
@@ -13,7 +14,7 @@ async function reload(page, $) {
 }
 
 test(
-  'Premiers pas : montrée la première fois, fermée par « Compris » ou par un premier changement, jamais redonnée ; la barre du bas dit le geste',
+  'Premiers pas : montrée la première fois, fermée par « Compris » ou par un premier changement, jamais redonnée ; aucune autre bande',
   { skip, timeout: 240000 },
   async () => {
     const { owner, doc, server, browser } = await startLab(`pp-${run}`, `premiers-pas-${run}`);
@@ -45,11 +46,15 @@ test(
         Number.parseFloat(await band.evaluate(el => getComputedStyle(el).paddingLeft)) >= 8,
         'la bande a sa marge intérieure (la classe « steps » du panneau des types ne la lui retire pas)',
       );
-      assert.match(
-        await first.$('footer.bot .status').innerText(),
-        /Survolez un élément pour agir\./,
-        'la barre du bas dit le geste, sans changement',
-      );
+      assert.equal(await first.$('.stage > .banner').count(), 1, 'une seule bande à la première ouverture');
+      assert.equal(await first.$('footer.bot').locator('.pending').innerText(), '', 'la barre du bas ne garde pas de phrase permanente');
+      // Pas de table de personnes reliée : un point et son info-bulle sur le bouton, et le lien au bout des pastilles, qui ouvre le panneau.
+      await first.$('#pp-users .dot').waitFor();
+      assert.match(await first.$('#pp-users').getAttribute('title'), /Pas de table de personnes reliée/);
+      await first.$('#pp-link-people').click();
+      await first.$('.drawer .up').waitFor();
+      await first.$('#pp-users').click();
+      await first.$('.drawer').waitFor({ state: 'detached' });
       assert.equal(await first.$('#pp-validate').isDisabled(), true);
 
       // « Compris » la ferme, et elle ne revient pas au chargement suivant.
@@ -57,7 +62,6 @@ test(
       await band.waitFor({ state: 'detached' });
       await reload(first.page, first.$);
       assert.equal(await first.$('#pp-first-steps').count(), 0, 'après « Compris », la bande ne revient pas');
-      assert.match(await first.$('footer.bot .status').innerText(), /Survolez un élément pour agir\./, 'la phrase du bas reste');
       assert.deepEqual(first.errors, [], 'aucune erreur dans la page');
       await first.ctx.close();
 

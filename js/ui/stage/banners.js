@@ -1,5 +1,6 @@
 // Les bandeaux au-dessus du faux Grist, dans l'ordre : la bande « Premiers pas » (la première fois seulement : les trois gestes, un lien vers le tutoriel et « Compris »), le rôle de la
-// personne (elle ne peut pas appliquer), une règle qui ne se lit pas, et l'absence de table de personnes. Chacun est une ligne ; le détail est dans l'infobulle.
+// personne (elle ne peut pas appliquer) et une règle qui ne se lit pas. Chacun est une ligne ; le détail est dans l'infobulle. L'absence de table de personnes n'est pas un bandeau : elle se lit
+// sur le bouton « Types d'utilisateurs » (un point) et au bout de « Voir en tant que » (topbar.js).
 import { h } from '../../../kit/js/dom.js';
 import { roleBanner } from '../../app/state/role.js';
 import { helpLink } from '../parts/basics.js';
@@ -36,18 +37,5 @@ export function renderBanners(store, sim, onDismissSteps) {
   const role = roleBanner(state.role);
   if (role) notes.push(h('div', withTip({ class: 'banner warn', id: 'pp-role-banner', role: 'status' }, role.detail), role.text));
   if (sim.errors.length) notes.push(h('div', { class: 'banner warn' }, `Une règle ne se lit pas comme prévu : ${sim.errors[0].message}`));
-  if (!store.people()) {
-    const link = h(
-      'button',
-      {
-        type: 'button',
-        class: 'btn link',
-        title: 'Pour donner des droits par groupe ou simuler une personne précise',
-        on: { click: () => store.set({ usersOpen: true }) },
-      },
-      'En relier une',
-    );
-    notes.push(h('div', { class: 'banner' }, 'Pas de table de personnes reliée : ni groupes ni personne précise. ', link));
-  }
   return notes;
 }

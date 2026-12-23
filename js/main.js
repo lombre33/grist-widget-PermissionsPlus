@@ -15,7 +15,7 @@ import { persistWork, resume } from './app/boot/resume.js';
 import { keep, recall, setScope } from './app/boot/persist.js';
 import { STORAGE_TABLE } from './app/actions/storage.js';
 import { createStore } from './app/state/store.js';
-import { renderBottomBar } from './ui/stage/bottombar.js';
+import { renderBottomBar } from './ui/bars/bottombar.js';
 import { createFloat } from './ui/float/float.js';
 import { applyGristTheme } from './ui/stage/grist-theme.js';
 import { installGridKeys } from './ui/stage/grid-keys.js';
@@ -31,7 +31,8 @@ import { renderRightsPanel } from './ui/panels/rights-panel.js';
 import { renderStructurePanel } from './ui/panels/structure-panel.js';
 import { installTips } from './ui/parts/tips.js';
 import { confirmWindow, promptWindow } from './ui/parts/window.js';
-import { fitTopbar, renderGuide, renderTopbar } from './ui/stage/topbar.js';
+import { fitBottomBar, fitTopbar } from './ui/bars/bar-fit.js';
+import { renderGuide, renderTopbar } from './ui/bars/topbar.js';
 import { renderUsersPanel } from './ui/users/users-panel.js';
 import { createWidgetHost } from './ui/widget/widget-host.js';
 
@@ -86,7 +87,7 @@ function structureAtRisk(state, sim) {
   return sim.structure === 'allow' && limited && state.persona.kind !== 'owner';
 }
 
-// La page : la barre du haut (une rangée), le faux Grist qui garde toute la hauteur, le panneau ouvert qui se glisse à sa droite (un seul à la fois),
+// La page : la barre du haut, le faux Grist qui garde toute la hauteur, le panneau ouvert qui se glisse à sa droite (un seul à la fois),
 // et la barre du bas. La relecture de sécurité les recouvre tous, plein écran ; le reste de la page est alors inerte
 // (ni focus ni clic, ignoré des lecteurs d'écran).
 function layout({ sim, stage, drawer, check, changes, points }) {
@@ -122,6 +123,12 @@ function loadWantedRows(sim) {
   if (refTables.length) wanted(refTables);
 }
 
+// Ce qui ne tient pas sur la rangée d'une barre se replie (mesuré, voir bar-fit.js).
+function fitBars() {
+  fitTopbar(root);
+  fitBottomBar(root);
+}
+
 function render() {
   scheduled = false;
   const { state } = store;
@@ -149,7 +156,7 @@ function render() {
 
   const saved = memory.save();
   root.replaceChildren(layout({ sim, stage, drawer, check, changes, points }));
-  fitTopbar(root);
+  fitBars();
   memory.restore(saved);
   lintFocus();
   if (state.ruleFocus) {
@@ -169,7 +176,8 @@ function closeColumnsMenu() {
   root.querySelector('.mx-cols')?.removeAttribute('open');
 }
 
-// Échap referme le panneau de droite ou le menu « Afficher » (sauf si la barre flottante, qui a son propre Échap, est ouverte) ; un clic ailleurs referme « Afficher ».
+// Échap referme les menus « Afficher » et « Plus », sinon le panneau de droite, sinon le message du bas (sauf si la barre flottante, qui a son propre Échap, est ouverte) ; un clic ailleurs
+// referme les menus.
 const ALL_PANELS_CLOSED = {
   usersOpen: false,
   structureOpen: false,
@@ -183,15 +191,17 @@ const ALL_PANELS_CLOSED = {
 root.addEventListener('keydown', e => {
   const { state } = store;
   if (e.key !== 'Escape' || e.defaultPrevented || state.pin || state.cell) return;
-  if (state.showOpen) store.set({ showOpen: false });
+  if (state.showOpen || state.moreOpen) store.set({ showOpen: false, moreOpen: false });
   else if (state.matrixColumnsOpen) closeColumnsMenu();
   else if (Object.keys(ALL_PANELS_CLOSED).some(flag => state[flag])) store.set(ALL_PANELS_CLOSED);
+  else if (state.notice) store.set({ notice: null });
 });
 document.addEventListener('click', e => {
   if (store.state.showOpen && !e.target.closest('.show')) store.set({ showOpen: false });
+  if (store.state.moreOpen && !e.target.closest('.plus')) store.set({ moreOpen: false });
   if (store.state.matrixColumnsOpen && !e.target.closest('.mx-cols')) closeColumnsMenu();
 });
-window.addEventListener('resize', () => fitTopbar(root));
+window.addEventListener('resize', fitBars);
 
 // Un message qui remplace la page, avec le geste qui débloque : « Recharger » (il n'y a jamais de page figée sans issue).
 const reloadButton = () =>

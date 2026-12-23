@@ -22,24 +22,25 @@ test(
       assert.equal(await $('header.top #pp-discard').count(), 0, "« Abandonner le brouillon » n'est plus dans la barre du haut");
       await $('section[data-table="Projets"] th[data-col="Salaire"]').first().hover();
       await $('#pp-float .fb[data-effect="hide"]').click();
-      await $('#pp-structure-lock').waitFor(); // « Réserver aux propriétaires » apparaît avec le premier choix : c'est ce qui faisait passer la barre à trois rangées
+      await $('#pp-structure.is-risk').waitFor(); // la structure devient un point à voir avec le premier choix : c'est ce qui faisait passer la barre à trois rangées
       await page.mouse.move(5, 5);
       assert.equal(await topHeight(), before, 'la barre du haut garde sa hauteur : le tableau ne bouge pas sous le pointeur');
 
       // En bas, à côté de la phrase qui compte les changements ; un clic retire tout le brouillon.
       const discard = $('footer.bot #pp-discard');
       await discard.waitFor();
-      assert.match(await $('footer.bot .status').innerText(), /2 changements en attente/);
+      assert.match(await $('footer.bot .pending').innerText(), /2 changements en attente/);
       assert.equal(await discard.innerText(), 'Abandonner');
       assert.equal(await discard.getAttribute('aria-label'), 'Abandonner le brouillon');
       const bottom = (await $('footer.bot').boundingBox()).height;
       assert.ok(bottom < 50, `la barre du bas tient sur une ligne : la phrase et le geste ne passent pas à la ligne (${bottom} px)`);
       await discard.click();
       await $('footer.bot #pp-discard').waitFor({ state: 'detached' });
-      // Le lien vers « Personnes » part avec le brouillon : le groupe regardé n'existe plus, la barre du bas le dit une fois, puis redit le geste.
+      // Le lien vers « Personnes » part avec le brouillon : le groupe regardé n'existe plus, une bulle le dit une fois, au-dessus de la barre du bas.
       assert.match(await $('footer.bot .status').innerText(), /n'existe plus/);
       await $('footer.bot .status .lk', { hasText: 'Fermer' }).click();
-      await $('footer.bot .status', { hasText: 'Survolez un élément pour agir' }).waitFor();
+      await $('footer.bot .status').waitFor({ state: 'detached' });
+      assert.equal(await $('footer.bot .pending').innerText(), '', 'sans changement, la barre du bas ne dit rien');
       assert.equal(await $('#pp-validate').isDisabled(), true, 'plus rien à valider');
 
       // Le panneau des types : un titre d'une ligne (la question va en infobulle), pas de « ? » seul sur la ligne suivante.

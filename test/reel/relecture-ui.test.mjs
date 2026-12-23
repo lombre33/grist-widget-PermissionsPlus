@@ -66,7 +66,7 @@ test(
       await $('#pp-lint-close').click();
       await $('#pp-lint').waitFor({ state: 'detached' });
       assert.match(await $('#pp-open-lint').innerText(), /rien à signaler/);
-      assert.match(await $('.bot .status').innerText(), /en attente/, "rien n'est appliqué : un changement en attente");
+      assert.match(await $('.bot .pending').innerText(), /en attente/, "rien n'est appliqué : un changement en attente");
       assert.equal((await lab.records(rh, doc, 'Personnes')).status, 200, "et Grist n'a pas changé : l'éditeur lit encore la table");
       await $('#pp-undo').click();
       await $('#pp-open-lint').click();

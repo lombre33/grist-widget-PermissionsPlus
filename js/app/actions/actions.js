@@ -30,14 +30,14 @@ const countChanges = saved => {
   return (counts.new || counts.added || 0) + (counts.mod || counts.changed || 0) + (counts.del || counts.removed || 0);
 };
 
-// Le message de la barre du bas, à poser avec store.set.
+// Le message de la bulle du bas, à poser avec store.set ; `extra` : un titre, des gestes ({ label, run }).
 const say = (kind, text, extra = {}) => ({ notice: { kind, text, ...extra } });
 
 // Le message d'un « Valider » éteint : la raison en une phrase entière et, quand il existe, le geste qui la lève (le message se ferme avec le geste).
 export function explainBlocked(store, why) {
   const fix = FIXES[why.fix];
   const actions = fix ? [{ label: fix.label, run: () => (store.set({ notice: null }), fix.run(store)) }] : [];
-  store.set(say('warn', `« Valider » est éteint : ${why.text}`, { actions }));
+  store.set(say('warn', why.text, { title: '« Valider » est éteint', actions }));
 }
 
 // « Valider » ouvre l'impact avant validation (ce qui change pour qui) ; c'est son bouton « Appliquer » qui applique. Quand quelque chose l'empêche, le clic le dit (et propose le geste).
