@@ -4,6 +4,16 @@
 
 Widget autonome pour l'instant ; son intégration à GFS viendra plus tard.
 
+## Questions pour GFS
+- Audit de l'interface du 23/12/2026, fait avec la grille de GFS (ce widget n'a pas de dossier de consignes) : les composants communs demandés ci-dessous arriveront-ils par le kit, que ce widget charge déjà (`kit/css/`), et sous quelle référence ? La réponse peut passer par le porteur.
+
+## Demandes à GFS
+Ce que l'audit de l'interface du 23/12/2026 attend d'un composant commun. Rien n'est recodé ici en attendant. Ce que le widget règle seul (ses barres, ses menus, ses textes, ses parcours) n'est pas dans cette liste.
+- composant commun · bouton · trois tailles (24 px dans une ligne, 26 px dans une barre, 30 px dans une fenêtre ou un panneau), un arrondi, une graisse, un rendu plein et un rendu neutre · mesuré ici : 97 boutons d'action en 15 formes, 6 hauteurs de 26 à 36 px
+- composant commun · rendu éteint · bord en pointillé, texte `--text-muted`, opacité 1, raison en info-bulle · mesuré ici : 6 rendus, 188 textes éteints sur 190 sous le contraste 4,5 (de 2,09 à 2,75 en clair, de 2,09 à 3,81 en sombre)
+- composant commun · écran vide · icône, titre, phrase, bouton · mesuré ici : 6 formes, 4 phrases qui écrivent un chemin sans bouton
+- composant commun · titre de section et bouton « Fermer » d'un panneau · mesuré ici : 9 tailles de titre, « Fermer » en 3 formes
+
 ## Adresses que l'app appelle
 - https://docs.getgrist.com/grist-plugin-api.js · script · le script d'API des widgets de Grist (aucune donnée n'est envoyée à cette adresse) · envoie des données de la personne : non
 - **le serveur Grist du document** (adresse lue dans le jeton d'accès de Grist, jamais le jeton) · une seule requête `GET /api/docs/{id}`, **sans clé ni cookie**, faite par la page `partage/` dans un cadre en bac à sable (seule page dont la politique a un `connect-src` autre que `'self'`, limité à `https://grist.numerique.gouv.fr`, `https://grist.incubateur.anct.gouv.fr`, `https://*.getgrist.com` et `https://*.lasuite.coop` ; la page du widget garde `connect-src 'self'`) · lit seulement si le document est public et à quel niveau (le visiteur sans compte le voit ; trouvé dans le dépôt GCTMT, vérifié ici) · envoie des données de la personne : non (l'identifiant du document est dans l'adresse, rien d'autre) · à défaut de lecture, la personne l'indique elle-même
