@@ -101,7 +101,7 @@ export function impactStrip(impact, count, source = null) {
   const tiles = [
     tile(String(count), count > 1 ? 'changements' : 'changement'),
     tile(`${types.touched.length} sur ${types.total}`, "types d'utilisateurs touchés", {
-      tip: `Touchés : ${namesText(types.touched)}. Pas touchés : ${namesText(types.untouched)}. Les types sont les propriétaires, les éditeurs, les lecteurs, les autres connectés et les groupes de la table des personnes.`,
+      tip: `Touchés : ${namesText(types.touched)}. Pas touchés : ${namesText(types.untouched)}.`,
     }),
   ];
   if (people.total && source) {
@@ -109,7 +109,7 @@ export function impactStrip(impact, count, source = null) {
     const rest = people.touched.length - shown.length;
     tiles.push(
       tile(`${people.touched.length} sur ${people.total}`, `personnes de « ${source.table} » touchées`, {
-        tip: `La table « ${source.table} » compte ${people.total} personne${people.total > 1 ? 's' : ''} : chacune est comparée avant et après, avec ses groupes, comme ${roleWord(source.role)}. Touchées : ${namesText(shown)}${rest > 0 ? ` et ${rest} autre${rest > 1 ? 's' : ''}` : ''}.`,
+        tip: `Chaque personne est comparée avant et après, avec ses groupes, comme ${roleWord(source.role)}. Touchées : ${namesText(shown)}${rest > 0 ? ` et ${rest} autre${rest > 1 ? 's' : ''}` : ''}.`,
       }),
     );
   }

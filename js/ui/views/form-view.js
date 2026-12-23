@@ -178,7 +178,7 @@ export function formNotes({ widget, view, tableId, removed }) {
     notes.push({
       kind: 'warn',
       text: `Formulaire publié : son lien public ajoute des lignes sans compte, hors des règles du document.`,
-      tip: `Par son lien public, n'importe qui ajoute une ligne dans « ${tableId} » sans compte, et les règles du document ne s'y appliquent pas${create === 'deny' ? " (ici elles refuseraient l'ajout, mais pas par le lien)" : ''}.`,
+      tip: `Par son lien public, n'importe qui ajoute une ligne dans « ${tableId} » sans compte : les règles du document ne s'y appliquent pas${create === 'deny' ? ", même celle qui refuse l'ajout ici" : ''}.`,
     });
   } else if (create === 'deny') {
     notes.push({
@@ -207,7 +207,7 @@ export function renderForm(store, sim, widget, table, view) {
     'div',
     { class: 'fwrap' },
     h('div', { class: `fcard ${readonly ? 'faded' : ''}`, role: 'group', 'aria-label': 'Aperçu du formulaire' }, nodes),
-    readonly ? h('p', { class: 'fnote muted' }, 'Rôle Viewer : Grist grise le formulaire (lecture seule).') : null,
+    readonly ? h('p', { class: 'fnote muted' }, 'Lecture seule : Grist grise le formulaire.') : null,
     notes.map(n => h('p', { class: `fnote ${n.kind}` }, n.text, n.tip ? tipMark(n.tip) : null)),
   );
 }

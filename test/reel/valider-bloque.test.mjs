@@ -76,7 +76,7 @@ test(
       await $('#pp-impact').waitFor();
       assert.match(
         await $('#pp-impact-repair').innerText(),
-        /« PermissionsPlus » \(supprimée du document\) est retirée en même temps/,
+        /La table des sauvegardes a été supprimée du document : sa règle est retirée en même temps/,
         "la réparation est dite avant d'appliquer",
       );
       if (await $('#pp-impact-ack').count()) await $('#pp-impact-ack').check();
@@ -124,6 +124,15 @@ test(
       await $('#pp-validate').click({ force: true });
       await $('footer.bot .status.warn', { hasText: 'Grist refuserait tout changement de règles' }).waitFor();
       assert.equal(await $('#pp-impact').count(), 0, "le volet ne s'ouvre pas tant que la règle n'est pas réparée");
+      // L'essentiel d'abord, le reste derrière « Détails », qui reste déplié quand l'écran se redessine.
+      const bubble = $('footer.bot .status.warn');
+      const details = bubble.locator('details.long');
+      assert.doesNotMatch(await bubble.innerText(), /en même temps que vos changements/, 'les détails sont repliés');
+      await details.locator('summary').click();
+      assert.match(await bubble.innerText(), /Cette règle sera retirée en même temps que vos changements/);
+      await $('#pp-open-matrix').click();
+      await $('.mx-wrap').waitFor();
+      assert.equal(await details.evaluate(el => el.open), true, 'toujours déplié après un redessin');
       await $('footer.bot .status .lk', { hasText: 'Réparer' }).click();
       // Réparé : « Valider » est libre, la raison disparaît, et l'application passe chez Grist.
       await $('#pp-validate:not([aria-disabled="true"])').waitFor();

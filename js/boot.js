@@ -11,7 +11,7 @@
     note.className = 'banner bad';
     note.setAttribute('role', 'alert');
     note.textContent =
-      "Un fichier du widget n'a pas pu être chargé (souvent juste après une mise en ligne, ou si un réseau le bloque). Rechargez la page sans le cache : Ctrl+Maj+R (Cmd+Maj+R sur Mac), ou le bouton ci-dessous.";
+      "Un fichier du widget n'a pas pu être chargé (mise en ligne en cours, ou réseau qui le bloque). Rechargez la page sans le cache : Ctrl+Maj+R (Cmd+Maj+R sur Mac), ou le bouton ci-dessous.";
     const reload = document.createElement('button');
     reload.type = 'button';
     reload.className = 'btn primary';

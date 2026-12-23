@@ -46,7 +46,7 @@ export function rightsButton(store) {
       id: 'pp-rights',
       dataset: { fold: '4' },
       'aria-expanded': String(Boolean(open)),
-      title: `${draft ? 'Réglé au brouillon, pas encore validé. ' : ''}Tout donner ou tout retirer chaque droit (ajouter, lire, modifier, supprimer) à ce type d'utilisateur, sur toutes les tables, pour repartir de zéro ; ou copier les droits d'un autre groupe`,
+      title: `${draft ? 'Réglé au brouillon, pas encore validé. ' : ''}Donner ou retirer un droit à ce type d'utilisateur sur toutes les tables d'un coup, ou copier les droits d'un autre groupe`,
       on: { click: () => store.set({ rightsOpen: !open }) },
     },
     h('b', {}, icon('sliders', { size: 12 })),

@@ -4,6 +4,7 @@
 import { certainlyMissing, missingEntities, misplacedDefaults, problemSettled, restoredModel, whatIsGone } from '../../acl/rules/model.js';
 import { Ruler, viewOfTable } from '../../acl/simulate/ruler.js';
 import { audienceFormula, unwritableChoices } from '../../acl/rules/draft.js';
+import { detailed } from '../../acl/words/details.js';
 import { choiceLabel } from '../../acl/words/wording.js';
 import { STORAGE_TABLE, storageOrphaned } from '../actions/storage.js';
 
@@ -18,7 +19,10 @@ function formulaIssues(next) {
       .map(rule =>
         issue(
           'formula',
-          `La formule « ${rule.aclFormula} » (${res.tableId}) n'est pas valide : ${rule.tree[1]}. Grist la refuserait. Annulez le dernier changement, ou retirez cette règle dans « Règles d'accès » avant « Valider ».`,
+          detailed(
+            `Grist refuserait la formule d'une règle de « ${res.tableId} ». Annulez le dernier changement, ou retirez cette règle dans « Règles d'accès ».`,
+            `La formule « ${rule.aclFormula} » n'est pas valide : ${rule.tree[1]}.`,
+          ),
           `la formule « ${rule.aclFormula} » (${res.tableId}) n'est pas valide`,
           'undo',
         ),
@@ -58,7 +62,10 @@ function staleIssue(p) {
   const { code, what, gone, fix } = WHAT[p.kind](p);
   return issue(
     code,
-    `${what}, ${gone} : Grist refuserait tout changement de règles. Cliquez sur « Réparer » : ${fix}.`,
+    detailed(
+      `${what}, ${gone} : Grist refuserait tout changement de règles. Cliquez sur « Réparer ».`,
+      `${fix[0].toUpperCase()}${fix.slice(1)}.`,
+    ),
     `${what[0].toLowerCase()}${what.slice(1)}, ${gone}`,
     'repair',
   );
@@ -68,7 +75,10 @@ function staleIssue(p) {
 const closedIssue = p =>
   issue(
     'closed-table',
-    `Une règle du document vise la table « ${p.tableId} », que les propriétaires ne peuvent plus lire (ou qui n'existe plus) : le widget ne la voit plus. Ouvrez « Points à vérifier » : il dit quelle règle la ferme et comment la retirer dans la page « Règles d'accès » de Grist.`,
+    detailed(
+      `Une règle du document vise la table « ${p.tableId} », que les propriétaires ne peuvent plus lire (ou qui n'existe plus). Ouvrez « Points à vérifier ».`,
+      "Le widget ne voit plus cette table. « Points à vérifier » dit quelle règle la ferme et comment la retirer dans la page « Règles d'accès » de Grist.",
+    ),
     `la table « ${p.tableId} » est fermée aux propriétaires`,
     'lint',
   );
@@ -81,7 +91,7 @@ function brokenRuleIssues(state) {
   for (const p of state.problems.filter(p => !problemSettled(p, state.draft))) {
     if (p.kind === 'table' && p.tableId === STORAGE_TABLE && storageOrphaned(state)) {
       repairs.push(
-        `La règle qui protégeait la table « ${STORAGE_TABLE} » (supprimée du document) est retirée en même temps : sans cela, Grist refuserait tout changement de règles.`,
+        'La table des sauvegardes a été supprimée du document : sa règle est retirée en même temps, sinon Grist refuserait tout changement de règles.',
       );
     } else issues.push(certainlyMissing(p, state.schema) ? staleIssue(p) : closedIssue(p));
   }
@@ -101,7 +111,10 @@ function orderIssues(next) {
   return misplacedDefaults(next).map(({ resource }) =>
     issue(
       'default-order',
-      `Dans ${whereIs(resource)}, une règle viendrait après la règle « Tous les autres » : Grist la refuserait, car une règle sans condition doit rester la dernière de sa liste. Annulez le dernier changement, ou ouvrez « Règles d'accès » et remontez cette règle au-dessus de « Tous les autres ».`,
+      detailed(
+        `Dans ${whereIs(resource)}, une règle viendrait après la règle « Tous les autres » : Grist la refuserait. Annulez le dernier changement.`,
+        "Une règle sans condition doit rester la dernière de sa liste. Vous pouvez aussi ouvrir « Règles d'accès » et remonter cette règle au-dessus de « Tous les autres ».",
+      ),
       `dans ${whereIs(resource)}, une règle passerait après « Tous les autres »`,
       'undo',
     ),
@@ -121,7 +134,10 @@ function draftLinkIssues(state) {
   return [
     issue(
       'stale-link',
-      `Le lien « ${link.attrName} » que vous avez posé vise ${gone}, qui n'existe plus : Grist refuserait tout changement de règles. Cliquez sur « Ne pas relier », ou reliez une autre table dans « Types d'utilisateurs ».`,
+      detailed(
+        `Le lien « ${link.attrName} » que vous avez posé vise ${gone}, qui n'existe plus : Grist refuserait tout changement de règles. Cliquez sur « Ne pas relier ».`,
+        "Vous pouvez aussi relier une autre table dans « Types d'utilisateurs ».",
+      ),
       `le lien « ${link.attrName} » vise ${gone}, qui n'existe plus`,
       'unlink',
     ),
@@ -138,7 +154,10 @@ function draftGoneIssues(state, next) {
     .map(p =>
       issue(
         'stale-draft',
-        `Votre brouillon vise ${whatIsGone(p)}, qui n'existe plus : Grist refuserait tout changement de règles. Annulez le dernier changement, ou retirez la règle qui la vise dans « Règles d'accès ».`,
+        detailed(
+          `Votre brouillon vise ${whatIsGone(p)}, qui n'existe plus : Grist refuserait tout changement de règles. Annulez le dernier changement.`,
+          "Vous pouvez aussi retirer la règle qui la vise dans « Règles d'accès ».",
+        ),
         `le brouillon vise ${whatIsGone(p)}, qui n'existe plus`,
         'undo',
       ),
@@ -151,11 +170,12 @@ function unwritableIssues(store) {
   return unwritableChoices(store.state.draft, people).map(choice =>
     issue(
       'choice-unwritable',
-      `Ce choix ne peut pas s'écrire en règle : « ${choiceLabel(choice, people)} ». ${
+      detailed(
+        `Ce choix ne peut pas s'écrire en règle : « ${choiceLabel(choice, people)} ». Annulez le dernier changement, ou retirez ce choix du brouillon.`,
         audienceFormula(choice.audience, people)
           ? "Ce droit n'existe pas à cet endroit : rien ne serait appliqué pour lui."
-          : "Il vise un groupe, et la table des personnes (ou sa colonne de groupes) n'est pas reliée : rien ne serait appliqué pour lui."
-      } Annulez le dernier changement (le lien retiré, par exemple), ou retirez ce choix du brouillon.`,
+          : "Il vise un groupe, et la table des personnes (ou sa colonne de groupes) n'est pas reliée : rien ne serait appliqué pour lui.",
+      ),
       `un choix ne peut pas s'écrire en règle (« ${choiceLabel(choice, people)} »)`,
       'undo',
     ),
@@ -202,7 +222,10 @@ export function checkBeforeApply(store) {
     issues.push(
       issue(
         'owner-lock',
-        `Ces règles empêcheraient les propriétaires de lire : ${locked.join(', ')}. Un propriétaire doit toujours garder la main : annulez le dernier changement, ou ouvrez « Règles d'accès » pour voir quelle règle ferme ${locked.length > 1 ? 'ces tables' : 'cette table'}.`,
+        detailed(
+          `Ces règles empêcheraient les propriétaires de lire : ${locked.join(', ')}. Annulez le dernier changement.`,
+          `Un propriétaire doit toujours garder la main. « Règles d'accès » montre quelle règle ferme ${locked.length > 1 ? 'ces tables' : 'cette table'}.`,
+        ),
         `ces règles fermeraient ${locked.map(t => `« ${t} »`).join(', ')} aux propriétaires`,
         'undo',
       ),

@@ -195,7 +195,7 @@ test('la fenêtre montre les règles déjà posées pour ce public, et seulement
   assert.deepEqual(rows.map(r => r.effect).sort(), ['hide', 'noupdate']);
   assert.match(
     rows.find(r => r.effect === 'hide').text,
-    /^Masquer des lignes de « Projets » \(Statut est égal à « Secret »\) pour le groupe « Stagiaires »\.$/,
+    /^Cacher des lignes de « Projets » \(Statut est égal à « Secret »\) pour le groupe « Stagiaires »\.$/,
   );
   assert.match(rows.find(r => r.effect === 'noupdate').text, /Nom est égal à « a » ou Fait est coché/);
   const others = existingConditionRules(
@@ -294,11 +294,11 @@ test('les règles écrites à la main qui limitent ce public sur ces lignes se m
   );
   assert.equal(
     rows[0].text,
-    'Masquer des lignes de « Projets » (Statut est différent de « A » et Statut est différent de « B ») pour les personnes du groupe « Stagiaires ».',
+    'Cacher des lignes de « Projets » (Statut est différent de « A » et Statut est différent de « B ») pour les personnes du groupe « Stagiaires ».',
   );
   assert.equal(
     rows[1].text,
-    "Masquer des lignes de « Projets » (Statut n'est aucune de ces valeurs : « A », « B ») pour les personnes du groupe « Stagiaires ».",
+    "Cacher des lignes de « Projets » (Statut n'est aucune de ces valeurs : « A », « B ») pour les personnes du groupe « Stagiaires ».",
   );
   assert.equal(
     rows[2].text,

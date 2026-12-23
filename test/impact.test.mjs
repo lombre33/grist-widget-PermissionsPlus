@@ -155,7 +155,7 @@ test('colonnes : une masquée ferme, une rendue ouvre', () => {
     shut.lines.map(l => l.text),
     ['ne voit plus la colonne « Marge »'],
   );
-  assert.equal(shut.after.sub, '1 colonne masquée');
+  assert.equal(shut.after.sub, '1 colonne cachée');
   const open = entryOf(impact(closed, base), 'Éditeurs');
   assert.equal(open.kind, 'opens');
   assert.deepEqual(
@@ -538,10 +538,10 @@ test('grille : une table fermée aux éditeurs, une colonne masquée, des droits
   assert.equal(cellOf(matrix, 'Budgets', 'Lecteurs').label, 'Lit', 'les lecteurs ne sont pas visés par la règle des éditeurs');
   const projets = cellOf(matrix, 'Projets', 'Éditeurs');
   assert.equal(projets.label, 'Modifie en partie');
-  assert.equal(projets.sub, '1 colonne masquée · sans suppression');
+  assert.equal(projets.sub, '1 colonne cachée · sans suppression');
   assert.deepEqual(projets.detail, [
     'Toutes les lignes.',
-    'Colonne masquée : Budget.',
+    'Colonne cachée : Budget.',
     'Peut ajouter et modifier.',
     'Ne peut pas supprimer.',
   ]);

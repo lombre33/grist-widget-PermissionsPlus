@@ -8,7 +8,7 @@ import { reportRows, toMarkdown, toTsv } from '../../app/actions/impact-report.j
 import { impactGroup, impactStrip, untouchedNote } from './impact-entries.js';
 import { listed, partialTablesText, quoted } from '../../acl/words/wording.js';
 import { ROW_LIMIT } from '../../app/state/store-load.js';
-import { WORDS } from '../parts/basics.js';
+import { WORDS, longText } from '../parts/basics.js';
 import { exportMenu, today } from '../parts/export-menu.js';
 import { withTip } from '../parts/tips.js';
 
@@ -106,7 +106,7 @@ function notes(store, actions, { impact, check, toCheck }) {
     title: COUNT_TIP,
   });
   return [
-    check.errors.length ? h('p', { class: 'fnote bad', role: 'alert' }, check.errors[0]) : null,
+    check.errors.length ? h('div', { class: 'fnote bad', role: 'alert' }, longText(check.errors[0])) : null,
     ...(check.repairs || []).map(text => h('p', { class: 'fnote warn', id: 'pp-impact-repair' }, text)),
     impact.failed
       ? h(

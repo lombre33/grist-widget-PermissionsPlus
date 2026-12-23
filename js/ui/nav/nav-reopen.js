@@ -4,6 +4,7 @@
 import { h } from '../../../kit/js/dom.js';
 import { reopenPlan } from '../../app/pages/reopen.js';
 import { viewFor } from '../../app/state/persona.js';
+import { detailsBlock } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
 import { openWindow } from '../parts/window.js';
 
@@ -32,25 +33,42 @@ function removedText(flags) {
   return [...new Set(parts)].join(' ; ');
 }
 
+// Ce que l'accord engage, en trois phrases au plus : les tables rouvertes et pour qui, les autres pages qui reviennent, et que rien n'est encore appliqué. Le reste est dans « Détails ».
+const NAMED_TABLES = 3;
+function whatReopens(plan, who) {
+  const names = plan.reopened.map(t => t.tableId);
+  const tables =
+    names.length > NAMED_TABLES ? `${names.length} tables` : `${names.length > 1 ? 'les tables' : 'la table'} ${quoted(names)}`;
+  const n = plan.appears.length;
+  const others = n ? `${n > 1 ? `${n} autres pages reparaissent` : 'Une autre page reparaît'} aussi. ` : '';
+  return `La rétablir rouvre ${tables} pour ${who}. ${others}Rien n'est appliqué avant « Valider ».`;
+}
+
 function reopenContent(entry, plan, who) {
   const tables = plan.reopened.map(({ tableId, flags }) => h('li', {}, h('b', {}, tableId), ' : ', removedText(flags)));
   return h(
     'div',
     { class: 'reopen' },
-    h('p', {}, whyHidden(entry, who)),
-    h('p', {}, `La rétablir rouvre ${plan.reopened.length > 1 ? `ces ${plan.reopened.length} tables` : 'cette table'} pour ${who} :`),
-    h('ul', { class: 'reopen-tables' }, tables),
-    plan.appears.length ? h('p', {}, `Reparaîtront aussi : ${quoted(plan.appears.map(nameOf))}.`) : null,
-    h('p', { class: 'soft' }, "Rien n'est appliqué avant « Valider » ; « Annuler le dernier » défait ce geste."),
+    h('p', {}, whatReopens(plan, who)),
+    detailsBlock(
+      h('p', {}, whyHidden(entry, who)),
+      h('p', {}, `La rétablir rouvre ${plan.reopened.length > 1 ? `ces ${plan.reopened.length} tables` : 'cette table'} pour ${who} :`),
+      h('ul', { class: 'reopen-tables' }, tables),
+      plan.appears.length ? h('p', {}, `Reparaîtront aussi : ${quoted(plan.appears.map(nameOf))}.`) : null,
+      h('p', { class: 'soft' }, "Rien n'est appliqué avant « Valider » ; « Annuler le dernier » défait ce geste."),
+    ),
   );
 }
+
+const WIDER_RULE =
+  "Une règle de toutes les tables, une règle à condition, ou le rôle : il n'y a pas de choix du brouillon ni de règle propre à la table à retirer d'ici.";
 
 // Le geste impossible d'ici : chaque table qui resterait fermée, et pourquoi.
 function stuckContent(entry, plan, who) {
   const why = stuck =>
     stuck.why === 'widget'
       ? `« ${stuck.tableId} » est la table des sauvegardes de Permissions+ : le widget la réserve lui-même aux propriétaires.`
-      : `« ${stuck.tableId} » reste fermée par une règle qui n'est pas propre à cette table (une règle de toutes les tables, une règle à condition, ou le rôle) : il n'y a pas de choix du brouillon ni de règle de la table à retirer.`;
+      : `« ${stuck.tableId} » reste fermée par une règle plus large qu'elle.`;
   return h(
     'div',
     { class: 'reopen' },
@@ -60,6 +78,7 @@ function stuckContent(entry, plan, who) {
       { class: 'reopen-tables' },
       plan.stuck.map(s => h('li', {}, why(s))),
     ),
+    plan.stuck.some(s => s.why !== 'widget') ? detailsBlock(WIDER_RULE) : null,
   );
 }
 

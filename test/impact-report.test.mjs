@@ -12,7 +12,7 @@ const entry = (over = {}) => ({
   who: { label: 'Éditeurs', names: ['Éditeurs'] },
   target: { kind: 'table', tableIds: ['Projets'] },
   before: side('Modifie', '3 lignes'),
-  after: side('Lit', '1 colonne masquée'),
+  after: side('Lit', '1 colonne cachée'),
   lines: [{ kind: 'closes', text: 'ne peut plus modifier de ligne' }],
   ...over,
 });
@@ -46,7 +46,7 @@ test('les lignes du rapport : un en-tête, puis une ligne par entrée', () => {
     'Éditeurs',
     '« Projets »',
     'Modifie (3 lignes)',
-    'Lit (1 colonne masquée)',
+    'Lit (1 colonne cachée)',
     'réduit',
     'ne peut plus modifier de ligne',
     '',
@@ -108,14 +108,14 @@ test("Markdown : les changements, les accès élargis puis réduits, qui n'est p
     ]),
     {
       changes: [
-        { kind: 'new', text: 'Masquer la table « Projets »' },
+        { kind: 'new', text: 'Cacher la table « Projets »' },
         { kind: 'del', text: 'Retirer une règle' },
       ],
       date: '2026-11-30',
     },
   );
   assert.match(md, /^# Impact des règles d'accès du 2026-11-30/);
-  assert.match(md, /## 2 changements\n\n- Masquer la table « Projets »\n- Retirer une règle/);
+  assert.match(md, /## 2 changements\n\n- Cacher la table « Projets »\n- Retirer une règle/);
   assert.ok(md.indexOf('## Accès élargis (1)') < md.indexOf('## Accès réduits (1)'), "l'élargissement d'abord");
   assert.match(
     md,

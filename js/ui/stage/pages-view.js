@@ -24,7 +24,7 @@ export const kindLabel = kind => KINDS[kind] || String(kind);
 // eux-mêmes ce que les droits leur font (form-view.js, widget-frame.js) : leurs notes n'y sont pas répétées.
 export function widgetState(widget, view, table) {
   if (!view) return { text: 'Inconnue', cls: '', notes: [] };
-  if (view.hidden) return { text: 'Table masquée : la vue est vide', cls: 'bad', notes: [] };
+  if (view.hidden) return { text: 'Table cachée : la vue est vide', cls: 'bad', notes: [] };
   const hiddenCols = hiddenColumnsOf(widget, view, table);
   const notes = visibilityNotes(widget, view, hiddenCols);
   const form = widget.kind === 'form' ? formState(widget, view, notes) : null;
@@ -44,9 +44,9 @@ function hiddenColumnsOf(widget, view, table) {
 function visibilityNotes(widget, view, hiddenCols) {
   if (widget.kind === 'form' || widget.custom) return [];
   const notes = [];
-  if (hiddenCols.length) notes.push(`Colonnes masquées : ${hiddenCols.join(', ')}`);
+  if (hiddenCols.length) notes.push(`Colonnes cachées : ${hiddenCols.join(', ')}`);
   // « mixedColumns » : seules des colonnes sont limitées (les lignes restent toutes visibles) ; « mixed » : des lignes dépendent d'une condition.
-  if (view.table.read === 'mixed') notes.push('Certaines lignes peuvent être masquées');
+  if (view.table.read === 'mixed') notes.push('Certaines lignes peuvent être cachées');
   return notes;
 }
 

@@ -212,7 +212,7 @@ const PROVOKED = [
     'une règle après « Tous les autres »',
     [R('Projets', '*', -1), L(-1, 1, '', '+R'), L(-1, 2, 'user.Access == OWNER', '-U')],
     /listed after default rule/,
-    /après la règle « Tous les autres »/,
+    /remontez la règle n° \d+ au-dessus de « Tous les autres »/,
   ],
   [
     'une liste « toutes les tables » limitée à des colonnes',

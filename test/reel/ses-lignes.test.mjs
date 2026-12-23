@@ -96,7 +96,7 @@ test(
         );
         await dialog.locator('select[aria-label="Condition"]').selectOption(operateur);
         await dialog.locator('select[aria-label="Pour qui ?"]').selectOption({ label: 'Tout le monde (sauf les propriétaires)' });
-        await dialog.locator('label.radio', { hasText: 'Masquer ces lignes' }).first().click();
+        await dialog.locator('label.radio', { hasText: 'Cacher ces lignes' }).first().click();
         return dialog;
       };
       const projets = await poser('Projets', 'Resp', 'notmine');

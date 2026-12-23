@@ -89,7 +89,7 @@ test(
     assert.equal(changes.length, 1);
     assert.match(
       changes[0].text,
-      /^Masquer la colonne « Salaire » de « Projets » \(sur les lignes où Statut est égal à « Secret »\) pour le groupe « Stagiaires »$/,
+      /^Cacher la colonne « Salaire » de « Projets » \(sur les lignes où Statut est égal à « Secret »\) pour le groupe « Stagiaires »$/,
     );
     await validateAndSettle(store, port);
 

@@ -109,7 +109,13 @@ function keptLists(store, actions, { models, saves, people }) {
 
 // Un non-propriétaire ne lit pas la table « PermissionsPlus » (une règle la réserve aux propriétaires) : une liste vide n'y dirait pas « aucune sauvegarde », elle dirait faux.
 const OWNERS_ONLY =
-  "Les sauvegardes et les modèles sont réservés aux propriétaires : vous ne les voyez pas d'ici, mais ils existent peut-être. Demandez à un propriétaire du document de les ouvrir, ou de vous donner ce rôle.";
+  "Les sauvegardes et les modèles sont réservés aux propriétaires : il en existe peut-être, que vous ne voyez pas d'ici. Demandez à un propriétaire de les ouvrir, ou de vous donner ce rôle.";
+
+// Des lignes de la table des sauvegardes que le widget ne sait pas lire. Le nom de la table est dit : c'est elle qu'on ouvre dans Grist.
+const unreadableText = n =>
+  n === 1
+    ? '1 sauvegarde ou modèle ne se lit pas (contenu abîmé) et n’est pas montré ici. Corrigez ou supprimez sa ligne dans Grist, table « PermissionsPlus ».'
+    : `${n} sauvegardes ou modèles ne se lisent pas (contenu abîmé) et ne sont pas montrés ici. Corrigez ou supprimez leurs lignes dans Grist, table « PermissionsPlus ».`;
 
 // Rien de gardé, ni sauvegarde ni modèle : un seul bloc, avec le bouton qui garde le brouillon.
 const nothingKept = save =>
@@ -133,18 +139,14 @@ export function renderStorage(store, actions, save) {
     h(
       'p',
       { class: 'hint' },
-      'Rangés dans la table « PermissionsPlus », réservée aux propriétaires.',
-      tipMark("La table « PermissionsPlus » du document garde les sauvegardes et les modèles. Elle n'est créée qu'avec votre accord."),
+      'Rangés dans la table des sauvegardes, réservée aux propriétaires.',
+      tipMark(
+        "Elle s'appelle « PermissionsPlus » dans Grist et garde les sauvegardes et les modèles. Elle n'est créée qu'avec votre accord.",
+      ),
       ' ',
       helpLink('Revenir en arrière (tutoriel)', 'widget.html#retour'),
     ),
-    storage.unreadable
-      ? h(
-          'p',
-          { class: 'banner warn', id: 'pp-saves-unreadable' },
-          `${storage.unreadable === 1 ? '1 ligne' : `${storage.unreadable} lignes`} de la table « PermissionsPlus » ne se ${storage.unreadable === 1 ? 'lit' : 'lisent'} pas (contenu abîmé) : ${storage.unreadable === 1 ? 'elle n’est pas montrée' : 'elles ne sont pas montrées'} ici. Ouvrez la table dans Grist pour ${storage.unreadable === 1 ? 'la corriger ou la supprimer' : 'les corriger ou les supprimer'}.`,
-        )
-      : null,
+    storage.unreadable ? h('p', { class: 'banner warn', id: 'pp-saves-unreadable' }, unreadableText(storage.unreadable)) : null,
     ...(empty ? [nothingKept(save)] : keptLists(store, actions, { models, saves, people })),
   ];
 }

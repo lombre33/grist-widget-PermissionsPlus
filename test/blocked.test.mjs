@@ -76,7 +76,7 @@ test('la règle de la table des sauvegardes supprimée est retirée avec les cha
   const check = checkBeforeApply(store);
   assert.deepEqual(check.issues, [], "ce n'est plus un obstacle");
   assert.equal(check.repairs.length, 1);
-  assert.match(check.repairs[0], /« PermissionsPlus » \(supprimée du document\) est retirée en même temps/);
+  assert.match(check.repairs[0], /La table des sauvegardes a été supprimée du document : sa règle est retirée en même temps/);
   assert.equal(blockedBy(store, check), null);
   const actions = store.pending().actions.map(a => a[0]);
   assert.ok(actions.includes('BulkRemoveRecord'), 'le lot retire la règle orpheline');
@@ -155,7 +155,7 @@ test('une application en cours : dit, sans geste', async () => {
 
 test('le refus « Invalid tables in rules » de Grist est dit en français, avec le geste', () => {
   const said = friendlyGristError('{"error":"Invalid tables in rules: PermissionsPlus"}');
-  assert.match(said, /vise une table qui n'existe plus \(PermissionsPlus\)/);
+  assert.match(said, /vise une table qui n'existe plus : Grist refuse[\s\S]*Table disparue : PermissionsPlus\./);
   assert.match(said, /« Réparer les règles cassées »/);
 });
 
@@ -178,7 +178,7 @@ test('le lien vers une table de personnes disparue : dit, « Réparer » le reti
   assert.equal(why.fix, 'repair');
   assert.match(
     why.text,
-    /Le lien « Personne » vers la table des personnes vise la table « Personnes », qui n'existe plus : Grist refuserait tout changement de règles\. Cliquez sur « Réparer » : ce lien sera retiré en même temps que vos changements/,
+    /Le lien « Personne » vers la table des personnes vise la table « Personnes », qui n'existe plus : Grist refuserait tout changement de règles\. Cliquez sur « Réparer »\.\sCe lien sera retiré en même temps que vos changements/,
   );
   assert.match(why.short, /^le lien « Personne » vers la table des personnes vise la table « Personnes », qui n'existe plus$/);
   store.repairBroken();
@@ -254,6 +254,9 @@ test('la colonne de recherche du lien disparue : dit avec le nom de la colonne',
 
 test('le refus « Invalid columns in User Attribute rules » de Grist est dit en français, avec le geste', () => {
   const said = friendlyGristError('{"error":"Invalid columns in User Attribute rules: Personnes.Email"}');
-  assert.match(said, /Le lien vers la table des personnes vise une table ou une colonne qui n'existe plus \(Personnes\.Email\)/);
+  assert.match(
+    said,
+    /Le lien vers la table des personnes vise une table ou une colonne qui n'existe plus[\s\S]*Disparue : Personnes\.Email\./,
+  );
   assert.match(said, /« Réparer les règles cassées »/);
 });

@@ -293,6 +293,9 @@ input:is([type="checkbox"], [type="radio"]) { flex: none; width: 16px; height: 1
 .none { padding: 2px 12px 2px 25px; color: var(--text-muted); font-size: 12px; }
 /* La fenêtre « Rétablir la page » : les tables qui seront rouvertes, une par ligne */
 .reopen p { margin: 0 0 8px; }
+/* « Détails » sous une phrase courte (basics.js, detailsBlock) : un message, ou une fenêtre d'accord */
+.long summary { cursor: pointer; width: max-content; min-height: 24px; line-height: 24px; font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.long > div { padding: 2px 0 6px; }
 .reopen-tables { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 4px; }
 .stage { flex: 1; min-width: 0; overflow: auto; padding: 10px 14px 18px; display: flex; flex-direction: column; gap: 12px; }
 .stage > * { flex: none; }

@@ -81,7 +81,7 @@ test(
       assert.equal(await cell('Projets', 'viewers'), 'Lecteurs, table « Projets » : Lit');
       assert.equal(
         await cell('Projets', 'group:Stagiaires'),
-        'Groupe « Stagiaires », table « Projets » : Modifie en partie (1 colonne masquée)',
+        'Groupe « Stagiaires », table « Projets » : Modifie en partie (1 colonne cachée)',
       );
       assert.equal(await cell('Projets', 'group:RH'), 'Groupe « RH », table « Projets » : Modifie');
       assert.equal(
@@ -121,7 +121,7 @@ test(
       await $('#pp-matrix-detail').waitFor();
       assert.match(await $('#pp-matrix-detail h4').innerText(), /Groupe « Stagiaires » · table « Projets »/);
       const lines = await $('#pp-matrix-detail li').allInnerTexts();
-      assert.deepEqual(lines, ['Toutes les lignes.', 'Colonne masquée : Salaire.', 'Peut ajouter, modifier et supprimer.']);
+      assert.deepEqual(lines, ['Toutes les lignes.', 'Colonne cachée : Salaire.', 'Peut ajouter, modifier et supprimer.']);
       assert.equal(await $('#pp-matrix button[aria-pressed="true"]').count(), 1);
       await page.keyboard.press('Enter');
       await $('#pp-matrix-detail').waitFor({ state: 'detached' });
@@ -137,7 +137,7 @@ test(
       );
       assert.equal(
         await cell('Projets', 'person:1'),
-        `${stag.email}, table « Projets » : Modifie en partie (1 colonne masquée)`,
+        `${stag.email}, table « Projets » : Modifie en partie (1 colonne cachée)`,
         'la personne du groupe « Stagiaires » subit la règle du groupe',
       );
       assert.equal(await cell('Projets', 'person:2'), `${rh.email}, table « Projets » : Modifie`);

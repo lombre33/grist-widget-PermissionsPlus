@@ -143,7 +143,7 @@ test(
       assert.equal(await $('#pp-matrix').count(), 1, 'Échap referme d’abord le menu, pas la grille');
 
       // Chaque case garde son sens après le rangement (la grille est recalculée pour les seules colonnes cochées).
-      assert.equal(await label('group:Stagiaires'), 'Groupe « Stagiaires », table « Projets » : Modifie en partie (1 colonne masquée)');
+      assert.equal(await label('group:Stagiaires'), 'Groupe « Stagiaires », table « Projets » : Modifie en partie (1 colonne cachée)');
       assert.equal(await label('group:RH'), 'Groupe « RH », table « Projets » : Modifie');
 
       // Le glisser-déposer : « Groupe Stagiaires » est lâché sur la moitié gauche de « Propriétaires » et passe en tête.

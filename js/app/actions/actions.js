@@ -1,6 +1,7 @@
 // Les actions de la personne que l'interface déclenche : valider et appliquer, enregistrer un modèle, revenir à une sauvegarde, lire le partage public…
 // Chacune parle au store (l'état), au port de Grist (les écritures) et, quand il faut une confirmation, aux fenêtres du kit.
 import { newChoiceId } from '../../acl/rules/draft.js';
+import { shortOf } from '../../acl/words/details.js';
 import { plural } from '../../acl/words/wording.js';
 import { checkBeforeApply, saveItem, usableChoices, validate, verifyApplied } from './apply.js';
 import { changeList, changesText } from './changes.js';
@@ -54,7 +55,7 @@ const unreadAfterApply = e => ({
   busy: true,
   ...say(
     'warn',
-    `Les règles ont été envoyées à Grist, mais le widget n'a pas pu relire le document (${friendlyGristError(String((e && e.message) || e))}). Rechargez la page avant de continuer.`,
+    `Les règles ont été envoyées à Grist, mais le widget n'a pas pu relire le document (${shortOf(friendlyGristError(String((e && e.message) || e)))}). Rechargez la page avant de continuer.`,
     { actions: [{ label: 'Recharger', run: () => window.location.reload() }] },
   ),
 });

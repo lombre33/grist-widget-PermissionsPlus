@@ -12,7 +12,7 @@ export const ROLE_CHIPS = [
     name: 'Propriétaire',
     sub: '',
     ini: 'Pr',
-    desc: 'Propriétaire du document (rôle « Owner » dans Grist). Garde tous les droits : on ne peut pas lui en retirer.',
+    desc: 'Propriétaire du document : garde tous les droits, on ne peut pas lui en retirer.',
   },
   {
     id: 'editors',
@@ -20,7 +20,7 @@ export const ROLE_CHIPS = [
     name: 'Éditeur',
     sub: '',
     ini: 'Éd',
-    desc: 'Peut modifier les données du document (rôle « Editor » dans Grist).',
+    desc: 'Rôle « Éditeur » dans Grist : peut modifier les données du document.',
   },
   {
     id: 'viewers',
@@ -28,7 +28,7 @@ export const ROLE_CHIPS = [
     name: 'Lecture seule',
     sub: '',
     ini: 'Ls',
-    desc: 'Peut seulement consulter : aucune modification (rôle « Viewer » dans Grist).',
+    desc: 'Rôle « Lecteur » dans Grist : peut seulement consulter, aucune modification.',
   },
   {
     id: 'anon',

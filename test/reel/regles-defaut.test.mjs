@@ -206,7 +206,7 @@ test(
     }
     const said = friendlyGristError(/"error":"([^"]+)"/.exec(thrown)?.[1] || thrown);
     assert.doesNotMatch(said, /listed after|invalid because/);
-    assert.match(said, /la règle n° \d+ se trouve après la règle « Tous les autres »/);
+    assert.match(said, /remontez la règle n° \d+ au-dessus de « Tous les autres »/);
     assert.ok(Number(number) > 0);
     assert.match(said, /Rien n'a été modifié/);
   },
