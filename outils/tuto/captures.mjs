@@ -225,16 +225,13 @@ prise('w-tour', "Le widget en un coup d'œil (numéroté)", async ({ browser }) 
   await preparer(s);
   await hoverBar(s, 'section[data-table="Projets"] th[data-col="Budget"]', 'hide');
   const { page } = s;
-  await C.pastille(page, 1, s.$('header, .top').first().getByText('Voir en tant que').or(s.$('text=Voir en tant que').first()).first(), {
-    dx: 22,
-    dy: 8,
-    droite: true,
-  });
-  await C.pastille(page, 2, s.$('#pp-users'), { dx: 20, dy: 8, droite: true });
-  await C.pastille(page, 3, s.$('#pp-cols'), { dx: -80, dy: 9 });
+  // Posées dans les creux de la barre ou sur une icône : aucun mot n'est recouvert.
+  await C.pastille(page, 1, s.$('#pp-who'), { dx: 48, dy: 30 });
+  await C.pastille(page, 2, s.$('#pp-users'), { dx: 6, dy: 13 });
+  await C.pastille(page, 3, s.$('.show .lbl'), { dx: 0, dy: 31 });
   await C.pastille(page, 4, s.$('.gnav').first(), { dx: 12, dy: 250 });
   await C.pastille(page, 5, s.$('section[data-table="Projets"]').first(), { dx: 330, dy: 300 });
-  await C.pastille(page, 6, s.frame.locator('#pp-float'), { dx: -16, dy: -14 });
+  await C.pastille(page, 6, s.frame.locator('#pp-float'), { dx: -20, dy: 18 });
   await C.pastille(page, 7, s.$('#pp-open-matrix'), { dx: -4, dy: -20 });
   await C.pastille(page, 8, s.$('#pp-open-rules'), { dx: -4, dy: -20 });
   await C.pastille(page, 9, s.$('#pp-undo'), { dx: -4, dy: -20 });

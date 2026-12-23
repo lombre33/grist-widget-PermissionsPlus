@@ -7,6 +7,7 @@ import { listed } from '../../acl/words/wording.js';
 import { closeButton } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
 import { tipMark } from '../parts/tips.js';
+import { linkFirst } from '../users/link-people.js';
 import { openCopyWindow } from './rights-copy.js';
 
 const lower = word => word.charAt(0).toLowerCase() + word.slice(1);
@@ -139,13 +140,13 @@ function copyBlock(store, rights) {
       'div',
       { class: 'rcopy' },
       head,
-      h(
-        'p',
-        { class: 'fnote muted', id: 'pp-copy-none' },
-        store.people()
-          ? "Il n'y a pas d'autre groupe : créez-en un dans « Types d'utilisateurs » pour copier ses droits."
-          : "La table des personnes n'est pas encore reliée : « Types d'utilisateurs » permet de la relier, puis de créer des groupes.",
-      ),
+      store.people()
+        ? h(
+            'p',
+            { class: 'fnote muted', id: 'pp-copy-none' },
+            "Il n'y a pas d'autre groupe : créez-en un dans « Types d'utilisateurs » pour copier ses droits.",
+          )
+        : linkFirst(store, { id: 'pp-copy-none', cls: 'fnote muted' }),
     );
   const labelOf = audience =>
     (store.people().groups.find(g => String(g.value) === String(audience.value)) || { label: audience.value }).label;
