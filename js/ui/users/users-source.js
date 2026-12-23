@@ -74,7 +74,7 @@ function changeLinkView(store, people) {
       { class: 'sel3' },
       h('label', {}, 'Table', table),
       h('label', {}, 'Colonne e-mail', column),
-      btn('Utiliser cette table', apply, 'btn cta', { id: 'pp-change-apply' }),
+      btn('Utiliser cette table', apply, 'btn primary', { id: 'pp-change-apply' }),
       btn('Annuler', () => store.set({ usersChange: false }), 'btn link', { id: 'pp-change-cancel' }),
     ),
   );
@@ -206,7 +206,7 @@ function newLinkView(store, actions) {
             ? [
                 h('label', {}, 'Table', table),
                 h('label', {}, 'Colonne e-mail', column),
-                btn('Relier cette table', () => store.setLink(linkFor(table.value, column.value)), 'btn cta'),
+                btn('Relier cette table', () => store.setLink(linkFor(table.value, column.value)), 'btn primary'),
               ]
             : h('p', { class: 'muted' }, 'Aucune table dans ce document : créez-en une ci-dessous.'),
         )
@@ -222,7 +222,7 @@ function newLinkView(store, actions) {
           btn(
             `Créer la table « ${freeTableId(PEOPLE_TABLE, [...state.schema.tables.keys()])} » et la relier`,
             () => createPeopleTables(store, actions, mode.value, names.value),
-            'btn cta',
+            'btn primary',
           ),
         )
       : null,

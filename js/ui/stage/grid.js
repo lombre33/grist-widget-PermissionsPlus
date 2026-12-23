@@ -5,6 +5,7 @@ import { h } from '../../../kit/js/dom.js';
 import { alignOf, cellView } from './cell.js';
 import { cellTarget, focusable, keyOf } from '../float/float.js';
 import { firstRows, plural } from '../../acl/words/wording.js';
+import { btn } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
 import { leakNote } from '../review/leaks.js';
 import { cellState } from '../../app/views/card-model.js';
@@ -128,8 +129,15 @@ function gridBody(store, table, view, cols, rows) {
   return [...shown.map((r, i) => bodyRow(store, table, view, cols, r, i)), blank];
 }
 
-// Une ligne qui dit pourquoi il n'y a pas de données à montrer.
-const placeholderRow = (cols, note) => h('tr', {}, h('td', { class: 'rn' }), h('td', { colspan: cols.length, class: 'soft' }, note));
+// À la place des lignes : elles arrivent, ou elles ne sont pas demandées et le bouton les demande (le même réglage que la case « Données », en haut).
+const placeholderRow = (cols, ...content) =>
+  h('tr', {}, h('td', { class: 'rn' }), h('td', { colspan: cols.length, class: 'soft' }, ...content));
+const ROWS_TIP = 'Charge les lignes du document, comme la case « Données » : peut ralentir un gros document.';
+const askRows = (store, cols) =>
+  placeholderRow(
+    cols,
+    btn('Voir les lignes', () => store.setDetail('data'), 'lk', { title: ROWS_TIP, dataset: { act: 'rows' } }),
+  );
 
 // Combien de lignes on montre sur combien, de quoi en voir plus (« Afficher 50 de plus ») et un filtre simple ; rien quand tout est montré et qu'il n'y en a pas beaucoup.
 // Les lignes cachées sont dites une fois, par la bande rouge sous la table (strip.js).
@@ -186,7 +194,7 @@ export function renderGrid(store, sim, table, view, { columns, showData }) {
   const body =
     showData && loaded
       ? gridBody(store, table, view, cols, kept)
-      : [placeholderRow(cols, showData ? 'Chargement des lignes…' : 'Cochez « Données » pour voir les lignes.')];
+      : [showData ? placeholderRow(cols, 'Chargement des lignes…') : askRows(store, cols)];
   const info = showData && loaded ? rowsInfo(store, table, rows.filter(r => !view.removedRows.includes(r.id)).length, kept.length) : null;
   return [h('div', { class: 'gridwrap' }, h('table', { class: 'grid' }, h('thead', {}, head), h('tbody', {}, body))), info];
 }

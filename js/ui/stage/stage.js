@@ -5,6 +5,7 @@ import { viewTitle, personaLabel } from '../../app/state/persona.js';
 import { askChoice } from '../float/choice-form.js';
 import { renderGrid } from './grid.js';
 import { focusable, keyOf } from '../float/float.js';
+import { btn, emptyBlock } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
 import { currentSelection, tablesOf, visiblePages } from '../../app/pages/pages-tree.js';
 import { kindLabel, widgetBody, widgetState } from './pages-view.js';
@@ -188,22 +189,14 @@ function pageSection(store, sim, widget) {
 // Plus rien à montrer : tout est caché pour ce type d'utilisateur.
 function emptyStage(store, sim, text) {
   const hiddenFlags = [...sim.applied.values()].flatMap(a => a.flags.filter(f => f.effect === 'hide'));
-  return h(
-    'div',
-    { class: 'empty' },
-    h('b', {}, text),
-    hiddenFlags.length
-      ? [
-          h('span', {}, "Les tables de ce document sont cachées pour ce type d'utilisateur."),
-          h(
-            'button',
-            { type: 'button', class: 'back', on: { click: () => store.restoreItems(hiddenFlags) } },
-            icon('restore', { size: 12 }),
-            'Rétablir toutes les tables',
-          ),
-        ]
-      : null,
-  );
+  const hidden = hiddenFlags.length > 0;
+  return emptyBlock({
+    glyph: hidden ? 'eye' : 'page',
+    slash: hidden,
+    title: text,
+    text: hidden ? "Les tables de ce document sont cachées pour ce type d'utilisateur." : null,
+    action: hidden ? btn('Rétablir toutes les tables', () => store.restoreItems(hiddenFlags), 'btn') : null,
+  });
 }
 
 export function renderStage(store, sim) {

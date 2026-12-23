@@ -11,9 +11,17 @@ export const dateText = iso => {
   return Number.isNaN(date.getTime()) ? String(iso ?? '') : date.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 };
 
-// Un bouton de texte : `cls` dit son style (« btn », « btn link », « btn cta », « lk »), `extra` ses autres attributs (id, title, disabled…).
+// Un bouton de texte : `cls` dit son style (« btn », « btn link », « btn primary », « lk »), `extra` ses autres attributs (id, title, disabled…).
 export const btn = (label, onClick, cls = 'btn link', extra = {}) =>
   h('button', { type: 'button', class: cls, on: { click: onClick }, ...extra }, label);
+
+// « Fermer » : partout le même bouton neutre, en haut à droite d'un panneau (en bas à droite d'une bulle). `what` complète son nom pour les lecteurs d'écran (« Fermer la relecture »).
+export const closeButton = (run, { id = null, what = '', title = null } = {}) =>
+  btn(WORDS.close, run, 'btn close', { id, title, 'aria-label': what ? `${WORDS.close} ${what}` : null });
+
+// L'écran vide : partout le même bloc, une icône, un titre, une phrase et, quand il y a quelque chose à faire, le bouton qui le fait (`action`, une liste de nœuds).
+export const emptyBlock = ({ glyph, slash = false, title, text = null, action = null, cls = '' }) =>
+  h('div', { class: `empty ${cls}`.trim() }, icon(glyph, { size: 28, slash }), h('h3', {}, title), text ? h('p', {}, text) : null, action);
 
 // Les liens vers les tutoriels (dossier tuto/ du dépôt, servi à côté du widget, à la même adresse). Un lien est une simple navigation : il s'ouvre dans un autre onglet, sans
 // `opener` ni référent, et rien n'est chargé depuis le tutoriel tant qu'on ne clique pas (le widget n'intègre ni cadre ni image venus de ces pages). L'adresse est relative à celle

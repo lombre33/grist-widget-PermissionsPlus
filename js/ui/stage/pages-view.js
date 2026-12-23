@@ -1,7 +1,6 @@
 // Les pages du document et leurs vues : ce que la personne regardée en voit. Une vue montre une table et certaines de ses colonnes ;
 // un formulaire demande en plus le droit d'ajouter des lignes ; un widget personnalisé dépend de son niveau d'accès.
-import { h } from '../../../kit/js/dom.js';
-import { icon } from '../parts/icons.js';
+import { emptyBlock } from '../parts/basics.js';
 import { renderGrid } from './grid.js';
 import { renderForm } from '../views/form-view.js';
 import { renderCards } from '../views/card-view.js';
@@ -65,9 +64,6 @@ export const pagesOf = schema => schema.pages;
 export const columnsOf = (widget, table) =>
   widget.fields.length ? widget.fields.map(id => table.columns.find(c => c.colId === id)).filter(Boolean) : table.columns;
 
-const placeholder = (glyph, text, note) =>
-  h('div', { class: 'placeholder' }, icon(glyph, { size: 22 }), h('div', {}, h('strong', {}, text), note ? h('small', {}, note) : null));
-
 // Le contenu d'un widget de page, selon son genre et le niveau de détail demandé (`level` : 'tables' | 'columns' | 'data').
 export function widgetBody(store, sim, widget, table, view, level) {
   if (level === 'tables') return null;
@@ -89,10 +85,12 @@ export function widgetBody(store, sim, widget, table, view, level) {
     case 'record':
       return renderGrid(store, sim, table, view, { columns: cols, showData });
     default:
-      return placeholder(
-        'page',
-        kindLabel(widget.kind),
-        widget.custom ? "Un widget voit ce que son niveau d'accès lui donne ; les règles s'appliquent à la personne qui l'ouvre." : null,
-      );
+      return emptyBlock({
+        glyph: 'page',
+        title: kindLabel(widget.kind),
+        text: widget.custom
+          ? "Un widget voit ce que son niveau d'accès lui donne ; les règles s'appliquent à la personne qui l'ouvre."
+          : null,
+      });
   }
 }

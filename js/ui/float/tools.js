@@ -140,7 +140,7 @@ export function conditionButton(store, target) {
         },
       },
     },
-    icon('sliders', { size: 14 }),
+    icon('filter', { size: 14 }),
     h('span', {}, 'Condition…'),
   );
 }
