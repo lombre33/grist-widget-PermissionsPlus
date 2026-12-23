@@ -203,6 +203,18 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('resize', fitBars);
 
+// Une réussite sans geste à proposer (« Rapport copié ») s'efface au clic suivant : la bulle ne reste pas devant ce qu'on fait ensuite. Un refus, ou un message qui propose un geste, attend
+// « Fermer ». Le message est noté avant le clic, retiré après, sans redessin (un redessin refermerait la liste déroulante qu'on vient d'ouvrir).
+let readNotice = null;
+document.addEventListener('click', () => (readNotice = store.state.notice), true);
+document.addEventListener('click', e => {
+  const { notice, lintOpen } = store.state;
+  if (!notice || notice !== readNotice || notice.kind !== 'good' || notice.actions?.length || lintOpen || e.target.closest('#pp-notice'))
+    return;
+  store.state.notice = null;
+  root.querySelector('#pp-notice')?.remove();
+});
+
 // Un message qui remplace la page, avec le geste qui débloque : « Recharger » (il n'y a jamais de page figée sans issue).
 const reloadButton = () =>
   h('button', { type: 'button', class: 'btn primary', id: 'pp-reload', on: { click: () => window.location.reload() } }, 'Recharger');

@@ -13,7 +13,7 @@ function unfold(tools, pop) {
 
 // La barre du haut : pastilles « Voir en tant que » sur leur rangée quand la hauteur le permet et qu'elles tiennent sur deux lignes, sinon une liste déroulante (`data-compact`).
 // Puis les outils : d'abord ce qui se lit aussi dans le panneau « Structure » (`data-short` : 1, sans « Réserver aux propriétaires » ; 2, « Structure » sans son état), puis un outil après
-// l'autre dans « Plus ».
+// l'autre dans « Plus ». Un cadre si étroit que même cela déborde (le widget dans une colonne de Grist) revient à la ligne plutôt que de sortir de l'écran (`data-wrap`).
 export function fitTopbar(root) {
   const top = root.querySelector('header.top');
   if (!top) return;
@@ -24,6 +24,7 @@ export function fitTopbar(root) {
   unfold(tools, pop);
   delete top.dataset.compact;
   delete top.dataset.short;
+  delete top.dataset.wrap;
   plus.hidden = true;
   const cramped = top.querySelector('.who').getBoundingClientRect().height > TWO_ROWS || window.innerHeight < LOW_WINDOW;
   if (cramped) top.dataset.compact = 'true';
@@ -37,11 +38,13 @@ export function fitTopbar(root) {
     plus.hidden = false;
     pop.prepend(foldable.shift());
   }
+  if (!fits()) top.dataset.wrap = 'true';
 }
 
 // La barre du bas, du plus bavard au plus court (`data-tight`) : 0, tout ; 1, des mots courts sur les boutons ; 2, la raison d'un « Valider » éteint et son geste derrière « Pourquoi « Valider »
-// est éteint » ; 3, « Pourquoi ? » ; 4, sans la phrase qui compte les changements (le compte reste dans « Valider (n) ») ; 5, « Qui voit quoi » en icône.
-const TIGHTEST = 5;
+// est éteint » ; 3, « Pourquoi ? » ; 4, sans la phrase qui compte les changements (le compte reste dans « Valider (n) ») ; 5, « Qui voit quoi » en icône ;
+// 6, dans un cadre trop étroit pour tout cela, le retour à la ligne.
+const TIGHTEST = 6;
 export function fitBottomBar(root) {
   const bar = root.querySelector('footer.bot');
   if (!bar) return;

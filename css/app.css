@@ -120,6 +120,8 @@ a.lk { cursor: pointer; }
 .top .plus-pop > .show { margin: 0; } .top .plus-pop .show-btn { display: none; }
 .top .tools .plus-pop .show-pop { display: flex; position: static; flex-direction: column; align-items: flex-start; gap: 2px; padding: 2px 10px; border: 0; background: none; box-shadow: none; }
 /* Rangée trop courte : « Réserver aux propriétaires » reste dans le panneau « Structure », puis « Structure » se dit sans son état */
+.top[data-wrap] .tools, .bot[data-tight~="t6"] { flex-wrap: wrap; }
+.bot[data-tight~="t6"] .pending { flex-basis: auto; }
 .top[data-short] .btn#pp-structure-lock, .top[data-short="2"] #pp-structure .st-now { display: none; }
 
 /* Le panneau « Types d'utilisateurs » */
