@@ -15,7 +15,7 @@ async function hideSalaire({ $, page }) {
   await $(SALAIRE).first().hover();
   await $('#pp-float .fb[data-effect="hide"]').click();
   await page.mouse.move(5, 5);
-  await $('footer.bot .status', { hasText: '1 changement en attente' }).waitFor();
+  await $('#pp-status', { hasText: '1 changement en attente' }).waitFor();
 }
 
 // « Valider », « Appliquer », puis le message « Appliqué ».

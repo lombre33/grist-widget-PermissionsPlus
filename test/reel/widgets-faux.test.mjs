@@ -156,7 +156,7 @@ test(
       await $('section.wg').first().waitFor({ timeout: 30000 });
       await dismissTour(page);
       // Le partage public est lu tout seul dans Grist (comme le verrait un visiteur sans compte) : le document est partagé en lecture à tous, la pastille « Visiteurs » apparaît.
-      await $('#pp-public[data-source="lu"]', { hasText: 'public · lecture' }).waitFor({ timeout: 30000 });
+      await $('#pp-public[data-source="lu"]', { hasText: 'public · lecture' }).waitFor({ state: 'attached', timeout: 30000 }); // rangée dans « Plus » quand la place manque
       await $('button.pc[data-persona="anon"]').waitFor();
       assert.match(await $('button.pc[data-persona="anon"]').innerText(), /public · lecteurs/);
       assert.match(await $('#pp-public').getAttribute('title'), /lu dans Grist/);
