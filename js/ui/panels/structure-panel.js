@@ -5,7 +5,7 @@ import { h } from '../../../kit/js/dom.js';
 import { icon } from '../parts/icons.js';
 import { STRUCTURE_MEMO, hasReadLimits, structureHeadline, structureImpacts, structureLabel } from '../../acl/rules/structure.js';
 import { STORAGE_MEMO } from '../../app/actions/storage.js';
-import { WORDS, helpLink } from '../parts/basics.js';
+import { closeButton, helpLink } from '../parts/basics.js';
 import { tipMark } from '../parts/tips.js';
 
 // Le bouton de la ligne des étapes : l'état de la structure, tel qu'il sera après « Valider ».
@@ -51,7 +51,7 @@ export function renderStructurePanel(store) {
         'Structure du document',
         tipMark('Tables, colonnes, formules et pages : qui peut les changer, et ce que ça change pour les gens.'),
       ),
-      h('button', { type: 'button', class: 'lk', on: { click: () => store.set({ structureOpen: false }) } }, WORDS.close),
+      closeButton(() => store.set({ structureOpen: false }), { what: 'la structure' }),
     ),
     h(
       'p',

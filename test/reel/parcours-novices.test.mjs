@@ -35,7 +35,7 @@ test(
       await $('button.pc[aria-checked="true"]', { hasText: 'Éditeur' }).waitFor();
       assert.match(await $('footer.bot .status').innerText(), /n'existe plus/, 'la bulle du bas le dit');
       assert.equal(await $('button.pc[data-persona^="group:"]').count(), 0, 'plus de groupe proposé sans table des personnes');
-      await $('footer.bot .status .lk', { hasText: 'Fermer' }).click();
+      await $('footer.bot .status .close').click();
       await $('footer.bot .status').waitFor({ state: 'detached' });
       await shot('parcours-2-abandonne');
       // Les icônes agissent sur les éditeurs, sans dire « choisissez d'abord » devant une pastille qui paraît choisie.
@@ -69,7 +69,7 @@ test(
       // Appliquer ne change pas le type regardé : le lien est maintenant dans le document.
       await $('button.pc[aria-checked="true"]', { hasText: 'Stagiaires' }).waitFor();
 
-      await $('footer.bot .status .lk', { hasText: 'Fermer' }).click(); // le message « Appliqué » ne doit pas faire croire que le retour est déjà fait
+      await $('footer.bot .status .close').click(); // le message « Appliqué » ne doit pas faire croire que le retour est déjà fait
 
       // 5. Revenir en arrière : « Simuler » prépare le retour au brouillon (rien n'est appliqué), « Valider » l'applique.
       await $('#pp-open-rules').click();

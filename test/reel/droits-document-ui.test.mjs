@@ -60,7 +60,7 @@ test(
       assert.match(plain(await $('#pp-rights-note').innerText()), /Tout retirer « Lire » pour le groupe « Stagiaires »/);
       assert.equal(await $('#pp-rights-reopen').isVisible(), true, 'la façon de rouvrir une table est dite');
       assert.equal(await $('#pp-validate').isEnabled(), true);
-      await $('.empty b', { hasText: "Plus rien n'est visible" }).waitFor();
+      await $('.empty h3', { hasText: "Plus rien n'est visible" }).waitFor();
       assert.equal(
         (await lab.records(owner, doc, 'Projets')).status,
         200,

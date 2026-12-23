@@ -5,7 +5,7 @@ import { h } from '../../../kit/js/dom.js';
 import { matrixMarkdown, matrixRows, toTsv } from '../../app/actions/impact-report.js';
 import { partialTablesText, plural } from '../../acl/words/wording.js';
 import { ROW_LIMIT } from '../../app/state/store-load.js';
-import { WORDS } from '../parts/basics.js';
+import { closeButton } from '../parts/basics.js';
 import { exportMenu, today } from '../parts/export-menu.js';
 import { icon } from '../parts/icons.js';
 import { columnsMenu } from './matrix-columns.js';
@@ -149,11 +149,7 @@ export function renderMatrixPanel(store, { matrix, storageTable }) {
         words: EXPORT_WORDS,
         textOf: format => (format === 'md' ? matrixMarkdown(matrix, { date: today() }) : toTsv(matrixRows(matrix))),
       }),
-      h(
-        'button',
-        { type: 'button', class: 'lk', id: 'pp-matrix-close', on: { click: () => store.set({ matrixOpen: false, matrixCell: null }) } },
-        WORDS.close,
-      ),
+      closeButton(() => store.set({ matrixOpen: false, matrixCell: null }), { id: 'pp-matrix-close', what: '« Qui voit quoi »' }),
     ),
     h('p', { class: 'imp-sub' }, `${countsLine(matrix)}${store.isDirty() ? ' · avec le brouillon' : ''}`),
     matrix.failed ? h('p', { class: 'fnote warn', role: 'alert' }, `La grille n'a pas pu être calculée (${matrix.failed}).`) : null,

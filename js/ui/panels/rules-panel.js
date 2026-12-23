@@ -7,7 +7,7 @@ import { certainlyMissing, problemSettled } from '../../acl/rules/model.js';
 import { plural } from '../../acl/words/wording.js';
 import { audienceOf, viewFor } from '../../app/state/persona.js';
 import { NO_DESCRIPTION } from '../../app/actions/backups.js';
-import { dateText, helpLink } from '../parts/basics.js';
+import { closeButton, dateText, helpLink } from '../parts/basics.js';
 import { icon } from '../parts/icons.js';
 import { tipMark } from '../parts/tips.js';
 import { attributesBlock, defaultsBlock, tableBlocks } from './rules-blocks.js';
@@ -25,8 +25,7 @@ const LEGEND_TIP =
 const UNREADABLE_TIP = "Grist ne montre pas les règles d'accès à un éditeur";
 const PICK_TYPE_WHY =
   "Choisissez d'abord, en haut, un type d'utilisateur à regarder (pas « Propriétaire ») : « Seulement » ne garde que ses règles.";
-const NO_DRAFT_WHY =
-  "Posez d'abord au moins un changement au brouillon (survolez un élément du faux Grist) : un modèle est un brouillon qu'on garde pour le rejouer.";
+const NO_DRAFT_WHY = "Posez d'abord un changement : survolez un élément du faux Grist.";
 const OWNERS_ONLY_WHY = 'Les modèles sont réservés aux propriétaires : seuls eux peuvent écrire dans la table « PermissionsPlus ».';
 const sameAudience = (a, b) => Boolean(a && b) && JSON.stringify(a) === JSON.stringify(b);
 
@@ -126,20 +125,18 @@ function audienceFilter(store) {
 
 function header(store, { tally, me, filter }) {
   const { state } = store;
-  const fold = {
-    type: 'button',
-    class: 'lk',
-    on: { click: () => store.set({ rulesOpen: false }) },
-    'aria-label': 'Replier le panneau des règles',
-  };
   return h(
     'header',
     { class: 'rph' },
-    h('h3', {}, "Règles d'accès du document"),
-    summaryBubbles(store, tally),
+    h(
+      'div',
+      { class: 'uph' },
+      h('h3', {}, "Règles d'accès du document"),
+      summaryBubbles(store, tally),
+      closeButton(() => store.set({ rulesOpen: false }), { what: 'le panneau des règles' }),
+    ),
     tabs(store),
     state.panelTab === 'rules' ? typeFilter(store, { me, filter }) : null,
-    h('button', fold, icon('chevron', { size: 14 }), 'Replier'),
   );
 }
 
@@ -262,13 +259,8 @@ function savesBody(store, actions) {
     },
     'Enregistrer le brouillon comme modèle',
   );
-  return h(
-    'div',
-    { class: 'rpb pad' },
-    h('div', { class: 'actions' }, saveModel),
-    why ? h('p', { class: 'hint', id: 'pp-save-model-why' }, why) : null,
-    ...renderStorage(store, actions),
-  );
+  const save = [saveModel, why ? h('p', { class: 'hint', id: 'pp-save-model-why' }, why) : null];
+  return h('div', { class: 'rpb pad' }, ...renderStorage(store, actions, save));
 }
 
 export function renderRulesPanel(store, actions, check) {
