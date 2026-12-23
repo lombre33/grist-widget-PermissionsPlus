@@ -687,6 +687,19 @@
         "test/regles-vue.test.mjs"
       ]
     },
+    "relier-personnes-2026-12-23": {
+      "titre": "Un seul chemin pour relier les personnes : la même phrase et le même bouton « Relier les personnes » en bas de « Droits », à l'étape 2 des types d'utilisateurs et au bout de « Voir en tant que » ; il ouvre l'étape 1",
+      "code": [
+        "js/ui/users/link-people.js",
+        "js/ui/users/users-source.js",
+        "js/ui/users/users-groups.js",
+        "js/ui/panels/rights-panel.js",
+        "js/ui/bars/topbar.js"
+      ],
+      "essais": [
+        "test/reel/premiers-pas.test.mjs"
+      ]
+    },
     "mots-2026-12-23": {
       "titre": "Des mots courts et les mêmes partout : un message long dit l'essentiel puis « Détails », la fenêtre « Rétablir » demande l'accord en trois phrases, « Cacher » partout, « la table des sauvegardes », les rôles en français",
       "code": [

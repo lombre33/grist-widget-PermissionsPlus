@@ -48,7 +48,7 @@ test(
       );
       assert.equal(await first.$('.stage > .banner').count(), 1, 'une seule bande à la première ouverture');
       assert.equal(await first.$('footer.bot').locator('.pending').innerText(), '', 'la barre du bas ne garde pas de phrase permanente');
-      // Pas de table de personnes reliée : un point et son info-bulle sur le bouton, et le lien au bout des pastilles, qui ouvre le panneau.
+      // Pas de table de personnes reliée : un point et son info-bulle sur le bouton, et le lien au bout des pastilles, qui ouvre le panneau à l'étape 1.
       await first.$('#pp-users .dot').waitFor();
       assert.match(await first.$('#pp-users').getAttribute('title'), /Pas de table de personnes reliée/);
       await first.$('#pp-link-people').click();
@@ -74,6 +74,59 @@ test(
       assert.equal(await second.$('#pp-first-steps').count(), 0, 'après un premier changement, la bande ne revient pas');
       assert.deepEqual(second.errors, [], 'aucune erreur dans la page');
       await second.ctx.close();
+    } finally {
+      await browser.close();
+      await server.close?.();
+    }
+  },
+);
+
+// Trois endroits disent qu'il manque la table des personnes : la même phrase, le même bouton, et chaque bouton montre l'étape 1 du panneau « Types d'utilisateurs ».
+test(
+  'sans table des personnes reliée : « Relier les personnes » partout, et le bouton mène à l’étape 1 ; une fois reliée, il disparaît',
+  { skip, timeout: 240000 },
+  async () => {
+    const { owner, doc, server, browser } = await startLab(`rp-${run}`, `relier-${run}`);
+    try {
+      const { $, page, errors, ctx } = await openWidget(browser, { server, doc, who: owner });
+      const step = $('#pp-link-step');
+      const shown = async from => {
+        await $('#pp-link-step.is-shown').waitFor();
+        assert.equal(await step.evaluate(el => el === document.activeElement), true, `${from} : le focus est à l'étape 1`);
+        assert.equal(await $('#pp-existing-table').isVisible(), true, `${from} : la table à relier se choisit là`);
+      };
+      const FIRST = /^Il faut d'abord relier les personnes\.\s*Relier les personnes$/;
+
+      // Le bas du panneau « Droits » : le bouton ouvre l'autre panneau à la place.
+      if (!(await $('#pp-rights').isVisible())) await $('#pp-more').click();
+      await $('#pp-rights').click();
+      assert.match(await $('#pp-copy-none').innerText(), FIRST);
+      await $('#pp-copy-none button').click();
+      await shown('« Droits »');
+
+      // L'étape 2 du même panneau ; « Pas de groupes », choisi avant, ne laisse pas l'étape 1 vide.
+      await $('input[data-source="none"]').click();
+      await $('#pp-existing-table').waitFor({ state: 'detached' });
+      assert.match(await $('#pp-groups-none').innerText(), FIRST);
+      await $('#pp-groups-none button').click();
+      await shown('étape 2');
+
+      // Le bout de « Voir en tant que ».
+      await $('#pp-users').click();
+      await $('.drawer').waitFor({ state: 'detached' });
+      const link = $('#pp-link-people');
+      if (await link.isVisible()) {
+        assert.equal((await link.innerText()).trim(), 'Relier les personnes');
+        await link.click();
+      } else await $('#pp-who-select').selectOption({ label: 'Relier les personnes' });
+      await shown('« Voir en tant que »');
+
+      // Reliée : plus rien à relier nulle part.
+      await $('#pp-link-step button.primary').click();
+      await $('#pp-groups-none').waitFor({ state: 'detached' });
+      assert.equal(await page.getByRole('button', { name: 'Relier les personnes' }).count(), 0);
+      assert.deepEqual(errors, []);
+      await ctx.close();
     } finally {
       await browser.close();
       await server.close?.();
